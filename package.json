@@ -7,7 +7,7 @@
     "dev": "tauri dev",
     "build": "tauri build",
     "dev:prototype2030": "tauri dev --config src-tauri/tauri.prototype-2030.conf.json",
-    "build:prototype2030:windows": "tauri build --config src-tauri/tauri.prototype-2030.conf.json"
+    "build:prototype2030:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-windows-prototype2030.ps1"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.0.0"
