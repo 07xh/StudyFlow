@@ -23,3 +23,6 @@ The Phase 4 screenshot contact sheet exposed a timing issue: command and update 
 
 ## Phase 6
 Inspection of the ten Phase 5 captures confirmed the three modal widths and exposed theme-capture timing. Preserve the original CSS and add browser paint synchronization. Implement the prototype's overview card/list switch, platform course search, narrow-screen master/detail return and isolated visual preferences. These interactions operate solely on local visual samples. Production remains unchanged.
+
+## Phase 7
+The independent entry is now a thin fixture-only wrapper over Workspace. A pure directoryAdapter converts the existing PlatformState/Course shape into presentation records: exact server evidence is required for numeric progress; stale/disconnected/invalid values remain unknown. Course metrics remain distinct. The optional snapshot prop renders the supplied directory without importing fixtures or enabling operations. This is a tested interface boundary, not live backend integration; chapter data and production entry remain unconnected.

@@ -3,8 +3,15 @@ export type Provider=typeof providers[number]["id"];
 export type Page="overview"|Provider|"qbank"|"engine"|"settings";
 export type ThemeMode="light"|"dark"|"system";
 export type Lesson={id:string;title:string;group:string;kind:string;duration:string;status:"read"|"unknown";percent:number|null};
-export type RecordItem={id:string;platform:Provider;title:string;percent:number|null;lessons:Lesson[]};
+export type RecordItem={id:string;platform:Provider;title:string;percent:number|null;lessons:Lesson[];evidence?:"sample"|"server_verified"|"unknown";metricLabel?:string;lessonsAvailable?:boolean;verifiedAt?:string};
 export const titles:Record<Page,string>={overview:"总览与并发",xuexitong:"学习通",zhidao:"知到",yuketang:"雨课堂",ucampus:"U校园（只读）",qbank:"题库中心",engine:"运行与诊断",settings:"系统设置"};
 export function percentLabel(pct:number|null){
  return pct!==null&&Number.isFinite(pct)&&pct>=0&&pct<=100?(pct===100?"100":(Math.floor(pct*10)/10).toFixed(1))+"%":"—";
+}
+
+export function evidenceLabel(course:RecordItem){
+ return course.evidence==="server_verified"?"服务端已核验":course.evidence==="unknown"||course.percent===null?"待核验":"视觉样例";
+}
+export function recordProgressLabel(course:RecordItem){
+ return course.metricLabel??(course.evidence==="sample"||course.evidence===undefined?"样例进度":"课程进度");
 }

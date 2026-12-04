@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState,type ReactNode,type KeyboardEvent} from "react";
 import {createPortal} from "react-dom";
 import {Search,AlertTriangle,LayoutDashboard,BookOpen,Settings,Activity,Database,X} from "lucide-react";
-import {titles,providers,type Page,type RecordItem} from "./model";
+import {titles,providers,evidenceLabel,type Page,type RecordItem} from "./model";
 
 // Original HTML modal wrappers and 560px/400px dimensions. Only preview-local actions.
 function Modal({label,command=false,wide=false,children,onClose,onKeys}:{label:string;command?:boolean;wide?:boolean;children:ReactNode;onClose:()=>void;onKeys?:(e:KeyboardEvent<HTMLDivElement>)=>void}){
@@ -28,7 +28,7 @@ export function ConfirmPreview({onClose,onConfirm}:{onClose:()=>void;onConfirm:(
 }
 export function CommandPalette({courses,onNavigate,onClose}:{courses:RecordItem[];onNavigate:(page:Page,id?:string)=>void;onClose:()=>void}){
  const [query,setQuery]=useState(""),[active,setActive]=useState(0);const selected=useRef<HTMLButtonElement>(null);const input=useRef<HTMLInputElement>(null);
- const items=[...(Object.keys(titles) as Page[]).map(page=>({id:page,page,title:titles[page],desc:"打开功能页面",category:"功能页面",courseId:undefined as string|undefined})),...courses.map(c=>({id:c.platform+":"+c.id,page:c.platform as Page,title:c.title,desc:"视觉测试 · "+titles[c.platform],category:"课程直达",courseId:c.id}))].filter(i=>[i.title,i.desc,i.category].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
+ const items=[...(Object.keys(titles) as Page[]).map(page=>({id:page,page,title:titles[page],desc:"打开功能页面",category:"功能页面",courseId:undefined as string|undefined})),...courses.map(c=>({id:c.platform+":"+c.id,page:c.platform as Page,title:c.title,desc:evidenceLabel(c)+" · "+titles[c.platform],category:"课程直达",courseId:c.id}))].filter(i=>[i.title,i.desc,i.category].join(" ").toLowerCase().includes(query.trim().toLowerCase()));
  useEffect(()=>{selected.current?.scrollIntoView({block:"nearest"});},[active,query]);
  const run=(i:typeof items[number])=>{onClose();onNavigate(i.page,i.courseId);};
  return <Modal command label="快捷指令面板" onClose={onClose} onKeys={e=>{
