@@ -1,0 +1,39 @@
+const {chromium}=require("playwright");
+const {spawn}=require("node:child_process");
+const fs=require("node:fs");
+const assert=require("node:assert/strict");
+(async()=>{
+ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","4175","--strictPort"],{stdio:"ignore"});
+ let browser;
+ try{
+  for(let i=0;i<80;i++){try{if((await fetch("http://127.0.0.1:4175/prototype-2030.html")).ok)break;}catch{}await new Promise(r=>setTimeout(r,200));}
+  browser=await chromium.launch({headless:true});
+  fs.mkdirSync("prototype-captures",{recursive:true});
+  const page=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
+  await page.goto("http://127.0.0.1:4175/prototype-2030.html");
+  await page.getByRole("button",{name:"查看测试样例",exact:true}).click();
+  await page.screenshot({path:"prototype-captures/overview-light.png",fullPage:true});
+  await page.keyboard.press("Control+k");
+  const palette=page.getByRole("dialog",{name:"快捷指令面板"});
+  await palette.waitFor();
+  await palette.getByRole("textbox",{name:"搜索快捷指令"}).fill("工程制图");
+  await page.screenshot({path:"prototype-captures/command.png"});
+  await palette.getByRole("button",{name:/工程制图/}).click();
+  await page.getByRole("button",{name:/制图基本知识/}).click();
+  await page.getByRole("dialog",{name:"章节详情"}).waitFor();
+  await page.screenshot({path:"prototype-captures/drawer.png"});
+  await page.keyboard.press("Escape");
+  await page.getByRole("button",{name:"系统设置",exact:true}).click();
+  await page.getByRole("button",{name:"深色",exact:true}).click();
+  assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
+  await page.screenshot({path:"prototype-captures/settings-dark.png",fullPage:true});
+  await page.getByRole("button",{name:"运行与诊断",exact:true}).click();
+  await page.getByRole("button",{name:/事件日志/}).click();
+  await page.screenshot({path:"prototype-captures/diagnostics-dark.png",fullPage:true});
+  await page.getByRole("button",{name:"切换空态",exact:true}).click();
+  await page.getByRole("dialog",{name:"操作确认"}).getByRole("button",{name:"确认切换"}).click();
+  await page.getByRole("button",{name:"总览与并发",exact:true}).click();
+  await page.setViewportSize({width:720,height:900});
+  await page.screenshot({path:"prototype-captures/overview-narrow.png",fullPage:true});
+ }finally{await browser?.close();server.kill();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

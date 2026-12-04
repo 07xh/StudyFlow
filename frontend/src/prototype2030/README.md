@@ -11,3 +11,6 @@ The original PR #260 is retained as a separate branch and is not the baseline.
 
 ## Phase 2
 Source-aligned JSX components for course rows, course detail groups, chapter drawer and the standalone settings categories. The original style blocks remain unchanged. The preview uses a separate fixture module; there is still no IPC, account or production task integration. Run `npm run build:prototype2030`; the isolated push workflow builds the preview and runs the existing regression tests. No production entry change.
+
+## Phase 3
+Original HTML modal wrappers and diagnostic tab/timeline geometry translated into isolated React components. Commands navigate pages and visual course samples only; confirmation hides visual samples only. Browser smoke workflow captures preview screens. No production replacement or external connections.
