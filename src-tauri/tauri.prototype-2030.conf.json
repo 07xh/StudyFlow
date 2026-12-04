@@ -1,0 +1,22 @@
+{
+  "build": {
+    "beforeDevCommand": "npm --prefix frontend run dev -- --host 127.0.0.1",
+    "beforeBuildCommand": "npm --prefix frontend run build:prototype2030",
+    "devUrl": "http://localhost:5173",
+    "frontendDist": "../frontend/dist-prototype-2030"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "学序 StudyFlow · 2.0.30",
+        "url": "live-2030.html",
+        "width": 1150,
+        "height": 780,
+        "minWidth": 720,
+        "minHeight": 560,
+        "decorations": false,
+        "center": true
+      }
+    ]
+  }
+}

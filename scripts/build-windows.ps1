@@ -16,6 +16,12 @@ npm run tauri -- icon packaging/icon.svg
 if ($LASTEXITCODE -ne 0) { throw 'Icon generation failed' }
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 if ($LASTEXITCODE -ne 0) { throw 'Tauri Rust unit tests failed' }
-npm run tauri -- build
+if ($env:STUDYFLOW_TAURI_CONFIG) {
+  $configPath = Join-Path (Get-Location) $env:STUDYFLOW_TAURI_CONFIG
+  if (-not (Test-Path -LiteralPath $configPath -PathType Leaf)) { throw "Tauri config not found: $configPath" }
+  npm run tauri -- build --config $configPath
+} else {
+  npm run tauri -- build
+}
 if ($LASTEXITCODE -ne 0) { throw 'Windows NSIS packaging failed' }
 Write-Host 'Find the NSIS installer in src-tauri/target/release/bundle/nsis/'

@@ -42,3 +42,31 @@ jobs:
         with:
           name: StudyFlow-Prototype-2030
           path: frontend/dist-prototype-2030
+
+  windows-tauri-profile:
+    name: Windows Tauri 2.0.30 live-read-only profile
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - name: Build isolated live-read-only Windows installer
+        shell: pwsh
+        run: ./scripts/build-windows-prototype2030.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StudyFlow-Prototype-2030-Windows-NSIS
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 7
