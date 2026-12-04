@@ -41,3 +41,6 @@ Added a separate Tauri-only live read-only entry using the existing `fetchStatus
 
 ## Phase 12
 Selected Xuexitong chapters and UCampus units now lazy-load their server task rows in the detail drawer using only `xuexitong.chapter.tasks` and `ucampus.unit.tasks`. Task completion is shown as a platform flag or unknown; no task-level percentage is inferred. Results are cached only in component memory for the current session and cleared on explicit directory refresh. No new polling or write operations.
+
+## Phase 13
+Course cards now retain the original `courseMetric` explanatory detail, including the distinction between video-completion ratio and official course progress. The selected course detail has a manual refresh action; refreshing invalidates only that course's in-memory chapter/task cache and reloads its read-only directory. Rain Classroom completion ratios are covered by a full-directory evidence test.

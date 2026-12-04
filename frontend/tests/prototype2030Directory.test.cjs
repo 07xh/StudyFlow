@@ -27,3 +27,18 @@ test("workspace and data adapter are isolated from the fixture entry and backend
  assert.doesNotMatch(source("Workspace.tsx"),/from "\.\/fixtures"/);
  assert.doesNotMatch(source("directoryAdapter.ts"),/\b(?:fetch|invoke|request)\s*\(/);
 });
+
+test("Rain Classroom progress uses only a complete fully verified video directory",()=>{
+ const {adaptReadOnlyDirectory}=load("prototype2030/directoryAdapter.ts");
+ const base={platform:"yuketang",course_id:"y",title:"雨课堂课程",progress_percent:null,progress_evidence:null,verified_at:null};
+ const pages=[{course_id:"y",offset:0,total:2,next_offset:null,items:[
+  {id:"v1",name:"视频1",chapter:"第一章",progress_percent:100,server_completed:true,last_point_seconds:10,duration_seconds:10,verified_at:"2026-12-04T00:00:00Z"},
+  {id:"v2",name:"视频2",chapter:"第一章",progress_percent:0,server_completed:false,last_point_seconds:0,duration_seconds:10,verified_at:"2026-12-04T00:01:00Z"}
+ ]}];
+ const full=adaptReadOnlyDirectory([{platform:"yuketang",status:"connected",courses:[base]}],[{platform:"yuketang",courseId:"y",pages}]);
+ assert.equal(full.courses[0].percent,50);
+ assert.equal(full.courses[0].metricLabel,"已完成视频占比");
+ assert.match(full.courses[0].metricDetail,/1\/2 节视频/);
+ const partial=adaptReadOnlyDirectory([{platform:"yuketang",status:"connected",courses:[base]}],[{platform:"yuketang",courseId:"y",pages:[{...pages[0],items:[{...pages[0].items[0],verified_at:null,progress_percent:null,server_completed:null},{...pages[0].items[1]}]}]}]);
+ assert.equal(partial.courses[0].percent,null);
+});

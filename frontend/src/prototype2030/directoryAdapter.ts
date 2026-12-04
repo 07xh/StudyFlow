@@ -35,7 +35,7 @@ export function adaptReadOnlyDirectory(states:readonly DirectoryPlatform[],chapt
    }
    const metric=courseMetric(course,summary);
    const verified=state.status==="connected"&&metric.percent!==null&&typeof metric.verifiedAt==="string"&&Number.isFinite(Date.parse(metric.verifiedAt));
-   courses.push({id:course.course_id,platform:p.id,title:course.title,percent:verified?metric.percent:null,evidence:verified?"server_verified":"unknown",metricLabel:metric.label,verifiedAt:verified?metric.verifiedAt??undefined:undefined,lessons:lessons??[],lessonsAvailable:lessons!==null});
+   courses.push({id:course.course_id,platform:p.id,title:course.title,percent:verified?metric.percent:null,evidence:verified?"server_verified":"unknown",metricLabel:metric.label,metricDetail:metric.detail,verifiedAt:verified?metric.verifiedAt??undefined:undefined,lessons:lessons??[],lessonsAvailable:lessons!==null});
   }
  }
  return {courses,platformStatus};

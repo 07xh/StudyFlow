@@ -80,7 +80,15 @@ function LiveReadOnlyWorkspace(){
   }catch(error){if(seq===generation.current)setLessonDetailStates(prev=>({...prev,[key]:{status:"error",message:friendlyBridgeError(error)}}));}
   finally{taskLoading.current.delete(key);}
  },[desktop,platforms,dataRevision]);
+ const refreshSelectedCourse=useCallback((item:RecordItem)=>{
+  const key=courseIdentity(item),prefix=key+"|";if(loading.current.has(key))return;
+  loaded.current.delete(key);setChapters(prev=>prev.filter(e=>!(e.platform===item.platform&&e.courseId===item.id)));
+  setLessonDetails(prev=>{const next={...prev};for(const k of Object.keys(next))if(k.startsWith(prefix))delete next[k];return next;});
+  setLessonDetailStates(prev=>{const next={...prev};for(const k of Object.keys(next))if(k.startsWith(prefix))delete next[k];return next;});
+  for(const k of [...taskLoaded.current])if(k.startsWith(prefix))taskLoaded.current.delete(k);
+  void loadSelectedCourse(item);
+ },[loadSelectedCourse]);
  const snapshot=useMemo(()=>({...adaptReadOnlyDirectory(platforms,chapters),courseErrors,chapterStates}),[platforms,chapters,courseErrors,chapterStates]);
- return <Workspace snapshot={snapshot} onRefresh={desktop?refresh:undefined} refreshing={refreshing} connectionNotice={notice} lastRefreshLabel={lastRefresh?"最近读取："+new Date(lastRefresh).toLocaleTimeString():""} onCourseSelected={loadSelectedCourse} lessonDetails={lessonDetails} lessonDetailStates={lessonDetailStates} onLessonSelected={loadSelectedLesson}/>;
+ return <Workspace snapshot={snapshot} onRefresh={desktop?refresh:undefined} refreshing={refreshing} connectionNotice={notice} lastRefreshLabel={lastRefresh?"最近读取："+new Date(lastRefresh).toLocaleTimeString():""} onCourseSelected={loadSelectedCourse} lessonDetails={lessonDetails} lessonDetailStates={lessonDetailStates} onLessonSelected={loadSelectedLesson} onRefreshCourse={refreshSelectedCourse}/>;
 }
 createRoot(document.getElementById("root")!).render(<React.StrictMode><LiveReadOnlyWorkspace/></React.StrictMode>);

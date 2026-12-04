@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState,type ReactNode} from "react";
-import {BookOpen,Check,ChevronDown,ChevronRight,Palette,PanelLeft,DownloadCloud,Info,ShieldCheck,X} from "lucide-react";
+import {BookOpen,Check,ChevronDown,ChevronRight,Palette,PanelLeft,DownloadCloud,Info,ShieldCheck,X,RefreshCw} from "lucide-react";
 import {providers,percentLabel,evidenceLabel,recordProgressLabel,lessonEvidenceLabel,type Lesson,type RecordItem,type ThemeMode,type TaskDetail} from "./model";
 import {ProgressSurface} from "./progress";
 
@@ -20,7 +20,7 @@ export function EmptySurface({title,detail}:{title:string;detail:string}){
 }
 /** Source: renderFlatCourseDetail / renderChapterItemRow / renderChapterGroupsHtml.
  * The prototype's layout is reused; no automated playback or simulated server writes. */
-export function CourseDetail({course,onLesson,chapterState}:{course:RecordItem;onLesson:(lesson:Lesson)=>void;chapterState?:{status:"loading"|"error";message?:string}}){
+export function CourseDetail({course,onLesson,chapterState,onRefresh}:{course:RecordItem;onLesson:(lesson:Lesson)=>void;chapterState?:{status:"loading"|"error";message?:string};onRefresh?:()=>void}){
  const [filter,setFilter]=useState<"all"|"unknown"|"read">("all");
  const [query,setQuery]=useState("");
  const [closed,setClosed]=useState<string[]>([]);
@@ -30,10 +30,10 @@ export function CourseDetail({course,onLesson,chapterState}:{course:RecordItem;o
  return <>
   <section className="sf-t1-stage p-5">
    <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex items-center gap-2 text-[13px] sf-ink-2"><span className="sf-app-badge" style={{background:p?.bg,color:"#fff"}}>{p?.glyph}</span><span>{p?.name} · {evidenceLabel(course)}</span></div><h2 className="text-[16px] font-semibold sf-ink mt-1.5">{course.title}</h2></div><span className="sf-status-pill" style={{background:"var(--sf-surface-2)",color:"var(--sf-ink-2)"}}>{course.evidence==="sample"?"只读预览":"只读数据"}</span></div>
-   <div className="mt-3.5"><ProgressSurface pct={course.percent} label={recordProgressLabel(course)} units={course.lessonsAvailable===false?undefined:course.lessons.length}/></div>
+   <div className="mt-3.5"><ProgressSurface pct={course.percent} label={recordProgressLabel(course)} units={course.lessonsAvailable===false?undefined:course.lessons.length}/>{course.metricDetail&&<p className="sf-meta mt-2">{course.metricDetail}</p>}</div>
   </section>
   <section className="sf-t1 p-5 space-y-4">
-   <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b sf-divider"><h2 className="sf-h2">章节与学习记录</h2><div className="sf-segment" role="group" aria-label="章节状态">{([{id:"all",label:"全部"},{id:"unknown",label:"待核验"},{id:"read",label:"已读取"}] as const).map(f=><button type="button" key={f.id} aria-pressed={filter===f.id} className={"sf-segment-btn "+(filter===f.id?"is-active":"")} onClick={()=>setFilter(f.id)}>{f.label}</button>)}</div></div>
+   <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b sf-divider"><h2 className="sf-h2">章节与学习记录</h2><div className="flex items-center gap-2">{onRefresh&&<button type="button" className="sf-btn-ghost px-3 py-1.5 rounded-full text-[13px] inline-flex items-center gap-1.5 disabled:opacity-50" disabled={chapterState?.status==="loading"} onClick={onRefresh}><RefreshCw size={13} className={chapterState?.status==="loading"?"animate-spin":""}/>刷新目录</button>}<div className="sf-segment" role="group" aria-label="章节状态">{([{id:"all",label:"全部"},{id:"unknown",label:"待核验"},{id:"read",label:"已读取"}] as const).map(f=><button type="button" key={f.id} aria-pressed={filter===f.id} className={"sf-segment-btn "+(filter===f.id?"is-active":"")} onClick={()=>setFilter(f.id)}>{f.label}</button>)}</div></div></div>
    <input type="search" className="sf-input w-full" aria-label="搜索章节" placeholder="搜索章节…" value={query} onChange={e=>setQuery(e.target.value)}/>
    {groups.map(group=><div key={group}><button type="button" className="w-full flex items-center justify-between text-left px-1 pb-1 text-[13px] font-medium sf-ink-3" aria-expanded={!closed.includes(group)} onClick={()=>setClosed(c=>c.includes(group)?c.filter(x=>x!==group):[...c,group])}>{group}<ChevronDown size={14} className={"sf-chevron "+(closed.includes(group)?"is-rotated":"")}/></button><div className={"sf-collapse "+(closed.includes(group)?"is-closed":"")}><div className="sf-collapse-inner sf-inset-list">{lessons.filter(l=>l.group===group).map(l=><div className="sf-slot-row py-2.5 px-3 rounded-xl hover:bg-[var(--sf-surface-2)]" key={l.id}><div className="flex items-center justify-between gap-2.5"><div className="flex items-center gap-3 min-w-0 flex-1">{l.serverCompleted===true?<Check size={16} style={{color:"var(--sf-ok)"}}/>:<span className="w-2 h-2 rounded-full flex-shrink-0 mx-1" style={{background:"var(--sf-ink-3)",opacity:.5}}/>}<button type="button" className="min-w-0 flex-1 text-left group" onClick={()=>onLesson(l)}><span className="block text-[14px] sf-ink group-hover:text-[var(--sf-accent-text)] transition-colors truncate">{l.title}</span><span className="block text-[13px] sf-ink-3 tabular-nums truncate">{l.kind} · {l.duration} · {lessonEvidenceLabel(l)}</span></button></div><span className="text-[13px] sf-ink-3">{percentLabel(l.percent)}</span></div></div>)}</div></div></div>)}
    {!groups.length&&<div className="py-6 text-center sf-meta" role={chapterState?.status==="error"?"alert":"status"}>{chapterState?.status==="loading"?"正在读取真实章节目录…":chapterState?.status==="error"?"章节目录读取失败："+(chapterState.message||"请稍后重试"):course.lessonsAvailable===false?"选择课程后自动读取真实章节目录":course.lessons.length===0?"暂无学习项":"没有匹配的章节"}</div>}
