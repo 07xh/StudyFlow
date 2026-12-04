@@ -14,3 +14,6 @@ Source-aligned JSX components for course rows, course detail groups, chapter dra
 
 ## Phase 3
 Original HTML modal wrappers and diagnostic tab/timeline geometry translated into isolated React components. Commands navigate pages and visual course samples only; confirmation hides visual samples only. Browser smoke workflow captures preview screens. No production replacement or external connections.
+
+## Phase 4
+Original notification popover (372px), update sheet (460px) and right drawer (420px) DOM wrappers. Notification and update content remains disconnected, clearly labeled preview-only. The workflow now uses the existing repository's isolated Playwright 1.62.1 setup after the earlier version failed on Ubuntu 26.04. Added geometry and modal smoke checks.

@@ -7,17 +7,18 @@ import "./source-design.css";
 // Isolated visual acceptance entry. No legacy CSS, IPC or production session.
 import {providers,titles,type Page,type RecordItem,type Lesson,type ThemeMode} from "./model";
 import {fixtures} from "./fixtures";
-import {CommandPalette,ConfirmPreview} from "./overlays";
+import {CommandPalette,ConfirmPreview,UpdatePreview} from "./overlays";
+import {NotificationCenter} from "./notifications";
 import {DiagnosticsView} from "./diagnostics";
 import {CourseRow,CourseDetail,LessonDrawer,EmptySurface,SettingsView} from "./surfaces";
 function Preview(){
  const [page,setPage]=useState<Page>("overview"),[collapsed,setCollapsed]=useState(false),[mobile,setMobile]=useState(false);
  const [theme,setTheme]=useState<ThemeMode>("light"),[sample,setSample]=useState(false),[selected,setSelected]=useState(""),[searchOpen,setSearchOpen]=useState(false);
- const [confirm,setConfirm]=useState(false);
+ const [confirm,setConfirm]=useState(false),[update,setUpdate]=useState(false);
  const [drawer,setDrawer]=useState<{course:RecordItem;lesson:Lesson}|null>(null);
  useEffect(()=>{const media=window.matchMedia("(prefers-color-scheme: dark)");const apply=()=>{document.documentElement.dataset.theme=theme==="system"?(media.matches?"dark":"light"):theme;};apply();media.addEventListener("change",apply);return()=>media.removeEventListener("change",apply);},[theme]);
  const courses=sample?fixtures:[], provider=providers.find(p=>p.id===page), current=courses.filter(c=>c.platform===page), course=current.find(c=>c.id===selected);
- function navigate(p:Page){setDrawer(null);setPage(p);setMobile(false);setSelected("");setSearchOpen(false);}
+ function navigate(p:Page){setUpdate(false);setDrawer(null);setPage(p);setMobile(false);setSelected("");setSearchOpen(false);}
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(e.isComposing||e.defaultPrevented||document.querySelector("[aria-modal=true]"))return;if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setSearchOpen(v=>!v);}else if(e.key==="["){e.preventDefault();setCollapsed(v=>!v);}else if(e.key==="Escape"){setSearchOpen(false);setMobile(false);}};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);},[]);
  function nav(key:Page,label:string,icon:React.ReactNode){return <button key={key} type="button" title={label} aria-label={label} aria-current={page===key?"page":undefined} className={"sf-nav-btn w-full flex items-center py-2 text-[14px] "+(page===key?"is-active ":"")+(collapsed?"justify-center px-0":"justify-between px-2.5")} onClick={()=>navigate(key)}><span className="flex items-center gap-2.5 min-w-0">{icon}{!collapsed&&<span className="truncate">{label}</span>}</span></button>}
  const badge=(p:typeof providers[number])=><span className="sf-app-badge" style={{background:p.bg,color:"#fff"}}>{p.glyph}</span>;
@@ -34,7 +35,7 @@ function Preview(){
    <div className="mt-4 sf-t1 px-3 py-2.5"><span className="sf-meta">{collapsed?"预览":"独立视觉验收 · 无业务连接"}</span></div>
   </aside>
   <main className="flex-1 min-w-0 flex flex-col pb-6">
-   <div className="sf-topbar-bg sticky top-0 z-20 px-4 sm:px-7 py-3 border-b sf-divider"><div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3 min-w-0"><h1 className="sf-h1 truncate">{titles[page]}</h1><span className="sf-meta">视觉验收</span></div><div className="flex items-center gap-2"><button type="button" className="sf-btn-ghost px-3 py-1.5 rounded-full text-[13px]" onClick={()=>{if(sample)setConfirm(true);else setSample(true);}}>{sample?"切换空态":"查看测试样例"}</button><button type="button" className="sf-btn-ghost px-3.5 py-1.5 rounded-full text-[13px] flex items-center gap-2" onClick={()=>setSearchOpen(v=>!v)}><Search size={14}/><span>搜索页面</span><kbd className="sf-kbd">Ctrl K</kbd></button><button type="button" aria-label="切换主题" className="sf-toolbar-icon w-8 h-8 flex items-center justify-center" onClick={()=>setTheme(t=>t==="light"?"dark":"light")}>{theme==="light"?<Sun size={16}/>:<Moon size={16}/>}</button></div></div></div>
+   <div className="sf-topbar-bg sticky top-0 z-20 px-4 sm:px-7 py-3 border-b sf-divider"><div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-3 min-w-0"><h1 className="sf-h1 truncate">{titles[page]}</h1><span className="sf-meta">视觉验收</span></div><div className="flex items-center gap-2"><button type="button" className="sf-btn-ghost px-3 py-1.5 rounded-full text-[13px]" onClick={()=>{if(sample)setConfirm(true);else setSample(true);}}>{sample?"切换空态":"查看测试样例"}</button><button type="button" className="sf-btn-ghost px-3.5 py-1.5 rounded-full text-[13px] flex items-center gap-2" onClick={()=>setSearchOpen(v=>!v)}><Search size={14}/><span>搜索页面</span><kbd className="sf-kbd">Ctrl K</kbd></button><button type="button" aria-label="切换主题" className="sf-toolbar-icon w-8 h-8 flex items-center justify-center" onClick={()=>setTheme(t=>t==="light"?"dark":t==="dark"?"system":"light")}>{theme==="light"?<Sun size={16}/>:<Moon size={16}/>}</button><NotificationCenter sample={sample} onUpdate={()=>setUpdate(true)}/></div></div></div>
    <div id="view-root" className="flex-1 px-4 sm:px-7 py-5 max-w-[1320px] w-full mx-auto">
     {page==="overview"&&<>
       <section className="sf-t1 overflow-hidden sf-stat-grid mb-5 tabular-nums">{[["已读取课程",courses.length,"var(--sf-accent-text)"],["待核验课程",courses.filter(c=>c.percent===null).length,"var(--sf-warn)"],["进度已知",courses.filter(c=>c.percent!==null).length,"var(--sf-ink)"],["全部平台",providers.length,"var(--sf-ink-2)"]].map(([label,value,color])=><div className="sf-stat-cell px-5 py-4" key={label}><div className="sf-meta flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full" style={{background:String(color)}}/>{label}</div><div className="text-[23px] sf-stat-num mt-1" style={{color:String(color)}}>{value}</div></div>)}</section>
@@ -50,6 +51,7 @@ function Preview(){
    </div>
   </main>
   {searchOpen&&<CommandPalette courses={courses} onClose={()=>setSearchOpen(false)} onNavigate={(p,id)=>{navigate(p);if(id)setSelected(id);}}/>}
+  {update&&<UpdatePreview onClose={()=>setUpdate(false)}/>}
   {confirm&&<ConfirmPreview onClose={()=>setConfirm(false)} onConfirm={()=>{setConfirm(false);setSample(false);setSelected("");setDrawer(null);}}/>}
   {drawer&&<LessonDrawer course={drawer.course} lesson={drawer.lesson} onClose={()=>setDrawer(null)}/>}
  </div>;
