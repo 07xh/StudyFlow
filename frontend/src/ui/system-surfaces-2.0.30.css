@@ -27,3 +27,20 @@
 .sf-shell .sf-system-records :is(.sf-log-row,.sf-history-list article):last-child{border-bottom:0}
 .sf-shell .sf-system-records :is(.sf-log-row,.sf-history-list article):hover{background:var(--sf-surface-hover)}
 @media(prefers-reduced-motion:reduce){.sf-theme-card{transition:none!important}}
+
+/* 2.0.30 diagnostic status strip and inset event timeline. */
+.sf-shell .sf-diagnostic-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;overflow:hidden;background:var(--sf-border);margin:12px 0 18px}
+.sf-shell .sf-diagnostic-cell{display:flex;align-items:center;gap:10px;text-align:left;min-width:0;padding:14px 16px;border:0;border-radius:0;box-shadow:none;background:var(--sf-surface-1);color:var(--sf-ink);cursor:pointer}
+.sf-shell .sf-diagnostic-cell.is-selected{background:var(--sf-surface-2);box-shadow:inset 0 -2px var(--sf-accent)}
+.sf-shell .sf-diagnostic-cell:hover{background:var(--sf-surface-control)}
+.sf-diagnostic-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sf-diagnostic-copy small{font-size:13px;color:var(--sf-ink-2);white-space:normal}
+.sf-diagnostic-copy strong{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+.sf-event-icon{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:9px;background:var(--sf-surface-2);color:var(--sf-ink-2)}
+.sf-event-icon.ok{background:var(--sf-ok-soft);color:var(--sf-ok)}
+.sf-event-icon.warn{background:var(--sf-warn-soft);color:var(--sf-warn)}
+.sf-event-icon.accent{background:var(--sf-accent-soft);color:var(--sf-accent-text)}
+.sf-shell .sf-system-records .sf-log-main strong{font-size:14px;font-weight:600}
+.sf-shell .sf-system-records .sf-log-main>div span,.sf-shell .sf-system-records .sf-log-main p,.sf-shell .sf-system-records .sf-log-row time{font-size:13px;color:var(--sf-ink-2)}
+@media(max-width:1150px){.sf-shell .sf-diagnostic-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.sf-shell .sf-diagnostic-cell{padding:10px;gap:6px}.sf-event-icon{width:28px;height:28px}}
