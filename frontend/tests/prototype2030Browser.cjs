@@ -122,5 +122,11 @@ const assert=require("node:assert/strict");
   await local.reload();
   await local.getByLabel("选择只读目录 JSON").waitFor();
   await local.close();
+  const live=await browser.newPage({viewport:{width:1440,height:900}});
+  await live.goto("http://127.0.0.1:4175/live-2030.html");
+  await live.getByText(/真实课程数据接入仅支持 Windows 桌面版/).waitFor();
+  await live.getByRole("button",{name:"查看测试样例",exact:true}).waitFor({state:"detached"});
+  await live.screenshot({path:"prototype-captures/live-entry-no-desktop.png",fullPage:true});
+  await live.close();
  }finally{await browser?.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

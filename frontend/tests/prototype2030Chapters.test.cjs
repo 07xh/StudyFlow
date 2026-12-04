@@ -33,3 +33,11 @@ test("reuse original course metric semantics",()=>{
  assert.equal(result.metricLabel,"满进度知识点占比");
  assert.equal(result.percent,40);
 });
+
+test("actual chapter and unit directory rows remain unverified and never invent percentages",()=>{
+ const {adaptChapterDirectory}=load("prototype2030/chapterAdapter.ts");
+ const x=adaptChapterDirectory("xuexitong","c",[{platform:"xuexitong",courseId:"c",chapters:[{id:"ch",title:"第一章",completed:true,locked:false}]}]);
+ const u=adaptChapterDirectory("ucampus","c",[{platform:"ucampus",courseId:"c",units:[{id:"unit",title:"Unit 1",completed:true}]}]);
+ assert.deepEqual([x[0].percent,x[0].serverCompleted,x[0].evidence],[null,true,"platform_flag"]);
+ assert.deepEqual([u[0].percent,u[0].serverCompleted,u[0].evidence],[null,null,"unknown"]);
+});

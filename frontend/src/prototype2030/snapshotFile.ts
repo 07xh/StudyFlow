@@ -31,12 +31,13 @@ const video=fields({id,name:id,chapter:text,progress_percent:nullable(num),serve
 const page=fields({course_id:id,offset:num,total:num,next_offset:nullable(num),items:list(video)});
 const task=fields({id,type:text,title:id,chapter_id:text,completed:nullable(bool)});
 const unit=fields({id,title:id,completed:nullable(bool)});
+const xchapter=fields({id,title:id,completed:bool,locked:bool});
 const utask=fields({id,unit_id:text,title:id,type:text,required:nullable(bool),completed:nullable(bool)});
 const chapter:Rule=v=>object(v)&&(
  v.platform==="zhidao"?fields({platform:oneOf("zhidao"),courseId:id,detail})(v):
  v.platform==="yuketang"?fields({platform:oneOf("yuketang"),courseId:id,pages:list(page)})(v):
- v.platform==="xuexitong"?fields({platform:oneOf("xuexitong"),courseId:id,tasks:list(task)})(v):
- v.platform==="ucampus"?fields({platform:oneOf("ucampus"),courseId:id,units:list(unit),tasks:list(utask)})(v):false
+ v.platform==="xuexitong"?fields({platform:oneOf("xuexitong"),courseId:id},{chapters:list(xchapter),tasks:list(task)})(v)&&(Array.isArray(v.chapters)||Array.isArray(v.tasks)):
+ v.platform==="ucampus"?fields({platform:oneOf("ucampus"),courseId:id,units:list(unit)},{tasks:list(utask)})(v):false
 );
 const envelope=fields({schema:oneOf(1),platforms:list(directory)},{chapters:list(chapter)});
 export function parseSnapshotFile(source:string):DirectorySnapshot{

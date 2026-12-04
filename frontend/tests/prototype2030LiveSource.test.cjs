@@ -1,0 +1,52 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const load=require("./helpers/load.cjs");
+const {loadPlatformDirectory,loadCourseChapterDirectory}=load("prototype2030/readOnlySource.ts");
+const platforms=["zhidao","yuketang","xuexitong","ucampus"];
+const statuses=()=>platforms.map(platform=>({platform,status:"connected",message:"ok",courses:[]}));
+const course=(platform,id="c")=>({platform,course_id:id,title:"真实课程",progress_percent:null,progress_evidence:null,verified_at:null});
+function mock(overrides={}){
+ const calls=[];
+ return {calls,source:{
+  fetchStatuses:async()=>statuses(),
+  fetchCourses:async p=>[course(p)],
+  request:async message=>{calls.push(message);const fn=overrides[message.operation];return fn?fn(message):[];}
+ }};
+}
+test("platform directory reads only connected course lists and isolates partial failures",async()=>{
+ const m=mock();m.source.fetchStatuses=async()=>statuses().map(s=>s.platform==="ucampus"?{...s,status:"not_connected"}:s);
+ m.source.fetchCourses=async p=>{if(p==="yuketang")throw Error("PLATFORM_NOT_READY");return [course(p)];};
+ const result=await loadPlatformDirectory(m.source);
+ assert.equal(result.platforms.find(p=>p.platform==="ucampus").courses.length,0);
+ assert.equal(result.platforms.find(p=>p.platform==="zhidao").courses.length,1);
+ assert.equal(result.courseErrors.yuketang,"PLATFORM_NOT_READY");
+ assert.equal(result.courseErrors.ucampus,undefined);
+});
+test("Zhidao, Xuexitong and UCampus use only their existing read-only directory operations",async()=>{
+ const m=mock({
+  "zhidao.course.detail":()=>({course_key:"c",title:"真实课程",course_type:"shared",verified:true,stale:false,verified_at:"2026-12-04T00:00:00Z",done:1,total:1,percent:100,items:[]}),
+  "xuexitong.chapters.list":()=>[{id:"ch",title:"第一章",completed:false,locked:false}],
+  "ucampus.units.list":()=>[{id:"u",title:"Unit 1",completed:null}]
+ });
+ const z=await loadCourseChapterDirectory(m.source,course("zhidao"));
+ const x=await loadCourseChapterDirectory(m.source,course("xuexitong"));
+ const u=await loadCourseChapterDirectory(m.source,course("ucampus"));
+ assert.equal(z.platform,"zhidao");assert.equal(x.platform,"xuexitong");assert.equal(u.platform,"ucampus");
+ assert.deepEqual(m.calls.map(c=>c.operation),["zhidao.course.detail","xuexitong.chapters.list","ucampus.units.list"]);
+});
+test("Rain Classroom pagination must be complete, sequential and bounded",async()=>{
+ const m=mock({"yuketang.course.detail":message=>message.offset===0
+  ?{course_id:"c",offset:0,total:2,next_offset:1,items:[{id:"v1",name:"V1",chapter:"C",progress_percent:100,server_completed:true,last_point_seconds:10,duration_seconds:10,verified_at:"2026-12-04T00:00:00Z"}]}
+  :{course_id:"c",offset:1,total:2,next_offset:null,items:[{id:"v2",name:"V2",chapter:"C",progress_percent:0,server_completed:false,last_point_seconds:0,duration_seconds:10,verified_at:"2026-12-04T00:00:00Z"}]}});
+ const result=await loadCourseChapterDirectory(m.source,course("yuketang"));
+ assert.equal(result.platform,"yuketang");assert.equal(result.pages.length,2);
+ assert.deepEqual(m.calls.map(c=>c.offset),[0,1]);
+ const broken=mock({"yuketang.course.detail":()=>({course_id:"other",offset:0,total:1,next_offset:null,items:[]})});
+ await assert.rejects(()=>loadCourseChapterDirectory(broken.source,course("yuketang")),/INVALID_IPC_RESPONSE/);
+});
+test("chapter directory responses reject malformed rows rather than fabricate data",async()=>{
+ const x=mock({"xuexitong.chapters.list":()=>[{id:"",title:"bad",completed:false,locked:false}]});
+ await assert.rejects(()=>loadCourseChapterDirectory(x.source,course("xuexitong")),/INVALID_IPC_RESPONSE/);
+ const u=mock({"ucampus.units.list":()=>[{id:"u",title:"Unit",completed:"yes"}]});
+ await assert.rejects(()=>loadCourseChapterDirectory(u.source,course("ucampus")),/INVALID_IPC_RESPONSE/);
+});

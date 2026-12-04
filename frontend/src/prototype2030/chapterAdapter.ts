@@ -1,13 +1,14 @@
 import type {ZhidaoCourseDetail,YuketangCourseProgress,XuexitongTaskItem,UCampusUnit,UCampusTask} from "../bridge";
 import type {Provider,Lesson} from "./model";
+import type {XuexitongChapter} from "../xuexitongCatalog";
 
 // Read-only projection of existing response TYPES. No runtime bridge import or IPC.
 // Callers must scope the supplied data to the actual course and current session.
 export type ChapterDirectory =
  |{platform:"zhidao";courseId:string;detail:ZhidaoCourseDetail}
  |{platform:"yuketang";courseId:string;pages:readonly YuketangCourseProgress[]}
- |{platform:"xuexitong";courseId:string;tasks:readonly XuexitongTaskItem[]}
- |{platform:"ucampus";courseId:string;units:readonly UCampusUnit[];tasks:readonly UCampusTask[]};
+ |{platform:"xuexitong";courseId:string;chapters?:readonly XuexitongChapter[];tasks?:readonly XuexitongTaskItem[]}
+ |{platform:"ucampus";courseId:string;units:readonly UCampusUnit[];tasks?:readonly UCampusTask[]};
 const validDate=(value:string|null|undefined)=>typeof value==="string"&&Number.isFinite(Date.parse(value));
 const validPct=(value:number|null|undefined):number|null=>typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=100?value:null;
 const duration=(seconds:number|null|undefined)=>typeof seconds==="number"&&Number.isFinite(seconds)&&seconds>=0?Math.floor(seconds/60)+":"+String(Math.floor(seconds%60)).padStart(2,"0"):"时长未知";
@@ -46,10 +47,14 @@ export function adaptChapterDirectory(platform:Provider,courseId:string,entries:
    return lesson(item.id,item.name,item.chapter||"课程目录","视频",item.duration_seconds,pct,completed,verified&&(pct!==null||completed!==null)?"server_verified":"unknown",verified?item.verified_at??undefined:undefined);
   });
  }else if(entry.platform==="xuexitong"){
-  result=entry.tasks.map(t=>lesson(t.id,t.title,t.chapter_id?"章节 "+t.chapter_id:"课程目录",t.type||"学习资源",null,null,flag(t.completed),typeof t.completed==="boolean"?"platform_flag":"unknown"));
+  if(entry.chapters)result=entry.chapters.map(c=>lesson(c.id,c.title,"课程章节","章节",null,null,c.locked?null:c.completed,c.locked?"unknown":"platform_flag"));
+  else if(entry.tasks)result=entry.tasks.map(t=>lesson(t.id,t.title,t.chapter_id?"章节 "+t.chapter_id:"课程目录",t.type||"学习资源",null,null,flag(t.completed),typeof t.completed==="boolean"?"platform_flag":"unknown"));
+  else return null;
  }else{
-  const units=new Map(entry.units.map(u=>[u.id,u.title]));
-  result=entry.tasks.map(t=>lesson(t.id,t.title,units.get(t.unit_id)||"课程目录",t.type||"学习资源",null,null,flag(t.completed),typeof t.completed==="boolean"?"platform_flag":"unknown"));
+  if(entry.tasks){
+   const units=new Map(entry.units.map(u=>[u.id,u.title]));
+   result=entry.tasks.map(t=>lesson(t.id,t.title,units.get(t.unit_id)||"课程目录",t.type||"学习资源",null,null,flag(t.completed),typeof t.completed==="boolean"?"platform_flag":"unknown"));
+  }else result=entry.units.map(u=>lesson(u.id,u.title,"课程单元","单元",null,null,null,"unknown"));
  }
  // Reject ambiguous identities; don't accidentally display one record as another.
  if(result.some(l=>!l.id.trim()||!l.title.trim())||new Set(result.map(l=>l.id)).size!==result.length)return null;
