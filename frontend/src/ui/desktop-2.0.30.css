@@ -17,6 +17,7 @@
 }
 .sf-desktop-2030 .sf-sidebar-shell{
   grid-column:1;grid-row:2/4;min-width:0;min-height:0;overflow:auto;
+  width:100%;max-width:100%;justify-self:stretch;align-self:stretch;box-sizing:border-box;
   padding:12px;display:flex;flex-direction:column;gap:16px;
   background:var(--sf-sidebar);backdrop-filter:blur(24px) saturate(175%);
   -webkit-backdrop-filter:blur(24px) saturate(175%);border-right:1px solid var(--sf-border);
@@ -84,4 +85,4 @@
   .sf-desktop-2030 .sf-nav-btn{padding:7px 4px;font-size:12px;gap:6px}
   .app.sf-shell.sf-desktop-2030 .main{padding:10px}
 }
-@media(prefers-reduced-motion:reduce){.app.sf-shell.sf-desktop-2030,.sf-desktop-2030 .sf-nav-btn{transition-duration:.01ms!important}}
+@media(prefers-reduced-motion:reduce){.app.sf-shell.sf-desktop-2030,.sf-desktop-2030 .sf-nav-btn{transition:none!important}}

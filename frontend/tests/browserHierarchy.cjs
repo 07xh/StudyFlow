@@ -29,8 +29,20 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.getByRole('progressbar').count(),0,'Empty account cannot have percentage progress');
    assert.equal(await page.getByRole('button',{name:'课程中心',exact:true}).count(),0,'The global course center navigation is removed');
    await page.getByRole('button',{name:'收起侧边栏',exact:true}).first().click();
+   await page.waitForFunction(()=>{
+     const shell=document.querySelector('.sf-desktop-2030');
+     const rail=document.querySelector('aside.sf-sidebar-shell');
+     return shell?.classList.contains('sf-sidebar-collapsed')&&Math.abs(rail.getBoundingClientRect().width-68)<2;
+   },null,{timeout:3000});
+   assert.equal(await page.evaluate(()=>localStorage.getItem('studyflow.nav.sidebar-collapsed')),'true');
    assert.ok(Math.abs((await page.locator('aside.sf-sidebar-shell').boundingBox()).width-68)<2);
    await page.getByRole('button',{name:'展开侧边栏',exact:true}).first().click();
+   await page.waitForFunction(()=>{
+     const shell=document.querySelector('.sf-desktop-2030');
+     const rail=document.querySelector('aside.sf-sidebar-shell');
+     return !shell?.classList.contains('sf-sidebar-collapsed')&&rail.getBoundingClientRect().width>68;
+   },null,{timeout:3000});
+   assert.equal(await page.evaluate(()=>localStorage.getItem('studyflow.nav.sidebar-collapsed')),'false');
    await page.keyboard.press('Control+k');
    await page.getByRole('dialog',{name:'快捷指令面板'}).waitFor();
    await page.getByRole('textbox',{name:'搜索快捷指令'}).fill('雨课堂');
