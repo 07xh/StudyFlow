@@ -1,0 +1,25 @@
+name: Prototype 2.0.30 isolated UI
+on:
+  push:
+    branches: ["refactor/prototype-direct-2030"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build:prototype2030
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        with:
+          name: StudyFlow-Prototype-2030
+          path: frontend/dist-prototype-2030

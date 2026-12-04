@@ -8,3 +8,6 @@ Separate production-style preview build: npx vite build --config vite.prototype-
 Phase 1 only: shell, overview, provider workspace, basic settings and diagnostic empty states. Source management is a placeholder. The UI Kit's production-adapted components, additional dialogs and exact page details have not been migrated to this branch. No legacy source deletion or main entry replacement until independent visual acceptance and real read-only adapter integration.
 
 The original PR #260 is retained as a separate branch and is not the baseline.
+
+## Phase 2
+Source-aligned JSX components for course rows, course detail groups, chapter drawer and the standalone settings categories. The original style blocks remain unchanged. The preview uses a separate fixture module; there is still no IPC, account or production task integration. Run `npm run build:prototype2030`; the isolated push workflow builds the preview and runs the existing regression tests. No production entry change.
