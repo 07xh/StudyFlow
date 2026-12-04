@@ -86,3 +86,9 @@
 .sf-btn-primary:hover:not(:disabled) { background-color: var(--sf-accent-hover); }
 .sf-btn-ghost { background-color: var(--sf-surface-control); color: var(--sf-ink-2); border: 1px solid var(--sf-border-strong); border-radius: 999px; box-shadow: var(--sf-specular); cursor: pointer; }
 .sf-btn-danger { background-color: var(--sf-danger); color: #fff; border: none; border-radius: 999px; cursor: pointer; }
+
+/* UI Kit modal and toolbar primitives, scoped to the command palette. */
+.sf-command-overlay { position: fixed; inset: 0; z-index: 10040; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--sf-backdrop); }
+.sf-command-dialog { width: 100%; border-radius: 16px; background: var(--sf-pill-bg); backdrop-filter: blur(14px) saturate(150%); border: 1px solid var(--sf-border-strong); box-shadow: var(--sf-shadow-popover), var(--sf-specular); }
+.sf-toolbar-icon { color: var(--sf-ink-2); background: transparent; border-radius: 999px; border: none; cursor: pointer; transition: background-color 140ms var(--sf-ease), color 140ms var(--sf-ease), transform 110ms var(--sf-ease); }
+.sf-toolbar-icon:hover { background: var(--sf-surface-hover); color: var(--sf-ink); }

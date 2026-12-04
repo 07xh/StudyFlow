@@ -9,6 +9,8 @@ import {
 import type {LucideIcon} from "lucide-react";
 import {getCurrentWindow} from "@tauri-apps/api/window";
 import {NoticeBanner} from "./NoticeBanner";
+import {CommandPalette,type CommandEntry} from "./CommandPalette";
+import {Search} from "lucide-react";
 import {PageSurface} from "./PageSurface";
 import "./foundation.css";
 
@@ -53,6 +55,22 @@ export function AppShell({
   page,onNavigate,settingsOpen,onOpenSettings,dark,onThemeToggle,onRefresh,refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
 }:Props){
   const [platformExpanded,setPlatformExpanded]=useState(readPlatformExpanded);
+  const [commandOpen,setCommandOpen]=useState(false);
+  useEffect(()=>{
+    function openCommand(event:KeyboardEvent){
+      if(event.isComposing||event.defaultPrevented||settingsOpen||document.querySelector('[aria-modal="true"]'))return;
+      if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){
+        event.preventDefault();setCommandOpen(true);
+      }
+    }
+    window.addEventListener("keydown",openCommand);
+    return()=>window.removeEventListener("keydown",openCommand);
+  },[settingsOpen]);
+  const commands:CommandEntry[]=[
+    ...workspaceNavigation.concat(platformNavigation).map(item=>({id:item.id,category:"功能页面" as const,title:titles[item.id],description:"打开 "+item.label,onRun:()=>onNavigate(item.id)})),
+    {id:"settings",category:"功能页面",title:"应用设置",description:"打开设置",onRun:onOpenSettings},
+    {id:"theme",category:"界面偏好",title:dark?"切换浅色主题":"切换深色主题",description:"改变应用外观",onRun:onThemeToggle}
+  ];
 
   useEffect(()=>{
     try{window.localStorage.setItem("studyflow.nav.platform-expanded",String(platformExpanded));}
@@ -162,6 +180,7 @@ export function AppShell({
         </div>}
       </div>
       <div className="sf-header-actions">
+        <button type="button" className="theme-button" aria-label="打开快捷指令面板" title="快捷指令 Ctrl+K" onClick={()=>setCommandOpen(true)}><Search size={17}/></button>
         <span className="sf-mode">
           {desktop?"Windows 桌面":"浏览器预览"}
         </span>
@@ -183,5 +202,6 @@ export function AppShell({
       <NoticeBanner message={notice} onDismiss={onDismissNotice}/>
       <PageSurface page={page}>{children}</PageSurface>
     </main>
+    <CommandPalette open={commandOpen} items={commands} onClose={()=>setCommandOpen(false)}/>
   </div>;
 }
