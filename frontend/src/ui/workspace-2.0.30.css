@@ -45,3 +45,10 @@
 .sf-shell .sf-chapter-detail-link{min-width:0;max-width:100%;padding:0;border:0;background:transparent;box-shadow:none;color:var(--sf-ink);font:inherit;font-weight:550;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
 .sf-shell .sf-chapter-detail-link:hover{color:var(--sf-accent-text)}
 .sf-shell .sf-chapter-detail-link:focus-visible{outline:2px solid var(--sf-accent);outline-offset:3px;border-radius:4px}
+
+/* Keep the focus trap and modal lock active until the exit animation finishes. */
+.sf-drawer-overlay.is-closing{animation:sf-drawer-fade-out 200ms var(--sf-ease) both;pointer-events:none}
+.sf-drawer-overlay.is-closing .sf-drawer-panel{animation:sf-drawer-exit 200ms var(--sf-ease) both}
+@keyframes sf-drawer-exit{from{transform:translateX(0)}to{transform:translateX(100%)}}
+@keyframes sf-drawer-fade-out{from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.sf-drawer-overlay.is-closing,.sf-drawer-overlay.is-closing .sf-drawer-panel{animation:none!important}}

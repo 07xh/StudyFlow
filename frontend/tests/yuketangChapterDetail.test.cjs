@@ -6,33 +6,17 @@ const ts=require("typescript");
 const React=require("react");
 const {create,act}=require("react-test-renderer");
 
-function sharedViews(){
-  const source=fs.readFileSync(path.join(__dirname,"../src/ui/CourseRecordViews.tsx"),"utf8");
-  const code=ts.transpileModule(source,{fileName:"CourseRecordViews.tsx",compilerOptions:{
-    module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020
-  }}).outputText;
-  const mod={exports:{}};
-  new Function("module","exports","require",code)(mod,mod.exports,require);
-  return mod.exports;
-}
-
+const load=require("./helpers/load.cjs");
 function component(request){
-  const source=fs.readFileSync(path.join(__dirname,"../src/components/YuketangCourseDetailPanel.tsx"),"utf8");
-  const code=ts.transpileModule(source,{fileName:"YuketangCourseDetailPanel.tsx",compilerOptions:{
-    module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020
-  }}).outputText;
-  const mod={exports:{}};
-  new Function("module","exports","require",code)(mod,mod.exports,name=>
-    name==="../bridge"?{request,friendlyBridgeError:()=> "读取失败"}:
-    name==="../ui/CourseRecordViews"?sharedViews():require(name));
-  const Panel=mod.exports.YuketangCourseDetailPanel;
-  Panel.verify=mod.exports.verifyYuketangCourse;
-  Panel.verifyPlayed=mod.exports.verifyYuketangPlayedVideo;
-  Panel.verifyOne=mod.exports.verifyYuketangVideoAtIndex;
-  Panel.reset=mod.exports.resetYuketangVerification;
-  Panel.summary=mod.exports.getYuketangVideoSummary;
-  Panel.subscribeOverview=mod.exports.subscribeYuketangVerification;
-  Panel.overviewRevision=mod.exports.getYuketangVerificationRevision;
+  const mod=load("components/YuketangCourseDetailPanel.tsx",{"bridge.ts":{request,friendlyBridgeError:()=>"读取失败"}});
+  const Panel=mod.YuketangCourseDetailPanel;
+  Panel.verify=mod.verifyYuketangCourse;
+  Panel.verifyPlayed=mod.verifyYuketangPlayedVideo;
+  Panel.verifyOne=mod.verifyYuketangVideoAtIndex;
+  Panel.reset=mod.resetYuketangVerification;
+  Panel.summary=mod.getYuketangVideoSummary;
+  Panel.subscribeOverview=mod.subscribeYuketangVerification;
+  Panel.overviewRevision=mod.getYuketangVerificationRevision;
   return Panel;
 }
 const course={platform:"yuketang",course_id:"123",title:"课程"};
