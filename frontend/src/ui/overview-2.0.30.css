@@ -1,0 +1,36 @@
+/* Prototype 2.0.30 overview: compact ceramic stat strip and inset course list.
+   Existing CourseMetrics labels and verified course data are retained. */
+.sf-desktop-2030 .main .sf-overview-stats{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;
+  overflow:hidden;background:var(--sf-border);margin:0 0 20px;
+}
+.sf-overview-stats .sf-stat-cell{background:var(--sf-surface-1);padding:16px 20px;min-width:0;text-align:left}
+.sf-stat-label{display:flex;align-items:center;gap:6px;color:var(--sf-ink-2);font-size:13px;line-height:1.45}
+.sf-stat-dot{width:6px;height:6px;border-radius:999px;flex:none;background:var(--sf-ink-3)}
+.sf-stat-dot.accent{background:var(--sf-accent)}
+.sf-stat-dot.ok{background:var(--sf-ok)}
+.sf-stat-dot.warn{background:var(--sf-warn)}
+.sf-stat-num{font-size:23px;font-weight:650;letter-spacing:-.025em;font-variant-numeric:tabular-nums;color:var(--sf-ink);margin-top:5px}
+.sf-stat-num.accent{color:var(--sf-accent-text)}
+.sf-stat-num.ok{color:var(--sf-ok)}
+.sf-stat-num.warn{color:var(--sf-warn)}
+.sf-stat-num small{font-size:13px;color:var(--sf-ink-2);font-weight:400}
+.sf-desktop-2030 .main :is(.sf-overview-courses,.sf-overview-platforms) .section-head h3{font-size:15px;font-weight:630;letter-spacing:-.015em;color:var(--sf-ink)}
+.sf-overview-list{overflow:hidden}
+.sf-overview-course-row{display:flex;align-items:center;gap:12px;min-width:0;padding:14px 16px}
+.sf-overview-course-row+.sf-overview-course-row{border-top:1px solid var(--sf-border)}
+.sf-overview-course-row:hover{background:var(--sf-surface-hover)}
+.sf-overview-course-main{flex:1;min-width:0;display:grid;gap:6px}
+.sf-overview-course-title{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
+.sf-overview-course-title strong{font-size:14px;font-weight:600;color:var(--sf-ink);overflow-wrap:anywhere}
+.sf-overview-course-meta{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;color:var(--sf-ink-2);font-size:13px;font-variant-numeric:tabular-nums}
+.sf-track{position:relative;height:5px;border-radius:999px;background:var(--sf-track-bg);box-shadow:inset 0 .5px 1px rgba(15,23,42,.09);overflow:hidden}
+.sf-track-confirmed{position:absolute;inset:0 auto 0 0;background:var(--sf-accent);border-radius:999px;transition:width 420ms var(--sf-ease),background-color 220ms var(--sf-ease)}
+.sf-track-confirmed.is-done{background:var(--sf-ok)}
+@keyframes sfCheckDraw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
+.sf-check-path{stroke-dasharray:24;stroke-dashoffset:0;animation:sfCheckDraw 260ms var(--sf-ease) both}
+.sf-overview-details{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:6px 14px;font-size:13px;white-space:nowrap}
+.sf-overview-details:hover{background:var(--sf-surface-hover);color:var(--sf-ink)}
+@media(max-width:1150px){.sf-desktop-2030 .main .sf-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.sf-overview-stats .sf-stat-cell{padding:12px}.sf-overview-course-row{flex-wrap:wrap;gap:8px;padding:12px}.sf-overview-details{margin-left:auto}}
+@media(prefers-reduced-motion:reduce){.sf-track-confirmed,.sf-check-path{transition-duration:.01ms!important;animation-duration:.01ms!important}}

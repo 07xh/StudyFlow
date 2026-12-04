@@ -1,4 +1,6 @@
-import {BookOpen,CheckCircle2,ChevronRight,CircleGauge,GraduationCap,ListChecks,RefreshCw} from "lucide-react";
+import {BookOpen,ChevronRight,RefreshCw} from "lucide-react";
+import {ActivityRing} from "./ActivityRing";
+import "./overview-2.0.30.css";
 import type {Course,Platform,PlatformState} from "../types";
 import {PlatformCard} from "./PlatformCard";
 import {platformRegistry} from "./registry";
@@ -7,22 +9,17 @@ import {EmptyState} from "./EmptyState";
 
 type MetricsProps={courseCount:number;learningCount:number;completedCount:number;unverifiedCount:number};
 export function CourseMetrics({courseCount,learningCount,completedCount,unverifiedCount}:MetricsProps){
-  return <section className="sf-metrics-grid" aria-label="学习统计">
-    <article className="sf-metric-card">
-      <span className="sf-metric-icon"><BookOpen size={21}/></span>
-      <div><small>全部课程</small><strong>{courseCount}<em>门</em></strong></div>
-    </article>
-    <article className="sf-metric-card">
-      <span className="sf-metric-icon play"><ListChecks size={21}/></span>
-      <div><small>部分内容已完成</small><strong>{learningCount}<em>门</em></strong>
-</div>
-    </article>
-    <article className="sf-metric-card">
-      <span className="sf-metric-icon done"><CheckCircle2 size={21}/></span>
-      <div><small>内容全部完成</small><strong>{completedCount}<em>门</em></strong>
-</div>
-    </article>
-    <article className="sf-metric-card"><span className="sf-metric-icon progress"><CircleGauge size={21}/></span><div><small>待核验课程</small><strong>{unverifiedCount}<em>门</em></strong></div></article>
+  const cells=[
+    {label:"全部课程",value:courseCount,tone:"neutral"},
+    {label:"部分内容已完成",value:learningCount,tone:"accent"},
+    {label:"内容全部完成",value:completedCount,tone:"ok"},
+    {label:"待核验课程",value:unverifiedCount,tone:unverifiedCount?"warn":"neutral"}
+  ];
+  return <section className="sf-t1 sf-stat-grid sf-overview-stats" aria-label="学习统计">
+    {cells.map(({label,value,tone})=><article className="sf-stat-cell" key={label}>
+      <div className="sf-stat-label"><span className={"sf-stat-dot "+tone}/>{label}</div>
+      <div className={"sf-stat-num "+tone}>{value}<small> 门</small></div>
+    </article>)}
   </section>;
 }
 
@@ -33,7 +30,7 @@ type RecentCoursesProps={
   inspectCourse:(course:Course)=>void;
 };
 export function RecentCourses({courses,yuketangSummaries,onOpenPlatforms,inspectCourse}:RecentCoursesProps){
-  return <section className="sf-recent-section">
+  return <section className="sf-recent-section sf-overview-courses">
     <div className="section-head">
       <h3>课程概览</h3>
       <button className="text-button" type="button" onClick={onOpenPlatforms}>
@@ -44,28 +41,26 @@ export function RecentCourses({courses,yuketangSummaries,onOpenPlatforms,inspect
       ?<EmptyState icon={BookOpen} title="暂无已同步课程"
           description="先完成平台登录，连接验证通过后会自动同步真实课程。"
           action={<button className="secondary" type="button" onClick={onOpenPlatforms}>管理平台登录</button>}/>
-      :<div className="sf-recent-list">
+      :<div className="sf-t1 sf-overview-list sf-inset-list">
         {courses.slice(0,4).map(course=>{
           const data=presentCourse(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined);
-          return <article className="sf-recent-row" key={course.platform+":"+course.course_id}>
-            <div className={"sf-recent-thumb "+course.platform}>
-              {course.platform==="zhidao"?<GraduationCap size={27}/>:<BookOpen size={27}/>}
-            </div>
-            <div className="sf-recent-main">
-              <div className="sf-recent-title-line">
+          return <article className="sf-overview-course-row" key={course.platform+":"+course.course_id}>
+            <ActivityRing pct={data.percent} verifying={Boolean(course.stale)} size={40}/>
+            <div className="sf-overview-course-main">
+              <div className="sf-overview-course-title">
                 <span className={"sf-course-platform-tag "+course.platform}>{platformNames[course.platform]}</span>
                 <strong title={course.title}>{course.title}</strong>
                 {data.percent===100&&<span className="sf-completed-tag">内容全部完成</span>}
               </div>
-              <div className="sf-recent-progress-label">
+              <div className="sf-overview-course-meta">
                 <span>{data.percent===null?"暂无平台核验记录":courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined).label+"："+data.percent.toFixed(1)+"%"}</span>
                 {course.stale&&<span>数据可能已过期</span>}
               </div>
-              {data.percent!==null&&<div className="sf-recent-track" role="progressbar"
+              {data.percent!==null&&<div className="sf-track" role="progressbar"
                 aria-label="服务器已核验进度" aria-valuemin={0} aria-valuemax={100}
-                aria-valuenow={data.percent}><span style={{width:data.percent+"%"}}/></div>}
+                aria-valuenow={data.percent}><span className={"sf-track-confirmed"+(data.percent===100&&!course.stale?" is-done":"")} style={{width:Math.max(0,Math.min(100,data.percent))+"%"}}/></div>}
             </div>
-            <button className="secondary sf-recent-detail" type="button"
+            <button className="sf-btn-ghost sf-overview-details" type="button"
               onClick={()=>inspectCourse(course)}>
               课程详情
             </button>
@@ -87,13 +82,13 @@ type PlatformOverviewProps={
   onEnterCourses:(platform:Platform)=>void;
 };
 export function PlatformOverview({platforms,desktop,busy,syncing,onRefresh,onSync,onLogin,onEnterCourses}:PlatformOverviewProps){
-  return <section className="sf-platform-section">
+  return <section className="sf-platform-section sf-overview-platforms">
     <div className="section-head">
       <h3>学习平台</h3>
       <button className="secondary sf-refresh" type="button" disabled={!desktop||busy}
         onClick={onRefresh}><RefreshCw size={15}/>检测连接</button>
     </div>
-    <div className="platform-grid sf-platform-grid">
+    <div className="platform-grid sf-platform-grid sf-overview-platform-grid">
       {platformRegistry.map(definition=><PlatformCard key={definition.id}
         definition={definition} state={platforms[definition.id]} desktop={desktop}
         busy={busy||syncing[definition.id]} expanded={false}
