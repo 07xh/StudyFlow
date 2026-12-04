@@ -20,3 +20,6 @@ Original notification popover (372px), update sheet (460px) and right drawer (42
 
 ## Phase 5
 The Phase 4 screenshot contact sheet exposed a timing issue: command and update overlays were captured before opacity reached one. Browser checks now require the open state and measured 400/460/560px widths. The two original HTML CSS blocks have verified byte-identical SHA-256 fingerprints, enforced by a regression test. The two UI Kit progress primitives are adapted for read-only visual samples, with nullable progress and no simulated reporting. No formal entry replacement yet.
+
+## Phase 6
+Inspection of the ten Phase 5 captures confirmed the three modal widths and exposed theme-capture timing. Preserve the original CSS and add browser paint synchronization. Implement the prototype's overview card/list switch, platform course search, narrow-screen master/detail return and isolated visual preferences. These interactions operate solely on local visual samples. Production remains unchanged.
