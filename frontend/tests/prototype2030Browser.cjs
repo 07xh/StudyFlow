@@ -85,5 +85,42 @@ const assert=require("node:assert/strict");
   await page.waitForFunction(()=>document.getElementById("sidebar").classList.contains("is-collapsed"));
   assert.equal(await page.locator("html").getAttribute("data-theme"),"dark");
   await page.getByRole("button",{name:"展开侧边栏"}).click();
+  await page.getByRole("button",{name:"查看测试样例",exact:true}).click();
+  const nav=name=>page.locator("#sidebar").getByRole("button",{name,exact:true});
+  for(const theme of ["light","dark"]){
+   await nav("系统设置").click();
+   await page.getByRole("button",{name:theme==="light"?"浅色":"深色",exact:true}).click();
+   await page.waitForFunction(t=>document.documentElement.dataset.theme===t,theme);
+   await page.screenshot({path:"prototype-captures/settings-"+theme+"-full.png",fullPage:true,animations:"disabled"});
+   for(const [name,key] of [["学习通","xuexitong"],["知到","zhidao"],["雨课堂","yuketang"],["U校园","ucampus"]]){
+    await nav(name).click();
+    await page.locator("#platform-course-list").getByRole("button").first().click();
+    await page.locator("#detail-stage").getByRole("heading",{level:2}).first().waitFor();
+    await page.screenshot({path:"prototype-captures/"+key+"-"+theme+".png",fullPage:true,animations:"disabled"});
+   }
+   for(const [name,key] of [["总览与并发","overview"],["运行与诊断","diagnostics"],["题库中心","sources"]]){
+    await nav(name).click();
+    await page.screenshot({path:"prototype-captures/"+key+"-"+theme+"-full.png",fullPage:true,animations:"disabled"});
+   }
+  }
+  // Actual adapter path, using test-generated JSON rather than preview fixtures.
+  const local=await browser.newPage({viewport:{width:1440,height:900},reducedMotion:"reduce"});
+  await local.goto("http://127.0.0.1:4175/directory-2030.html");
+  const input=local.getByLabel("选择只读目录 JSON");
+  await input.setInputFiles({name:"invalid.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({schema:1,platforms:[],cookie:"not-allowed"}))});
+  await local.getByRole("alert").waitFor();
+  const data={schema:1,platforms:[{platform:"xuexitong",status:"connected",courses:[{platform:"xuexitong",course_id:"local-c",title:"本地联调测试课程",progress_percent:0,progress_evidence:"server_verified",verified_at:"2026-12-04T00:00:00Z"}]}],chapters:[{platform:"xuexitong",courseId:"local-c",tasks:[{id:"lesson",title:"本地联调测试章节",type:"video",chapter_id:"group",completed:null}]}]};
+  await input.setInputFiles({name:"directory.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(data))});
+  await local.getByRole("heading",{name:"总览与并发",exact:true}).waitFor();
+  assert.equal(await local.getByRole("button",{name:"查看测试样例",exact:true}).count(),0);
+  await local.locator("#sidebar").getByRole("button",{name:"学习通",exact:true}).click();
+  await local.locator("#platform-course-list").getByRole("button",{name:/本地联调测试课程/}).click();
+  await local.getByRole("img",{name:"平台记录进度 0.0%",exact:true}).waitFor();
+  await local.getByRole("button",{name:/本地联调测试章节/}).click();
+  await local.getByRole("dialog",{name:"章节详情"}).waitFor();
+  await local.screenshot({path:"prototype-captures/local-snapshot-drawer.png",animations:"disabled"});
+  await local.reload();
+  await local.getByLabel("选择只读目录 JSON").waitFor();
+  await local.close();
  }finally{await browser?.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
