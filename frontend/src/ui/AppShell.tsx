@@ -2,7 +2,7 @@ import type {ConnectionStatus} from "../types";
 import type {PlatformProgressOverview} from "../presentation";
 import {useEffect,useState,type ReactNode} from "react";
 import {
-  Activity,BookOpen,ChevronDown,History,
+  Activity,BookOpen,History,PanelLeftClose,PanelLeftOpen,
   LayoutDashboard,Layers3,ListChecks,Moon,Minus,Maximize2,X,
   RefreshCw,Settings,Sun
 } from "lucide-react";
@@ -13,11 +13,12 @@ import {CommandPalette,type CommandEntry} from "./CommandPalette";
 import {Search} from "lucide-react";
 import {PageSurface} from "./PageSurface";
 import "./foundation.css";
+import "./desktop-2.0.30.css";
 
 export type Page="home"|"tasks"|"platforms"|"platform-zhidao"|
   "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs";
 const workspaceNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
-  {id:"home",label:"首页",icon:LayoutDashboard},
+  {id:"home",label:"学习总览",icon:LayoutDashboard},
   {id:"tasks",label:"学习任务",icon:ListChecks},
   {id:"platforms",label:"学习平台",icon:Layers3},
   {id:"records",label:"学习记录",icon:History},
@@ -35,10 +36,16 @@ const titles:Record<Page,string>={
   records:"学习记录",logs:"日志中心"
 };
 
-function readPlatformExpanded():boolean{
-  try{return window.localStorage.getItem("studyflow.nav.platform-expanded")!=="false";}
-  catch{return true;}
+function readSidebarCollapsed():boolean{
+  try{return window.localStorage.getItem("studyflow.nav.sidebar-collapsed")==="true";}
+  catch{return false;}
 }
+const platformStyle:Partial<Record<Page,{glyph:string;bg:string;fg:string}>>={
+  "platform-xuexitong":{glyph:"学",bg:"#007AFF",fg:"#FFFFFF"},
+  "platform-zhidao":{glyph:"知",bg:"#34C759",fg:"#FFFFFF"},
+  "platform-yuketang":{glyph:"雨",bg:"#5856D6",fg:"#FFFFFF"},
+  "platform-ucampus":{glyph:"U",bg:"#8E8E93",fg:"#FFFFFF"}
+};
 
 interface Props {
   page:Page;onNavigate:(next:Page)=>void;settingsOpen:boolean;onOpenSettings:()=>void;dark:boolean;onThemeToggle:()=>void;
@@ -54,7 +61,7 @@ interface Props {
 export function AppShell({
   page,onNavigate,settingsOpen,onOpenSettings,dark,onThemeToggle,onRefresh,refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
 }:Props){
-  const [platformExpanded,setPlatformExpanded]=useState(readPlatformExpanded);
+  const [sidebarCollapsed,setSidebarCollapsed]=useState(readSidebarCollapsed);
   const [commandOpen,setCommandOpen]=useState(false);
   useEffect(()=>{
     function openCommand(event:KeyboardEvent){
@@ -73,45 +80,34 @@ export function AppShell({
   ];
 
   useEffect(()=>{
-    try{window.localStorage.setItem("studyflow.nav.platform-expanded",String(platformExpanded));}
-    catch{/* The current navigation state remains available for this session. */}
-  },[platformExpanded]);
-  const platformActive=page==="platforms"||page==="platform-zhidao"||page==="platform-yuketang"||page==="platform-xuexitong"||page==="platform-ucampus";
-  const renderItem=(item:{id:Page;label:string;icon:LucideIcon},nested=false)=>
-    <button key={item.id} type="button" title={item.label} aria-label={item.label}
+    try{window.localStorage.setItem("studyflow.nav.sidebar-collapsed",String(sidebarCollapsed));}
+    catch{/* session remains usable */}
+  },[sidebarCollapsed]);
+  useEffect(()=>{
+    function toggleSidebar(event:KeyboardEvent){
+      const target=event.target;
+      if(event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||settingsOpen||commandOpen)return;
+      if(target instanceof HTMLElement&&(target.isContentEditable||target.closest("input,textarea,select,[role=textbox]")))return;
+      if(document.querySelector('[aria-modal="true"]'))return;
+      if(event.key==="["){event.preventDefault();setSidebarCollapsed(value=>!value);}
+    }
+    window.addEventListener("keydown",toggleSidebar);
+    return()=>window.removeEventListener("keydown",toggleSidebar);
+  },[settingsOpen,commandOpen]);
+  // Reuse the prototype's flat, grouped navigation and platform badges.
+  // Existing page IDs and navigation callbacks remain the integration contract.
+  const renderItem=(item:{id:Page;label:string;icon:LucideIcon})=>{
+    const style=platformStyle[item.id];
+    return <button key={item.id} type="button" title={item.label} aria-label={item.label}
       aria-current={page===item.id?"page":undefined}
-      className={["nav",page===item.id?"active":"",nested?"sf-nav-child":""].filter(Boolean).join(" ")}
+      className={["sf-nav-btn",page===item.id?"is-active":""].filter(Boolean).join(" ")}
       onClick={()=>onNavigate(item.id)}>
-      <item.icon size={nested?16:18}/>
-      <span className="nav-label">{item.label}</span>
-      {page===item.id&&<span className="sf-floating-nav__active-dot" aria-hidden="true"/>}
+      {style?<span className="sf-app-badge" style={{background:style.bg,color:style.fg}} aria-hidden="true">{style.glyph}</span>:<item.icon size={16} aria-hidden="true"/>}
+      <span className="sf-nav-label">{item.label}</span>
     </button>;
-  const renderItems=(items:typeof workspaceNavigation)=><nav className="sf-floating-nav__nav" aria-label="主导航">
-    {items.map(item=>item.id==="platforms"
-      ?<div className="sf-platform-nav" key={item.id}>
-        <div className="sf-platform-nav-parent">
-          <button type="button" title="学习平台" aria-label="学习平台"
-            className={["nav",platformActive?"active":""].filter(Boolean).join(" ")}
-            aria-current={page==="platforms"?"page":undefined}
-            onClick={()=>{setPlatformExpanded(true);onNavigate("platforms");}}>
-            <Layers3 size={18}/><span className="nav-label">学习平台</span>
-            {page==="platforms"&&<span className="sf-floating-nav__active-dot" aria-hidden="true"/>}
-          </button>
-          <button type="button" className="sf-nav-expand"
-            aria-label={platformExpanded?"收起学习平台":"展开学习平台"}
-            aria-expanded={platformExpanded} title={platformExpanded?"收起":"展开"}
-            onClick={()=>setPlatformExpanded(current=>!current)}>
-            <ChevronDown size={15} className={platformExpanded?"":"sf-chevron-closed"}/>
-          </button>
-        </div>
-        {platformExpanded&&<div className="sf-subnav" role="group" aria-label="平台二级页面">
-          {platformNavigation.map(child=>renderItem(child,true))}
-        </div>}
-      </div>
-      :renderItem(item))}
-  </nav>;
+  };
 
-  return <div className={["app","sf-shell",dark?"dark":"",compact?"sf-compact":""].filter(Boolean).join(" ")}>
+  return <div className={["app","sf-shell","sf-desktop-2030",dark?"dark":"",compact?"sf-compact":"",sidebarCollapsed?"sf-sidebar-collapsed":""].filter(Boolean).join(" ")}>
     <div className="sf-window-titlebar" data-tauri-drag-region aria-label="窗口标题栏">
       <div className="sf-window-titlebar-brand" data-tauri-drag-region>
         <Layers3 size={15} aria-hidden="true"/>
@@ -133,7 +129,7 @@ export function AppShell({
           onClick={()=>{if(desktop)void getCurrentWindow().close();}}><X size={17}/></button>
       </div>
     </div>
-    <header className="sf-header sf-workspace-header">
+    <header className="sf-header sf-workspace-header sf-topbar-bg">
       <div className="sf-workspace-platform" aria-label="当前学习平台">
         <span className="sf-workspace-platform-icon" aria-hidden="true"><Layers3 size={21}/></span>
         <div className="sf-workspace-platform-copy">
@@ -193,9 +189,30 @@ export function AppShell({
           onClick={onThemeToggle}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
       </div>
     </header>
-    <aside className="sf-floating-nav" aria-label="主导航">
-      <div className="sf-floating-nav__heading">功能菜单</div>
-      {renderItems(workspaceNavigation)}
+    <aside className="sf-sidebar-shell sf-sidebar-bg" aria-label="主导航">
+      <div className="sf-sidebar-brand">
+        <button className="sf-sidebar-mark" type="button" title={sidebarCollapsed?"展开侧边栏 ([)":"收起侧边栏 ([)"} aria-label={sidebarCollapsed?"展开侧边栏":"收起侧边栏"} aria-expanded={!sidebarCollapsed} onClick={()=>setSidebarCollapsed(v=>!v)}>学</button>
+        <div className="sf-sidebar-brand-copy"><strong>学序</strong><small>StudyFlow</small></div>
+        <button type="button" className="sf-toolbar-icon sf-sidebar-toggle" aria-label={sidebarCollapsed?"展开侧边栏":"收起侧边栏"} title="折叠侧边栏 ([)" onClick={()=>setSidebarCollapsed(v=>!v)}>
+          {sidebarCollapsed?<PanelLeftOpen size={16}/>:<PanelLeftClose size={16}/>}
+        </button>
+      </div>
+      <nav className="sf-sidebar-group" aria-label="主导航">
+        {renderItem(workspaceNavigation[0])}
+        {renderItem(workspaceNavigation[1])}
+      </nav>
+      <nav className="sf-sidebar-group" aria-label="学习平台">
+        <div className="sf-sidebar-caption">学习平台</div>
+        {renderItem(workspaceNavigation[2])}
+        {[platformNavigation[2],platformNavigation[0],platformNavigation[1],platformNavigation[3]].map(renderItem)}
+      </nav>
+      <nav className="sf-sidebar-group" aria-label="工具与系统">
+        <div className="sf-sidebar-caption">工具与系统</div>
+        {workspaceNavigation.slice(3).map(renderItem)}
+        <button type="button" className={"sf-nav-btn"+(settingsOpen?" is-active":"")} title="系统设置" aria-label="系统设置" aria-haspopup="dialog" onClick={onOpenSettings}>
+          <Settings size={16}/><span className="sf-nav-label">系统设置</span>
+        </button>
+      </nav>
     </aside>
     <main className="main" id="main-content">
       <div className="sf-page-heading sf-sr-only"><h1>{headerTitle??titles[page]}</h1></div>
