@@ -70,3 +70,11 @@ test("malformed task detail responses are rejected",async()=>{
  const lesson={id:"u",title:"Unit",group:"课程单元",kind:"单元",duration:"未知",status:"unknown",percent:null};
  await assert.rejects(()=>loadLessonTaskDetails(m.source,course("ucampus"),lesson),/INVALID_IPC_RESPONSE/);
 });
+
+test("live entry gates every bridge read behind the existing first-use consent",()=>{
+ const fs=require("node:fs"),path=require("node:path");
+ const source=fs.readFileSync(path.join(__dirname,"../src/prototype2030/liveEntry.tsx"),"utf8");
+ assert.match(source,/StudyFlowConsentGate/);
+ assert.match(source,/if\(!consentAccepted\)return/);
+ assert.match(source,/onAccepted=\{\(\)=>setConsentAccepted\(true\)\}/);
+});

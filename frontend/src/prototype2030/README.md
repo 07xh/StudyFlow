@@ -44,3 +44,6 @@ Selected Xuexitong chapters and UCampus units now lazy-load their server task ro
 
 ## Phase 13
 Course cards now retain the original `courseMetric` explanatory detail, including the distinction between video-completion ratio and official course progress. The selected course detail has a manual refresh action; refreshing invalidates only that course's in-memory chapter/task cache and reloads its read-only directory. Rain Classroom completion ratios are covered by a full-directory evidence test.
+
+## Phase 14
+The live Tauri entry now reuses the original StudyFlow first-use consent gate. Platform status, course lists, chapters and tasks are not requested until the existing terms/privacy check reports accepted and the user has accepted if required. Only the consent-specific CSS block is carried into the isolated prototype; the legacy shell stylesheet is not imported. Browser-only mode remains disconnected and does not invoke Tauri.
