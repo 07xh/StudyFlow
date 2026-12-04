@@ -38,3 +38,6 @@ Phase 9 failed the ES2020 type check because Object.hasOwn is an ES2022 API. Use
 
 ## Phase 11
 Added a separate Tauri-only live read-only entry using the existing `fetchStatuses`, `fetchCoursesFromDesktop`, and `request` bridge functions. It reads all connected course lists once on entry or explicit refresh; chapter details are loaded only when a course is selected. Read operations are limited to `zhidao.course.detail`, paginated `yuketang.course.detail`, `xuexitong.chapters.list`, and `ucampus.units.list`. No login, credential, playback, heartbeat, mastery submission, token, or write operation is invoked. Xuexitong chapter completion is displayed only as a platform flag; UCampus units remain unknown; Rain Classroom pages must be complete before calculating video completion. Browser-only builds show a Windows desktop requirement and never fabricate courses. The original production entry remains unchanged pending Windows desktop acceptance.
+
+## Phase 12
+Selected Xuexitong chapters and UCampus units now lazy-load their server task rows in the detail drawer using only `xuexitong.chapter.tasks` and `ucampus.unit.tasks`. Task completion is shown as a platform flag or unknown; no task-level percentage is inferred. Results are cached only in component memory for the current session and cleared on explicit directory refresh. No new polling or write operations.

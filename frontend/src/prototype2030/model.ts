@@ -23,3 +23,5 @@ export function lessonEvidenceLabel(lesson:Lesson){
  return "视觉样例";
 }
 export function courseIdentity(course:Pick<RecordItem,"platform"|"id">){return course.platform+":"+course.id;}
+
+export type TaskDetail={id:string;title:string;kind:string;completed:boolean|null;required?:boolean|null};

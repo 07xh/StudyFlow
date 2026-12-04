@@ -50,3 +50,23 @@ test("chapter directory responses reject malformed rows rather than fabricate da
  const u=mock({"ucampus.units.list":()=>[{id:"u",title:"Unit",completed:"yes"}]});
  await assert.rejects(()=>loadCourseChapterDirectory(u.source,course("ucampus")),/INVALID_IPC_RESPONSE/);
 });
+
+test("Xuexitong chapter and UCampus unit details use read-only task endpoints",async()=>{
+ const m=mock({
+  "xuexitong.chapter.tasks":()=>[{id:"t1",type:"video",title:"视频任务",chapter_id:"ch",completed:true}],
+  "ucampus.unit.tasks":()=>[{id:"t2",unit_id:"u",title:"阅读任务",type:"text",required:true,completed:null}]
+ });
+ const {loadLessonTaskDetails}=load("prototype2030/readOnlySource.ts");
+ const lesson={id:"ch",title:"第一章",group:"课程章节",kind:"章节",duration:"未知",status:"unknown",percent:null};
+ const x=await loadLessonTaskDetails(m.source,course("xuexitong"),lesson);
+ const u=await loadLessonTaskDetails(m.source,course("ucampus"),{...lesson,id:"u"});
+ assert.deepEqual(x,[{id:"t1",title:"视频任务",kind:"video",completed:true}]);
+ assert.deepEqual(u,[{id:"t2",title:"阅读任务",kind:"text",completed:null,required:true}]);
+ assert.deepEqual(m.calls.map(c=>c.operation),["xuexitong.chapter.tasks","ucampus.unit.tasks"]);
+});
+test("malformed task detail responses are rejected",async()=>{
+ const m=mock({"ucampus.unit.tasks":()=>[{id:"",unit_id:"u",title:"bad",type:"text",required:null,completed:null}]});
+ const {loadLessonTaskDetails}=load("prototype2030/readOnlySource.ts");
+ const lesson={id:"u",title:"Unit",group:"课程单元",kind:"单元",duration:"未知",status:"unknown",percent:null};
+ await assert.rejects(()=>loadLessonTaskDetails(m.source,course("ucampus"),lesson),/INVALID_IPC_RESPONSE/);
+});

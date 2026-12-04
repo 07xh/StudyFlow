@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {BookOpen,Check,ChevronDown,ChevronRight,Palette,PanelLeft,DownloadCloud,Info,ShieldCheck,X} from "lucide-react";
-import {providers,percentLabel,evidenceLabel,recordProgressLabel,lessonEvidenceLabel,type Lesson,type RecordItem,type ThemeMode} from "./model";
+import {providers,percentLabel,evidenceLabel,recordProgressLabel,lessonEvidenceLabel,type Lesson,type RecordItem,type ThemeMode,type TaskDetail} from "./model";
 import {ProgressSurface} from "./progress";
 
 /** JSX translation of the uploaded prototype's inset course row.
@@ -42,7 +42,7 @@ export function CourseDetail({course,onLesson,chapterState}:{course:RecordItem;o
 }
 /** Read-only UI Kit drawer geometry, adapted to nullable evidence and original CSS.
  * Unlike the demo, no derived server percentages or task actions. */
-export function LessonDrawer({course,lesson,onClose}:{course:RecordItem;lesson:Lesson;onClose:()=>void}){
+export function LessonDrawer({course,lesson,onClose,taskDetails,taskState}:{course:RecordItem;lesson:Lesson;onClose:()=>void;taskDetails?:TaskDetail[];taskState?:{status:"loading"|"error"|"ready";message?:string}}){
  const closeRef=useRef<HTMLButtonElement>(null),panelRef=useRef<HTMLDivElement>(null);
  const callback=useRef(onClose);callback.current=onClose;
  useEffect(()=>{
@@ -56,6 +56,7 @@ export function LessonDrawer({course,lesson,onClose}:{course:RecordItem;lesson:L
    <div style={{display:"flex",flexDirection:"column",gap:16}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,paddingBottom:14,borderBottom:"1px solid var(--sf-border)"}}><div className="min-w-0"><div className="sf-meta">{providers.find(p=>p.id===course.platform)?.name} · {lesson.group}</div><h2 className="sf-h2 mt-1">{lesson.title}</h2></div><button ref={closeRef} type="button" className="sf-toolbar-icon w-7 h-7 flex items-center justify-center" onClick={onClose} aria-label="关闭"><X size={16}/></button></div>
    <ProgressSurface pct={lesson.percent} label={course.evidence==="sample"?"样例记录进度":"平台记录进度"}/>
    <div className="sf-t2 px-3.5 py-1 sf-inset-list">{[["所属课程",course.title],["资源类型与时长",lesson.kind+" · "+lesson.duration],["核验状态",lessonEvidenceLabel(lesson)],["核验时间",lesson.verifiedAt??"未知"]].map(([label,value])=><div className="flex justify-between gap-3 py-3 text-[13px]" key={label}><span className="sf-ink-2">{label}</span><span className="sf-ink text-right">{value}</span></div>)}</div></div>
+   {taskState&&<section className="sf-t1 p-4 mt-4"><div className="flex items-center justify-between gap-2 mb-3"><h3 className="sf-h2">学习项明细</h3><span className="sf-meta">{taskState.status==="ready"?`共 ${taskDetails?.length??0} 项`:taskState.status==="loading"?"读取中":"读取失败"}</span></div>{taskState.status==="loading"?<p className="sf-meta" role="status">正在读取平台任务明细…</p>:taskState.status==="error"?<p className="sf-meta" role="alert">{taskState.message||"任务明细读取失败"}</p>:!taskDetails?.length?<p className="sf-meta">平台未返回学习项。</p>:<div className="sf-inset-list">{taskDetails.map(task=><div key={task.id} className="sf-slot-row flex items-center justify-between gap-3 py-2.5 px-2"><div className="min-w-0"><div className="text-[13px] sf-ink truncate">{task.title}</div><div className="sf-meta">{task.kind} · {task.required===true?"必做":task.required===false?"选做":"要求待核验"} · ID {task.id}</div></div><span className="sf-meta flex-shrink-0">{task.completed===true?"平台标记完成":task.completed===false?"平台标记未完成":"待核验"}</span></div>)}</div>}</section>}
    <div className="pt-3.5 border-t sf-divider"><button className="sf-btn-ghost px-4 py-1.5 rounded-full text-[13px]" type="button" onClick={onClose}>关闭</button></div>
   </div>
  </div>;

@@ -6,8 +6,8 @@ import {platformNames} from "../presentation";
 import {Workspace} from "./Workspace";
 import {adaptReadOnlyDirectory,type DirectoryPlatform,type DirectorySnapshot} from "./directoryAdapter";
 import type {ChapterDirectory} from "./chapterAdapter";
-import {loadCourseChapterDirectory,loadPlatformDirectory,type ReadOnlyRequest,type ReadOnlySource} from "./readOnlySource";
-import {courseIdentity,type RecordItem} from "./model";
+import {loadCourseChapterDirectory,loadPlatformDirectory,loadLessonTaskDetails,type ReadOnlyRequest,type ReadOnlySource} from "./readOnlySource";
+import {courseIdentity,type RecordItem,type TaskDetail,type Lesson} from "./model";
 
 const source:ReadOnlySource={
  fetchStatuses,
@@ -20,11 +20,13 @@ function LiveReadOnlyWorkspace(){
  const [chapters,setChapters]=useState<ChapterDirectory[]>([]);
  const [courseErrors,setCourseErrors]=useState<Partial<Record<Platform,string>>>({});
  const [chapterStates,setChapterStates]=useState<NonNullable<DirectorySnapshot["chapterStates"]>>({});
+ const [lessonDetails,setLessonDetails]=useState<Record<string,TaskDetail[]>>({});
+ const [lessonDetailStates,setLessonDetailStates]=useState<Record<string,{status:"loading"|"error"|"ready";message?:string}>>({});
  const [notice,setNotice]=useState("");
  const [refreshing,setRefreshing]=useState(false);
  const [lastRefresh,setLastRefresh]=useState<number|null>(null);
  const [dataRevision,setDataRevision]=useState(0);
- const generation=useRef(0),loaded=useRef(new Set<string>()),loading=useRef(new Set<string>()),started=useRef(false);
+ const generation=useRef(0),loaded=useRef(new Set<string>()),loading=useRef(new Set<string>()),taskLoaded=useRef(new Set<string>()),taskLoading=useRef(new Set<string>()),started=useRef(false);
  const refresh=useCallback(async()=>{
   if(!desktop){setNotice("真实课程数据接入仅支持 Windows 桌面版；浏览器页面不读取或模拟账号数据。");return;}
   const seq=++generation.current;
@@ -33,7 +35,7 @@ function LiveReadOnlyWorkspace(){
    const result=await loadPlatformDirectory(source);
    if(seq!==generation.current)return;
    setPlatforms(result.platforms);setCourseErrors(result.courseErrors);
-   setChapters([]);setChapterStates({});loaded.current.clear();loading.current.clear();
+   setChapters([]);setChapterStates({});setLessonDetails({});setLessonDetailStates({});loaded.current.clear();loading.current.clear();taskLoaded.current.clear();taskLoading.current.clear();
    setLastRefresh(Date.now());setDataRevision(v=>v+1);
    const failed=Object.entries(result.courseErrors).map(([p,error])=>(platformNames[p as Platform]||p)+"："+friendlyBridgeError(new Error(error)));
    if(failed.length)setNotice("部分平台课程目录读取失败："+failed.join("；"));
@@ -60,7 +62,25 @@ function LiveReadOnlyWorkspace(){
    if(seq===generation.current)setChapterStates(prev=>({...prev,[key]:{status:"error",message:friendlyBridgeError(error)}}));
   }finally{loading.current.delete(key);}
  },[desktop,platforms,dataRevision]);
+ const loadSelectedLesson=useCallback(async(item:RecordItem,lesson:Lesson)=>{
+  if(!desktop||(item.platform!=="xuexitong"&&item.platform!=="ucampus"))return;
+  const key=courseIdentity(item)+"|"+lesson.id;
+  if(taskLoaded.current.has(key)||taskLoading.current.has(key))return;
+  const platform=platforms.find(p=>p.platform===item.platform);
+  const course=platform?.courses.find(c=>c.course_id===item.id);
+  if(!course||platform?.status!=="connected")return;
+  const seq=generation.current;taskLoading.current.add(key);
+  setLessonDetailStates(prev=>({...prev,[key]:{status:"loading"}}));
+  try{
+   const tasks=await loadLessonTaskDetails(source,course,lesson);
+   if(seq!==generation.current)return;
+   setLessonDetails(prev=>({...prev,[key]:tasks}));
+   setLessonDetailStates(prev=>({...prev,[key]:{status:"ready"}}));
+   taskLoaded.current.add(key);
+  }catch(error){if(seq===generation.current)setLessonDetailStates(prev=>({...prev,[key]:{status:"error",message:friendlyBridgeError(error)}}));}
+  finally{taskLoading.current.delete(key);}
+ },[desktop,platforms,dataRevision]);
  const snapshot=useMemo(()=>({...adaptReadOnlyDirectory(platforms,chapters),courseErrors,chapterStates}),[platforms,chapters,courseErrors,chapterStates]);
- return <Workspace snapshot={snapshot} onRefresh={desktop?refresh:undefined} refreshing={refreshing} connectionNotice={notice} lastRefreshLabel={lastRefresh?"最近读取："+new Date(lastRefresh).toLocaleTimeString():""} onCourseSelected={loadSelectedCourse}/>;
+ return <Workspace snapshot={snapshot} onRefresh={desktop?refresh:undefined} refreshing={refreshing} connectionNotice={notice} lastRefreshLabel={lastRefresh?"最近读取："+new Date(lastRefresh).toLocaleTimeString():""} onCourseSelected={loadSelectedCourse} lessonDetails={lessonDetails} lessonDetailStates={lessonDetailStates} onLessonSelected={loadSelectedLesson}/>;
 }
 createRoot(document.getElementById("root")!).render(<React.StrictMode><LiveReadOnlyWorkspace/></React.StrictMode>);

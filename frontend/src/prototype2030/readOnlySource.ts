@@ -2,13 +2,17 @@ import type {Course,Platform,PlatformState} from "../types";
 import type {ZhidaoCourseDetail,YuketangCourseProgress,UCampusUnit} from "../bridge";
 import type {XuexitongChapter} from "../xuexitongCatalog";
 import type {ChapterDirectory} from "./chapterAdapter";
+import type {Lesson,TaskDetail} from "./model";
+import type {XuexitongTaskItem,UCampusTask} from "../bridge";
 import type {DirectoryPlatform} from "./directoryAdapter";
 
 export type ReadOnlyRequest =
  |{operation:"zhidao.course.detail";course_key:string}
  |{operation:"yuketang.course.detail";course_id:string;offset:number;limit:number}
  |{operation:"xuexitong.chapters.list";course_id:string}
- |{operation:"ucampus.units.list";course_id:string};
+ |{operation:"ucampus.units.list";course_id:string}
+ |{operation:"xuexitong.chapter.tasks";course_id:string;chapter_id:string}
+ |{operation:"ucampus.unit.tasks";course_id:string;unit_id:string};
 export type ReadOnlySource={
  fetchStatuses:()=>Promise<PlatformState[]>;
  fetchCourses:(platform:Platform)=>Promise<Course[]>;
@@ -88,4 +92,31 @@ export async function loadCourseChapterDirectory(source:ReadOnlySource,course:Co
  const units=await source.request<UCampusUnit[]>({operation:"ucampus.units.list",course_id:courseId});
  if(!Array.isArray(units)||!units.every(validUnit))throw new Error("INVALID_IPC_RESPONSE");
  return {platform:"ucampus",courseId,units};
+}
+
+function validXuexitongTask(value:unknown):value is XuexitongTaskItem{
+ if(!value||typeof value!=="object")return false;const row=value as Record<string,unknown>;
+ return typeof row.id==="string"&&row.id.length>0&&typeof row.title==="string"&&
+  typeof row.type==="string"&&typeof row.chapter_id==="string"&&
+  (row.completed===null||typeof row.completed==="boolean");
+}
+function validUCampusTask(value:unknown):value is UCampusTask{
+ if(!value||typeof value!=="object")return false;const row=value as Record<string,unknown>;
+ return typeof row.id==="string"&&row.id.length>0&&typeof row.unit_id==="string"&&
+  typeof row.title==="string"&&typeof row.type==="string"&&
+  (row.required===null||typeof row.required==="boolean")&&
+  (row.completed===null||typeof row.completed==="boolean");
+}
+export async function loadLessonTaskDetails(source:ReadOnlySource,course:Course,lesson:Lesson):Promise<TaskDetail[]>{
+ if(course.platform==="xuexitong"){
+  const tasks=await source.request<XuexitongTaskItem[]>({operation:"xuexitong.chapter.tasks",course_id:course.course_id,chapter_id:lesson.id});
+  if(!Array.isArray(tasks)||!tasks.every(validXuexitongTask))throw new Error("INVALID_IPC_RESPONSE");
+  return tasks.map(t=>({id:t.id,title:t.title,kind:t.type,completed:t.completed}));
+ }
+ if(course.platform==="ucampus"){
+  const tasks=await source.request<UCampusTask[]>({operation:"ucampus.unit.tasks",course_id:course.course_id,unit_id:lesson.id});
+  if(!Array.isArray(tasks)||!tasks.every(validUCampusTask))throw new Error("INVALID_IPC_RESPONSE");
+  return tasks.map(t=>({id:t.id,title:t.title,kind:t.type,completed:t.completed,required:t.required}));
+ }
+ return [];
 }
