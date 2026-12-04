@@ -1,0 +1,88 @@
+/* StudyFlow 2.0.30 — reused from supplied UI Kit; semantic design tokens. */
+:root, [data-theme="light"] {
+  --sf-canvas: #E9EFF8;
+  --sf-canvas-grad: radial-gradient(1100px 680px at 8% -4%, rgba(0, 122, 255, 0.115), transparent 62%),
+                    radial-gradient(920px 620px at 92% 6%, rgba(56, 189, 248, 0.085), transparent 58%),
+                    radial-gradient(820px 580px at 56% 100%, rgba(99, 102, 241, 0.06), transparent 62%),
+                    linear-gradient(180deg, #ECF1FA 0%, #E7EEF7 100%);
+  --sf-sidebar: linear-gradient(180deg, rgba(243, 247, 255, 0.76) 0%, rgba(246, 249, 254, 0.70) 100%);
+  --sf-topbar: rgba(240, 245, 253, 0.72);
+  --sf-surface-1: rgba(255, 255, 255, 0.88);
+  --sf-surface-pane: rgba(245, 248, 254, 0.80);
+  --sf-surface-2: rgba(233, 240, 251, 0.56);
+  --sf-surface-control: rgba(255, 255, 255, 0.76);
+  --sf-segment-bg: rgba(232, 238, 248, 0.74);
+  --sf-segment-pill: rgba(255, 255, 255, 0.94);
+  --sf-surface-hover: rgba(15, 23, 42, 0.045);
+  --sf-border: rgba(15, 23, 42, 0.072);
+  --sf-border-strong: rgba(15, 23, 42, 0.13);
+  --sf-specular: inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  --sf-ink: #111827;
+  --sf-ink-2: #526071;
+  --sf-ink-3: #7A8699;
+  --sf-accent: #0062CC;
+  --sf-accent-hover: #004FA8;
+  --sf-accent-soft: rgba(0, 122, 255, 0.105);
+  --sf-accent-text: #0052B3;
+  --sf-ok: #1E9E53;
+  --sf-ok-soft: rgba(30, 158, 83, 0.11);
+  --sf-warn: #C26A00;
+  --sf-warn-soft: rgba(255, 159, 10, 0.12);
+  --sf-warn-border: rgba(217, 119, 6, 0.26);
+  --sf-danger: #D92D20;
+  --sf-danger-soft: rgba(217, 45, 32, 0.10);
+  --sf-track-bg: rgba(216, 224, 236, 0.72);
+  --sf-shadow-card: 0 0.5px 1px rgba(15, 23, 42, 0.04), 0 8px 24px -10px rgba(15, 23, 42, 0.07), var(--sf-specular);
+  --sf-shadow-stage: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 32px -12px rgba(15, 23, 42, 0.095), var(--sf-specular);
+  --sf-shadow-popover: 0 4px 12px rgba(15, 23, 42, 0.06), 0 20px 44px -10px rgba(15, 23, 42, 0.18), var(--sf-specular);
+  --sf-pill-bg: rgba(252, 253, 255, 0.96);
+  --sf-backdrop: rgba(15, 23, 42, 0.24);
+  --sf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sf-spring: cubic-bezier(0.16, 1, 0.3, 1);
+}
+[data-theme="dark"], .dark {
+  --sf-canvas: #0A0E17;
+  --sf-canvas-grad: radial-gradient(1100px 680px at 8% -4%, rgba(10, 132, 255, 0.175), transparent 62%),
+                    radial-gradient(920px 620px at 92% 6%, rgba(94, 92, 230, 0.115), transparent 58%),
+                    radial-gradient(820px 580px at 56% 100%, rgba(48, 209, 88, 0.055), transparent 62%),
+                    linear-gradient(180deg, #0B101B 0%, #090D16 100%);
+  --sf-sidebar: linear-gradient(180deg, rgba(18, 24, 36, 0.80) 0%, rgba(15, 20, 30, 0.74) 100%);
+  --sf-topbar: rgba(13, 18, 28, 0.72);
+  --sf-surface-1: rgba(22, 28, 40, 0.88);
+  --sf-surface-pane: rgba(19, 24, 35, 0.82);
+  --sf-surface-2: rgba(30, 38, 54, 0.58);
+  --sf-surface-control: rgba(28, 35, 48, 0.76);
+  --sf-segment-bg: rgba(28, 35, 49, 0.78);
+  --sf-segment-pill: rgba(44, 54, 74, 0.94);
+  --sf-surface-hover: rgba(255, 255, 255, 0.06);
+  --sf-border: rgba(255, 255, 255, 0.085);
+  --sf-border-strong: rgba(255, 255, 255, 0.15);
+  --sf-specular: inset 0 1px 0 rgba(255, 255, 255, 0.075);
+  --sf-ink: #F5F7FA;
+  --sf-ink-2: #98A4B7;
+  --sf-ink-3: #8C99AE;
+  --sf-accent: #0066D6;
+  --sf-accent-hover: #0052B3;
+  --sf-accent-soft: rgba(10, 132, 255, 0.18);
+  --sf-accent-text: #5AC8FA;
+  --sf-ok: #30D158;
+  --sf-ok-soft: rgba(48, 209, 88, 0.15);
+  --sf-warn: #FF9F0A;
+  --sf-warn-soft: rgba(255, 159, 10, 0.14);
+  --sf-warn-border: rgba(255, 159, 10, 0.32);
+  --sf-danger: #FF453A;
+  --sf-danger-soft: rgba(255, 69, 58, 0.16);
+  --sf-track-bg: rgba(45, 56, 76, 0.75);
+  --sf-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -8px rgba(0, 0, 0, 0.45), var(--sf-specular);
+  --sf-shadow-stage: 0 2px 4px rgba(0, 0, 0, 0.35), 0 16px 36px -10px rgba(0, 0, 0, 0.55), var(--sf-specular);
+  --sf-shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.45), 0 24px 52px -12px rgba(0, 0, 0, 0.72), var(--sf-specular);
+  --sf-pill-bg: rgba(24, 30, 42, 0.96);
+  --sf-backdrop: rgba(0, 0, 0, 0.52);
+}
+.sf-t1 { background: var(--sf-surface-1); border: 1px solid var(--sf-border); border-radius: 16px; box-shadow: var(--sf-shadow-card); contain: layout style; }
+.sf-t1-stage { background: var(--sf-surface-1); border: 1px solid var(--sf-border); border-radius: 16px; box-shadow: var(--sf-shadow-stage); contain: layout style; transition: border-color 160ms var(--sf-ease), transform 160ms var(--sf-ease); }
+.sf-t2 { background: var(--sf-surface-2); border: 1px solid var(--sf-border); border-radius: 11px; box-shadow: var(--sf-specular); }
+.sf-btn-primary { background-color: var(--sf-accent); color: #fff; font-weight: 550; border: none; border-radius: 999px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); cursor: pointer; transition: background-color 140ms var(--sf-ease), transform 110ms var(--sf-ease); }
+.sf-btn-primary:hover:not(:disabled) { background-color: var(--sf-accent-hover); }
+.sf-btn-ghost { background-color: var(--sf-surface-control); color: var(--sf-ink-2); border: 1px solid var(--sf-border-strong); border-radius: 999px; box-shadow: var(--sf-specular); cursor: pointer; }
+.sf-btn-danger { background-color: var(--sf-danger); color: #fff; border: none; border-radius: 999px; cursor: pointer; }

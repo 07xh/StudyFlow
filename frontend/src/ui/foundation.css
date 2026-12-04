@@ -1,22 +1,22 @@
-/* StudyFlow desktop shell — compact glass surfaces, graphite palette and green accent. */
+/* StudyFlow 2.0.30 — desktop shell semantic palette. */
 .app.sf-shell,.app.sf-shell.dark{
-  --bg:#191f25;
-  --panel:rgba(43,50,57,.92);
-  --panel-raised:rgba(53,61,69,.92);
-  --text:#edf2f3;
-  --muted:#a2adb5;
-  --line:rgba(255,255,255,.095);
-  --side:rgba(31,37,43,.96);
-  --accent:#13d992;
-  --accent-strong:#08bf7b;
-  --accent-text:#56e9aa;
-  --soft-accent:rgba(19,217,146,.13);
-  --subtle:#2c405d;
-  --success:#4de2a2;
-  --success-bg:rgba(19,217,146,.13);
-  --warning:#e7b66d;
-  --warning-bg:rgba(231,182,109,.12);
-  --soft-shadow:0 15px 38px rgba(0,0,0,.22);
+  --bg:var(--sf-canvas);
+  --panel:var(--sf-surface-1);
+  --panel-raised:var(--sf-surface-pane);
+  --text:var(--sf-ink);
+  --muted:var(--sf-ink-2);
+  --line:var(--sf-border);
+  --side:var(--sf-topbar);
+  --accent:var(--sf-accent);
+  --accent-strong:var(--sf-accent-hover);
+  --accent-text:var(--sf-accent-text);
+  --soft-accent:var(--sf-accent-soft);
+  --subtle:var(--sf-surface-2);
+  --success:var(--sf-ok);
+  --success-bg:var(--sf-ok-soft);
+  --warning:var(--sf-warn);
+  --warning-bg:var(--sf-warn-soft);
+  --soft-shadow:var(--sf-shadow-card);
   --sf-icon-control-size:32px;
   --sf-control-height:35px;
   --sf-control-radius:10px;
@@ -31,35 +31,30 @@
   min-height:100vh;
   padding:12px;
   color:var(--text);
-  background:
-    radial-gradient(900px 620px at 100% 0%,rgba(16,202,132,.075),transparent 58%),
-    radial-gradient(700px 520px at 0% 100%,rgba(100,125,139,.07),transparent 60%),
-    linear-gradient(145deg,#171c22,#20262d);
+  background:var(--sf-canvas-grad);
   transition:background .2s,color .2s;
 }
 .app.sf-shell.dark{color-scheme:dark}
 .app.sf-shell:not(.dark){
   color-scheme:light;
-  --bg:#edf2ef;
-  --panel:rgba(255,255,255,.94);
-  --panel-raised:#f8fbf9;
-  --text:#1e2b26;
-  --muted:#718078;
-  --line:rgba(28,58,43,.12);
-  --side:rgba(247,251,248,.96);
-  --accent:#0dc17d;
-  --accent-strong:#08a96c;
-  --accent-text:#078f5c;
-  --soft-accent:rgba(13,193,125,.11);
-  --subtle:#edf3fc;
-  --success:#0a9b66;
-  --success-bg:rgba(13,193,125,.12);
-  --warning:#a66d22;
-  --warning-bg:rgba(224,164,72,.13);
-  --soft-shadow:0 12px 30px rgba(30,55,42,.075);
-  background:
-    radial-gradient(900px 620px at 100% 0%,rgba(13,193,125,.075),transparent 58%),
-    linear-gradient(145deg,#e9efeb,#f4f7f4);
+  --bg:var(--sf-canvas);
+  --panel:var(--sf-surface-1);
+  --panel-raised:var(--sf-surface-pane);
+  --text:var(--sf-ink);
+  --muted:var(--sf-ink-2);
+  --line:var(--sf-border);
+  --side:var(--sf-topbar);
+  --accent:var(--sf-accent);
+  --accent-strong:var(--sf-accent-hover);
+  --accent-text:var(--sf-accent-text);
+  --soft-accent:var(--sf-accent-soft);
+  --subtle:var(--sf-surface-2);
+  --success:var(--sf-ok);
+  --success-bg:var(--sf-ok-soft);
+  --warning:var(--sf-warn);
+  --warning-bg:var(--sf-warn-soft);
+  --soft-shadow:var(--sf-shadow-card);
+  background:var(--sf-canvas-grad);
 }
 .sf-shell,.sf-shell *{box-sizing:border-box}
 .sf-shell button,.sf-shell input,.sf-shell select{font:inherit}
@@ -77,22 +72,22 @@
 .sf-shell:not(.dark) .nav:hover{background:rgba(20,60,40,.05)}
 .sf-shell .nav.active{
   color:var(--accent-text);
-  border-color:rgba(19,217,146,.19);
-  background:linear-gradient(95deg,rgba(19,217,146,.18),rgba(19,217,146,.07));
-  box-shadow:inset 3px 0 var(--accent),0 7px 18px rgba(0,0,0,.08);
+  border-color:transparent;
+  background:var(--sf-accent-soft);
+  box-shadow:none;
   font-weight:700;
 }
 .sf-shell .nav .right{margin-left:auto;color:var(--accent-text)}
 .sf-shell .main{
   flex:1;min-width:0;width:auto;max-width:none;min-height:calc(100vh - 24px);
   margin:0;padding:20px clamp(18px,2.4vw,34px) 26px;
-  border:1px solid var(--line);border-radius:21px;
+  border:1px solid var(--line);border-radius:16px;
   color:var(--text);
-  background:linear-gradient(155deg,rgba(43,50,57,.94),rgba(31,37,43,.96));
+  background:var(--sf-surface-1);
   box-shadow:var(--soft-shadow);
   /* Nearly opaque gradient: full-page background blur forces extra WebView compositing. */
 }
-.sf-shell:not(.dark) .main{background:linear-gradient(155deg,rgba(255,255,255,.97),rgba(245,249,246,.97))}
+.sf-shell:not(.dark) .main{background:var(--sf-surface-1)}
 .sf-shell .sf-header{
   display:flex;justify-content:space-between;align-items:center;gap:16px;
   margin:0 0 20px;padding:0 0 15px;
