@@ -1,0 +1,10 @@
+# Prototype-first isolated preview
+
+The two CSS files are extracted directly from the supplied 2.0.30 HTML's two style blocks, without reformatting. New entry imports no legacy style.css/foundation.css and no IPC. Original HTML demo script is not imported. The source utilities and design stylesheet are kept separate. The preview's fixture data are explicitly labeled and kept out of production.
+
+From frontend: npm ci; npx vite --host 127.0.0.1; open /prototype-2030.html.
+Separate production-style preview build: npx vite build --config vite.prototype-2030.config.mjs.
+
+Phase 1 only: shell, overview, provider workspace, basic settings and diagnostic empty states. Source management is a placeholder. The UI Kit's production-adapted components, additional dialogs and exact page details have not been migrated to this branch. No legacy source deletion or main entry replacement until independent visual acceptance and real read-only adapter integration.
+
+The original PR #260 is retained as a separate branch and is not the baseline.
