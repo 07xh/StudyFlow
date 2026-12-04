@@ -3,7 +3,7 @@ const {spawn}=require("node:child_process");
 const fs=require("node:fs");
 const assert=require("node:assert/strict");
 (async()=>{
- const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","4175","--strictPort"],{stdio:"ignore"});
+ const server=spawn(process.execPath,["node_modules/vite/bin/vite.js","preview","--config","vite.prototype-2030.config.mjs","--host","127.0.0.1","--port","4175","--strictPort"],{stdio:"ignore"});
  let browser;
  try{
   for(let i=0;i<80;i++){try{if((await fetch("http://127.0.0.1:4175/prototype-2030.html")).ok)break;}catch{}await new Promise(r=>setTimeout(r,200));}

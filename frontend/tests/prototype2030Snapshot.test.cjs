@@ -14,3 +14,10 @@ test("local file rejects unknown fields, credential fields and invalid structure
   assert.throws(()=>parseSnapshotFile(JSON.stringify(data)),/文件结构/);
  assert.throws(()=>parseSnapshotFile("{"),/有效的 JSON/);
 });
+
+test("snapshot validator works with ES2020-compatible own-property checks",()=>{
+ const original=Object.hasOwn;
+ try{Object.hasOwn=undefined;assert.equal(parseSnapshotFile(JSON.stringify(envelope)).courses.length,1);}
+ finally{Object.hasOwn=original;}
+ assert.throws(()=>parseSnapshotFile('{"schema":1,"platforms":[],"__proto__":{}}'),/文件结构/);
+});

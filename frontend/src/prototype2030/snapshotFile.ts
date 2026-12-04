@@ -5,6 +5,7 @@ import type {ChapterDirectory} from "./chapterAdapter";
 // credential exports, no persistence, no requests, and no external transport.
 type Rule=(value:unknown)=>boolean;
 type Obj=Record<string,unknown>;
+const hasOwn=(obj:object,key:string)=>Object.prototype.hasOwnProperty.call(obj,key);
 const object=(v:unknown):v is Obj=>v!==null&&typeof v==="object"&&!Array.isArray(v);
 const text:Rule=v=>typeof v==="string"&&v.length<=4096;
 const id:Rule=v=>text(v)&&(v as string).trim().length>0;
@@ -14,9 +15,9 @@ const nullable=(r:Rule):Rule=>v=>v===null||r(v);
 const oneOf=(...values:unknown[]):Rule=>v=>values.includes(v);
 const list=(r:Rule):Rule=>v=>Array.isArray(v)&&v.length<=5000&&v.every(r);
 function fields(required:Record<string,Rule>,optional:Record<string,Rule>={}):Rule{
- return v=>object(v)&&Object.keys(v).every(k=>Object.hasOwn(required,k)||Object.hasOwn(optional,k))&&
-  Object.entries(required).every(([k,r])=>Object.hasOwn(v,k)&&r(v[k]))&&
-  Object.entries(optional).every(([k,r])=>!Object.hasOwn(v,k)||r(v[k]));
+ return v=>object(v)&&Object.keys(v).every(k=>hasOwn(required,k)||hasOwn(optional,k))&&
+  Object.entries(required).every(([k,r])=>hasOwn(v,k)&&r(v[k]))&&
+  Object.entries(optional).every(([k,r])=>!hasOwn(v,k)||r(v[k]));
 }
 const platform=oneOf("zhidao","xuexitong","yuketang","ucampus");
 const course=fields({platform,course_id:id,title:id,progress_percent:nullable(num)},{
