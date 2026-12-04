@@ -1,18 +1,18 @@
 import React,{useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {createRoot} from "react-dom/client";
 import {fetchStatuses,fetchCoursesFromDesktop,friendlyBridgeError,isDesktop,request} from "../bridge";
-import type {Course,Platform} from "../types";
+import type {Platform} from "../types";
 import {platformNames} from "../presentation";
 import {Workspace} from "./Workspace";
 import {adaptReadOnlyDirectory,type DirectoryPlatform,type DirectorySnapshot} from "./directoryAdapter";
 import type {ChapterDirectory} from "./chapterAdapter";
-import {loadCourseChapterDirectory,loadPlatformDirectory,type ReadOnlySource} from "./readOnlySource";
+import {loadCourseChapterDirectory,loadPlatformDirectory,type ReadOnlyRequest,type ReadOnlySource} from "./readOnlySource";
 import {courseIdentity,type RecordItem} from "./model";
 
 const source:ReadOnlySource={
  fetchStatuses,
  fetchCourses:fetchCoursesFromDesktop,
- request:<T,>(message)=>request<T>(message)
+ request:<T,>(message:ReadOnlyRequest)=>request<T>(message)
 };
 function LiveReadOnlyWorkspace(){
  const desktop=isDesktop();
@@ -24,7 +24,7 @@ function LiveReadOnlyWorkspace(){
  const [refreshing,setRefreshing]=useState(false);
  const [lastRefresh,setLastRefresh]=useState<number|null>(null);
  const [dataRevision,setDataRevision]=useState(0);
- const generation=useRef(0),loaded=useRef(new Set<string>()),loading=useRef(new Set<string>());
+ const generation=useRef(0),loaded=useRef(new Set<string>()),loading=useRef(new Set<string>()),started=useRef(false);
  const refresh=useCallback(async()=>{
   if(!desktop){setNotice("真实课程数据接入仅支持 Windows 桌面版；浏览器页面不读取或模拟账号数据。");return;}
   const seq=++generation.current;
@@ -40,7 +40,7 @@ function LiveReadOnlyWorkspace(){
   }catch(error){if(seq===generation.current)setNotice(friendlyBridgeError(error));}
   finally{if(seq===generation.current)setRefreshing(false);}
  },[desktop]);
- useEffect(()=>{if(desktop)void refresh();else setNotice("真实课程数据接入仅支持 Windows 桌面版；浏览器页面不读取或模拟账号数据。");},[desktop,refresh]);
+ useEffect(()=>{if(started.current)return;started.current=true;if(desktop)void refresh();else setNotice("真实课程数据接入仅支持 Windows 桌面版；浏览器页面不读取或模拟账号数据。");},[desktop,refresh]);
  const loadSelectedCourse=useCallback(async(item:RecordItem)=>{
   if(!desktop)return;
   const key=courseIdentity(item);
