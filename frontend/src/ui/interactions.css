@@ -32,15 +32,14 @@
   position:fixed;top:22px;right:24px;z-index:900;
   display:flex;align-items:center;gap:10px;
   width:min(420px,calc(100vw - 32px));max-width:420px;
-  padding:10px 12px;border:1px solid var(--line);
-  border-left:2px solid var(--accent);border-radius:12px;
-  color:var(--text);background:rgba(37,45,52,.96);
-  box-shadow:0 15px 38px rgba(0,0,0,.3);
+  padding:12px 14px;border:1px solid var(--sf-border-strong);
+  border-left:2px solid var(--sf-accent);border-radius:12px;
+  color:var(--sf-ink);background:var(--sf-pill-bg);
+  box-shadow:var(--sf-shadow-popover);
   backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-  font-size:11px;line-height:1.5;overflow-wrap:anywhere;
+  font-size:13px;line-height:1.5;overflow-wrap:anywhere;
   animation:sf-toast-in .18s ease both;
 }
-.sf-shell:not(.dark) .sf-notice-banner{color:var(--text);background:rgba(255,255,255,.97);box-shadow:0 14px 34px rgba(25,55,39,.13)}
 .sf-notice-banner>svg{flex:none;color:var(--accent)}
 .sf-notice-banner>span{flex:1}
 .sf-notice-banner button{

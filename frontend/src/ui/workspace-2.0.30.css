@@ -1,9 +1,5 @@
 /* 2.0.30 UI Kit + HTML master/detail workspace */
 .sf-master-pane { background: var(--sf-sidebar); backdrop-filter: blur(18px) saturate(155%); -webkit-backdrop-filter: blur(18px) saturate(155%); border: 1px solid var(--sf-border); border-radius: 16px; box-shadow: var(--sf-shadow-card); contain: layout style; }
-.sf-track-sent { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background-image: repeating-linear-gradient(-45deg, rgba(0, 122, 255, 0.34), rgba(0, 122, 255, 0.34) 5px, rgba(0, 122, 255, 0.14) 5px, rgba(0, 122, 255, 0.14) 10px); background-size: 22px 22px; transition: width 320ms var(--sf-ease); }
-.sf-track-confirmed.is-warn { background: var(--sf-warn); }
-.sf-row { border-radius: 11px; border: 1px solid transparent; transition: background-color 140ms var(--sf-ease), border-color 140ms var(--sf-ease); }
-.sf-row.is-selected { background-color: var(--sf-surface-1); border-color: var(--sf-border-strong); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
 .sf-drawer-overlay { position: fixed; inset: 0; z-index: 10030; display: flex; justify-content: flex-end; background: var(--sf-backdrop); animation: sf-dim-in 180ms var(--sf-ease) both; }
 .sf-drawer-panel { box-sizing:border-box; width: 100%; max-width: 420px; height: 100%; overflow-y: auto; background: var(--sf-pill-bg); backdrop-filter: blur(14px) saturate(150%); border-left: 1px solid var(--sf-border-strong); box-shadow: var(--sf-shadow-popover), var(--sf-specular); animation:sf-drawer-enter 200ms var(--sf-spring) both; }
 @keyframes sf-drawer-enter {from{transform:translateX(100%)}to{transform:translateX(0)}}

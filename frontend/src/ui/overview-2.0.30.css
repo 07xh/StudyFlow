@@ -24,11 +24,6 @@
 .sf-overview-course-title{display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0}
 .sf-overview-course-title strong{font-size:14px;font-weight:600;color:var(--sf-ink);overflow-wrap:anywhere}
 .sf-overview-course-meta{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;color:var(--sf-ink-2);font-size:13px;font-variant-numeric:tabular-nums}
-.sf-track{position:relative;height:5px;border-radius:999px;background:var(--sf-track-bg);box-shadow:inset 0 .5px 1px rgba(15,23,42,.09);overflow:hidden}
-.sf-track-confirmed{position:absolute;inset:0 auto 0 0;background:var(--sf-accent);border-radius:999px;transition:width 420ms var(--sf-ease),background-color 220ms var(--sf-ease)}
-.sf-track-confirmed.is-done{background:var(--sf-ok)}
-@keyframes sfCheckDraw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
-.sf-check-path{stroke-dasharray:24;stroke-dashoffset:0;animation:sfCheckDraw 260ms var(--sf-ease) both}
 .sf-overview-details{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:6px 14px;font-size:13px;white-space:nowrap}
 .sf-overview-details:hover{background:var(--sf-surface-hover);color:var(--sf-ink)}
 @media(max-width:1150px){.sf-desktop-2030 .main .sf-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -61,3 +56,8 @@
 @media(max-width:1350px){.sf-platform-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.sf-platform-strip-cell:nth-child(2){border-right:0}.sf-platform-strip-cell:nth-child(-n+2){border-bottom:1px solid var(--sf-border)}}
 @media(max-width:1000px){.sf-overview-card-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.sf-platform-strip{grid-template-columns:minmax(0,1fr)}.sf-platform-strip-cell{border-right:0;border-bottom:1px solid var(--sf-border)}.sf-platform-strip-cell:last-child{border-bottom:0}}
+
+/* Prevent control labels and long course titles from overflowing at minimum window widths. */
+.sf-shell .sf-overview-courses .section-head{flex-wrap:wrap;gap:10px;align-items:center}
+.sf-overview-card-grid .sf-overview-course-main{min-width:0}
+.sf-overview-card-grid .sf-overview-course-row+.sf-overview-course-row{border-top:1px solid var(--sf-border)}
