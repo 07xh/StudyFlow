@@ -71,8 +71,8 @@ export function AppShell({
         event.preventDefault();setCommandOpen(true);
       }
     }
-    window.addEventListener("keydown",openCommand);
-    return()=>window.removeEventListener("keydown",openCommand);
+    window.addEventListener?.("keydown",openCommand);
+    return()=>window.removeEventListener?.("keydown",openCommand);
   },[settingsOpen]);
   const commands:CommandEntry[]=[
     ...workspaceNavigation.concat(platformNavigation).map(item=>({id:item.id,category:"功能页面" as const,title:titles[item.id],description:"打开 "+item.label,onRun:()=>onNavigate(item.id)})),
@@ -93,8 +93,8 @@ export function AppShell({
       if(document.querySelector('[aria-modal="true"]'))return;
       if(event.key==="["){event.preventDefault();setSidebarCollapsed(value=>!value);}
     }
-    window.addEventListener("keydown",toggleSidebar);
-    return()=>window.removeEventListener("keydown",toggleSidebar);
+    window.addEventListener?.("keydown",toggleSidebar);
+    return()=>window.removeEventListener?.("keydown",toggleSidebar);
   },[settingsOpen,commandOpen]);
   // Reuse the prototype's flat, grouped navigation and platform badges.
   // Existing page IDs and navigation callbacks remain the integration contract.

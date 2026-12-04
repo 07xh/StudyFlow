@@ -55,6 +55,6 @@ export function PlatformCourseList({platform,state,query,selectedCourseId,feedba
               onClick={onLogin}>
                 前往账号登录
               </button>:undefined}/>}
-      <div className="sf-master-footer"><span role="status"><i className={state.status==="connected"?"is-connected":""}/>{state.status==="connected"?"已连接":state.status==="connecting"?"连接中":state.status==="error"?"连接异常":"未连接"}</span><button type="button" className="sf-btn-ghost" onClick={onLogin}>账号与连接</button></div>
+      <div className="sf-master-footer"><span role="status"><i className={state.status==="connected"?"is-connected":""}/>{state.status==="connected"?"已连接":state.status==="connecting"?"连接中":state.status==="error"?"连接异常":"未连接"}</span></div>
     </section>;
   }

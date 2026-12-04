@@ -29,6 +29,7 @@ test('navigation preserves valid selection without leaking its heading to anothe
   if(name==='./useReleaseChangelog')return {useReleaseChangelog:()=>({dialog:null,close:()=>{},openHistory:()=>{}})};
   if(name==='./ui/AppShell')return {AppShell:props=>{shell=props;return props.children;}};
   if(name==='./ui/PlatformCourseList')return evaluate(compile('ui/PlatformCourseList.tsx'),dependency=>{
+   if(dependency.endsWith('.css'))return {};
    if(dependency==='../presentation')return presentation;
    if(dependency==='./CourseCard')return {CourseCard:props=>React.createElement('button',{'data-select-course':true,'data-course-id':props.course.course_id,onClick:()=>props.onInspect(props.course)})};
    if(dependency==='./EmptyState')return {EmptyState:Null};

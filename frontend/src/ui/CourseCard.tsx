@@ -10,6 +10,7 @@ export function CourseCard({course,onInspect,yuketangSummary,selected=false}:{co
     <ActivityRing pct={progress.percent} verifying={Boolean(course.stale)} size={36}/>
     <span className="sf-master-course-copy">
       <strong>{course.title}</strong>
+      {course.course_type&&<small>{course.course_type==="ai"?"智慧课程":"共享课程"}</small>}
       <small>{progress.percent===null?progress.label:metric.label+" · "+(progress.percent===100?"100%":(Math.floor(progress.percent*10)/10).toFixed(1)+"%")}</small>
       {course.stale&&<small>数据可能已过期</small>}
     </span>

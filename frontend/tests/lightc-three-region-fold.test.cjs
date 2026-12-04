@@ -8,11 +8,11 @@ const {create,act}=require("react-test-renderer");
 
 const read=relative=>fs.readFileSync(path.join(__dirname,"..","src",relative),"utf8");
 
-test("LightC workspace header spans both columns and the slim sidebar begins below it",()=>{
+test("2.0.30 workspace header and persistent sidebar occupy separate columns",()=>{
   const shell=read("ui/AppShell.tsx");
-  const css=read("ui/foundation.css");
-  const header=shell.indexOf('<header className="sf-header sf-workspace-header">');
-  const sidebar=shell.indexOf('<aside className="sf-floating-nav" aria-label="主导航">');
+  const css=read("ui/desktop-2.0.30.css");
+  const header=shell.indexOf('<header className="sf-header sf-workspace-header sf-topbar-bg">');
+  const sidebar=shell.indexOf('<aside className="sf-sidebar-shell sf-sidebar-bg" aria-label="主导航">');
   const main=shell.indexOf('<main className="main" id="main-content">');
   assert.ok(header>=0&&sidebar>header&&main>sidebar);
   assert.match(shell,/currentPlatform\?\?"全部平台"/);
@@ -21,9 +21,9 @@ test("LightC workspace header spans both columns and the slim sidebar begins bel
   assert.match(shell,/selectedCourseId/);
   assert.match(shell,/全部课程/);
   assert.match(shell,/currentCourseTitle\?courseProgress:platformOverview\?\.percent/);
-  assert.match(css,/\.sf-shell \.sf-workspace-header\{[\s\S]*?grid-column:1 \/ -1/);
-  assert.match(css,/\.sf-shell \.sf-floating-nav\{[\s\S]*?grid-column:1;[\s\S]*?grid-row:2/);
-  assert.match(css,/\.sf-shell \.main\{[\s\S]*?grid-column:2;[\s\S]*?grid-row:2/);
+  assert.match(css,/\.sf-workspace-header\{[^}]*grid-column:2;grid-row:2/s);
+  assert.match(css,/\.sf-sidebar-shell\{[^}]*grid-column:1;grid-row:2\/4/s);
+  assert.match(css,/\.main\{[^}]*grid-column:2;grid-row:3/s);
 });
 
 function loadCollapsibleSection(){

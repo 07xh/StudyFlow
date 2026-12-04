@@ -4,27 +4,22 @@ const fs = require("node:fs");
 const path = require("node:path");
 const read = relative => fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
 
-test("LightC-style slim navigation is always visible and reserves its own column", () => {
-  const shell=read("src/ui/AppShell.tsx");
-  const css=read("src/ui/foundation.css");
-  for(const page of ["home","platform-zhidao","platform-yuketang","tasks","platforms","records","logs"])
+test("2.0.30 sidebar is persistent and reserves a collapsible column", () => {
+  const shell=read("src/ui/AppShell.tsx"),css=read("src/ui/desktop-2.0.30.css"),tokens=read("src/ui/tokens-2.0.30.css");
+  for(const page of ["home","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus","tasks","platforms","records","logs"])
     assert.match(shell,new RegExp('id:"'+page+'"'));
   assert.match(shell,/sf-settings-button/);
-  assert.match(shell,/id:"platform-zhidao"/);
-  assert.match(shell,/id:"platform-yuketang"/);
-  assert.match(shell,/platformExpanded/);
+  assert.match(shell,/sidebarCollapsed/);
   assert.match(shell,/onNavigate\(item\.id\)/);
-  assert.match(shell,/<aside className="sf-floating-nav" aria-label="主导航">/);
+  assert.match(shell,/<aside className="sf-sidebar-shell sf-sidebar-bg" aria-label="主导航">/);
   assert.match(shell,/onRefresh/);
-  assert.match(css,/--accent:#13d992/);
-  assert.match(css,/\.app\.sf-shell\s*\{[^}]*display:grid;[^}]*grid-template-columns:clamp\(172px,16vw,202px\) minmax\(0,1fr\)/s);
-  assert.match(css,/\.sf-shell \.sf-floating-nav\s*\{[^}]*position:sticky;/s);
-  assert.match(css,/\.sf-shell \.main\s*\{[^}]*width:auto;/s);
+  assert.match(tokens,/--sf-accent:\s*#0062CC/);
+  assert.match(css,/grid-template-columns:248px minmax\(0,1fr\)/);
+  assert.match(css,/grid-template-columns:68px minmax\(0,1fr\)/);
+  assert.match(css,/grid-row:2\/4/);
   assert.match(css,/backdrop-filter:blur/);
-  assert.match(css,/\.sf-shell \.sf-floating-nav \.sf-subnav/);
-  assert.doesNotMatch(css,/sf-floating-nav__trigger|sf-floating-nav__panel/);
-  assert.doesNotMatch(shell,/navOpen|setNavOpen|onPointerEnter|onPointerLeave|PanelLeft/);
-  assert.doesNotMatch(shell,/studyflow\.nav\.collapsed|setCollapsed/);
+  assert.match(shell,/studyflow\.nav\.sidebar-collapsed/);
+  assert.doesNotMatch(shell,/sf-floating-nav|onPointerEnter|onPointerLeave/);
 });
 
 test("dashboard only shows real course and server-verified live progress", () => {
@@ -115,9 +110,10 @@ test("StudyFlow shared controls keep their own accessible interaction contracts"
   assert.match(empty,/aria-atomic="true"/);
   assert.match(empty,/sf-empty-action/);
   assert.match(theme,/role="group"/);
-  assert.match(theme,/aria-pressed=\{mode==="light"\}/);
-  assert.match(theme,/onChange\("dark"\)/);
-  assert.match(theme,/onChange\("system"\)/);
+  assert.match(theme,/aria-pressed=\{mode===id\}/);
+  assert.match(theme,/id:"dark"/);
+  assert.match(theme,/id:"system"/);
+  assert.match(theme,/onChange\(id\)/);
   for(const source of [toggle,empty,theme])
     assert.doesNotMatch(source,/LightC-UI|Evan Lau/);
 });
@@ -130,7 +126,7 @@ test("consent requires one explicit decision and keeps a single exit action", ()
   assert.match(gate,/点击“同意并继续使用”即表示你已阅读并同意/);
   assert.match(gate,/退出学序/);
   assert.match(gate,/同意并继续使用/);
-  assert.match(css,/--accent-text:#078f5c/);
+  assert.match(css,/--accent-text:var\(--sf-accent-text\)/);
   assert.match(css,/sf-consent-confirmation/);
   assert.match(css,/sf-zd-progress-grid/);
 });

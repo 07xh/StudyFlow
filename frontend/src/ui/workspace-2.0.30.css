@@ -33,7 +33,7 @@
 .sf-platform-workspace-2030 .sf-course-detail-topline{gap:10px;flex-wrap:wrap}
 .sf-platform-workspace-2030 .sf-course-top-actions{flex-wrap:wrap}
 .sf-platform-workspace-2030 .sf-course-playback-stage{background:var(--sf-surface-1);border:1px solid var(--sf-border);border-radius:16px;box-shadow:var(--sf-shadow-stage)}
-.sf-platform-workspace-2030 .sf-platform-toolbar{flex-wrap:wrap;margin-bottom:16px}
+.sf-platform-workspace-2030 .sf-platform-toolbar{margin-bottom:16px}
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-status-tabs{background:var(--sf-segment-bg);border-radius:10px;padding:3px;gap:2px}
 .sf-desktop-2030 .main .sf-record-status-tabs button{border:0;background:transparent;border-radius:7.5px;color:var(--sf-ink-2)}
 .sf-desktop-2030 .main .sf-record-status-tabs button.active{color:var(--sf-ink);background:var(--sf-segment-pill);box-shadow:0 1px 3px rgba(15,23,42,.1)}

@@ -7,7 +7,7 @@ const source=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 test("platform toolbar keeps settings and sync in one ordered row without a duplicate course-list button",()=>{
   const app=source("App.tsx");
   const css=source("style.css");
-  const block=app.slice(app.indexOf('className="sf-platform-toolbar actions"'),app.indexOf('      {selected?renderCourseWorkspace(selected):renderCourses(platform)}'));
+  const block=app.slice(app.indexOf('className="sf-platform-toolbar actions"'),app.indexOf('      <div className="sf-platform-split">'));
   assert.ok(block.length>0);
   const account=block.indexOf("账号与连接"),settings=block.indexOf("平台设置"),sync=block.indexOf("同步课程列表");
   assert.ok(account>=0&&settings>account&&sync>settings,"account, settings and synchronization remain together");
@@ -42,12 +42,13 @@ test("platform settings open separately without duplicating the main workspace c
   assert.match(settingsBlock,/打开学习任务/);
   assert.match(settingsBlock,/id="platform:yuketang:content"/);
   assert.doesNotMatch(landingBlock,/<PlatformCard|<YuketangContentPanel|<RuntimeTaskList|<YuketangTaskArea/);
-  assert.match(landingBlock,/selected\?renderCourseWorkspace\(selected\):renderCourses\(platform\)/);
+  assert.match(landingBlock,/\{renderCourses\(platform\)\}/);
+  assert.match(landingBlock,/selected\?renderCourseWorkspace\(selected\):/);
 });
 
-test("LightC frame puts global settings beside real window buttons and keeps platform row fixed",()=>{
+test("2.0.30 frame preserves native window controls and fixed platform header",()=>{
   const shell=source("ui/AppShell.tsx");
-  const css=source("ui/foundation.css");
+  const css=source("ui/desktop-2.0.30.css");
   const windowConfig=JSON.parse(fs.readFileSync(path.join(__dirname,"..","..","src-tauri","tauri.conf.json"),"utf8"));
   const capabilities=JSON.parse(fs.readFileSync(path.join(__dirname,"..","..","src-tauri","capabilities","default.json"),"utf8"));
   assert.equal(windowConfig.app.windows[0].decorations,false,"Custom titlebar cannot coexist with native titlebar");
@@ -61,7 +62,7 @@ test("LightC frame puts global settings beside real window buttons and keeps pla
   assert.match(shell,/getCurrentWindow\(\)\.close\(\)/);
   assert.match(shell,/sf-workspace-empty-progress/);
   assert.match(css,/grid-template-rows:34px auto minmax\(0,1fr\)/);
-  assert.match(css,/\.sf-shell \.sf-workspace-header\{[\s\S]*?grid-column:1\/-1;grid-row:2/);
-  assert.match(css,/\.sf-shell \.main\{[\s\S]*?grid-column:2;grid-row:3/);
-  assert.match(css,/overflow-y:auto;overscroll-behavior:contain/);
+  assert.match(css,/\.sf-workspace-header\{[^}]*grid-column:2;grid-row:2/s);
+  assert.match(css,/\.main\{[^}]*grid-column:2;grid-row:3/s);
+  assert.match(css,/overflow-y:auto/);
 });
