@@ -43,7 +43,7 @@ import {
 } from "./bridge";
 import type {Config,Video,YuketangScope} from "./bridge";
 import type {Course,Platform,PlatformState} from "./types";
-import {AppShell,type Page} from "./ui/AppShell";
+import {AppShell,readSidebarCollapsed,type Page} from "./ui/AppShell";
 import {CollapsibleSection} from "./ui/CollapsibleSection";
 import {courseMetric,platformNames,selectedSessionCourse,platformProgressOverview,type YuketangVideoSummary} from "./presentation";
 import {PlatformCourseList} from "./ui/PlatformCourseList";
@@ -87,6 +87,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     setGlobalSettingsOpen(true);
   }
   const {dark,mode,setMode,toggleTheme}=useAppearance();
+  const sidebarState=useState(readSidebarCollapsed);
   const [compactCards,setCompactCards]=useState(()=>{
     try{return window.localStorage.getItem("studyflow.cards.compact")==="true";}
     catch{return false;}
@@ -858,7 +859,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;
 
   return <>
-    <AppShell page={page} settingsOpen={globalSettingsOpen} onOpenSettings={()=>openGlobalSettings()} onOpenQuestionBank={()=>openGlobalSettings("questionbank")} onNavigate={next=>{
+    <AppShell sidebarState={sidebarState} page={page} settingsOpen={globalSettingsOpen} onOpenSettings={()=>openGlobalSettings()} onOpenQuestionBank={()=>openGlobalSettings("questionbank")} onNavigate={next=>{
       if(next==="platform-zhidao"){goPlatform("zhidao");return;}
       if(next==="platform-yuketang"){goPlatform("yuketang");return;}
       if(next==="platform-xuexitong"){goPlatform("xuexitong");return;}
@@ -903,7 +904,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     <GlobalSettingsModal open={globalSettingsOpen} dark={dark}
       activeTab={globalSettingsTab} onTabChange={setGlobalSettingsTab} onClose={()=>setGlobalSettingsOpen(false)}>
       {globalSettingsTab==="questionbank"&&<QuestionBankSettingsPanel desktop={desktop&&consentAccepted} dark={dark}/>}
-      {globalSettingsTab==="general"&&<AppearanceSettings mode={mode} onModeChange={setMode} compactCards={compactCards} onCompactChange={setCompactCards}/>}
+      {globalSettingsTab==="general"&&<AppearanceSettings mode={mode} onModeChange={setMode} compactCards={compactCards} onCompactChange={setCompactCards} sidebarCollapsed={sidebarState[0]} onSidebarChange={sidebarState[1]}/>}
       <UpdatePanel desktop={desktop&&consentAccepted}
         visible={globalSettingsOpen&&globalSettingsTab==="updates"} embedded
         onDownloaded={setNotice} onOpenChangelog={releaseChangelog.openHistory}/>

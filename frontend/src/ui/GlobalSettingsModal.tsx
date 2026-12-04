@@ -32,7 +32,7 @@ function persistWidth(value:number){
   catch{/* The saved layout preference is optional. */}
 }
 
-/** One LightC-inspired global settings surface, independent of platform parameter dialogs. */
+/** 2.0.30 global settings surface, independent of platform parameter dialogs. */
 export function GlobalSettingsModal({open,dark,activeTab,onTabChange,onClose,children}:{
   open:boolean;dark:boolean;activeTab:GlobalSettingsTab;
   onTabChange:(tab:GlobalSettingsTab)=>void;onClose:()=>void;children:ReactNode;
@@ -141,7 +141,7 @@ export function GlobalSettingsModal({open,dark,activeTab,onTabChange,onClose,chi
               aria-current={activeTab===group.id?"page":undefined}
               className={activeTab===group.id?"active":""}
               onClick={()=>onTabChange(group.id)}>
-              <group.icon size={17}/><span>{group.label}</span>
+              <span className={"sf-setting-icon is-"+group.id} aria-hidden="true"><group.icon size={16}/></span><span>{group.label}</span>
             </button>)}
           </nav>
           <div role="separator" tabIndex={0} aria-orientation="vertical"

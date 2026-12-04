@@ -61,6 +61,12 @@ const server=http.createServer((req,res)=>{
    assert.equal(await global.getByRole('heading',{name:'关于与开源',exact:true}).count(),1);
    await global.getByRole('button',{name:'通用设置'}).click();
    assert.equal(await global.getByRole('group',{name:'主题模式'}).count(),1);
+   const sidebarSwitch=global.getByRole('switch',{name:'紧凑侧边栏',exact:true});
+   const initialCollapsed=await sidebarSwitch.isChecked();
+   await sidebarSwitch.setChecked(!initialCollapsed);
+   await page.waitForFunction(value=>document.querySelector('.sf-desktop-2030').classList.contains('sf-sidebar-collapsed')===value,!initialCollapsed);
+   await sidebarSwitch.setChecked(initialCollapsed);
+   await page.waitForFunction(value=>document.querySelector('.sf-desktop-2030').classList.contains('sf-sidebar-collapsed')===value,initialCollapsed);
    assert.equal(await global.evaluate(e=>e.scrollWidth>e.clientWidth),false,'Global settings must fit horizontally');
    await page.screenshot({path:path.join(output,'settings-global-'+theme+'-'+width+'.png')});
    await page.keyboard.press('Escape');

@@ -374,7 +374,7 @@
 .sf-shell.sf-compact .course-card{min-height:165px;padding:14px}
 .sf-shell.sf-compact .platform-card{padding:15px}
 .sf-shell button:active:not(:disabled){transform:translateY(0) scale(.985)}
-.sf-shell ::selection{color:#062719;background:rgba(30,226,151,.38)}
+.sf-shell ::selection{color:var(--sf-ink);background:var(--sf-accent-soft)}
 @media(max-width:1050px){
     .sf-shell .main{padding:18px}
 }

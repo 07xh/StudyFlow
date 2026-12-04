@@ -1,6 +1,6 @@
 import type {ConnectionStatus} from "../types";
 import type {PlatformProgressOverview} from "../presentation";
-import {useEffect,useState,type ReactNode} from "react";
+import {useEffect,useState,type ReactNode,type Dispatch,type SetStateAction} from "react";
 import {
   Activity,BookOpen,History,PanelLeftClose,PanelLeftOpen,
   LayoutDashboard,Layers3,ListChecks,Moon,Minus,Maximize2,X,
@@ -36,7 +36,7 @@ const titles:Record<Page,string>={
   records:"学习记录",logs:"日志中心"
 };
 
-function readSidebarCollapsed():boolean{
+export function readSidebarCollapsed():boolean{
   try{return window.localStorage.getItem("studyflow.nav.sidebar-collapsed")==="true";}
   catch{return false;}
 }
@@ -49,6 +49,7 @@ const platformStyle:Partial<Record<Page,{glyph:string;bg:string;fg:string}>>={
 
 interface Props {
   onOpenQuestionBank?:()=>void;
+  sidebarState?:[boolean,Dispatch<SetStateAction<boolean>>];
   page:Page;onNavigate:(next:Page)=>void;settingsOpen:boolean;onOpenSettings:()=>void;dark:boolean;onThemeToggle:()=>void;
   onRefresh:()=>void;refreshBusy?:boolean;refreshing?:boolean;desktop:boolean;notice:string;onDismissNotice:()=>void;
   compact:boolean;children:ReactNode;
@@ -60,9 +61,10 @@ interface Props {
   metricLabel?:string;courseEvidence?:string;courseVerifiedAt?:string|null;currentPlatformStatus?:ConnectionStatus;
 }
 export function AppShell({
-  page,onNavigate,settingsOpen,onOpenSettings,onOpenQuestionBank,dark,onThemeToggle,onRefresh,refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
+  page,onNavigate,settingsOpen,onOpenSettings,onOpenQuestionBank,sidebarState,dark,onThemeToggle,onRefresh,refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
 }:Props){
-  const [sidebarCollapsed,setSidebarCollapsed]=useState(readSidebarCollapsed);
+  const localSidebarState=useState(readSidebarCollapsed);
+  const [sidebarCollapsed,setSidebarCollapsed]=sidebarState??localSidebarState;
   const [commandOpen,setCommandOpen]=useState(false);
   useEffect(()=>{
     function openCommand(event:KeyboardEvent){
@@ -96,7 +98,7 @@ export function AppShell({
     }
     window.addEventListener?.("keydown",toggleSidebar);
     return()=>window.removeEventListener?.("keydown",toggleSidebar);
-  },[settingsOpen,commandOpen]);
+  },[settingsOpen,commandOpen,setSidebarCollapsed]);
   // Reuse the prototype's flat, grouped navigation and platform badges.
   // Existing page IDs and navigation callbacks remain the integration contract.
   const renderItem=(item:{id:Page;label:string;icon:LucideIcon})=>{

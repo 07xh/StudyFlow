@@ -61,3 +61,8 @@
 .sf-shell .sf-overview-courses .section-head{flex-wrap:wrap;gap:10px;align-items:center}
 .sf-overview-card-grid .sf-overview-course-main{min-width:0}
 .sf-overview-card-grid .sf-overview-course-row+.sf-overview-course-row{border-top:1px solid var(--sf-border)}
+
+.sf-desktop-2030.sf-compact .sf-overview-course-row{padding:9px 12px;gap:9px}
+.sf-desktop-2030.sf-compact .sf-platform-strip-cell{padding:8px 10px}
+.sf-desktop-2030.sf-compact .sf-master-course-row{padding:6px 8px;gap:6px}
+.sf-desktop-2030.sf-compact .sf-overview-card-grid{gap:8px}

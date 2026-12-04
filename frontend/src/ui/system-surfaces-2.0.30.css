@@ -44,3 +44,18 @@
 .sf-shell .sf-system-records .sf-log-main>div span,.sf-shell .sf-system-records .sf-log-main p,.sf-shell .sf-system-records .sf-log-row time{font-size:13px;color:var(--sf-ink-2)}
 @media(max-width:1150px){.sf-shell .sf-diagnostic-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.sf-shell .sf-diagnostic-cell{padding:10px;gap:6px}.sf-event-icon{width:28px;height:28px}}
+
+/* Inset setting rows and colored square icons adapted from renderSettingsView. */
+.sf-setting-identity{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.sf-setting-identity>div{min-width:0}
+.sf-setting-identity p{margin:3px 0 0;line-height:1.45;font-size:13px}
+.sf-setting-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;background:var(--sf-surface-2);color:var(--sf-ink-2)}
+.sf-setting-icon:is(.is-blue,.is-general){background:var(--sf-accent-soft);color:var(--sf-accent-text)}
+.sf-setting-icon:is(.is-teal,.is-developer){background:var(--sf-ok-soft);color:var(--sf-ok)}
+.sf-setting-icon:is(.is-indigo,.is-updates,.is-questionbank){background:var(--sf-accent-soft);color:var(--sf-accent-text)}
+.sf-shell .sf-appearance-2030 .sf-settings-line strong{font-size:14px;font-weight:550}
+.sf-shell .sf-appearance-2030 .sf-settings-line{padding:16px 0}
+.sf-shell .sf-appearance-2030 .sf-settings-line .sf-theme-previews{flex:0 1 276px}
+.sf-shell .sf-global-settings-nav .sf-setting-icon{width:26px;height:26px;border-radius:7px}
+.sf-shell .sf-global-settings-nav nav button{min-height:42px;padding:7px 9px}
+@media(max-width:620px){.sf-shell .sf-appearance-2030 .sf-settings-line .sf-theme-previews{flex-basis:100%;width:100%}.sf-shell .sf-global-settings-nav nav button{min-height:36px}}
