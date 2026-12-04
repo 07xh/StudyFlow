@@ -169,8 +169,8 @@
   transition:transform .17s,border-color .17s,box-shadow .17s;
 }
 .sf-shell .platform-card:hover,.sf-shell .course-card:hover{
-  transform:translateY(-2px);border-color:rgba(19,217,146,.32);
-  box-shadow:0 17px 38px rgba(0,0,0,.24);
+  transform:translateY(-1px);border-color:var(--sf-border-strong);
+  box-shadow:var(--sf-shadow-stage);
 }
 .sf-shell .sf-platform-identity{display:flex;align-items:center;gap:12px;min-width:0}
 .sf-shell .platform-logo{
@@ -273,13 +273,15 @@
 }
 .sf-shell .empty{
   display:flex;align-items:center;flex-direction:column;gap:12px;
-  padding:30px 18px;border:1px dashed var(--line);border-radius:15px;
-  color:var(--muted);background:rgba(255,255,255,.025);text-align:center;
+  padding:28px 16px;border:1px dashed var(--sf-border-strong);border-radius:16px;
+  color:var(--sf-ink-2);background:var(--sf-surface-2);text-align:center;line-height:1.55;overflow-wrap:anywhere;
 }
-.sf-shell .empty strong{color:var(--text);font-size:13px}
+.sf-shell .empty strong{color:var(--sf-ink);font-size:14px;font-weight:600}
+.sf-shell .sf-empty>span{max-width:48ch;font-size:13px}
+.sf-shell .sf-empty-action{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;max-width:100%}
 .sf-shell .sf-empty-symbol{
-  width:46px;height:46px;display:grid;place-items:center;border-radius:13px;
-  color:var(--accent-text);background:var(--soft-accent);
+  width:44px;height:44px;display:grid;place-items:center;border-radius:12px;
+  color:var(--sf-accent-text);background:var(--sf-accent-soft);
 }
 .sf-shell .settings-card{padding:18px}
 .sf-shell .sf-settings-line{
@@ -449,7 +451,8 @@
 /* Integrated dashboard: platform-owned login, verified records and task pages. */
 .sf-shell .sf-platform-section{margin-bottom:22px}
 .sf-shell .sf-platform-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-.sf-shell .sf-platform-card{display:block;min-width:0;padding:16px}
+.sf-shell .sf-platform-card{display:block;min-width:0;padding:16px;background:var(--sf-surface-1);border:1px solid var(--sf-border);border-radius:16px;box-shadow:var(--sf-shadow-card)}
+.sf-shell:not(.dark) .sf-platform-card{background:var(--sf-surface-1)}
 .sf-shell .sf-platform-card-head{
   display:flex;align-items:center;justify-content:space-between;gap:13px;min-width:0;
 }
@@ -468,12 +471,12 @@
 }
 .sf-shell .sf-platform-status .sf-status-dot{width:6px;height:6px;background:#87929a}
 .sf-shell .sf-platform-status.connected{
-  color:var(--success);background:var(--success-bg);border-color:rgba(19,217,146,.2);
+  color:var(--sf-ok);background:var(--sf-ok-soft);border-color:transparent;
 }
-.sf-shell .sf-platform-status.connected .sf-status-dot{background:var(--accent)}
+.sf-shell .sf-platform-status.connected .sf-status-dot{background:var(--sf-ok)}
 .sf-shell .sf-platform-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex:none}
 .sf-shell .sf-platform-actions button{
-  min-height:34px;padding:8px 10px;border-radius:9px;font-size:10px;
+  min-height:34px;padding:7px 11px;border-radius:999px;font-size:12px;
 }
 .sf-shell .sf-platform-actions .sf-sync-button{width:35px;padding:0}
 .sf-shell .sf-platform-expanded{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
@@ -552,7 +555,7 @@
   flex:none;padding:4px 7px;border:1px solid var(--line);border-radius:7px;
   color:var(--accent-text);background:var(--soft-accent);font-size:9px;
 }
-.sf-shell .sf-course-platform-tag.yuketang{color:#7fd8ec;background:rgba(66,177,208,.13)}
+.sf-shell .sf-course-platform-tag.yuketang{color:var(--sf-accent-text);background:var(--sf-accent-soft)}
 .sf-shell .sf-completed-tag{
   flex:none;padding:4px 7px;border-radius:7px;color:var(--success);
   background:var(--success-bg);font-size:9px;
@@ -626,6 +629,12 @@
 .sf-shell .sf-platform-login{grid-template-columns:minmax(0,1fr)}
 .sf-shell .sf-login-panel-main{padding:14px 16px}
 .sf-shell .sf-platform-card .sf-platform-identity-copy p:empty{display:none}
+.sf-shell .sf-platform-card .sf-platform-identity-copy p{font-size:12px;color:var(--sf-ink-2)}
+.sf-shell .sf-platform-card .sf-platform-status{font-size:12px;background:var(--sf-surface-2)}
+.sf-shell .sf-platform-card .sf-platform-status.connected{background:var(--sf-ok-soft)}
+.sf-shell .sf-platform-card .sf-platform-logo{background:var(--sf-provider-color,var(--sf-accent));box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.sf-shell .sf-platform-card-head{flex-wrap:wrap}
+.sf-shell .sf-platform-actions{flex-wrap:wrap;max-width:100%}
 
 /* Platform page: live process status + evidence-only learning progress placed first. */
 .sf-shell .sf-live-progress-summary{

@@ -24,7 +24,7 @@ export function PlatformCard({
   return <article className="platform-card sf-platform-card">
     <div className="sf-platform-card-head">
       <div className="sf-platform-identity">
-        <div className={"platform-logo sf-provider-"+definition.color} aria-hidden="true">
+        <div className={"platform-logo sf-provider-"+definition.color+" sf-brand-"+definition.id} aria-hidden="true">
           {definition.mark}
         </div>
         <div className="sf-platform-identity-copy">

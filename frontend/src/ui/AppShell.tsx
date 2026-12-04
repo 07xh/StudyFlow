@@ -41,10 +41,10 @@ export function readSidebarCollapsed():boolean{
   catch{return false;}
 }
 const platformStyle:Partial<Record<Page,{glyph:string;bg:string;fg:string}>>={
-  "platform-xuexitong":{glyph:"学",bg:"#007AFF",fg:"#FFFFFF"},
-  "platform-zhidao":{glyph:"知",bg:"#34C759",fg:"#FFFFFF"},
-  "platform-yuketang":{glyph:"雨",bg:"#5856D6",fg:"#FFFFFF"},
-  "platform-ucampus":{glyph:"U",bg:"#8E8E93",fg:"#FFFFFF"}
+  "platform-xuexitong":{glyph:"学",bg:"var(--sf-brand-xuexitong)",fg:"#FFFFFF"},
+  "platform-zhidao":{glyph:"知",bg:"var(--sf-brand-zhidao)",fg:"#FFFFFF"},
+  "platform-yuketang":{glyph:"雨",bg:"var(--sf-brand-yuketang)",fg:"#FFFFFF"},
+  "platform-ucampus":{glyph:"U",bg:"var(--sf-brand-ucampus)",fg:"#FFFFFF"}
 };
 
 interface Props {

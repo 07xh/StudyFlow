@@ -49,10 +49,10 @@
 .sf-platform-strip-link strong{font-size:14px;color:var(--sf-ink);font-weight:600}
 .sf-platform-strip-link small{font-size:12px;color:var(--sf-ink-2);overflow-wrap:anywhere}
 .sf-shell .sf-strip-account{padding:4px 9px;white-space:nowrap;font-size:12px;flex:none}
-.sf-strip-badge.xuexitong{background:#007AFF;color:#fff}
-.sf-strip-badge.zhidao{background:#34C759;color:#fff}
-.sf-strip-badge.yuketang{background:#5856D6;color:#fff}
-.sf-strip-badge.ucampus{background:#8E8E93;color:#fff}
+.sf-strip-badge.xuexitong{background:var(--sf-brand-xuexitong);color:#fff}
+.sf-strip-badge.zhidao{background:var(--sf-brand-zhidao);color:#fff}
+.sf-strip-badge.yuketang{background:var(--sf-brand-yuketang);color:#fff}
+.sf-strip-badge.ucampus{background:var(--sf-brand-ucampus);color:#fff}
 @media(max-width:1350px){.sf-platform-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.sf-platform-strip-cell:nth-child(2){border-right:0}.sf-platform-strip-cell:nth-child(-n+2){border-bottom:1px solid var(--sf-border)}}
 @media(max-width:1000px){.sf-overview-card-grid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){.sf-platform-strip{grid-template-columns:minmax(0,1fr)}.sf-platform-strip-cell{border-right:0;border-bottom:1px solid var(--sf-border)}.sf-platform-strip-cell:last-child{border-bottom:0}}

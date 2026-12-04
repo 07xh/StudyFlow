@@ -48,3 +48,12 @@
 @keyframes sf-drawer-exit{from{transform:translateX(0)}to{transform:translateX(100%)}}
 @keyframes sf-drawer-fade-out{from{opacity:1}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.sf-drawer-overlay.is-closing,.sf-drawer-overlay.is-closing .sf-drawer-panel{animation:none!important}}
+
+/* Nested empty states are inset, not another full-sized card. */
+.sf-shell .sf-master-pane .sf-empty{padding:16px 9px;gap:8px;border:0;background:transparent;box-shadow:none}
+.sf-shell .sf-master-pane .sf-empty-symbol{width:36px;height:36px;border-radius:10px}
+.sf-shell .sf-master-pane .sf-empty>span{font-size:12px;max-width:100%}
+.sf-shell .sf-master-pane .sf-empty-action button{max-width:100%;white-space:normal}
+.sf-shell .sf-master-pane .sf-search-toolbar{min-width:0}
+.sf-shell .sf-master-pane .sf-search{min-width:0;max-width:100%}
+.sf-shell .sf-platform-select-hint p{margin:0;max-width:50ch;line-height:1.55}
