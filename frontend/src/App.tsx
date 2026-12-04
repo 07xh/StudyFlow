@@ -5,7 +5,7 @@ import {getYuketangLiveProgress} from "./legacyPlayback";
 import {yuketangScopeIssues} from "./yuketangScopeValidation";
 import {RuntimeTaskList} from "./components/RuntimeTaskList";
 import {ExecutionRecordsView,OperationLogsView} from "./ui/ActivityViews";
-import {CourseMetrics,RecentCourses,PlatformOverview} from "./ui/HomeViews";
+import {CourseMetrics,RecentCourses,PlatformOverview,type OverviewFilter} from "./ui/HomeViews";
 import {YuketangContentPanel} from "./components/YuketangContentPanel";
 import {XuexitongLoginPanel,XuexitongCourseDetailPanel,XuexitongSettingsPanel} from "./components/XuexitongPanels";
 import {XuexitongHeartbeatPanel} from "./components/XuexitongHeartbeatPanel";
@@ -79,6 +79,7 @@ function readActivity():ActivityEntry[]{
 
 export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [page,setPage]=useState<Page>("home");
+  const [overviewFilter,setOverviewFilter]=useState<OverviewFilter>("all");
   const [globalSettingsOpen,setGlobalSettingsOpen]=useState(false);
   const [globalSettingsTab,setGlobalSettingsTab]=useState<GlobalSettingsTab>("general");
   function openGlobalSettings(tab:GlobalSettingsTab="general"){
@@ -299,10 +300,11 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       :course.progress_evidence==="server_verified"&&typeof course.verified_at==="string"&&
        course.verified_at.length>0&&course.progress_percent!==null)
   ),[courses,yuketangSummaries]);
-  const learningCount=verifiedCourses.filter(course=>
-    course.progress_percent!==null&&course.progress_percent>0&&course.progress_percent<100).length;
-  const completedCount=verifiedCourses.filter(course=>
-    course.progress_percent!==null&&course.progress_percent>=100).length;
+  const learningCount=verifiedCourses.filter(course=>{
+    const pct=courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined).percent;
+    return pct!==null&&pct>0&&pct<100;
+  }).length;
+  const completedCount=verifiedCourses.filter(course=>courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined).percent===100).length;
 
 
   const refresh=useCallback(async()=>{
@@ -531,7 +533,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     return null;
   }
 
-  const renderPlatforms=()=> <PlatformOverview platforms={platforms} desktop={desktop} busy={Boolean(busy)}
+  const renderPlatforms=()=> <PlatformOverview compact={page==="home"} platforms={platforms} desktop={desktop} busy={Boolean(busy)}
     syncing={{zhidao:syncFeedback.zhidao.phase==="syncing",yuketang:syncFeedback.yuketang.phase==="syncing",xuexitong:syncFeedback.xuexitong.phase==="syncing",ucampus:syncFeedback.ucampus.phase==="syncing"}}
     onRefresh={()=>void refresh()} onSync={platform=>void sync(platform,true)}
     onLogin={platform=>goPlatform(platform,true)} onEnterCourses={enterCourses}/>;
@@ -888,7 +890,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         visible={page==="home"||page==="tasks"} tasks={runtime.tasks} loading={runtime.loading}
         connected={{zhidao:platforms.zhidao.status==="connected",yuketang:platforms.yuketang.status==="connected"}}
         courses={courses} onRefresh={runtime.refresh}/>
-      {page==="home"&&<><CourseMetrics courseCount={courses.length} learningCount={learningCount} completedCount={completedCount} unverifiedCount={courses.length-verifiedCourses.length}/><RecentCourses courses={courses} yuketangSummaries={yuketangSummaries} onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/>{renderPlatforms()}</>}
+      {page==="home"&&<><CourseMetrics filter={overviewFilter} onFilter={setOverviewFilter} courseCount={courses.length} learningCount={learningCount} completedCount={completedCount} unverifiedCount={courses.length-verifiedCourses.length}/>{renderPlatforms()}<RecentCourses filter={overviewFilter} courses={courses} yuketangSummaries={yuketangSummaries} onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/></>}
       {page==="tasks"&&renderTasks()}
       {page==="platforms"&&renderPlatforms()}
       {page==="platform-zhidao"&&renderPlatformDetail("zhidao")}
