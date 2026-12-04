@@ -115,11 +115,12 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
           <ul className="sf-xxt-task-list">
             {!taskBusy&&!taskError&&visible.map(t=><li className="sf-xxt-task-item" key={t.id}>
               <span className="sf-xxt-task-type">{labelType(t.type)}</span>
-              <button type="button" className="sf-btn-ghost" style={{textAlign:"left",padding:"5px 10px"}} onClick={()=>setDrawer({
+              <button type="button" className="sf-chapter-detail-link" onClick={()=>setDrawer({
                 id:t.id,courseTitle:course.title,platformLabel:"U校园",group:title,title:t.title||t.id,
                 kind:labelType(t.type),duration:"未知",pct:null,confirmedPct:null,
                 status:t.completed===true?"done":t.completed===false?"queued":"unknown",
-                verified:typeof t.completed==="boolean"
+                verified:typeof t.completed==="boolean",
+                evidenceLabel:t.completed===true?"服务器标记已通过":t.completed===false?"服务器标记未通过":"待核验"
               })}>{t.title||t.id}</button>
               <span className={"sf-xxt-state "+(t.completed===true?"completed":t.completed===false?"pending":"unknown")}>
                 {t.completed===true?"已通过":t.completed===false?"未通过":"待核验"}

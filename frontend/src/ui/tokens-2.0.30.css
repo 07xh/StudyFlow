@@ -113,3 +113,7 @@
 .sf-brand-zhidao{--sf-provider-color:var(--sf-brand-zhidao)}
 .sf-brand-yuketang{--sf-provider-color:var(--sf-brand-yuketang)}
 .sf-brand-ucampus{--sf-provider-color:var(--sf-brand-ucampus)}
+
+.sf-activity-ring{display:inline-block;vertical-align:middle}
+.sf-activity-ring-track{transition:stroke 220ms var(--sf-ease),stroke-dashoffset 420ms var(--sf-ease)}
+@media(prefers-reduced-motion:reduce){.sf-activity-ring-track{transition:none!important}}

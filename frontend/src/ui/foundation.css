@@ -1828,12 +1828,14 @@
 }
 .sf-shell .sf-unified-records .sf-record-chapter-rows{
   display:grid;grid-template-columns:minmax(0,1fr);
-  gap:8px;margin:7px 0 0;max-height:none;overflow:visible;
+  gap:0;margin:7px 0 0;max-height:none;overflow:visible;
 }
 .sf-shell .sf-unified-records .sf-record-item{
-  min-width:0;padding:12px 14px;border:1px solid var(--line);
-  border-radius:11px;background:rgba(255,255,255,.025);
+  min-width:0;padding:11px 12px;border:0;border-bottom:1px solid var(--sf-border);
+  border-radius:0;background:transparent;
 }
+.sf-shell .sf-unified-records .sf-record-item:last-child{border-bottom:0}
+.sf-shell .sf-unified-records .sf-record-item:hover{background:var(--sf-surface-hover)}
 .sf-shell .sf-unified-records .sf-record-item .sf-zd-detail-item-head{
   display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;justify-content:space-between;
 }
@@ -1841,25 +1843,26 @@
   flex:1 1 180px;font-size:12px;line-height:1.5;min-width:0;overflow-wrap:anywhere;
 }
 .sf-shell .sf-unified-records .sf-record-item small{
-  font-size:10px;line-height:1.6;color:var(--muted);
+  font-size:12px;line-height:1.6;color:var(--sf-ink-2);
 }
 .sf-shell .sf-unified-records .sf-record-status{
   display:inline-flex;align-items:center;max-width:100%;min-height:22px;
-  padding:3px 7px;border:1px solid var(--line);border-radius:8px;
-  color:var(--muted);font-size:10px;font-weight:650;font-variant-numeric:tabular-nums;
+  padding:3px 8px;border:1px solid transparent;border-radius:999px;
+  color:var(--sf-ink-2);font-size:12px;font-weight:550;font-variant-numeric:tabular-nums;
 }
 .sf-shell .sf-unified-records .sf-record-status.is-completed{
-  color:var(--accent-text);background:var(--soft-accent);border-color:rgba(19,217,146,.22);
+  color:var(--sf-ok);background:var(--sf-ok-soft);border-color:transparent;
 }
 .sf-shell .sf-unified-records .sf-record-status.is-unverified{
-  color:var(--muted);background:rgba(127,127,127,.06);
+  color:var(--sf-ink-2);background:var(--sf-surface-2);
 }
 .sf-shell .sf-unified-records .sf-zd-detail-track{
-  height:5px;overflow:hidden;margin-top:8px;border-radius:99px;background:var(--line);
+  height:5px;overflow:hidden;margin-top:8px;border-radius:99px;background:var(--sf-track-bg);
 }
 .sf-shell .sf-unified-records .sf-zd-detail-track span{
   display:block;height:100%;border-radius:inherit;background:var(--accent);
 }
+.sf-shell .sf-unified-records .sf-record-item:has(.sf-record-status.is-completed) .sf-zd-detail-track span{background:var(--sf-ok)}
 .sf-shell .sf-unified-records .sf-technical-note{margin:0}
 .sf-shell .sf-visually-hidden{
   position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;

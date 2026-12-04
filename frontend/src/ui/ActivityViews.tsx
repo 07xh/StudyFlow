@@ -32,6 +32,10 @@ function EventSummary({events,filter,onChange}:{events:ActivityEntry[];filter:Ac
   </section>;
 }
 
+function EventIcon({result}:{result:ActivityEntry["result"]}){
+  return <span className={"sf-event-icon "+(result==="success"?"ok":result==="warning"?"warn":"accent")} aria-hidden="true">{result==="success"?<CheckCircle2 size={16}/>:result==="warning"?<AlertTriangle size={16}/>:<Info size={16}/>}</span>;
+}
+
 export function ExecutionRecordsView({activity,courses,filter:recordFilter,onFilterChange,inspectCourse}:ActivityViewProps){
   const recordedEvents=executionEvents(activity);
   const visibleRecords=filterActivity(recordedEvents,recordFilter);
@@ -42,7 +46,7 @@ export function ExecutionRecordsView({activity,courses,filter:recordFilter,onFil
     <ActivityFilterBar events={recordedEvents} filter={recordFilter} onChange={onFilterChange} visibleCount={visibleRecords.length}/>
     {recordedEvents.length===0?<EmptyState icon={History} title="暂无执行或核验记录" description="实际启动、停止和核验后会在这里留下记录。"/>:visibleRecords.length===0?<EmptyState icon={Search} title="没有符合筛选条件的记录" description="请调整平台、结果或搜索条件。"/>:<div className="sf-history-list sf-t1 sf-inset-list">{visibleRecords.map(event=>{
       const course=event.courseId?courses.find(course=>platformNames[course.platform]===event.platform&&course.course_id===event.courseId&&!course.stale):undefined;
-      return <article key={event.id}><time dateTime={event.at}>{new Date(event.at).toLocaleString()}</time><div><strong>{event.action}</strong><span>{activityResultLabels[event.result]} · {event.platform}{course?" · "+course.title:event.courseId?" · 历史课程":" · 平台记录"}</span><p>{event.detail}</p></div>{course&&<button className="secondary" onClick={()=>inspectCourse(course)}>查看课程</button>}</article>;
+      return <article key={event.id}><EventIcon result={event.result}/><time dateTime={event.at}>{new Date(event.at).toLocaleString()}</time><div><strong>{event.action}</strong><span>{activityResultLabels[event.result]} · {event.platform}{course?" · "+course.title:event.courseId?" · 历史课程":" · 平台记录"}</span><p>{event.detail}</p></div>{course&&<button className="secondary" onClick={()=>inspectCourse(course)}>查看课程</button>}</article>;
     })}</div>}
   </section>;
 }
@@ -62,7 +66,7 @@ export function OperationLogsView({activity,courses,filter:logFilter,onFilterCha
       ?<EmptyState icon={Activity} title="暂无操作记录" description="平台连接检测、课程同步和任务操作会显示在这里。"/>
       :visibleLogs.length===0?<EmptyState icon={Search} title="没有符合筛选条件的记录" description="请调整平台、结果或搜索条件。"/>
       :<div className="sf-log-list sf-t1 sf-inset-list">{visibleLogs.map(item=>{const course=item.courseId?courses.find(course=>platformNames[course.platform]===item.platform&&course.course_id===item.courseId&&!course.stale):undefined;return <article className="sf-log-row" key={item.id}>
-        <span className={"sf-event-icon "+(item.result==="success"?"ok":item.result==="warning"?"warn":"accent")} aria-hidden="true">{item.result==="success"?<CheckCircle2 size={16}/>:item.result==="warning"?<AlertTriangle size={16}/>:<Info size={16}/>}</span>
+        <EventIcon result={item.result}/>
         <div className="sf-log-main"><div><strong>{item.action}</strong><span>{activityResultLabels[item.result]} · {item.platform}{course?" · "+course.title:""}</span></div>
           <p>{item.detail}</p></div>
         <time dateTime={item.at}>{new Date(item.at).toLocaleString()}</time>
