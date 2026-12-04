@@ -2,6 +2,7 @@ import {useEffect,useState} from "react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type UCampusTask,type UCampusUnit} from "../bridge";
 import "./XuexitongPanels.css";
+import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
 
 /** Read-only U校园 task directory in the shared StudyFlow course workspace.
  * Uses only a server response; it never synthesizes completion or a progress bar.
@@ -11,6 +12,7 @@ const typeLabels:Record<string,string>={
 };
 function labelType(type:string){return typeLabels[type]??type;}
 export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop:boolean}){
+  const [drawer,setDrawer]=useState<ChapterDrawerItem|null>(null);
   const [units,setUnits]=useState<UCampusUnit[]>([]);
   const [busy,setBusy]=useState(desktop);
   const [error,setError]=useState("");
@@ -25,7 +27,7 @@ export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop
 
   useEffect(()=>{
     let active=true;
-    setUnits([]);setExpanded(null);setTasks([]);setError("");
+    setUnits([]);setExpanded(null);setTasks([]);setError("");setDrawer(null);
     if(!desktop){setBusy(false);return()=>{active=false;};}
     setBusy(true);
     void request<UCampusUnit[]>({operation:"ucampus.units.list",course_id:course.course_id})
@@ -113,7 +115,12 @@ export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop
           <ul className="sf-xxt-task-list">
             {!taskBusy&&!taskError&&visible.map(t=><li className="sf-xxt-task-item" key={t.id}>
               <span className="sf-xxt-task-type">{labelType(t.type)}</span>
-              <strong>{t.title||t.id}</strong>
+              <button type="button" className="sf-btn-ghost" style={{textAlign:"left",padding:"5px 10px"}} onClick={()=>setDrawer({
+                id:t.id,courseTitle:course.title,platformLabel:"U校园",group:title,title:t.title||t.id,
+                kind:labelType(t.type),duration:"未知",pct:null,confirmedPct:null,
+                status:t.completed===true?"done":t.completed===false?"queued":"unknown",
+                verified:typeof t.completed==="boolean"
+              })}>{t.title||t.id}</button>
               <span className={"sf-xxt-state "+(t.completed===true?"completed":t.completed===false?"pending":"unknown")}>
                 {t.completed===true?"已通过":t.completed===false?"未通过":"待核验"}
               </span>
@@ -125,6 +132,7 @@ export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop
         </div>}
       </article>)}
     </div>
+    <ChapterDetailDrawer item={drawer} dark={Boolean(document.querySelector(".sf-desktop-2030.dark"))} onClose={()=>setDrawer(null)}/>
     <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">当前仅提供课程与任务状态的只读展示。任务“已通过”来自服务器 pass 标记，不代表整门课程完成。</p></details>
   </section>;
 }
