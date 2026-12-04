@@ -17,6 +17,8 @@ export interface ChapterDrawerItem {
   status: "running" | "done" | "queued" | "paused" | "locked" | "unknown";
   verified: boolean;
   lastSyncAt?: string;
+  evidenceLabel?: string;
+  progressLabel?: string;
 }
 interface ChapterDetailDrawerProps {
   item: ChapterDrawerItem | null;
@@ -50,7 +52,7 @@ export const ChapterDetailDrawer: React.FC<ChapterDetailDrawerProps> = ({
             </div>
             <button ref={closeRef} type="button" onClick={onClose} className="sf-toolbar-icon" style={{ width: 28, height: 28, display: "inline-flex", alignItems: "center", justifyContent: "center" }} aria-label="关闭"><X size={16} /></button>
           </div>
-          <DualTrackProgressBar confirmedPct={item.confirmedPct??null} sentPct={item.pct} lastSyncAt={item.lastSyncAt} tone={item.pct===null?"readonly":item.status==="done"&&item.verified?"done":"default"}/>
+          <DualTrackProgressBar confirmedPct={item.confirmedPct??null} sentPct={item.pct} lastSyncAt={item.lastSyncAt} metricLabel={item.progressLabel} tone={item.pct===null?"readonly":item.status==="done"&&item.verified?"done":"default"}/>
           <div className="sf-t2" style={{ padding: "4px 14px", fontSize: 13 }}>
             <div style={{ padding: "10px 0", display: "flex", justifyContent: "space-between", gap:12, borderBottom: "1px solid var(--sf-border)" }}>
               <span style={{ color: "var(--sf-ink-2)" }}>所属课程</span>
@@ -63,7 +65,7 @@ export const ChapterDetailDrawer: React.FC<ChapterDetailDrawerProps> = ({
             <div style={{ padding: "10px 0", display: "flex", justifyContent: "space-between", gap:12 }}>
               <span style={{ color: "var(--sf-ink-2)" }}>核验状态</span>
               <span style={{ color: item.verified ? "var(--sf-ok)" : "var(--sf-warn)" }}>
-                {item.verified ? (item.status==="done"?"已确认完成":"已读取状态") : "待服务端核验"}
+                {item.evidenceLabel ?? (item.verified ? (item.status==="done"?"已确认完成":"已读取状态") : "待服务端核验")}
               </span>
             </div>
           </div>

@@ -40,3 +40,8 @@
 @media(max-width:1150px){.sf-platform-workspace-2030 .sf-platform-split{grid-template-columns:236px minmax(0,1fr);gap:12px}}
 @media(max-width:900px){.sf-platform-workspace-2030 .sf-platform-split{grid-template-columns:minmax(0,1fr)}.sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-master-pane{position:static}.sf-master-course-list{max-height:300px}}
 @media(prefers-reduced-motion:reduce){.sf-drawer-panel,.sf-drawer-overlay{animation:none!important}}
+
+/* Inset chapter title buttons from the prototype's slot-row pattern. */
+.sf-shell .sf-chapter-detail-link{min-width:0;max-width:100%;padding:0;border:0;background:transparent;box-shadow:none;color:var(--sf-ink);font:inherit;font-weight:550;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+.sf-shell .sf-chapter-detail-link:hover{color:var(--sf-accent-text)}
+.sf-shell .sf-chapter-detail-link:focus-visible{outline:2px solid var(--sf-accent);outline-offset:3px;border-radius:4px}

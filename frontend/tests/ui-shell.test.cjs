@@ -17,7 +17,7 @@ test("2.0.30 sidebar is persistent and reserves a collapsible column", () => {
   assert.match(css,/grid-template-columns:248px minmax\(0,1fr\)/);
   assert.match(css,/grid-template-columns:68px minmax\(0,1fr\)/);
   assert.match(css,/grid-row:2\/4/);
-  assert.match(css,/backdrop-filter:blur/);
+  assert.match(css,/backdrop-filter:none/);
   assert.match(shell,/studyflow\.nav\.sidebar-collapsed/);
   assert.doesNotMatch(shell,/sf-floating-nav|onPointerEnter|onPointerLeave/);
 });

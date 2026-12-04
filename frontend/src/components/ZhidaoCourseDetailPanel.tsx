@@ -3,10 +3,11 @@ import {RefreshCw} from "lucide-react";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail,type ZhidaoProgressSnapshot} from "../bridge";
 import type {Course} from "../types";
 import {CourseChapterGroup,CourseRecordToolbar} from "../ui/CourseRecordViews";
+import {ChapterDetailDrawer} from "../ui/ChapterDetailDrawer";
 
 type Props={course:Course;desktop:boolean;onCoursesUpdated?:(courses:Course[])=>void;
   /** App-scoped monitor already refreshes this course; do not duplicate a slow server read. */
-  autoVerifyActive?:boolean};
+  autoVerifyActive?:boolean;dark?:boolean};
 type StatusFilter="all"|"incomplete"|"completed"|"unverified";
 type Lesson=ZhidaoCourseDetail["items"][number];
 
@@ -36,7 +37,9 @@ function seconds(value:number|undefined){
 }
 
 /** Real Zhidao course records; course-level metric remains in the workspace header. */
-export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVerifyActive=false}:Props){
+export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVerifyActive=false,dark=false}:Props){
+  const [drawerIndex,setDrawerIndex]=useState<number|null>(null);
+  useEffect(()=>{setDrawerIndex(null);},[course.course_id]);
   const [detail,setDetail]=useState<ZhidaoCourseDetail|null>(null);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
@@ -154,6 +157,7 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
   };
   const evidence=currentDetail?.stale?"历史缓存":currentDetail?.verified?"服务端记录":"未核验";
   const completeLabel=currentDetail?.verified&&!currentDetail.stale?"服务端已完成":"记录已完成";
+  const drawerLesson=drawerIndex===null?undefined:items[drawerIndex];
   return <section className="course-v2-detail sf-zhidao-course-detail sf-unified-records"
     aria-label="课程章节进度">
     <div className="sf-zd-detail-heading">
@@ -197,7 +201,7 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
             const percent=validPercent?Math.max(0,Math.min(100,item.progress_percent!)):null;
             return <article className="sf-zd-detail-item sf-record-item" key={index}>
               <div className="sf-zd-detail-item-head">
-                <strong>{item.name}</strong>
+                <button type="button" className="sf-chapter-detail-link" onClick={()=>setDrawerIndex(index)}>{item.name}</button>
                 <span className={"sf-record-status is-"+status}>
                   {kind==="ai"?(status==="completed"&&percent===null?"已达满进度":
                     percent===null?"未核验":percent+"%")
@@ -220,6 +224,16 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
       })}
     </div>
     {message&&<p className="sf-zd-progress-message" role="status">{message}</p>}
+    <ChapterDetailDrawer dark={dark} onClose={()=>setDrawerIndex(null)} item={drawerLesson?{
+      id:String(drawerIndex),courseTitle:course.title,platformLabel:"知到",group:groupName(drawerLesson),title:drawerLesson.name,
+      kind:label,duration:kind==="ai"?"—":seconds(drawerLesson.duration_seconds),pct:null,
+      confirmedPct:kind==="ai"&&currentDetail?.verified&&!currentDetail.stale&&typeof drawerLesson.progress_percent==="number"?drawerLesson.progress_percent:null,
+      verified:Boolean(currentDetail?.verified&&!currentDetail.stale&&lessonStatus(drawerLesson,kind)!=="unverified"),
+      status:lessonStatus(drawerLesson,kind)==="completed"?"done":lessonStatus(drawerLesson,kind)==="incomplete"?"queued":"unknown",
+      lastSyncAt:currentDetail?.verified_at??undefined,progressLabel:"知识点进度",
+      evidenceLabel:currentDetail?.stale?"历史缓存 · 非当前服务器核验":!currentDetail?.verified?"未核验":
+        lessonStatus(drawerLesson,kind)==="completed"?"服务端已完成":lessonStatus(drawerLesson,kind)==="incomplete"?"服务端记录未完成":"未核验"
+    }:null}/>
     <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-zd-progress-note">
       智慧课程知识点的满进度与课程总体进度是不同指标；共享课按服务端视频记录显示。
       未核验不等于未完成，历史缓存不等于当前服务器核验，不提交学习记录。

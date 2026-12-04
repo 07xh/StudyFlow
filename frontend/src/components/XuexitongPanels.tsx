@@ -6,6 +6,7 @@ import {
   type XuexitongChapter,type ChapterFilter,type TaskFilter,type CompletionFilter
 } from "../xuexitongCatalog";
 import "./XuexitongPanels.css";
+import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
 
 type Chapter = XuexitongChapter;
 const initialSettings:XuexitongSettings={
@@ -135,9 +136,10 @@ export function XuexitongSettingsPanel({desktop,onDraftChange}:{
   </section>;
 }
 
-export function XuexitongCourseDetailPanel({course,desktop}:{
-  course:Course;desktop:boolean;
+export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
+  course:Course;desktop:boolean;dark?:boolean;
 }){
+  const [drawer,setDrawer]=useState<ChapterDrawerItem|null>(null);
   const [chapters,setChapters]=useState<Chapter[]>([]);
   const [loading,setLoading]=useState(desktop);
   const [message,setMessage]=useState("");
@@ -154,6 +156,7 @@ export function XuexitongCourseDetailPanel({course,desktop}:{
   const [taskCompletion,setTaskCompletion]=useState<CompletionFilter>("all");
   const taskCache=useRef(new Map<string,{items:XuexitongTaskItem[];readAt:number}>());
   useEffect(()=>{
+    setDrawer(null);
     taskCache.current.clear();
     setChapterSearch("");
     setChapterFilter("all");
@@ -289,7 +292,12 @@ export function XuexitongCourseDetailPanel({course,desktop}:{
           <ul className="sf-xxt-task-list">
             {!taskLoading&&!taskError&&visibleTasks.map(task=><li key={task.id} className="sf-xxt-task-item">
               <span className="sf-xxt-task-type">{taskLabels[task.type]??"其他任务"}</span>
-              <strong title={task.title}>{task.title}</strong>
+              <button type="button" className="sf-chapter-detail-link" title={task.title} onClick={()=>setDrawer({
+                id:task.id,courseTitle:course.title,platformLabel:"学习通",group:item.title,title:task.title,
+                kind:taskLabels[task.type]??"其他任务",duration:"未知",pct:null,confirmedPct:null,
+                status:task.completed===true?"done":task.completed===false?"queued":"unknown",
+                verified:false,evidenceLabel:task.completed===true?"页面标记完成":task.completed===false?"页面标记未完成":"待核验"
+              })}>{task.title}</button>
               <span className={"sf-xxt-state "+(task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
                 {task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}
               </span>
@@ -298,6 +306,7 @@ export function XuexitongCourseDetailPanel({course,desktop}:{
         </div>}
       </article>)}
     </div>
+    <ChapterDetailDrawer item={drawer} dark={dark} onClose={()=>setDrawer(null)}/>
     <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">章节与任务状态来自学习通页面返回的标记，不等于官方课程总进度。</p></details>
   </section>;
 }

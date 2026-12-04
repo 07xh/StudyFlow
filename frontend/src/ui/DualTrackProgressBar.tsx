@@ -4,6 +4,7 @@ interface DualTrackProgressBarProps {
   confirmedPct: number | null;
   sentPct: number | null;
   lastSyncAt?: string;
+  metricLabel?: string;
   completedUnits?: number;
   totalUnits?: number;
   tone?: "default" | "done" | "warn" | "readonly";
@@ -17,6 +18,7 @@ export const DualTrackProgressBar: React.FC<DualTrackProgressBarProps> = ({
   confirmedPct,
   sentPct,
   lastSyncAt,
+  metricLabel = "服务器已确认",
   completedUnits,
   totalUnits,
   tone = "default"
@@ -29,14 +31,14 @@ export const DualTrackProgressBar: React.FC<DualTrackProgressBarProps> = ({
     <div className="sf-t2" style={{ padding: "12px 14px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", flexWrap:"wrap", gap:6, fontSize: 13, fontVariantNumeric: "tabular-nums", marginBottom: 8 }}>
         <span style={{ color: "var(--sf-ink-2)" }}>
-          服务器已确认 <strong style={{ color: "var(--sf-ink)" }}>{percent(confirmed)}</strong>
+          {metricLabel} <strong style={{ color: "var(--sf-ink)" }}>{percent(confirmed)}</strong>
           {syncLabel ? " · " + syncLabel : ""}
         </span>
         {typeof completedUnits === "number" && typeof totalUnits === "number" && (
           <span style={{ color: "var(--sf-ink-3)" }}>{completedUnits}/{totalUnits} 节</span>
         )}
       </div>
-      <div className="sf-track" role="img" aria-label={"服务端确认 "+percent(confirmed)+" · 本机进度 "+percent(sent)} title={"服务端确认 "+percent(confirmed)+" · 本机进度 "+percent(sent)}>
+      <div className="sf-track" role="img" aria-label={metricLabel+" "+percent(confirmed)+" · 本机进度 "+percent(sent)} title={"服务端确认 "+percent(confirmed)+" · 本机进度 "+percent(sent)}>
         {sent!==null&&tone!=="readonly"&&<div className="sf-track-sent" style={{ width: sent+"%" }} />}
         {confirmed!==null&&<div className={"sf-track-confirmed "+toneCls} style={{ width: confirmed+"%" }} />}
       </div>

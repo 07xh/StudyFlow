@@ -66,11 +66,12 @@ test("identical global runner polls do not rerender App subscribers; state chang
 
 test("large opaque shell surfaces do not spend compositor time on blur for every frame",()=>{
   const css=fs.readFileSync(path.join(__dirname,"../src/ui/foundation.css"),"utf8");
-  for(const selector of [".sf-shell .main{",".sf-shell .sf-floating-nav{",".sf-shell .sf-workspace-header{"]){
-    const i=css.indexOf(selector);
+  const desktop=fs.readFileSync(path.join(__dirname,"../src/ui/desktop-2.0.30.css"),"utf8");
+  for(const selector of [".app.sf-shell.sf-desktop-2030 .main{",".sf-desktop-2030 .sf-sidebar-shell{",".app.sf-shell.sf-desktop-2030 .sf-workspace-header{"]){
+    const i=desktop.indexOf(selector);
     assert.ok(i>=0,selector+" should exist");
-    const block=css.slice(i,css.indexOf("}",i));
-    assert.doesNotMatch(block,/backdrop-filter\s*:/,selector+" should use opaque gradient");
+    const block=desktop.slice(i,desktop.indexOf("}",i));
+    assert.doesNotMatch(block,/backdrop-filter\s*:\s*(?!none\b)[^;\s}]/,selector+" should not continuously blur the canvas");
   }
   assert.match(css,/@keyframes sf-zhs-progress-wait\{from\{transform:translateX\(0\)\}/,
     "indeterminate status animation should be compositor-driven, not left/width layout");

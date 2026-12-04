@@ -5,8 +5,9 @@ import {friendlyBridgeError,request,type YuketangCourseProgress,
 import type {Course} from "../types";
 import type {YuketangVideoSummary} from "../presentation";
 import {CourseChapterGroup,CourseRecordToolbar} from "../ui/CourseRecordViews";
+import {ChapterDetailDrawer} from "../ui/ChapterDetailDrawer";
 
-type Props={course:Course;desktop:boolean;connected:boolean;scopeDirty:boolean};
+type Props={course:Course;desktop:boolean;connected:boolean;scopeDirty:boolean;dark?:boolean};
 type LoadState="idle"|"loading"|"ready"|"blocked"|"error";
 type ProgressFilter="all"|"pending"|"done"|"unknown";
 const PAGE_SIZE=8;
@@ -263,7 +264,7 @@ function reachedServerVideoEnd(video:YuketangVideoProgress){
 }
 
 /** Current classroom: UI is a view over the app-session verification snapshot. */
-export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:Props){
+export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,dark=false}:Props){
   const entry=getEntry(course.course_id);
   const subscribe=useCallback((listener:()=>void)=>{
     entry.listeners.add(listener);
@@ -279,6 +280,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
   const [expanded,setExpanded]=useState<Record<string,boolean>>({});
   const [search,setSearch]=useState("");
   const [chapterFilter,setChapterFilter]=useState("");
+  const [drawerId,setDrawerId]=useState<string|null>(null);
   const [checkingVideo,setCheckingVideo]=useState<string|null>(null);
   const [singleCheckMessage,setSingleCheckMessage]=useState("");
 
@@ -288,7 +290,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
   },[course.course_id,desktop,connected,scopeDirty]);
   useEffect(()=>{
     setFilter("all");setExpanded({});setSearch("");setChapterFilter("");
-    setCheckingVideo(null);setSingleCheckMessage("");
+    setCheckingVideo(null);setSingleCheckMessage("");setDrawerId(null);
   },[course.course_id]);
   const refresh=()=>void verifyYuketangCourse(
     course.course_id,{desktop,connected,scopeDirty},{manual:true});
@@ -349,6 +351,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
     setExpanded(Object.fromEntries(chapters.map(([name])=>[name,open])));
   };
 
+  const drawerVideo=videos.find(video=>video.id===drawerId);
   return <section className="sf-ykt-course-chapters course-v2-detail sf-zhidao-course-detail sf-unified-records"
     aria-label="雨课堂章节学习进度">
     <div className="sf-zd-detail-heading">
@@ -402,7 +405,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
               expanded={isExpanded} onToggle={()=>setExpanded(previous=>({...previous,[chapter]:!isExpanded}))}>
               {items.map(video=><article className="sf-zd-detail-item sf-record-item" key={video.id}>
                 <div className="sf-zd-detail-item-head">
-                  <strong>{video.name}</strong>
+                  <button type="button" className="sf-chapter-detail-link" onClick={()=>setDrawerId(video.id)}>{video.name}</button>
                   <span className={"sf-record-status is-"+(video.progress_percent===null?"unverified":
                     video.server_completed?"completed":"incomplete")}>
                     {video.progress_percent===null?"未核验":
@@ -446,6 +449,14 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
         {"继续核验剩余视频（剩余 "+Math.max(0,total-resumeOffset)+" 节）"}
       </button>
     </div>}
+    <ChapterDetailDrawer dark={dark} onClose={()=>setDrawerId(null)} item={drawerVideo?{
+      id:drawerVideo.id,courseTitle:course.title,platformLabel:"雨课堂",group:drawerVideo.chapter,title:drawerVideo.name,
+      kind:"视频",duration:duration(drawerVideo.duration_seconds),pct:null,confirmedPct:drawerVideo.progress_percent,
+      verified:drawerVideo.progress_percent!==null&&drawerVideo.verified_at!==null,
+      status:drawerVideo.server_completed===true?"done":drawerVideo.server_completed===false?"queued":"unknown",
+      lastSyncAt:drawerVideo.verified_at??undefined,progressLabel:"服务器观看进度",
+      evidenceLabel:drawerVideo.server_completed===true?"服务器已确认完成":drawerVideo.server_completed===false?"服务器已核验 · 尚未完成":"未核验"
+    }:null}/>
     <details className="sf-technical-note">
       <summary>进度口径</summary>
       <p className="sf-muted">首次进入或手动刷新时逐批核验全课（每批最多 {PAGE_SIZE} 节）；播放中仅按唯一名称定位的视频进行单节服务器只读复核，结束后有限补查，也可手动复核某一节。完成状态优先使用服务器明确返回的完成标志；观看率可能不是 100%，但不影响已确认完成的归类。统计只包括真实服务端记录。
