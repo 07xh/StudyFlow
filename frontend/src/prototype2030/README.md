@@ -17,3 +17,6 @@ Original HTML modal wrappers and diagnostic tab/timeline geometry translated int
 
 ## Phase 4
 Original notification popover (372px), update sheet (460px) and right drawer (420px) DOM wrappers. Notification and update content remains disconnected, clearly labeled preview-only. The workflow now uses the existing repository's isolated Playwright 1.62.1 setup after the earlier version failed on Ubuntu 26.04. Added geometry and modal smoke checks.
+
+## Phase 5
+The Phase 4 screenshot contact sheet exposed a timing issue: command and update overlays were captured before opacity reached one. Browser checks now require the open state and measured 400/460/560px widths. The two original HTML CSS blocks have verified byte-identical SHA-256 fingerprints, enforced by a regression test. The two UI Kit progress primitives are adapted for read-only visual samples, with nullable progress and no simulated reporting. No formal entry replacement yet.

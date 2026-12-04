@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type ReactNode} from "react";
 import {BookOpen,Check,ChevronDown,ChevronRight,Palette,PanelLeft,DownloadCloud,Info,ShieldCheck,X} from "lucide-react";
 import {providers,percentLabel,type Lesson,type RecordItem,type ThemeMode} from "./model";
+import {ProgressSurface} from "./progress";
 
 /** JSX translation of the uploaded prototype's inset course row.
  * Source: renderCourseRow (2127–2177); selection and read-only display only. */
@@ -29,7 +30,7 @@ export function CourseDetail({course,onLesson}:{course:RecordItem;onLesson:(less
  return <>
   <section className="sf-t1-stage p-5">
    <div className="flex flex-wrap items-start justify-between gap-3"><div className="min-w-0"><div className="flex items-center gap-2 text-[13px] sf-ink-2"><span className="sf-app-badge" style={{background:p?.bg,color:"#fff"}}>{p?.glyph}</span><span>{p?.name} · 视觉测试</span></div><h2 className="text-[16px] font-semibold sf-ink mt-1.5">{course.title}</h2></div><span className="sf-status-pill" style={{background:"var(--sf-surface-2)",color:"var(--sf-ink-2)"}}>只读预览</span></div>
-   <div className="mt-3.5 sf-t2 px-3.5 py-3"><div className="flex items-center justify-between text-[13px] tabular-nums mb-2"><span className="sf-ink-2">样例进度 <strong className="sf-ink">{percentLabel(course.percent)}</strong></span><span className="sf-ink-3">{course.lessons.length} 节</span></div><div className="sf-track">{course.percent!==null&&<div className="sf-track-confirmed" style={{width:course.percent+"%"}}/>}</div></div>
+   <div className="mt-3.5"><ProgressSurface pct={course.percent} units={course.lessons.length}/></div>
   </section>
   <section className="sf-t1 p-5 space-y-4">
    <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b sf-divider"><h2 className="sf-h2">章节与学习记录</h2><div className="sf-segment" role="group" aria-label="章节状态">{([{id:"all",label:"全部"},{id:"unknown",label:"待核验"},{id:"read",label:"已读取"}] as const).map(f=><button type="button" key={f.id} aria-pressed={filter===f.id} className={"sf-segment-btn "+(filter===f.id?"is-active":"")} onClick={()=>setFilter(f.id)}>{f.label}</button>)}</div></div>
@@ -53,7 +54,7 @@ export function LessonDrawer({course,lesson,onClose}:{course:RecordItem;lesson:L
  return <div className="sf-drawer-overlay is-open fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="章节详情" onClick={e=>{if(e.target===e.currentTarget)onClose();}} onKeyDown={e=>{if(e.nativeEvent.isComposing)return;if(e.key==="Escape"){e.stopPropagation();callback.current();}if(e.key==="Tab"){const els=panelRef.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])");if(!els?.length)return;const first=els[0],last=els[els.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}}>
   <div ref={panelRef} className="sf-drawer-panel w-full max-w-[420px] h-full overflow-y-auto p-5 flex flex-col justify-between">
    <div style={{display:"flex",flexDirection:"column",gap:16}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,paddingBottom:14,borderBottom:"1px solid var(--sf-border)"}}><div className="min-w-0"><div className="sf-meta">{providers.find(p=>p.id===course.platform)?.name} · {lesson.group}</div><h2 className="sf-h2 mt-1">{lesson.title}</h2></div><button ref={closeRef} type="button" className="sf-toolbar-icon w-7 h-7 flex items-center justify-center" onClick={onClose} aria-label="关闭"><X size={16}/></button></div>
-   <div className="sf-t2 p-3.5"><div className="flex justify-between text-[13px] sf-ink-2 mb-2"><span>样例记录进度</span><strong className="sf-ink">{percentLabel(lesson.percent)}</strong></div><div className="sf-track">{lesson.percent!==null&&<div className="sf-track-confirmed" style={{width:lesson.percent+"%"}}/>}</div></div>
+   <ProgressSurface pct={lesson.percent} label="样例记录进度"/>
    <div className="sf-t2 px-3.5 py-1 sf-inset-list">{[["所属课程",course.title],["资源类型与时长",lesson.kind+" · "+lesson.duration],["核验状态","仅视觉测试，未连接平台"]].map(([label,value])=><div className="flex justify-between gap-3 py-3 text-[13px]" key={label}><span className="sf-ink-2">{label}</span><span className="sf-ink text-right">{value}</span></div>)}</div></div>
    <div className="pt-3.5 border-t sf-divider"><button className="sf-btn-ghost px-4 py-1.5 rounded-full text-[13px]" type="button" onClick={onClose}>关闭</button></div>
   </div>
