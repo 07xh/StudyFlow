@@ -35,10 +35,10 @@ test("chapter records preserve verification detail without stacking permanent no
 });
 
 test("search UX and matching remain unchanged by text cleanup",()=>{
-  const app=read("App.tsx");
+  const courses=read("ui/PlatformCourseList.tsx");
   const toolbar=read("ui/CourseRecordViews.tsx");
-  assert.match(app,/course\.title\.toLocaleLowerCase\(\)\.includes\(search\)/);
-  assert.match(app,/course\.course_id\.toLocaleLowerCase\(\)\.includes\(search\)/);
+  assert.match(courses,/course\.title\.toLocaleLowerCase\(\)\.includes\(search\)/);
+  assert.match(courses,/course\.course_id\.toLocaleLowerCase\(\)\.includes\(search\)/);
   assert.match(toolbar,/onClick=\{toggleSearch\}/);
   assert.match(toolbar,/onChange=\{event=>onSearch\(event.target.value\)\}/);
   assert.match(toolbar,/onClick=\{\(\)=>onSearch\(""\)\}/);
