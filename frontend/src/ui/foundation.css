@@ -255,7 +255,7 @@
 }
 .sf-shell:not(.dark) .sf-progress{background:rgba(30,70,48,.1)}
 .sf-shell .sf-progress>div{
-  height:100%;border-radius:20px;background:linear-gradient(90deg,#0ecb83,#58edb0);
+  height:100%;border-radius:20px;background:var(--sf-accent);
 }
 .sf-shell .sf-course-details{align-self:flex-start;margin-top:3px}
 .sf-shell .sf-search-toolbar{
@@ -547,47 +547,7 @@
 }
 .sf-shell .sf-ykt-video-row span,.sf-shell .sf-ykt-video-row small{color:var(--muted)}
 .sf-shell .sf-ykt-video-row strong{flex:1;min-width:0;color:var(--text);overflow-wrap:anywhere}
-.sf-shell .sf-metrics-grid{
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 22px;
-}
-.sf-shell .sf-metric-card{
-  display:flex;align-items:center;gap:11px;min-width:0;padding:13px;
-  border:1px solid var(--line);border-radius:14px;
-  background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
-  box-shadow:var(--soft-shadow);
-}
-.sf-shell:not(.dark) .sf-metric-card{background:linear-gradient(145deg,#fff,#f7faf8)}
-.sf-shell .sf-metric-icon{
-  width:39px;height:39px;display:grid;place-items:center;flex:none;border-radius:12px;
-  color:var(--accent-text);background:var(--soft-accent);
-}
-.sf-shell .sf-metric-icon.play,.sf-shell .sf-metric-icon.done{
-  color:var(--success);background:var(--success-bg);
-}
-.sf-shell .sf-metric-icon.progress{color:var(--warning);background:var(--warning-bg)}
-.sf-shell .sf-metric-card>div{min-width:0;flex:1}
-.sf-shell .sf-metric-card small{display:block;color:var(--muted);font-size:10px}
-.sf-shell .sf-metric-card strong{
-  display:block;margin-top:3px;color:var(--text);font-size:22px;line-height:1.25;
-  font-weight:760;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
-}
-.sf-shell .sf-metric-card strong em{margin-left:3px;color:var(--muted);font-size:10px;font-style:normal;font-weight:500}
 .sf-shell .sf-recent-section .section-head p{display:block;margin:5px 0 0;color:var(--muted);font-size:10px}
-.sf-shell .sf-recent-list{
-  overflow:hidden;border:1px solid var(--line);border-radius:14px;
-  background:rgba(255,255,255,.025);
-}
-.sf-shell:not(.dark) .sf-recent-list{background:var(--panel)}
-.sf-shell .sf-recent-row{display:flex;align-items:center;gap:13px;min-width:0;padding:12px 14px}
-.sf-shell .sf-recent-row+.sf-recent-row{border-top:1px solid var(--line)}
-.sf-shell .sf-recent-thumb{
-  width:58px;height:52px;display:grid;place-items:center;flex:none;border-radius:11px;
-  color:var(--accent-text);background:var(--soft-accent);
-}
-.sf-shell .sf-recent-thumb.yuketang{color:#7fd8ec;background:rgba(66,177,208,.13)}
-.sf-shell .sf-recent-main{flex:1;min-width:0}
-.sf-shell .sf-recent-title-line{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
-.sf-shell .sf-recent-title-line strong{min-width:0;color:var(--text);font-size:12px;overflow-wrap:anywhere}
 .sf-shell .sf-course-platform-tag{
   flex:none;padding:4px 7px;border:1px solid var(--line);border-radius:7px;
   color:var(--accent-text);background:var(--soft-accent);font-size:9px;
@@ -597,13 +557,6 @@
   flex:none;padding:4px 7px;border-radius:7px;color:var(--success);
   background:var(--success-bg);font-size:9px;
 }
-.sf-shell .sf-recent-progress-label{
-  display:flex;justify-content:space-between;gap:8px;margin-top:6px;
-  color:var(--muted);font-size:9px;line-height:1.4;
-}
-.sf-shell .sf-recent-track{height:5px;margin-top:5px;overflow:hidden;border-radius:99px;background:var(--line)}
-.sf-shell .sf-recent-track span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent-strong),#65eab0)}
-.sf-shell .sf-recent-detail{flex:none;min-height:31px;padding:6px 9px;font-size:10px}
 .sf-shell .sf-log-list{overflow:hidden;border:1px solid var(--line);border-radius:13px;background:var(--panel)}
 .sf-shell .sf-log-row{display:flex;align-items:flex-start;gap:10px;padding:11px 13px}
 .sf-shell .sf-log-row+.sf-log-row{border-top:1px solid var(--line)}
@@ -618,9 +571,6 @@
 }
 .sf-shell .sf-log-main p{margin:4px 0 0;line-height:1.45;overflow-wrap:anywhere}
 .sf-shell .sf-log-row time{flex:none;white-space:nowrap}
-@media(max-width:1100px){
-  .sf-shell .sf-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 @media(max-width:950px){
   .sf-shell .sf-platform-grid{grid-template-columns:1fr}
   .sf-shell .sf-platform-login{grid-template-columns:1fr}
@@ -632,16 +582,10 @@
   .sf-shell .sf-ykt-form{grid-template-columns:1fr}
   .sf-shell .sf-ykt-form .sf-login-actions{grid-column:auto;flex-direction:column;align-items:stretch}
   .sf-shell .sf-login-actions button{justify-content:center}
-  .sf-shell .sf-recent-row{align-items:flex-start;flex-wrap:wrap}
-  .sf-shell .sf-recent-main{min-width:calc(100% - 75px)}
-  .sf-shell .sf-recent-detail{margin-left:70px}
   .sf-shell .sf-log-row{flex-wrap:wrap}
   .sf-shell .sf-log-row time{margin-left:17px}
 }
 @media(max-width:500px){
-  .sf-shell .sf-metrics-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .sf-shell .sf-metric-card{align-items:flex-start;flex-direction:column;padding:10px}
-  .sf-shell .sf-metric-card strong{font-size:19px}
   .sf-shell .sf-platform-actions{gap:6px}
   .sf-shell .sf-platform-actions button{padding:7px 8px;font-size:9px}
   .sf-shell .sf-login-panel-main{padding:11px}
@@ -717,7 +661,7 @@
 
 
 
-/* Permanent LightC-style compact sidebar, not a hover or click overlay. */
+/* Shared shell fallback layout; desktop presentation is owned by desktop-2.0.30.css. */
 .app.sf-shell{
   display:grid;
   grid-template-columns:clamp(172px,16vw,202px) minmax(0,1fr);
@@ -733,89 +677,6 @@
   min-height:calc(100vh - 24px);
   padding:20px clamp(18px,2.4vw,34px) 26px;
 }
-.sf-shell .sf-floating-nav{
-  position:sticky;
-  top:12px;
-  align-self:start;
-  height:calc(100vh - 24px);
-  width:100%;
-  min-width:0;
-  display:flex;
-  flex-direction:column;
-  gap:12px;
-  overflow-x:hidden;
-  overflow-y:auto;
-  overscroll-behavior:contain;
-  padding:16px 10px 12px;
-  border:1px solid var(--line);
-  border-radius:19px;
-  color:var(--text);
-  background:linear-gradient(160deg,rgba(48,56,64,.96),rgba(29,35,41,.97));
-  box-shadow:0 14px 38px rgba(0,0,0,.22);
-  /* Sticky, scrolling sidebar uses its gradient instead of a GPU-heavy blur layer. */
-}
-.sf-shell:not(.dark) .sf-floating-nav{
-  background:linear-gradient(160deg,rgba(255,255,255,.98),rgba(239,246,241,.98));
-  box-shadow:0 12px 32px rgba(30,55,42,.10);
-}
-.sf-shell .sf-floating-nav__heading{
-  padding:2px 10px 6px;
-  color:var(--muted);
-  font-size:11px;
-  font-weight:650;
-}
-.sf-shell .sf-floating-nav__nav{display:grid;gap:4px;align-content:start}
-.sf-shell .sf-floating-nav .nav{
-  display:flex;
-  align-items:center;
-  min-width:0;
-  min-height:36px;
-  gap:9px;
-  padding:8px 9px;
-  border-radius:10px;
-  font-size:12px;
-  line-height:1.35;
-  font-weight:560;
-}
-.sf-shell .sf-floating-nav .nav:hover{
-  color:var(--text);
-  background:rgba(255,255,255,.065);
-}
-.sf-shell:not(.dark) .sf-floating-nav .nav:hover{background:rgba(20,60,40,.055)}
-.sf-shell .sf-floating-nav .nav.active{
-  color:var(--accent-text);
-  border-color:rgba(19,217,146,.14);
-  background:var(--soft-accent);
-  box-shadow:none;
-  font-weight:700;
-}
-.sf-shell .sf-floating-nav .nav svg{width:17px;height:17px;flex:none}
-.sf-shell .sf-floating-nav__active-dot{
-  width:6px;height:6px;flex:none;margin-left:auto;border-radius:50%;
-  background:var(--accent);box-shadow:0 0 0 3px var(--soft-accent);
-}
-.sf-shell .sf-floating-nav .sf-platform-nav-parent{gap:2px}
-.sf-shell .sf-floating-nav .sf-nav-expand{
-  width:25px;
-  height:31px;
-  padding:0;
-  flex:none;
-  border-radius:8px;
-}
-.sf-shell .sf-floating-nav .sf-subnav{
-  display:grid;
-  gap:2px;
-  margin:3px 0 3px 13px;
-  padding-left:7px;
-  border-left:1px solid var(--line);
-}
-.sf-shell .sf-floating-nav .sf-subnav .nav{
-  min-height:31px;
-  padding:6px 7px;
-  font-size:11px;
-}
-.sf-shell .sf-floating-nav .sf-subnav .nav svg{width:15px;height:15px}
-.sf-shell .sf-floating-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .sf-shell .sf-settings-button[aria-expanded="true"]{
   color:var(--accent-text);
   border-color:rgba(19,217,146,.28);
@@ -823,29 +684,16 @@
 }
 @media(max-width:900px){
   .app.sf-shell{grid-template-columns:168px minmax(0,1fr);gap:9px;padding:9px}
-  .sf-shell .sf-floating-nav{top:9px;height:calc(100vh - 18px);padding:12px 8px}
   .sf-shell .main{min-height:calc(100vh - 18px);padding:18px}
 }
 @media(max-width:720px){
   .app.sf-shell{grid-template-columns:144px minmax(0,1fr);gap:8px;padding:8px}
-  .sf-shell .sf-floating-nav{top:8px;height:calc(100vh - 16px);padding:11px 6px;border-radius:16px}
   .sf-shell .main{min-height:calc(100vh - 16px);padding:15px 12px 20px;border-radius:17px}
-  .sf-shell .sf-floating-nav .nav{gap:6px;padding:7px 5px;font-size:11px}
-  .sf-shell .sf-floating-nav .sf-subnav{margin-left:7px;padding-left:4px}
-  .sf-shell .sf-floating-nav__heading{padding-left:5px}
-  .sf-shell .sf-floating-nav .sf-nav-expand{width:21px}
 }
 @media(max-width:500px){
   .app.sf-shell{grid-template-columns:126px minmax(0,1fr);gap:6px;padding:6px}
-  .sf-shell .sf-floating-nav{top:6px;height:calc(100vh - 12px);padding:10px 4px}
   .sf-shell .main{min-height:calc(100vh - 12px);padding:12px 9px}
-  .sf-shell .sf-floating-nav .nav{font-size:10px;gap:5px}
-  .sf-shell .sf-floating-nav .nav svg{width:15px;height:15px}
 }
-@media(prefers-reduced-motion:reduce){
-  .sf-shell .sf-floating-nav .nav{transition-duration:.01ms!important}
-}
-
 /* Zhidao account tools, hosted in the platform subpage. */
 .sf-shell .sf-zhidao-account-tools{padding:17px 18px}
 .sf-shell .sf-zd-account-actions{
@@ -1390,13 +1238,6 @@
   background:linear-gradient(90deg,#0ecb83,#58edb0);
   transition:width .25s ease;
 }
-.sf-shell .sf-floating-nav{
-  grid-column:1;
-  grid-row:2;
-  top:12px;
-  height:calc(100vh - 118px);
-  min-height:320px;
-}
 .sf-shell .main{
   grid-column:2;
   grid-row:2;
@@ -1605,8 +1446,7 @@
 .sf-shell .sf-ykt-video-details>.sf-ykt-live-note{display:block;margin-top:8px}
 @media(max-width:600px){.sf-shell .sf-ykt-video-evidence{grid-template-columns:1fr;gap:9px}}
 
-/* LightC desktop frame: titlebar first, persistent platform/progress strip second.
-   Only workspace content scrolls; the status strip never jumps on navigation. */
+/* Shared titlebar controls and workspace scrolling. */
 .app.sf-shell{
   height:100vh;min-height:100vh;overflow:hidden;
   grid-template-rows:34px auto minmax(0,1fr);
@@ -1652,10 +1492,6 @@
   position:relative;z-index:1;
   margin:0;min-width:0;align-self:stretch;
 }
-.sf-shell .sf-floating-nav{
-  grid-column:1;grid-row:3;top:auto;
-  min-height:0;height:100%;max-height:100%;overflow-y:auto;
-}
 .sf-shell .main{
   grid-column:2;grid-row:3;min-height:0;height:100%;max-height:100%;
   overflow-y:auto;overscroll-behavior:contain;
@@ -1678,7 +1514,6 @@
   .sf-shell .sf-window-titlebar{height:32px;padding-left:8px}
   .sf-shell .sf-window-control{width:31px;height:27px}
   .sf-shell .main{min-height:0;height:100%;max-height:100%}
-  .sf-shell .sf-floating-nav{min-height:0;height:100%;max-height:100%}
 }
 @media(max-width:600px){
   .sf-shell .sf-workspace-empty-progress{flex-wrap:wrap;gap:4px}

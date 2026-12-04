@@ -63,3 +63,14 @@ test("first-run consent sheet avoids duplicate declarations", () => {
   // max-width:600px already covers the old max-width:540px padding override.
   assert.equal((foundation.match(/\.sf-consent-header\{padding:14px\}/g) || []).length, 1);
 });
+
+
+test("2.0.30 replaces obsolete navigation and overview presentation", () => {
+  const foundation = readCss("ui/foundation.css");
+  const shell = readCss("ui/AppShell.tsx");
+  const overview = readCss("ui/HomeViews.tsx");
+  assert.doesNotMatch(foundation, /\.(?:sf-floating-nav[\w-]*|sf-metric-card|sf-metric-icon|sf-metrics-grid|sf-recent-(?:row|thumb|main|title-line|track|detail|progress-label|list))(?=[^\w-]|$)/);
+  assert.match(shell, /sf-sidebar-shell/);
+  assert.match(overview, /sf-overview-stats/);
+  assert.match(overview, /sf-overview-course-row/);
+});
