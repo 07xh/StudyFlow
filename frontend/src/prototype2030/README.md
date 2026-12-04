@@ -26,3 +26,6 @@ Inspection of the ten Phase 5 captures confirmed the three modal widths and expo
 
 ## Phase 7
 The independent entry is now a thin fixture-only wrapper over Workspace. A pure directoryAdapter converts the existing PlatformState/Course shape into presentation records: exact server evidence is required for numeric progress; stale/disconnected/invalid values remain unknown. Course metrics remain distinct. The optional snapshot prop renders the supplied directory without importing fixtures or enabling operations. This is a tested interface boundary, not live backend integration; chapter data and production entry remain unconnected.
+
+## Phase 8
+Reuse the original Course/PlatformState types and pure courseMetric helper. A pure chapter projection accepts the existing four provider response types, distinguishes empty and unavailable directories, and does not import runtime bridge functions or make requests. Rain Classroom pagination must be complete before chapter projection. The original source-management layout is represented by a disconnected static view; no credentials or answer functions are included. Current drawer identity follows the supplied snapshot rather than storing obsolete record objects. Production entry and live backend hookup remain unchanged.

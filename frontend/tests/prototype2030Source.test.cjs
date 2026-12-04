@@ -11,7 +11,8 @@ test("prototype source styles match the exact uploaded HTML style block bytes",(
 });
 test("prototype entry does not import legacy shell CSS or production IPC",()=>{
  for(const name of fs.readdirSync(root).filter(n=>/\.(ts|tsx)$/.test(n))){
-  const source=fs.readFileSync(path.join(root,name),"utf8");
+  // Allow only the existing pure presentation helper and erased response-type imports.
+  const source=fs.readFileSync(path.join(root,name),"utf8").replace(/^import type \{[^}]+\} from "\.\.\/(?:types|bridge)";?$/gm,"").replace(/^import \{courseMetric\} from "\.\.\/presentation";?$/gm,"");
   assert.doesNotMatch(source,/from\s+["'](?:\.\.\/|@tauri-apps)|import\s+["'](?:\.\.\/|.*foundation\.css)/,name);
  }
 });
