@@ -11,7 +11,7 @@ export function ThemeModeSelector({mode,onChange}:Props){
       className={"sf-theme-card"+(mode===id?" is-active":"")}
       aria-pressed={mode===id} title={label} onClick={()=>onChange(id)}>
       {id==="system"?<div aria-hidden="true" className="sf-theme-preview system"><div className="light"/><div className="dark-preview"/></div>:
-      <div aria-hidden="true" className={"sf-theme-preview "+id}>
+      <div aria-hidden="true" className={"sf-theme-preview sf-preview-"+id}>
         <i className="sf-preview-side"/><i className="sf-preview-accent"/><i className="sf-preview-card"/>
       </div>}
       <span>{label}</span>

@@ -1,0 +1,38 @@
+# StudyFlow 2.0.30 UI integration and acceptance
+
+## Source and scope
+
+The supplied HTML prototype and UI Kit are the visual reference. The ZIP contains tokens, ActivityRing, DualTrackProgressBar, ChapterDetailDrawer, ConfirmDialogV2 and CommandPalette. The accompanying integration-spec Markdown is referenced by the ZIP README but was not supplied. The production React/Tauri shell remains the owner of IPC, navigation, account state and evidence. Do not copy HTML demo data, simulated engine events, fabricated percentages or demo credential displays.
+
+## Implementation map
+
+| Surface | Owner |
+| --- | --- |
+| Semantic tokens, common controls | frontend/src/ui/tokens-2.0.30.css |
+| Desktop frame, collapsible navigation | AppShell.tsx, desktop-2.0.30.css |
+| Overview, course rows, compact provider strip | HomeViews.tsx, overview-2.0.30.css |
+| Provider workspace and read-only chapter drawer | PlatformCourseList.tsx, CourseCard.tsx, ChapterDetailDrawer.tsx, workspace-2.0.30.css |
+| Rings and verified progress presentation | ActivityRing.tsx, DualTrackProgressBar.tsx |
+| Modal and keyboard interactions | ConfirmDialog.tsx, CommandPalette.tsx, modalInteraction.ts, interactions.css |
+| Appearance, settings, updates and local event records | AppearanceSettings.tsx, ThemeModeSelector.tsx, GlobalSettingsModal.tsx, ActivityViews.tsx, system-surfaces-2.0.30.css |
+| Source-management appearance only | components/QuestionBank.css |
+| Remaining shared legacy layout aliases | foundation.css |
+
+## Deliberate differences from the prototype
+
+- Keep native Windows window controls and existing portal lifecycle.
+- Reduce full-window blur; keep local modal material.
+- Keep real provider-specific progress metrics distinct, including unknown and stale data.
+- Retain the existing source settings structure and event-record categories instead of inventing the prototype's balances, simulated runner states or actions.
+- No feature additions or provider protocol changes in this visual acceptance phase.
+- Do not replace production data with screenshot/test fixtures.
+
+## Acceptance gates
+
+1. React production build and all UI/IPC regression tests.
+2. Python regression suite.
+3. Existing desktop/minimum-window layout and settings keyboard browser tests.
+4. Review light/dark screenshots at normal and minimum window sizes, with empty, populated, loading and error states. Check title bar, 248/68 sidebar, course master/detail and 420px drawer, input focus, long names, text contrast and reduced motion.
+5. Build the existing Windows NSIS package and run its installation/upgrade checks. Real Windows interactions and legitimate read-only account data require manual acceptance.
+
+Do not mark the refactor released just because a commit or build exists. No main-branch merge or release without validated checks. Full visual parity is a separate acceptance criterion from passing tests.
