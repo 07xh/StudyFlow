@@ -11,7 +11,7 @@ const typeLabels:Record<string,string>={
   video:"视频",audio:"音频",text:"阅读",task:"练习",document:"资料",unknown:"其他"
 };
 function labelType(type:string){return typeLabels[type]??type;}
-export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop:boolean}){
+export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Course;desktop:boolean;dark?:boolean}){
   const [drawer,setDrawer]=useState<ChapterDrawerItem|null>(null);
   const [units,setUnits]=useState<UCampusUnit[]>([]);
   const [busy,setBusy]=useState(desktop);
@@ -132,7 +132,7 @@ export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop
         </div>}
       </article>)}
     </div>
-    <ChapterDetailDrawer item={drawer} dark={Boolean(document.querySelector(".sf-desktop-2030.dark"))} onClose={()=>setDrawer(null)}/>
+    <ChapterDetailDrawer item={drawer} dark={dark} onClose={()=>setDrawer(null)}/>
     <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">当前仅提供课程与任务状态的只读展示。任务“已通过”来自服务器 pass 标记，不代表整门课程完成。</p></details>
   </section>;
 }

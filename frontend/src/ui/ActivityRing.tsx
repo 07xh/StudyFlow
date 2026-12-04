@@ -16,7 +16,7 @@ export const ActivityRing: React.FC<ActivityRingProps> = ({ pct, verifying = fal
   const done = known && clamped === 100 && !verifying;
   const offset = RING_CIRC * (1 - clamped / 100);
   const strokeColor = done ? "var(--sf-ok)" : verifying ? "var(--sf-warn)" : "var(--sf-accent)";
-  const label = known ? (verifying ? "待核验 · " : "") + clamped.toFixed(1) + "%" : "暂无进度";
+  const label = known ? (verifying ? "待核验 · " : "") + (clamped===100?"100":(Math.floor(clamped*10)/10).toFixed(1)) + "%" : "暂无进度";
 
   return (
     <div role="img" aria-label={label} title={label} style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
@@ -44,7 +44,7 @@ export const ActivityRing: React.FC<ActivityRingProps> = ({ pct, verifying = fal
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--sf-ok)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
             <path className="sf-check-path" d="M5 13l4 4L19 7" />
           </svg>
-        ) : known ? Math.round(clamped) : "—"}
+        ) : known ? Math.floor(clamped) : "—"}
       </div>
     </div>
   );

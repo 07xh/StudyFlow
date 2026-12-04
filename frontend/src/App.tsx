@@ -613,7 +613,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     if(!platformInfo(platform))return null;
     const selected=activeSelectedCourse?.platform===platform?activeSelectedCourse:null;
     return <div className="sf-platform-workspace sf-platform-workspace-2030">
-      {<div className="sf-platform-toolbar actions" role="group" aria-label="平台操作">
+      <div className="sf-platform-toolbar actions" role="group" aria-label="平台操作">
         <button type="button" className="secondary" onClick={()=>{
           setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));
           openPlatformSettings(platform,"account");
@@ -625,7 +625,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         <button type="button" className="secondary"
           disabled={!desktop||Boolean(busy)||syncFeedback[platform].phase==="syncing"||platforms[platform].status!=="connected"}
           onClick={()=>void sync(platform,true)}>{syncFeedback[platform].phase==="syncing"?"课程同步中…":"同步课程列表"}</button>
-      </div>}
+      </div>
       <div className="sf-platform-split">
         {renderCourses(platform)}
         <div className="sf-platform-detail-stage">
@@ -793,7 +793,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         </CollapsibleSection>
       </>:course.platform==="ucampus"?<>
         <CollapsibleSection id={scope+"chapters"} title="课程章节与资源" defaultExpanded={true}>
-          <UCampusCourseDetailPanel key={"ucampus-catalog:"+course.course_id} course={course} desktop={desktop}/>
+          <UCampusCourseDetailPanel key={"ucampus-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}/>
         </CollapsibleSection>
       </>:course.platform==="xuexitong"?<>
         <CollapsibleSection id={scope+"chapters"} title="课程章节与资源" defaultExpanded={true}>
@@ -856,7 +856,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;
 
   return <>
-    <AppShell page={page} settingsOpen={globalSettingsOpen} onOpenSettings={()=>openGlobalSettings()} onNavigate={next=>{
+    <AppShell page={page} settingsOpen={globalSettingsOpen} onOpenSettings={()=>openGlobalSettings()} onOpenQuestionBank={()=>openGlobalSettings("questionbank")} onNavigate={next=>{
       if(next==="platform-zhidao"){goPlatform("zhidao");return;}
       if(next==="platform-yuketang"){goPlatform("yuketang");return;}
       if(next==="platform-xuexitong"){goPlatform("xuexitong");return;}

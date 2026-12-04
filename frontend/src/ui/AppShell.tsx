@@ -48,6 +48,7 @@ const platformStyle:Partial<Record<Page,{glyph:string;bg:string;fg:string}>>={
 };
 
 interface Props {
+  onOpenQuestionBank?:()=>void;
   page:Page;onNavigate:(next:Page)=>void;settingsOpen:boolean;onOpenSettings:()=>void;dark:boolean;onThemeToggle:()=>void;
   onRefresh:()=>void;refreshBusy?:boolean;refreshing?:boolean;desktop:boolean;notice:string;onDismissNotice:()=>void;
   compact:boolean;children:ReactNode;
@@ -59,7 +60,7 @@ interface Props {
   metricLabel?:string;courseEvidence?:string;courseVerifiedAt?:string|null;currentPlatformStatus?:ConnectionStatus;
 }
 export function AppShell({
-  page,onNavigate,settingsOpen,onOpenSettings,dark,onThemeToggle,onRefresh,refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
+  page,onNavigate,settingsOpen,onOpenSettings,onOpenQuestionBank,dark,onThemeToggle,onRefresh,refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
 }:Props){
   const [sidebarCollapsed,setSidebarCollapsed]=useState(readSidebarCollapsed);
   const [commandOpen,setCommandOpen]=useState(false);
@@ -75,6 +76,7 @@ export function AppShell({
   },[settingsOpen]);
   const commands:CommandEntry[]=[
     ...workspaceNavigation.concat(platformNavigation).map(item=>({id:item.id,category:"功能页面" as const,title:titles[item.id],description:"打开 "+item.label,onRun:()=>onNavigate(item.id)})),
+    ...(onOpenQuestionBank?[{id:"questionbank",category:"功能页面" as const,title:"题库中心",description:"打开已有题库管理界面",onRun:onOpenQuestionBank}]:[]),
     {id:"settings",category:"功能页面",title:"应用设置",description:"打开设置",onRun:onOpenSettings},
     {id:"theme",category:"界面偏好",title:dark?"切换浅色主题":"切换深色主题",description:"改变应用外观",onRun:onThemeToggle}
   ];
@@ -208,6 +210,7 @@ export function AppShell({
       </nav>
       <nav className="sf-sidebar-group" aria-label="工具与系统">
         <div className="sf-sidebar-caption">工具与系统</div>
+        {onOpenQuestionBank&&<button type="button" className="sf-nav-btn" title="题库中心" aria-label="题库中心" onClick={onOpenQuestionBank}><BookOpen size={16}/><span className="sf-nav-label">题库中心</span></button>}
         {workspaceNavigation.slice(3).map(renderItem)}
         <button type="button" className={"sf-nav-btn"+(settingsOpen?" is-active":"")} title="系统设置" aria-label="系统设置" aria-haspopup="dialog" onClick={onOpenSettings}>
           <Settings size={16}/><span className="sf-nav-label">系统设置</span>
