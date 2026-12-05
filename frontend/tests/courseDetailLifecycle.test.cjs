@@ -26,7 +26,7 @@ const detail=name=>({course_key:course.course_id,course_type:'ai',verified:true,
 
 /** Chapter rows intentionally start collapsed; reveal them before checking row content. */
 function expandFirstChapter(view){
- const toggle=view.root.findAllByType('button').find(node=>node.props.className==='sf-ykt-chapter-toggle');
+ const toggle=view.root.findAllByType('button').find(node=>node.props.className==='sf-preview-chapter-toggle');
  assert.ok(toggle,'a chapter toggle must exist');
  act(()=>toggle.props.onClick());
 }
@@ -202,7 +202,7 @@ test('Zhidao chapter groups start collapsed and preserve explicit toggles across
  try{
   await act(async()=>{view=create(React.createElement(Panel,{course,desktop:true}));});
   const chapter=name=>view.root.findAllByType('button').find(button=>
-   button.props.className==='sf-ykt-chapter-toggle'&&
+   button.props.className==='sf-preview-chapter-toggle'&&
    button.findAllByType('strong').some(node=>node.props.children===name));
   for(const name of ['绪论','第一章','第二章'])
    assert.equal(chapter(name).props['aria-expanded'],false);

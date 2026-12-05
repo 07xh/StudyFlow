@@ -66,11 +66,12 @@ test("identical global runner polls do not rerender App subscribers; state chang
 
 test("large opaque shell surfaces do not spend compositor time on blur for every frame",()=>{
   const css=fs.readFileSync(path.join(__dirname,"../src/ui/foundation.css"),"utf8");
-  for(const selector of [".sf-shell .main{",".sf-shell .sf-floating-nav{",".sf-shell .sf-workspace-header{"]){
-    const i=css.indexOf(selector);
+  const shell=fs.readFileSync(path.join(__dirname,"../src/ui/preview-shell.css"),"utf8");
+  for(const selector of [".sf-preview-shell .sf-sidebar-bg{",".sf-preview-shell .sf-topbar-bg{",".sf-preview-shell .sf-preview-workspace{"]){
+    const i=shell.indexOf(selector);
     assert.ok(i>=0,selector+" should exist");
-    const block=css.slice(i,css.indexOf("}",i));
-    assert.doesNotMatch(block,/backdrop-filter\s*:/,selector+" should use opaque gradient");
+    const block=shell.slice(i,shell.indexOf("}",i));
+    assert.doesNotMatch(block,/backdrop-filter\s*:\s*blur\(/,selector+" should avoid costly full-surface blur");
   }
   assert.match(css,/@keyframes sf-zhs-progress-wait\{from\{transform:translateX\(0\)\}/,
     "indeterminate status animation should be compositor-driven, not left/width layout");

@@ -12,7 +12,7 @@ export function CourseCard({course,onInspect,yuketangSummary,selected=false}:{co
    <span className={"sf-preview-course-icon "+course.platform}><BookOpen size={17}/></span>
    <span className="sf-preview-course-copy">
      <strong title={course.title}>{course.title}</strong>
-     <span className="sf-preview-row-meta">{definition?.name??course.platform} · {progress.label}</span>
+     <span className="sf-preview-row-meta">{definition?.name??course.platform} · {course.course_type==="ai"?"智慧课程":course.course_type==="shared"?"共享课程":"课程"} · {progress.label}</span>
      <span className="sf-preview-progress-label"><span>{metric.label}</span><span>{progress.percent===null?"—":progress.percent.toFixed(1)+"%"}</span></span>
      {progress.percent!==null&&<span className="sf-track" role="progressbar" aria-label={metric.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}><span className={"sf-track-confirmed"+(progress.percent===100?" is-done":"")} style={{width:progress.percent+"%"}}/></span>}
      <span className="sf-preview-row-meta sf-preview-evidence-label">{progress.detail}</span>

@@ -62,7 +62,7 @@ test("Rain Classroom per-lesson server progress groups chapters and never invent
   assert.match(output,/视频12/);
   assert.match(output,/42.5%/);
   const secondChapter=view.root.findAllByType("button").find(button=>
-    String(button.props.className||"").includes("sf-ykt-chapter-toggle")&&button.props["aria-expanded"]===false);
+    String(button.props.className||"").includes("sf-preview-chapter-toggle")&&button.props["aria-expanded"]===false);
   assert.ok(secondChapter);
   await act(async()=>{secondChapter.props.onClick();});
   assert.match(JSON.stringify(view.toJSON()),/服务器未返回可确认的进度/);
@@ -114,7 +114,7 @@ test("progress batches automatically verify all lessons without another click",a
   await act(async()=>{view=create(React.createElement(Panel,props));});
   assert.deepEqual(seen,[0,8]);
   const secondChapter=view.root.findAllByType("button").find(button=>
-    String(button.props.className||"").includes("sf-ykt-chapter-toggle")&&button.props["aria-expanded"]===false);
+    String(button.props.className||"").includes("sf-preview-chapter-toggle")&&button.props["aria-expanded"]===false);
   assert.ok(secondChapter);
   await act(async()=>{secondChapter.props.onClick();});
   const out=JSON.stringify(view.toJSON());
@@ -150,7 +150,7 @@ test("later batch failure retains verified evidence and resumes at failed offset
   await act(async()=>{retry.props.onClick();});
   assert.deepEqual(seen,[0,8,8]);
   const secondChapter=view.root.findAllByType("button").find(button=>
-    String(button.props.className||"").includes("sf-ykt-chapter-toggle")&&button.props["aria-expanded"]===false);
+    String(button.props.className||"").includes("sf-preview-chapter-toggle")&&button.props["aria-expanded"]===false);
   await act(async()=>{secondChapter.props.onClick();});
   out=JSON.stringify(view.toJSON());
   assert.match(out,/视频9/);
@@ -319,7 +319,7 @@ test("playback verified video updates only one server row, no full-course rechec
   });
   assert.deepEqual(queries,[[0,8],[1,1]]);
   const chapter=view.root.findAllByType("button").find(node=>
-    String(node.props.className||"").includes("sf-ykt-chapter-toggle")&&node.props["aria-expanded"]===false);
+    String(node.props.className||"").includes("sf-preview-chapter-toggle")&&node.props["aria-expanded"]===false);
   assert.ok(chapter);
   await act(async()=>{chapter.props.onClick();});
   assert.match(JSON.stringify(view.toJSON()),/85.0%/);

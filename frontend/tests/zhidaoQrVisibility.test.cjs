@@ -16,12 +16,13 @@ test("Zhidao QR login stays above platform and confirmation dialogs",()=>{
   assert.match(app,/onOpenNative=\{\(\)=>setQrOpen\(true\)\}/);
   assert.match(app,/<SettingsDialog open=\{platformSettingsOpen===platform\}/);
   assert.match(qr,/import \{createPortal\} from "react-dom"/);
-  assert.match(qr,/createPortal\(<div className="qr-backdrop"/);
+  assert.match(qr,/createPortal\(<div className="qr-backdrop sf-preview-theme sf-preview-qr-overlay"/);
   assert.match(qr,/<\/div>,document\.body\)/);
-  const layer=zIndex(css,".qr-backdrop");
-  assert.ok(layer>zIndex(source("ui/settingsDialog.css"),".app.sf-shell.sf-settings-overlay"));
-  assert.ok(layer>zIndex(source("ui/globalSettings.css"),".app.sf-shell.sf-global-settings-overlay"));
-  assert.ok(layer>zIndex(source("ui/interactions.css"),".sf-dialog-overlay"));
+  const preview=source("ui/preview-dialogs.css");
+  const layer=zIndex(preview,".sf-preview-theme.sf-preview-qr-overlay");
+  assert.ok(layer>zIndex(preview,".app.sf-shell.sf-settings-overlay.sf-preview-theme"));
+  assert.ok(layer>zIndex(preview,".app.sf-shell.sf-global-settings-overlay.sf-preview-theme"));
+  assert.ok(layer>zIndex(preview,".sf-preview-theme.sf-preview-confirm-overlay"));
 });
 
 test("QR image remains inside scrollable dialog with readable themed controls",()=>{
