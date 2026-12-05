@@ -23,6 +23,9 @@ const server=http.createServer((req,res)=>{
    assert.ok(header.y>=titlebar.y+titlebar.height-1,'Platform status strip must begin below window controls');
    assert.ok(Math.abs(rail.y-header.y)<1,'Sidebar and header begin on the same row');
    assert.ok(header.x>=rail.x+rail.width-1,'Header must occupy the content column');
+   const platformLabel=page.locator('.sf-workspace-platform-copy > small').first();
+   assert.equal(await platformLabel.evaluate(element=>getComputedStyle(element).whiteSpace),'nowrap','Platform context label cannot wrap into a clipped second line');
+   assert.equal(await page.locator('.sf-workspace-platform-copy > strong').evaluate(element=>element.scrollWidth<=element.clientWidth+1),true,'Platform name must remain fully visible at supported window widths');
    assert.equal(await page.locator('.sf-window-titlebar .sf-settings-button').count(),1,'System settings must appear once in the titlebar');
    assert.equal(await page.getByRole('button',{name:/关闭窗口/}).count(),1,'Custom window controls must render');
    assert.equal(await page.getByRole('button',{name:/关闭窗口/}).isDisabled(),true,'Window buttons cannot invoke native commands in browser preview');
