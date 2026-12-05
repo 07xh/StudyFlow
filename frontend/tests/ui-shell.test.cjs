@@ -162,12 +162,14 @@ test("modal surfaces use the shared 2.0.30 tokens without legacy mint overrides"
     read("src/ui/theme-2.0.30.css"),
     read("src/ui/portalDialogs.css")
   ];
-  const legacy=/#(?:13d992|0dc17d|43e6a2|50e5a4|37df9a|078f5c)|rgba\((?:19,217,146|13,193,125)/i;
+  const legacy=/#(?:13d992|0dc17d|43e6a2|50e5a4|37df9a|078f5c|54efae|0dce85|0ecb83|58edb0)|rgba\((?:19,217,146|13,193,125|52,239,170)/i;
   for(const css of styles)assert.doesNotMatch(css,legacy);
   assert.match(styles[1],/var\(--sf-accent\)/);
   assert.match(styles[2],/var\(--sf-accent\)/);
   assert.match(styles[3],/var\(--sf-accent\)/);
   assert.match(styles[0],/var\(--sf-accent\)/);
+  assert.match(styles[0],/\.sf-shell \.primary\s*\{[^}]*background:var\(--sf-accent\)/);
+  assert.match(styles[0],/\.sf-shell \.sf-progress>div\s*\{[^}]*background:var\(--sf-accent\)/);
   assert.match(styles[5],/\.qr-backdrop \.qr-dialog[^}]*var\(--sf-pill-bg\)/);
   assert.match(styles[5],/\.sf-consent-dialog[^}]*var\(--sf-pill-bg\)/);
   assert.match(styles[5],/\.sf-consent-actions button\.primary[^}]*var\(--sf-accent\)/);
