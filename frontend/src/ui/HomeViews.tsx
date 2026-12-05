@@ -176,6 +176,7 @@ export function PlatformOverview({platforms,desktop,busy,syncing,onRefresh,onSyn
     yuketang:{background:"#5856D6",foreground:"#FFFFFF"},
     ucampus:{background:"#8E8E93",foreground:"#FFFFFF"}
   } as const;
+  const dockOrder:Platform[]=["xuexitong","zhidao","yuketang","ucampus"];
   return <section className="sf-platform-section sf-prototype-platform-section">
     <div className="section-head">
       <h3>单平台直控</h3>
@@ -183,7 +184,9 @@ export function PlatformOverview({platforms,desktop,busy,syncing,onRefresh,onSyn
         onClick={onRefresh}><RefreshCw size={14}/>检测连接</button>
     </div>
     <div className="sf-prototype-platform-dock">
-      {platformRegistry.map(definition=>{
+      {dockOrder.map(platform=>{
+        const definition=platformRegistry.find(item=>item.id===platform);
+        if(!definition)return null;
         const state=platforms[definition.id];
         const connected=state.status==="connected";
         const status=connected
