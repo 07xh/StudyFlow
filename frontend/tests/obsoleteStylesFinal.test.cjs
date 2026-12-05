@@ -77,7 +77,7 @@ test("2.0.30 replaces obsolete navigation and overview presentation", () => {
   assert.doesNotMatch(foundation, /\.sf-shell \.nav(?:[ .:{]|$)/,
     "legacy generic nav rules were replaced by the shared 2.0.30 sidebar");
   assert.match(shell, /sf-floating-nav/);
-  assert.match(foundation, /grid-template-rows:52px minmax\\(0,1fr\\)/);
+  assert.ok(foundation.includes("grid-template-rows:52px minmax(0,1fr)"));
   assert.match(overview, /sf-overview-stats/);
   assert.match(overview, /sf-overview-course-row/);
 });
