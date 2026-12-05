@@ -1,4 +1,4 @@
-// Real empty-account UI regression: platform modal remains modal; system settings is a route.
+// Real empty-account UI regression: platform and system settings are workspace routes.
 const {chromium}=require('playwright');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../dist'),output=path.resolve(__dirname,'../test-artifacts');
@@ -24,7 +24,37 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('button',{name:'知到',exact:true}).click();
    const trigger=page.getByRole('button',{name:'平台设置',exact:true});await trigger.click();
    await page.getByRole('button',{name:'高级管理',exact:true}).click();
-   const dialog=page.getByRole('dialog',{name:'知到 · 设置'});
+   const platformSettingsPage=page.locator('.sf-platform-settings-page');
+   await platformSettingsPage.waitFor({state:'visible'});
+   assert.equal(await page.locator('[aria-modal="true"]').count(),0,'Platform settings is a workspace route, not a dialog');
+   assert.equal(await page.locator('.sf-platform-courses').count(),0,'Platform settings replaces the course workspace');
+   assert.equal(await platformSettingsPage.getByRole('heading',{name:'知到设置',exact:true}).count(),1);
+   const content=platformSettingsPage.locator('.sf-system-settings-content');
+   assert.equal(await content.locator('.sf-zd-progress-grid').evaluate(e=>getComputedStyle(e).display),'grid','Progress layout must survive the platform settings route');
+   assert.equal(await content.locator('.sf-zd-progress-auto').evaluate(e=>getComputedStyle(e).display),'flex','Auto verification label and switch must occupy a row');
+   assert.equal(await content.locator('.sf-fold').first().evaluate(e=>getComputedStyle(e).borderTopStyle),'solid','Fold groups must retain their card border');
+   assert.equal(await content.locator('select').evaluate(e=>getComputedStyle(e).minHeight),'38px','Course selector uses shared control sizing');
+   assert.equal(await content.locator('select').isDisabled(),true);
+   assert.equal(await platformSettingsPage.getByRole('switch').isDisabled(),true);
+   assert.equal(await platformSettingsPage.getByRole('progressbar').count(),0,'No progress may be invented for an empty account');
+   const navigation=platformSettingsPage.getByRole('navigation',{name:'平台设置分类'});
+   const before=await navigation.boundingBox();
+   await page.locator('main').evaluate(e=>{e.scrollTop=e.scrollHeight;});
+   const after=await navigation.boundingBox();
+   assert.ok(Math.abs(before.y-after.y)<1,'Platform settings categories stay visible while scrolling');
+   await page.locator('main').evaluate(e=>{e.scrollTop=0;});
+   await navigation.getByRole('button',{name:'账号与连接',exact:true}).click();
+   assert.equal(await platformSettingsPage.getByRole('heading',{name:'账号与连接',exact:true}).count(),1,'Category navigation updates the page content');
+   await navigation.getByRole('button',{name:'高级管理',exact:true}).click();
+   assert.equal(await platformSettingsPage.getByRole('heading',{name:'高级管理',exact:true}).count(),1);
+   assert.equal(await platformSettingsPage.evaluate(e=>e.scrollWidth>e.clientWidth),false,'Platform settings page cannot overflow horizontally');
+   assert.equal(await content.evaluate(e=>e.scrollWidth>e.clientWidth),false,'Long platform settings content must fit');
+   await page.screenshot({path:path.join(output,'settings-'+theme+'-'+width+'.png')});
+   await page.keyboard.press('Escape');
+   assert.equal(await platformSettingsPage.count(),1,'Escape does not dismiss a non-modal platform settings page');
+   await platformSettingsPage.getByRole('button',{name:'返回知到',exact:true}).click();
+   assert.equal(await platformSettingsPage.count(),0);
+   await page.locator('.sf-platform-courses').waitFor();
    assert.equal(await dialog.locator('.sf-zd-progress-grid').evaluate(e=>getComputedStyle(e).display),'grid','Progress layout must survive the platform settings portal');
    assert.equal(await dialog.locator('.sf-zd-progress-auto').evaluate(e=>getComputedStyle(e).display),'flex','Auto verification label and switch must occupy a row');
    assert.equal(await dialog.locator('.sf-fold').first().evaluate(e=>getComputedStyle(e).borderTopStyle),'solid','Fold groups must retain their card border');
