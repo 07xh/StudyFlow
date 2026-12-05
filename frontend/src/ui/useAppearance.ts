@@ -5,7 +5,7 @@ export type ThemeMode="light"|"dark"|"system";
 function loadMode():ThemeMode{
   try{
     const stored=window.localStorage.getItem(STORAGE_KEY);
-    return stored==="light"||stored==="dark"||stored==="system"?stored:"dark";
+    return stored==="light"||stored==="dark"||stored==="system"?stored:"light";
   }catch{return "dark";}
 }
 export function useAppearance(){
