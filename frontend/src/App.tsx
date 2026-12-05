@@ -82,11 +82,15 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [page,setPage]=useState<Page>("home");
   const [systemSettingsTab,setSystemSettingsTab]=useState<SystemSettingsTab>("appearance");
   function openSystemSettings(tab?:SystemSettingsTab){
-    if(tab)setSystemSettingsTab(tab);
-    else if(page!=="settings")setSystemSettingsTab("appearance");
-    setPlatformSettingsOpen(null);
-    setZhsCourseSettingsOpen(false);
-    setPage("settings");
+    const open=()=>{
+      if(tab)setSystemSettingsTab(tab);
+      else if(page!=="settings")setSystemSettingsTab("appearance");
+      setPlatformSettingsOpen(null);
+      setZhsCourseSettingsOpen(false);
+      setPage("settings");
+    };
+    if(platformSettingsOpen)guardSettingsNavigation(open);
+    else open();
   }
   const {dark,mode,setMode,toggleTheme}=useAppearance();
   const sidebarState=useState(readSidebarCollapsed);
@@ -474,12 +478,14 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     setCourseLogsOpen(false);
     setPlatformSettingsSection(section);
     setPlatformSettingsOpen(platform);
+    setPage("platform-settings");
   }
   function openYuketangScopeFields(){
-    // Preserve the in-memory session fields while navigating inside the modal.
+    // Preserve the in-memory session fields while navigating within the platform settings page.
     setPlatformSettingsOpen("yuketang");
     setPlatformSettingsSection("advanced");
     setYuketangScopeJumpRequest(previous=>previous+1);
+    setPage("platform-settings");
   }
   function enterCourses(platform:Platform){
     setZhsCourseSettingsOpen(false);
@@ -539,7 +545,13 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     if(settingsDraft.dirty){pendingSettingsNavigation.current=action;setDiscardSettingsOpen(true);return;}
     action();
   }
-  function closePlatformSettings(){guardSettingsNavigation(()=>setPlatformSettingsOpen(null));}
+  function closePlatformSettings(){
+    const platform=platformSettingsOpen;
+    guardSettingsNavigation(()=>{
+      setPlatformSettingsOpen(null);
+      if(platform)setPage("platform-"+platform as Page);
+    });
+  }
   function resolveSettingsDiscard(discard:boolean){
     const action=pendingSettingsNavigation.current;
     pendingSettingsNavigation.current=null;
@@ -606,7 +618,34 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     </div>}
   </section>;
 
-  // Platform configuration is a second-level overlay; the live course stays mounted.
+  const renderPlatformSettingsPage=(platform:Platform)=> <section className="sf-system-settings-page sf-platform-settings-page" aria-label={platformNames[platform]+"设置"}>
+    <header className="sf-platform-settings-page-header">
+      <button type="button" className="secondary sf-platform-settings-back" onClick={closePlatformSettings}>
+        <ArrowLeft size={15}/>返回{platformNames[platform]}
+      </button>
+      <div className="sf-platform-settings-page-title">
+        <small>学习平台 / {platformNames[platform]}</small>
+        <h2>{platformNames[platform]}设置</h2>
+      </div>
+      <div className="sf-platform-settings-page-actions">
+        <button type="button" className="secondary" disabled={settingsDraft.saving}
+          onClick={()=>guardSettingsNavigation(()=>{setPlatformSettingsOpen(null);setPage("logs");})}>日志与诊断</button>
+      </div>
+    </header>
+    <div className="sf-system-settings-layout">
+      <div className="sf-master-pane sf-system-settings-nav sf-platform-settings-nav">
+        {renderSettingsNavigation(platform)}
+      </div>
+      <section className="sf-system-settings-main" aria-label={platformNames[platform]+"设置内容"}>
+        <h2 className="sf-system-settings-heading">{platformSettingsSection==="account"?"账号与连接":platformSettingsSection==="parameters"?(platform==="ucampus"?"只读接口说明":"平台默认参数"):"高级管理"}</h2>
+        <div className="sf-system-settings-content sf-platform-settings-content">
+          {renderPlatformSettings(platform)}
+        </div>
+      </section>
+    </div>
+  </section>;
+
+  // Platform settings are a dedicated workspace route; course data is not replaced.
   const renderPlatformDetail=(platform:Platform)=>{
     if(!platformInfo(platform))return null;
     const selected=activeSelectedCourse?.platform===platform?activeSelectedCourse:null;
@@ -630,17 +669,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           {selected?renderCourseWorkspace(selected):<div className="sf-t1 sf-platform-select-hint"><h2>选择课程</h2><p>从左侧课程列表选择课程，查看章节、学习记录及相关设置。</p></div>}
         </div>
       </div>
-      <SettingsDialog open={platformSettingsOpen===platform} dark={dark}
-        navigation={renderSettingsNavigation(platform)} contentKey={platformSettingsSection}
-        title={platformNames[platform]+" · 设置"} onClose={closePlatformSettings}
-        footer={<div className="actions">
-          <button className="secondary" type="button"
-            disabled={settingsDraft.saving} onClick={()=>guardSettingsNavigation(()=>{setPlatformSettingsOpen(null);setPage("logs");})}>日志与诊断</button>
-          <button className="secondary" type="button"
-            disabled={settingsDraft.saving} onClick={closePlatformSettings}>关闭</button>
-        </div>}>
-        {platformSettingsOpen===platform&&renderPlatformSettings(platform)}
-      </SettingsDialog>
     </div>;
   };
 
@@ -836,7 +864,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     ||page==="platform-xuexitong"&&activeSelectedCourse?.platform==="xuexitong"
     ||page==="platform-ucampus"&&activeSelectedCourse?.platform==="ucampus")
     ?activeSelectedCourse:null;
-  const headerPlatform:Platform|null=page==="platform-zhidao"?"zhidao":page==="platform-yuketang"?"yuketang":page==="platform-xuexitong"?"xuexitong":page==="platform-ucampus"?"ucampus":null;
+  const headerPlatform:Platform|null=page==="platform-settings"?platformSettingsOpen:page==="platform-zhidao"?"zhidao":page==="platform-yuketang"?"yuketang":page==="platform-xuexitong"?"xuexitong":page==="platform-ucampus"?"ucampus":null;
   const activeMetric=workspaceCourse?courseMetric(workspaceCourse,workspaceCourse.platform==="yuketang"?yuketangSummaries[workspaceCourse.course_id]:undefined):null;
   const activeCourseProgress=activeMetric?.percent??null;
   const platformOverview=headerPlatform?platformProgressOverview(platforms[headerPlatform].courses,yuketangSummaries):null;
@@ -855,7 +883,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;
 
   return <>
-    <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenQuestionBank={()=>setPage("questionbank")} onNavigate={next=>{
+    <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenQuestionBank={()=>guardSettingsNavigation(()=>{setPlatformSettingsOpen(null);setPage("questionbank");})} onNavigate={next=>guardSettingsNavigation(()=>{
       if(next==="platform-zhidao"){goPlatform("zhidao");return;}
       if(next==="platform-yuketang"){goPlatform("yuketang");return;}
       if(next==="platform-xuexitong"){goPlatform("xuexitong");return;}
@@ -864,7 +892,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       setZhsCourseSettingsOpen(false);
       setSelectedCourse(null);
       setPage(next);
-    }}
+    })}
       dark={dark} onThemeToggle={toggleTheme} onRefresh={()=>void refresh()} refreshBusy={Boolean(busy)} refreshing={busy==="status"}
       desktop={desktop} notice={notice} onDismissNotice={()=>setNotice("")}
       compact={compactCards}
@@ -903,6 +931,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       </>}
       {page==="tasks"&&renderTasks()}
       {page==="platforms"&&renderPlatforms()}
+      {page==="platform-settings"&&platformSettingsOpen&&renderPlatformSettingsPage(platformSettingsOpen)}
       {page==="platform-zhidao"&&renderPlatformDetail("zhidao")}
       {page==="platform-yuketang"&&renderPlatformDetail("yuketang")}
       {page==="platform-xuexitong"&&renderPlatformDetail("xuexitong")}
