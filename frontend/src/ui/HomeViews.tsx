@@ -1,8 +1,7 @@
-import {AlertTriangle,BookOpen,ChevronRight,GraduationCap,RefreshCw} from "lucide-react";
+import {Activity,AlertTriangle,BookOpen,ChevronRight,GraduationCap,RefreshCw,Settings2} from "lucide-react";
 import type {Course,Platform,PlatformState} from "../types";
 import type {RuntimeTask} from "../runtimeTasks";
 import {runnerNames} from "../runtimeTasks";
-import {PlatformCard} from "./PlatformCard";
 import {platformRegistry} from "./registry";
 import {presentCourse,courseMetric,platformNames,type YuketangVideoSummary} from "../presentation";
 import {EmptyState} from "./EmptyState";
