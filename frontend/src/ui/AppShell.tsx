@@ -115,6 +115,10 @@ export function AppShell({
     {id:"page-ucampus",category:"功能页面",title:"U校园",description:"打开 U 校园只读工作区",onRun:()=>onNavigate("platform-ucampus")},
     {id:"page-records",category:"功能页面",title:"学习记录",description:"查看执行与核验记录",onRun:()=>onNavigate("records")},
     {id:"page-logs",category:"功能页面",title:"日志中心",description:"查看本机操作日志",onRun:()=>onNavigate("logs")},
+    ...courseOptions.map(course=>({
+      id:"course-"+course.id,category:"课程直达" as const,title:course.title,
+      description:"打开当前平台课程详情",onRun:()=>onCourseSelect?.(course.id)
+    })),
     {id:"settings",category:"界面偏好",title:"打开设置",description:"外观、题库、更新与关于",onRun:onOpenSettings},
     {id:"refresh",category:"批量操作",title:"检测平台连接",description:"重新读取各平台真实登录状态",onRun:onRefresh}
   ];
