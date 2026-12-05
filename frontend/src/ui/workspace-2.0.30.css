@@ -168,3 +168,7 @@
 @media(max-width:900px){
   .sf-master-course-groups{max-height:300px}
 }
+
+.sf-master-course-title-row{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 7px}
+.sf-master-course-title-row>span{min-width:0;overflow-wrap:anywhere}
+.sf-master-course-type{flex:none;padding:1px 6px;border:1px solid var(--sf-border);border-radius:999px;color:var(--sf-ink-3);font-size:10px;font-weight:500;line-height:1.5;white-space:nowrap}

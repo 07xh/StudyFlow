@@ -97,3 +97,13 @@ test("course rows show only server-verified percentages and preserve stale evide
   assert.doesNotMatch(stale,/100%/);
  }finally{if(view)act(()=>view.unmount());}
 });
+
+test("course type remains visible as a quiet label without changing course identity",()=>{
+ let view;
+ try{
+  act(()=>{view=create(React.createElement(CourseCard,{course:course("ai-course","zhidao",{course_type:"ai"}),onInspect:()=>{}}));});
+  assert.match(plain(view.toJSON()),/智慧课程/);
+  act(()=>view.update(React.createElement(CourseCard,{course:course("shared-course","zhidao",{course_type:"shared"}),onInspect:()=>{}})));
+  assert.match(plain(view.toJSON()),/共享课程/);
+ }finally{if(view)act(()=>view.unmount());}
+});
