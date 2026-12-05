@@ -33,6 +33,12 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.getByRole('button',{name:'关闭窗口'}).isDisabled(),true,'Window buttons cannot invoke native commands in browser preview');
    assert.equal(await page.getByRole('progressbar').count(),0,'Empty account cannot have percentage progress');
    assert.equal(await page.getByRole('button',{name:'课程中心',exact:true}).count(),0,'The global course center navigation is removed');
+   assert.equal(await page.locator('.sf-home-dashboard').count(),1,'The home page renders the reconstructed dashboard');
+   assert.equal(await page.locator('.sf-home-dashboard .sf-metric-card').count(),4,'The dashboard keeps four real-data metrics');
+   assert.equal(await page.locator('.sf-home-runtime-panel').count(),1,'The dashboard exposes the runtime state panel');
+   assert.equal(await page.locator('.sf-home-main-column .sf-recent-section').count(),1,'The dashboard keeps recent courses in the main column');
+   assert.equal(await page.locator('.sf-home-platform-column .sf-platform-card').count(),4,'All four platform connection cards remain visible');
+   await page.screenshot({path:path.join(output,'overview-'+width+'.png'),fullPage:true});
    await page.getByRole('button',{name:'雨课堂',exact:true}).click();
    assert.equal(await page.locator('.sf-platform-courses').count(),1,'The selected platform opens on its course list');
    assert.equal(await page.getByRole('heading',{name:'课程列表',exact:true}).count(),1);
