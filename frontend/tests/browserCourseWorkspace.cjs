@@ -82,7 +82,8 @@ async function openCourse(page){
  const fixtureState=await page.evaluate(()=>({desktop:!!window.__TAURI_INTERNALS__,invoke:typeof window.__TAURI_INTERNALS__?.invoke,calls:window.__studyflowTestCalls??[]}));
  assert.equal(fixtureState.desktop,true,'The Tauri test fixture must enable the desktop bridge');
  assert.equal(fixtureState.invoke,'function','The test fixture must expose Tauri invoke');
- await page.getByRole('button',{name:'知到',exact:true}).click({force:true});
+ assert.equal(await page.getByRole('dialog').count(),0,'The E2E launch version must suppress first-run release notes');
+ await page.getByRole('button',{name:'知到',exact:true}).click();
  await page.waitForTimeout(1200);
  const rowCount=await page.locator('.sf-master-course-row').count();
  if(rowCount===0){
@@ -106,7 +107,10 @@ async function openCourse(page){
  try{
   for(const width of [1280,960,720]){
    const context=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:1.25,colorScheme:'light',reducedMotion:'reduce'});
-   await context.addInitScript(()=>localStorage.setItem('studyflow.appearance.v2','light'));
+   await context.addInitScript(()=>{
+    localStorage.setItem('studyflow.appearance.v2','light');
+    localStorage.setItem('studyflow.version.last-seen.v1','0.1.1-rc.68');
+   });
    await installFixture(context);
    const page=await context.newPage();page.on('pageerror',error=>failures.push(error.message));
    await openCourse(page);
@@ -127,7 +131,10 @@ async function openCourse(page){
    await context.close();
   }
   const darkContext=await browser.newContext({viewport:{width:1280,height:900},deviceScaleFactor:1.25,colorScheme:'dark',reducedMotion:'reduce'});
-  await darkContext.addInitScript(()=>localStorage.setItem('studyflow.appearance.v2','dark'));
+  await darkContext.addInitScript(()=>{
+   localStorage.setItem('studyflow.appearance.v2','dark');
+   localStorage.setItem('studyflow.version.last-seen.v1','0.1.1-rc.68');
+  });
   await installFixture(darkContext);
   const darkPage=await darkContext.newPage();darkPage.on('pageerror',error=>failures.push(error.message));
   await openCourse(darkPage);
