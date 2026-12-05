@@ -296,6 +296,13 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
 
 
 
+  const verifiedCourses=useMemo(()=>courses.filter(course=>
+    !course.stale&&(course.platform==="yuketang"
+      ?courseMetric(course,yuketangSummaries[course.course_id]).percent!==null
+      :course.progress_evidence==="server_verified"&&typeof course.verified_at==="string"&&
+       course.verified_at.length>0&&course.progress_percent!==null)
+  ),[courses,yuketangSummaries]);
+
   const refresh=useCallback(async()=>{
     if(!desktop)return;
     const requestRevision=++statusRequestRevision.current;
@@ -917,7 +924,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         courses={courses} onRefresh={runtime.refresh}/>
       {page==="home"&&<>
         <div className="sf-home-dashboard">
-          <OverviewStats tasks={runtime.tasks} courses={courses} desktop={desktop}
+          <OverviewStats tasks={runtime.tasks} courses={courses} verifiedCourseCount={verifiedCourses.length} desktop={desktop}
             loading={runtime.loading} onOpenTasks={()=>setPage("tasks")}
             onOpenCourses={()=>setPage("platforms")}/>
           <RuntimeAttention tasks={runtime.tasks} courses={courses} desktop={desktop}
