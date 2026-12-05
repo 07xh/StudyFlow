@@ -1,6 +1,5 @@
 import React,{useEffect,useState,type ReactNode} from "react";
 import {Activity,Database,LayoutDashboard,PanelLeftClose,Search,Settings,Sun,Moon,Menu,X,RefreshCw,ArrowLeft,Monitor,KeyRound,Minus,Maximize2} from "lucide-react";
-import {getCurrentWindow} from "@tauri-apps/api/window";
 import "./source-utilities.css";
 import "./source-design.css";
 
@@ -27,9 +26,10 @@ type WorkspaceProps={
  page?:Page;initialPage?:Page;onPageChange?:(page:Page)=>void;selectedCourseId?:string;engineTab?:WorkspaceEngineTab;onEngineTabChange?:(tab:WorkspaceEngineTab)=>void;
  onOpenSettings?:()=>void;onOpenUpdates?:()=>void;
  onOpenPlatformSettings?:(platform:typeof providers[number]["id"])=>void;
+ onMinimizeWindow?:()=>void;onToggleMaximizeWindow?:()=>void;onCloseWindow?:()=>void;
  themeMode?:ThemeMode;onThemeModeChange?:(mode:ThemeMode)=>void;
 };
-export function Workspace({snapshot,previewCourses=[],localSnapshot=false,desktop=false,onRefresh,refreshing=false,connectionNotice,lastRefreshLabel,onCourseSelected,lessonDetails,lessonDetailStates,onLessonSelected,onRefreshCourse,renderConnectionPanel,renderCourseOperations,renderEngine,renderQuestionBank,page:controlledPage,initialPage="overview",onPageChange,selectedCourseId,onOpenSettings,onOpenUpdates,onOpenPlatformSettings,themeMode:controlledTheme,onThemeModeChange,engineTab:controlledEngineTab,onEngineTabChange}:WorkspaceProps){
+export function Workspace({snapshot,previewCourses=[],localSnapshot=false,desktop=false,onRefresh,refreshing=false,connectionNotice,lastRefreshLabel,onCourseSelected,lessonDetails,lessonDetailStates,onLessonSelected,onRefreshCourse,renderConnectionPanel,renderCourseOperations,renderEngine,renderQuestionBank,page:controlledPage,initialPage="overview",onPageChange,selectedCourseId,onOpenSettings,onOpenUpdates,onOpenPlatformSettings,onMinimizeWindow,onToggleMaximizeWindow,onCloseWindow,themeMode:controlledTheme,onThemeModeChange,engineTab:controlledEngineTab,onEngineTabChange}:WorkspaceProps){
  const preview=snapshot===undefined;
  const directoryLabel=localSnapshot?"本地快照 · 非实时":renderCourseOperations?"真实平台数据 · 原有业务模块复用":"只读目录";
  const displayConnection=(p:typeof providers[number]["id"])=>(snapshot?.courseErrors?.[p]?"课程读取失败":(localSnapshot?"快照状态：":"")+connectionLabel(snapshot?.platformStatus[p]));
@@ -68,9 +68,9 @@ export function Workspace({snapshot,previewCourses=[],localSnapshot=false,deskto
    <div className="sf-window-titlebar-actions">
     <button className="sf-window-control sf-settings-button" type="button" title="应用设置" aria-label="应用设置" onClick={()=>onOpenSettings?.()}><Settings size={15}/></button>
     <span className="sf-window-control-separator" aria-hidden="true"/>
-    <button className="sf-window-control" type="button" title="最小化" aria-label="最小化窗口" onClick={()=>void getCurrentWindow().minimize()}><Minus size={15}/></button>
-    <button className="sf-window-control" type="button" title="最大化或还原" aria-label="最大化或还原窗口" onClick={()=>void getCurrentWindow().toggleMaximize()}><Maximize2 size={14}/></button>
-    <button className="sf-window-control sf-window-close" type="button" title="收起到系统托盘" aria-label="关闭窗口（收起到系统托盘）" onClick={()=>void getCurrentWindow().close()}><X size={17}/></button>
+    <button className="sf-window-control" type="button" title="最小化" aria-label="最小化窗口" onClick={()=>onMinimizeWindow?.()}><Minus size={15}/></button>
+    <button className="sf-window-control" type="button" title="最大化或还原" aria-label="最大化或还原窗口" onClick={()=>onToggleMaximizeWindow?.()}><Maximize2 size={14}/></button>
+    <button className="sf-window-control sf-window-close" type="button" title="收起到系统托盘" aria-label="关闭窗口（收起到系统托盘）" onClick={()=>onCloseWindow?.()}><X size={17}/></button>
    </div>
   </div>}
   <header className="lg:hidden flex items-center justify-between px-4 py-3 sf-sidebar-bg border-b sf-divider sticky top-0 z-30"><div className="flex items-center gap-2.5"><span className="w-8 h-8 rounded-[9px] bg-[#007AFF] flex items-center justify-center text-white font-bold text-sm">学</span><span className="font-semibold text-[15px] tracking-tight sf-ink">学序 StudyFlow</span></div><button type="button" aria-label="打开菜单" onClick={()=>setMobile(true)}><Menu size={20}/></button></header>

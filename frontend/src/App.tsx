@@ -59,6 +59,7 @@ import {useAppearance} from "./ui/useAppearance";
 import {AppearanceSettings} from "./ui/AppearanceSettings";
 import {ConfirmDialog} from "./ui/ConfirmDialog";
 import {SettingsDialog} from "./ui/SettingsDialog";
+import {getCurrentWindow} from "@tauri-apps/api/window";
 import {GlobalSettingsModal,type GlobalSettingsTab} from "./ui/GlobalSettingsModal";
 import {DeveloperSitePanel} from "./ui/DeveloperSitePanel";
 import {AboutOpenSourcePanel} from "./ui/AboutOpenSourcePanel";
@@ -1010,7 +1011,7 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
     return <>
       <Workspace desktop={desktop} snapshot={workspaceSnapshot} page={workspacePage} onPageChange={handleWorkspacePageChange} selectedCourseId={selectedCourse?.course_id??""}
         engineTab={workspaceEngineTab} onEngineTabChange={setWorkspaceEngineTab}
-        themeMode={mode} onThemeModeChange={setMode}
+        themeMode={mode} onThemeModeChange={setMode} onMinimizeWindow={()=>void getCurrentWindow().minimize()} onToggleMaximizeWindow={()=>void getCurrentWindow().toggleMaximize()} onCloseWindow={()=>void getCurrentWindow().close()}
         onRefresh={()=>void refresh()} refreshing={busy==="status"} connectionNotice={notice}
         lastRefreshLabel={lastStatusCheckAt.current?"最近检查："+new Date(lastStatusCheckAt.current).toLocaleTimeString():""}
         onCourseSelected={selectWorkspaceCourse} onLessonSelected={loadWorkspaceLesson}

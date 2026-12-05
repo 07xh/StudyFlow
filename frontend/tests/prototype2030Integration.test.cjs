@@ -34,8 +34,8 @@ test("the default AppShell remains present for the legacy mode and is not delete
 
 test("integrated workspace retains native window controls and uses the desktop-only guard",()=>{
  const workspace=read("prototype2030/Workspace.tsx");
- assert.ok(workspace.includes("getCurrentWindow().minimize()"));
- assert.ok(workspace.includes("getCurrentWindow().toggleMaximize()"));
- assert.ok(workspace.includes("getCurrentWindow().close()"));
+ assert.ok(workspace.includes("onMinimizeWindow?.()"));
+ assert.ok(workspace.includes("onToggleMaximizeWindow?.()"));
+ assert.ok(workspace.includes("onCloseWindow?.()"));
  assert.ok(workspace.includes("{desktop&&<div className=\"sf-window-titlebar\""));
 });
