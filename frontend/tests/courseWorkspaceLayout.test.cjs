@@ -22,3 +22,11 @@ test("four catalog panels share the resource heading and course-specific identit
  }
  assert.ok(workspace.includes('key={"chapters:"+course.course_id}'));
 });
+
+test("provider course detail surfaces use the 2.0.30 workspace frame",()=>{
+ const workspace=read("ui/workspace-2.0.30.css");
+ assert.match(workspace,/sf-platform-workspace-2030 \.sf-course-workspace \.sf-course-detail-topline/);
+ assert.match(workspace,/sf-platform-workspace-2030 \.sf-course-workspace \.sf-fold/);
+ assert.match(workspace,/sf-platform-workspace-2030 \.sf-course-player-heading/);
+ assert.match(workspace,/background:var\(--sf-surface-1\)/);
+});
