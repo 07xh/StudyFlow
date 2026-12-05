@@ -777,8 +777,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             {metric.detail}{verifiedAt?" · 最后核验 "+verifiedAt:""}
           </div>
         </div>}
-      </section>
-      <section className="sf-course-playback-stage" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
+      <section className="sf-course-playback-stage mt-4 pt-3 border-t sf-divider" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
         <div className="sf-course-player-heading">
           <h3>{catalogOnly?"任务模块状态":"播放控制"}</h3>
           <span className="sf-visually-hidden">{catalogOnly?"本机执行记录与服务端核验分开展示":"运行状态与课程进度分别显示，互不替代"}</span>
@@ -808,13 +807,20 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             onEvent={(action,result,detail,context)=>recordEvent("雨课堂",action,result,detail,context)}/>
         </>}
       </section>
+      </section>
       {course.platform==="zhidao"?<>
-        <CollapsibleSection id={scope+"chapters"} title="课程章节与资源" defaultExpanded={true}>
-          <ZhidaoCourseDetailPanel key={"chapters:"+course.course_id} course={course} desktop={desktop}
-            onCoursesUpdated={updateCourses}
-            autoVerifyActive={autoVerify.enabled&&autoVerify.courseId===course.course_id&&
-              platforms.zhidao.status==="connected"}/>
-        </CollapsibleSection>
+        <section className="sf-t1 p-5" aria-label="课程章节与资源">
+          <div className="flex items-center justify-between pb-3 border-b sf-divider">
+            <h2 className="sf-h2">课程章节与资源</h2>
+            <span className="sf-meta">知到服务器记录</span>
+          </div>
+          <div className="mt-3">
+            <ZhidaoCourseDetailPanel key={"chapters:"+course.course_id} course={course} desktop={desktop}
+              onCoursesUpdated={updateCourses}
+              autoVerifyActive={autoVerify.enabled&&autoVerify.courseId===course.course_id&&
+                platforms.zhidao.status==="connected"}/>
+          </div>
+        </section>
         <CollapsibleSection id={scope+"mastery"} title="AI 掌握度" defaultExpanded={false} lazy>
           {course.course_type==="ai"
             ?<>
@@ -840,18 +846,32 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>
         </CollapsibleSection>
       </>:course.platform==="ucampus"?<>
-        <CollapsibleSection id={scope+"chapters"} title="课程章节与资源" defaultExpanded={true}>
-          <UCampusCourseDetailPanel key={"ucampus-catalog:"+course.course_id} course={course} desktop={desktop}/>
-        </CollapsibleSection>
+        <section className="sf-t1 p-5" aria-label="课程章节与资源">
+          <div className="flex items-center justify-between pb-3 border-b sf-divider">
+            <h2 className="sf-h2">课程章节与资源</h2>
+            <span className="sf-meta">U校园只读目录</span>
+          </div>
+          <div className="mt-3"><UCampusCourseDetailPanel key={"ucampus-catalog:"+course.course_id} course={course} desktop={desktop}/></div>
+        </section>
       </>:course.platform==="xuexitong"?<>
-        <CollapsibleSection id={scope+"chapters"} title="课程章节与资源" defaultExpanded={true}>
-          <XuexitongCourseDetailPanel key={"xuexitong-catalog:"+course.course_id} course={course} desktop={desktop}/>
-        </CollapsibleSection>
+        <section className="sf-t1 p-5" aria-label="课程章节与资源">
+          <div className="flex items-center justify-between pb-3 border-b sf-divider">
+            <h2 className="sf-h2">课程章节与资源</h2>
+            <span className="sf-meta">学习通真实目录</span>
+          </div>
+          <div className="mt-3"><XuexitongCourseDetailPanel key={"xuexitong-catalog:"+course.course_id} course={course} desktop={desktop}/></div>
+        </section>
       </>:<>
-        <CollapsibleSection id={scope+"chapters"} title="课程章节与资源" defaultExpanded={true}>
-          <YuketangCourseDetailPanel key={"yuketang-catalog:"+course.course_id} course={course} desktop={desktop}
-            connected={platforms.yuketang.status==="connected"} scopeDirty={scopeDirty}/>
-        </CollapsibleSection>
+        <section className="sf-t1 p-5" aria-label="课程章节与资源">
+          <div className="flex items-center justify-between pb-3 border-b sf-divider">
+            <h2 className="sf-h2">课程章节与资源</h2>
+            <span className="sf-meta">雨课堂服务器记录</span>
+          </div>
+          <div className="mt-3">
+            <YuketangCourseDetailPanel key={"yuketang-catalog:"+course.course_id} course={course} desktop={desktop}
+              connected={platforms.yuketang.status==="connected"} scopeDirty={scopeDirty}/>
+          </div>
+        </section>
       </>}
       {course.platform==="zhidao"&&<SettingsDialog
         wide
