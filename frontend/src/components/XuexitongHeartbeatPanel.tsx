@@ -275,7 +275,7 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
             <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}>{stateLabels[task.state]||task.state}</span></td>
             <td>
               <div className="sf-xxt-local-time">
-                <span>本机 {formatDuration(task.playing_time)} / {task.duration>0?formatDuration(task.duration):"未知"}</span>
+                <span>本地计时（非平台进度） · 本机 {formatDuration(task.playing_time)} / {task.duration>0?formatDuration(task.duration):"未知"}</span>
               </div>
               <DualTrackProgressBar localPct={percent} serverPct={serverPercent}
                 serverCompleted={task.server_confirmed}/>
