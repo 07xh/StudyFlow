@@ -59,8 +59,9 @@ test('navigation preserves valid selection without leaking its heading to anothe
   assert.equal(shell.currentCourseTitle,'test course');
   assert.equal(shell.courseProgress,25);
   act(()=>shell.onOpenSettings());
-  assert.equal(shell.currentCourseTitle,'test course','Opening settings must preserve the current course');
-  assert.equal(shell.courseProgress,25,'Opening settings must preserve verified progress');
+  assert.equal(shell.page,'settings','System settings is a dedicated route');
+  assert.equal(shell.currentCourseTitle,undefined,'The settings page does not display a stale course heading');
+  assert.equal(shell.courseProgress,null,'The settings page does not display a course progress header');
   act(()=>shell.onNavigate('platform-yuketang'));
   assert.equal(shell.currentPlatform,'雨课堂');
   assert.equal(shell.currentCourseTitle,undefined);

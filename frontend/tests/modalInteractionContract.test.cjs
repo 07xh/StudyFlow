@@ -33,16 +33,19 @@ test("nested confirmation can close without unlocking the parent settings",()=>{
  assert.equal(a(),true);
  assert.equal(document.body.style.overflow,"auto");
 });
-test("settings and confirmation dialogs share focus and scroll handling",()=>{
- for(const name of ["SettingsDialog","GlobalSettingsModal","ConfirmDialog"]){
+test("platform and confirmation dialogs share focus handling; system settings is a route",()=>{
+ for(const name of ["SettingsDialog","ConfirmDialog"]){
   const source=read("ui/"+name+".tsx");
   assert.match(source,/activateDialog\(\(\)=>/);
   assert.match(source,/trapDialogTab\(event,/);
   assert.match(source,/tabIndex=\{-1\}/);
  }
  assert.doesNotMatch(read("ui/SettingsDialog.tsx"),/onMouseDown=\{handleBackdrop\}/);
- assert.doesNotMatch(read("ui/GlobalSettingsModal.tsx"),/onMouseDown=\{backdrop\}/);
+ const systemSettings=read("ui/SystemSettingsView.tsx");
+ assert.match(systemSettings,/aria-label="系统设置分类"/);
+ assert.doesNotMatch(systemSettings,/aria-modal|createPortal|activateDialog|trapDialogTab/);
 });
+
 test("draft changes require explicit discard and saving blocks settings navigation",()=>{
  const app=read("App.tsx");
  const panel=read("components/XuexitongPanels.tsx");

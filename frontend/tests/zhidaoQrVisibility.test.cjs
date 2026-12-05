@@ -20,8 +20,9 @@ test("Zhidao QR login stays above platform and confirmation dialogs",()=>{
   assert.match(qr,/<\/div>,document\.body\)/);
   const layer=zIndex(css,".qr-backdrop");
   assert.ok(layer>zIndex(source("ui/settingsDialog.css"),".app.sf-shell.sf-settings-overlay"));
-  assert.ok(layer>zIndex(source("ui/globalSettings.css"),".app.sf-shell.sf-global-settings-overlay"));
   assert.ok(layer>zIndex(source("ui/interactions.css"),".sf-dialog-overlay"));
+  assert.match(app,/page==="settings"&&<SystemSettingsView/);
+  assert.doesNotMatch(app,/GlobalSettingsModal|globalSettingsOpen/);
 });
 
 test("QR image remains inside scrollable dialog with readable themed controls",()=>{
