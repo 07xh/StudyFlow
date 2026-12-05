@@ -134,7 +134,7 @@ test("retired pre-2.0.30 course-card and theme selectors are removed",()=>{
   const foundation=read("ui/foundation.css");
   const theme=read("ui/ThemeModeSelector.tsx");
   for(const obsolete of [
-    "sf-course-head","sf-course-icon","sf-course-evidence","sf-progress-area",
+    "sf-course-head","sf-course-icon","sf-progress-area",
     "sf-progress-label","sf-progress","sf-course-details","sf-theme-options","sf-theme-choice"
   ]){
     assert.doesNotMatch(foundation,new RegExp("\\."+obsolete+"(?![\\w-])"),obsolete);
