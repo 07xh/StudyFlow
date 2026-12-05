@@ -37,6 +37,9 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-overview-stat-cell').count(),4,'The overview keeps four prototype-aligned metric cells');
    const statLabels=(await page.locator('.sf-overview-stat-copy small').allTextContents()).map(label=>label.trim());
    assert.deepEqual(statLabels,['运行中','待处理异常','排队与暂停','全部课程'],'Metric order follows the approved prototype');
+   const statColumns=await page.locator('.sf-overview-stat-strip').evaluate(element=>
+    getComputedStyle(element).gridTemplateColumns.split(' ').length);
+   assert.equal(statColumns,width>=1024?4:2,'Metric grid follows the prototype responsive breakpoint');
    const queueCard=page.locator('.sf-overview-stat-cell.is-unavailable');
    assert.equal(await queueCard.locator('strong').innerText(),'—','Unsupported queue counts are not fabricated as zero');
    assert.match(await queueCard.innerText(),/不推测数量/);
