@@ -80,49 +80,78 @@ export function RuntimeAttention({tasks,courses,desktop,loading,inspectCourse}:R
 
 type RecentCoursesProps={
   courses:Course[];
+  tasks:RuntimeTask[];
   yuketangSummaries:Record<string,YuketangVideoSummary>;
   onOpenPlatforms:()=>void;
   inspectCourse:(course:Course)=>void;
 };
-export function RecentCourses({courses,yuketangSummaries,onOpenPlatforms,inspectCourse}:RecentCoursesProps){
-  return <section className="sf-recent-section">
+export function RecentCourses({courses,tasks,yuketangSummaries,onOpenPlatforms,inspectCourse}:RecentCoursesProps){
+  const activeKeys=new Set(tasks.filter(task=>task.state==="running"&&!task.unavailable&&task.courseId)
+    .map(task=>task.platform+":"+task.courseId));
+  const attentionKeys=new Set(tasks.filter(task=>task.unavailable||(task.state==="exited"&&task.exitCode!==0))
+    .map(task=>task.courseId?task.platform+":"+task.courseId:""));
+  const resting=courses.filter(course=>
+    !activeKeys.has(course.platform+":"+course.course_id)&&
+    !attentionKeys.has(course.platform+":"+course.course_id)
+  );
+  const pending=resting.filter(course=>
+    courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined).percent!==100
+  );
+  const completed=resting.filter(course=>
+    courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined).percent===100
+  );
+  const rows=(items:Course[])=> <div className="sf-recent-list">
+    {items.map(course=>{
+      const summary=course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined;
+      const data=presentCourse(course,summary);
+      const metric=courseMetric(course,summary);
+      return <article className="sf-recent-row" key={course.platform+":"+course.course_id}>
+        <div className={"sf-recent-thumb "+course.platform}>
+          {course.platform==="zhidao"?<GraduationCap size={27}/>:<BookOpen size={27}/>}
+        </div>
+        <div className="sf-recent-main">
+          <div className="sf-recent-title-line">
+            <span className={"sf-course-platform-tag "+course.platform}>{platformNames[course.platform]}</span>
+            <strong title={course.title}>{course.title}</strong>
+            {data.percent===100&&<span className="sf-completed-tag">服务器已核验完成</span>}
+          </div>
+          <div className="sf-recent-progress-label">
+            <span>{data.percent===null?"暂无平台核验记录":metric.label+"："+data.percent.toFixed(1)+"%"}</span>
+            {course.stale&&<span>数据可能已过期</span>}
+          </div>
+          {data.percent!==null&&<div className="sf-recent-track" role="progressbar"
+            aria-label="服务器已核验进度" aria-valuemin={0} aria-valuemax={100}
+            aria-valuenow={data.percent}><span style={{width:data.percent+"%"}}/></div>}
+        </div>
+        <button className="secondary sf-recent-detail" type="button" onClick={()=>inspectCourse(course)}>
+          课程详情
+        </button>
+      </article>;
+    })}
+  </div>;
+  return <section className="sf-recent-section" aria-label="排队与其余课程">
     <div className="section-head">
-      <h3>已同步课程</h3>
+      <div>
+        <h3>排队与其余课程（{resting.length}）</h3>
+        <p>不包含已确认运行或异常课程；完成状态仅依据平台核验记录</p>
+      </div>
       <button className="text-button" type="button" onClick={onOpenPlatforms}>
         查看学习平台<ChevronRight size={16}/>
       </button>
     </div>
-    {courses.length===0
-      ?<EmptyState icon={BookOpen} title="暂无已同步课程"
-          description="先完成平台登录，连接验证通过后会自动同步真实课程。"
-          action={<button className="secondary" type="button" onClick={onOpenPlatforms}>管理平台登录</button>}/>
-      :<div className="sf-recent-list">
-        {courses.map(course=>{
-          const data=presentCourse(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined);
-          return <article className="sf-recent-row" key={course.platform+":"+course.course_id}>
-            <div className={"sf-recent-thumb "+course.platform}>
-              {course.platform==="zhidao"?<GraduationCap size={27}/>:<BookOpen size={27}/>}
-            </div>
-            <div className="sf-recent-main">
-              <div className="sf-recent-title-line">
-                <span className={"sf-course-platform-tag "+course.platform}>{platformNames[course.platform]}</span>
-                <strong title={course.title}>{course.title}</strong>
-                {data.percent===100&&<span className="sf-completed-tag">内容全部完成</span>}
-              </div>
-              <div className="sf-recent-progress-label">
-                <span>{data.percent===null?"暂无平台核验记录":courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined).label+"："+data.percent.toFixed(1)+"%"}</span>
-                {course.stale&&<span>数据可能已过期</span>}
-              </div>
-              {data.percent!==null&&<div className="sf-recent-track" role="progressbar"
-                aria-label="服务器已核验进度" aria-valuemin={0} aria-valuemax={100}
-                aria-valuenow={data.percent}><span style={{width:data.percent+"%"}}/></div>}
-            </div>
-            <button className="secondary sf-recent-detail" type="button"
-              onClick={()=>inspectCourse(course)}>
-              课程详情
-            </button>
-          </article>;
-        })}
+    {resting.length===0
+      ?<EmptyState icon={BookOpen} title="暂无其余课程"
+          description="已确认运行和异常的课程会单独展示；其他课程同步后显示在这里。"
+          action={<button className="secondary" type="button" onClick={onOpenPlatforms}>查看学习平台</button>}/>
+      :<div className="sf-resting-groups">
+        {pending.length>0&&<section>
+          <div className="sf-resting-group-label">未确认运行 / 待核验（{pending.length}）</div>
+          {rows(pending)}
+        </section>}
+        {completed.length>0&&<details className="sf-resting-completed">
+          <summary>已核验完成（{completed.length}）</summary>
+          {rows(completed)}
+        </details>}
       </div>}
   </section>;
 }
