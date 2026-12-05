@@ -1,0 +1,230 @@
+/* StudyFlow 2.0.30 visual alignment layer.
+   Keep the current React/Tauri information architecture and real data contracts;
+   map its existing surfaces to the 2.0.30 design tokens instead of rebuilding
+   or replacing platform-specific workflows. */
+.app.sf-shell,
+.app.sf-shell.dark,
+.app.sf-shell:not(.dark) {
+  --bg: var(--sf-canvas);
+  --panel: var(--sf-surface-1);
+  --panel-raised: var(--sf-surface-pane);
+  --text: var(--sf-ink);
+  --muted: var(--sf-ink-2);
+  --line: var(--sf-border);
+  --side: var(--sf-sidebar);
+  --accent: var(--sf-accent);
+  --accent-strong: var(--sf-accent-hover);
+  --accent-text: var(--sf-accent-text);
+  --soft-accent: var(--sf-accent-soft);
+  --subtle: var(--sf-surface-2);
+  --success: var(--sf-ok);
+  --success-bg: var(--sf-ok-soft);
+  --warning: var(--sf-warn);
+  --warning-bg: var(--sf-warn-soft);
+  --soft-shadow: var(--sf-shadow-card);
+  --sf-icon-control-size: 34px;
+  --sf-control-height: 38px;
+  --sf-control-radius: 11px;
+  --sf-filter-height: 36px;
+  --sf-filter-radius: 10px;
+  --sf-focus-width: 2px;
+  --sf-focus-offset: 2px;
+}
+html,body,#root { min-height:100%; }
+body { background:var(--sf-canvas); color:var(--sf-ink); }
+.app.sf-shell {
+  color:var(--sf-ink);
+  background:var(--sf-canvas-grad);
+  font-family:Inter,"SF Pro Text","Segoe UI","Microsoft YaHei UI",system-ui,sans-serif;
+}
+.app.sf-shell .sf-window-titlebar,
+.app.sf-shell .sf-workspace-header {
+  color:var(--sf-ink);
+  background:var(--sf-topbar);
+  border-color:var(--sf-border);
+  box-shadow:var(--sf-shadow-card);
+  backdrop-filter:blur(18px) saturate(165%);
+  -webkit-backdrop-filter:blur(18px) saturate(165%);
+}
+.app.sf-shell .sf-window-titlebar-brand svg,
+.app.sf-shell .sf-workspace-platform-icon { color:var(--sf-accent-text); }
+.app.sf-shell .sf-floating-nav {
+  color:var(--sf-ink);
+  background:var(--sf-sidebar);
+  border-color:var(--sf-border);
+  box-shadow:var(--sf-shadow-card);
+  backdrop-filter:blur(22px) saturate(170%);
+  -webkit-backdrop-filter:blur(22px) saturate(170%);
+}
+.app.sf-shell .sf-floating-nav .nav { color:var(--sf-ink-2); }
+.app.sf-shell .sf-floating-nav .nav:hover {
+  color:var(--sf-ink);
+  background:var(--sf-surface-hover);
+}
+.app.sf-shell .sf-floating-nav .nav.active {
+  color:var(--sf-accent-text);
+  background:var(--sf-accent-soft);
+  border-color:var(--sf-border);
+  box-shadow:inset 3px 0 var(--sf-accent);
+}
+.app.sf-shell .sf-floating-nav .sf-nav-expand,
+.app.sf-shell .sf-toolbar-icon,
+.app.sf-shell .theme-button,
+.app.sf-shell .sf-window-control {
+  color:var(--sf-ink-2);
+  background:var(--sf-surface-control);
+  border-color:var(--sf-border);
+}
+.app.sf-shell .sf-window-control:hover:not(:disabled),
+.app.sf-shell .theme-button:hover,
+.app.sf-shell .sf-toolbar-icon:hover {
+  color:var(--sf-accent-text);
+  background:var(--sf-accent-soft);
+}
+.app.sf-shell .main {
+  color:var(--sf-ink);
+  background:transparent;
+  border-color:transparent;
+  box-shadow:none;
+}
+.app.sf-shell .main>.sf-page-heading.sf-sr-only {
+  position:static!important;
+  width:auto!important;height:auto!important;
+  margin:0 0 16px!important;padding:0!important;
+  overflow:visible!important;clip:auto!important;
+  white-space:normal!important;
+}
+.app.sf-shell .main>.sf-page-heading h1 {
+  margin:0;
+  color:var(--sf-ink);
+  font-size:20px;
+  font-weight:720;
+  letter-spacing:-.35px;
+  line-height:1.35;
+}
+.app.sf-shell .main .section-head h3,
+.app.sf-shell .main h2,
+.app.sf-shell .main h3,
+.app.sf-shell .main strong { color:var(--sf-ink); }
+.app.sf-shell .main p,
+.app.sf-shell .main small,
+.app.sf-shell .main .sf-muted { color:var(--sf-ink-2); }
+.app.sf-shell .main :is(.platform-card,.course-card,.settings-card,.legacy-playback-panel,.course-v2-detail,.sf-fold,.sf-metric-card) {
+  color:var(--sf-ink);
+  background:var(--sf-surface-1);
+  border:1px solid var(--sf-border);
+  border-radius:16px;
+  box-shadow:var(--sf-shadow-card);
+}
+.app.sf-shell .main .sf-fold { background:var(--sf-surface-pane); }
+.app.sf-shell .main .sf-fold-toggle:hover { background:var(--sf-surface-hover); }
+.app.sf-shell .main .sf-metric-card { background:var(--sf-surface-1); }
+.app.sf-shell .main .course-card,
+.app.sf-shell .main .platform-card { transition:transform 180ms var(--sf-ease),box-shadow 180ms var(--sf-ease),border-color 180ms var(--sf-ease); }
+.app.sf-shell .main .course-card:hover,
+.app.sf-shell .main .platform-card:hover {
+  border-color:var(--sf-border-strong);
+  box-shadow:var(--sf-shadow-stage);
+  transform:translateY(-1px);
+}
+.app.sf-shell .main .primary,
+.app.sf-shell .main .sf-btn-primary {
+  color:#fff;
+  background:var(--sf-accent);
+  border:1px solid transparent;
+  border-radius:999px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2);
+}
+.app.sf-shell .main .primary:hover:not(:disabled),
+.app.sf-shell .main .sf-btn-primary:hover:not(:disabled) { background:var(--sf-accent-hover); }
+.app.sf-shell .main .secondary,
+.app.sf-shell .main .sf-btn-ghost,
+.app.sf-shell .main .theme-button {
+  color:var(--sf-ink-2);
+  background:var(--sf-surface-control);
+  border:1px solid var(--sf-border-strong);
+  border-radius:999px;
+  box-shadow:var(--sf-specular);
+}
+.app.sf-shell .main .secondary:hover:not(:disabled),
+.app.sf-shell .main .text-button:hover {
+  color:var(--sf-accent-text);
+  border-color:var(--sf-accent);
+  background:var(--sf-accent-soft);
+}
+.app.sf-shell .main .course-provider {
+  color:var(--sf-accent-text);
+  background:var(--sf-accent-soft);
+  border-color:var(--sf-border);
+}
+.app.sf-shell .main .sf-progress { background:var(--sf-track-bg); }
+.app.sf-shell .main .sf-progress>div,
+.app.sf-shell .sf-workspace-progress-track>span,
+.app.sf-shell .main .sf-zd-detail-track span,
+.app.sf-shell .main .sf-ykt-live-track>span {
+  background:var(--sf-accent);
+}
+.app.sf-shell .main .sf-theme-options {
+  background:var(--sf-segment-bg);
+  border-color:var(--sf-border);
+}
+.app.sf-shell .main .sf-theme-choice { color:var(--sf-ink-2); }
+.app.sf-shell .main .sf-theme-choice.active {
+  color:var(--sf-accent-text);
+  background:var(--sf-segment-pill);
+  box-shadow:var(--sf-shadow-card);
+}
+.app.sf-shell .sf-settings-modal,
+.app.sf-shell .sf-global-settings-modal {
+  color:var(--sf-ink);
+  background:var(--sf-pill-bg);
+  border-color:var(--sf-border-strong);
+  box-shadow:var(--sf-shadow-popover);
+}
+.app.sf-shell .sf-settings-modal-heading,
+.app.sf-shell .sf-settings-modal-footer,
+.app.sf-shell .sf-global-settings-header {
+  background:var(--sf-surface-1);
+  border-color:var(--sf-border);
+}
+.app.sf-shell .sf-global-settings-nav { background:var(--sf-surface-pane); border-color:var(--sf-border); }
+.app.sf-shell .sf-global-settings-nav nav button.active {
+  color:var(--sf-accent-text);
+  background:var(--sf-accent-soft);
+  border-color:var(--sf-border);
+}
+.app.sf-shell .sf-global-settings-resize:hover,
+.app.sf-shell .sf-global-settings-resize:focus-visible { background:var(--sf-accent-soft); }
+.sf-dialog-overlay {
+  background:var(--sf-backdrop);
+  --modal-bg:var(--sf-pill-bg);
+  --modal-fg:var(--sf-ink);
+  --modal-muted:var(--sf-ink-2);
+  --modal-line:var(--sf-border-strong);
+  --modal-soft:var(--sf-surface-pane);
+}
+.sf-dialog-symbol { color:var(--sf-accent-text); background:var(--sf-accent-soft); }
+.sf-dialog-symbol.danger { color:var(--sf-warn); background:var(--sf-warn-soft); }
+.sf-dialog-actions .sf-dialog-confirm {
+  color:#fff;background:var(--sf-accent);border-color:transparent;
+}
+.sf-dialog-actions .sf-dialog-confirm.danger { color:#fff;background:var(--sf-danger);border-color:transparent; }
+.sf-dialog-actions button:focus-visible,.sf-dialog-close:focus-visible {
+  outline:2px solid var(--sf-accent);outline-offset:2px;
+}
+.sf-shell .sf-course-head-meta { display:flex;align-items:center;gap:10px; }
+.sf-shell .sf-record-detail-trigger {
+  min-height:30px!important;
+  padding:5px 10px!important;
+  font-size:11px!important;
+}
+.sf-shell .sf-command-trigger { min-width:36px; }
+@media(max-width:720px) {
+  .app.sf-shell { min-height:100vh; }
+  .sf-shell .main>.sf-page-heading.sf-sr-only { margin-bottom:12px!important; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .app.sf-shell *, .app.sf-shell *::before, .app.sf-shell *::after {
+    transition-duration:.01ms!important;animation-duration:.01ms!important;
+  }
+}
