@@ -7,7 +7,7 @@ const app=read("App.tsx");
 const css=read("ui/foundation.css");
 test("course workspace has one compact content heading and a back action",()=>{
  const workspace=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
- assert.match(workspace,/className="sf-course-context"/);
+ assert.match(workspace,/className="sf-course-workspace sf-prototype-chrome"/);\n assert.match(workspace,/className="sf-t1 p-5" aria-label=\\{course.title\\+"课程概览"\\}/);
  assert.match(workspace,/<h2 title=\{course.title\}>\{course.title\}<\/h2>/);
  assert.match(workspace,/className="secondary sf-course-back"/);
  assert.doesNotMatch(workspace,/sf-course-playback-heading/);
@@ -16,7 +16,7 @@ test("course workspace has one compact content heading and a back action",()=>{
 });
 test("four catalog panels share the resource heading and course-specific identity",()=>{
  const workspace=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
- assert.equal((workspace.match(/title="课程章节与资源"/g)||[]).length,4);
+ assert.equal((workspace.match(/aria-label="课程章节与资源"/g)||[]).length,4);
  for(const platform of ["ucampus","xuexitong","yuketang"]) {
   assert.ok(workspace.includes('key={"'+platform+'-catalog:"+course.course_id}'));
  }
