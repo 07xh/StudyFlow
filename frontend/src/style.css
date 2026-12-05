@@ -1,21 +1,25 @@
-:root{font-family:Inter,"Microsoft YaHei UI",system-ui,sans-serif;font-synthesis:none}*{box-sizing:border-box}body{margin:0}.app{--bg:#f5f6fb;--panel:#fff;--text:#25263b;--muted:#74778c;--line:#e8e9f0;--side:#fff;min-height:100vh;display:flex;background:var(--bg);color:var(--text);transition:background .2s}.app.dark{--bg:#10111c;--panel:#1a1c2b;--text:#f1f0ff;--muted:#989bb6;--line:#2a2d40;--side:#151725}.privacy{display:flex;gap:8px;align-items:center;line-height:1.5}.main{flex:1;max-width:1500px;padding:43px clamp(24px,5vw,78px);margin:0 auto;min-width:0;width:100%}header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:30px}.eyebrow{font-size:11px;letter-spacing:2px;color:#9b83ff;font-weight:700}h1{font-size:30px;letter-spacing:-.5px;margin:10px 0 8px}h2{font-size:30px;margin:16px 0 10px}h3{margin:0;font-size:18px}.section-head p,
-.platform-card p,
-.settings-card p{color:var(--muted);font-size:13px}.theme-button{border:1px solid var(--line);background:var(--panel);color:var(--text);padding:11px;border-radius:12px;cursor:pointer}.primary{display:flex;align-items:center;gap:8px;border:0;border-radius:10px;background:#fff;color:#5d45ac;padding:11px 16px;font-weight:700;cursor:pointer;margin-top:19px}.platform-card,
-.empty,
-.settings-card{background:var(--panel);border:1px solid var(--line);border-radius:18px}section{margin-bottom:33px}.section-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:17px}.section-head p{margin:7px 0 0}.platform-card{padding:23px}.platform-card p{min-height:30px;margin:10px 0 19px}.secondary{display:inline-flex;align-items:center;gap:8px;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 13px;cursor:pointer}.secondary:disabled{opacity:.55;cursor:not-allowed}.text-button{border:0;background:transparent;color:#a78bfa;display:flex;align-items:center;gap:4px;cursor:pointer}.empty{padding:42px 20px;display:flex;align-items:center;flex-direction:column;gap:13px;color:var(--muted);text-align:center}.empty strong{color:var(--text);font-size:15px}.empty span{font-size:12px}.settings-card{padding:25px}@media(max-width:900px){.nav{font-size:0}.nav{justify-content:center;padding:14px}.nav svg{flex-shrink:0}.main{padding:30px 22px}}@media(max-width:600px){.main{padding:24px 14px}h1{font-size:24px}}
-
-
+:root{
+  font-family:Inter,"Segoe UI","Microsoft YaHei UI",system-ui,sans-serif;
+  font-synthesis:none;text-rendering:optimizeLegibility;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body,#root{min-width:320px;min-height:100%;margin:0}
+body{min-height:100vh}
+button,input,select,textarea{font:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:2px solid var(--sf-accent,#0062CC);outline-offset:2px;
+}
 /* Independent StudyFlow credential, course and chapter surfaces */
-.notice{margin:0 0 20px;border:1px solid #9078df4a;background:var(--panel);padding:14px 18px;border-radius:12px;font-size:13px;color:var(--text);overflow-wrap:anywhere}
+.notice{margin:0 0 20px;border:1px solid var(--sf-border);background:var(--panel);padding:14px 18px;border-radius:12px;font-size:13px;color:var(--text);overflow-wrap:anywhere}
 .actions{display:flex;flex-wrap:wrap;gap:9px}.actions .secondary,.actions .primary{margin:0}
 .course-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:16px}
 .course-card{display:flex;flex-direction:column;gap:12px;min-height:160px;padding:22px;background:var(--panel);border:1px solid var(--line);border-radius:18px}
 .course-card strong{font-size:17px;line-height:1.45;overflow-wrap:anywhere}
 .course-card small{font-size:12px;color:var(--muted)}
-.course-provider{width:max-content;background:#846ae721;color:#aa91ff;font-size:11px;font-weight:700;border-radius:20px;padding:5px 9px}
+.course-provider{width:max-content;background:var(--sf-accent-soft);color:var(--sf-accent-text);font-size:11px;font-weight:700;border-radius:20px;padding:5px 9px}
 
 /* The desktop shell and light/dark palette now live in ui/foundation.css. */
-button:focus-visible{outline:3px solid #86b5f5;outline-offset:2px}
+button:focus-visible{outline:3px solid var(--sf-accent);outline-offset:2px}
 .course-v2-detail{
   border:1px solid var(--line);background:var(--panel);border-radius:18px
 }
@@ -37,25 +41,6 @@ button:focus-visible{outline:3px solid #86b5f5;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
-
-/* Platform-independent modal shell; Zhidao supplies only QR-specific content. */
-/* QR dialog must sit above platform settings (10000) and confirmation overlays (10050). */
-.qr-backdrop{position:fixed;inset:0;z-index:10100;background:#060711a8;display:flex;align-items:center;justify-content:center;padding:18px;backdrop-filter:blur(6px)}
-.qr-dialog{width:min(100%,440px);max-height:min(94vh,740px);overflow:auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:24px;box-shadow:0 24px 80px #0005;margin:0}
-.qr-header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
-.qr-header h3{font-size:19px;margin:0}
-.qr-header p,.qr-privacy{font-size:12px;color:var(--muted);line-height:1.7}
-.qr-icon-button{display:grid;place-items:center;flex-shrink:0;width:34px;height:34px;background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;cursor:pointer}
-.qr-image-area{display:grid;place-items:center;min-height:272px;padding:18px;margin:18px 0 8px;background:var(--bg);border:1px solid var(--line);border-radius:16px}
-.qr-image{width:min(100%,236px);height:auto;aspect-ratio:1;object-fit:contain;background:#fff;padding:9px;border-radius:10px;image-rendering:auto}
-.qr-placeholder{min-height:210px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:18px;text-align:center;color:var(--muted);font-size:13px}
-.qr-stage{font-size:14px;text-align:center;font-weight:600;min-height:24px}
-.qr-error{color:#df7575;font-size:12px;overflow-wrap:anywhere}
-.qr-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
-/* The QR dialog is portaled to <body>, outside .sf-shell theme variables. */
-.qr-backdrop .qr-footer .secondary{color:var(--qr-fg,#203047);border-color:var(--qr-line,#dfe7f2)}
-.qr-privacy{border-top:1px solid var(--line);padding-top:12px;margin-bottom:0}
-@media(max-width:500px){.qr-dialog{padding:17px}.qr-image-area{min-height:230px}}
 
 /* Original heartbeat launcher UI: process control, not server completion proof. */
 .legacy-playback-panel {
@@ -84,12 +69,12 @@ button:focus-visible{outline:3px solid #86b5f5;outline-offset:2px}
 .legacy-option-grid label {min-width:0}
 .legacy-flags {display:flex;flex-wrap:wrap;gap:8px 20px;padding:13px 0}
 .legacy-flags label {display:flex;gap:7px;align-items:center;font-size:12px;color:var(--text);cursor:pointer}
-.legacy-flags input {accent-color:#638ce2}
+.legacy-flags input {accent-color:var(--sf-accent)}
 .legacy-actions {margin-top:14px}
 .legacy-actions .primary {margin:0}
 .legacy-actions button:focus-visible,
 .legacy-field select:focus-visible,.legacy-option-grid input:focus-visible {
-  outline:3px solid #82aef0;outline-offset:2px
+  outline:3px solid var(--sf-accent);outline-offset:2px
 }
 @media(max-width:700px) {.legacy-playback-panel{padding:15px}}
 
@@ -158,7 +143,7 @@ button:focus-visible{outline:3px solid #86b5f5;outline-offset:2px}
   margin:0;line-height:1.6;overflow-wrap:anywhere;
 }
 .sf-shell .sf-ucampus-session-warning{
-  margin:0;padding:8px 11px;border-left:3px solid var(--warning,#ad7d29);
+  margin:0;padding:8px 11px;border-left:3px solid var(--warning,var(--sf-warn));
   color:var(--text);font-size:12px;line-height:1.6;overflow-wrap:anywhere;
 }
 @media(max-width:650px){

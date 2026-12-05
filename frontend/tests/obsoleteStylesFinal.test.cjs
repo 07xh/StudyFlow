@@ -50,11 +50,10 @@ test("retired WPF palette does not override the active desktop shell", () => {
   assert.doesNotMatch(style, /\.nav:hover\{background:#8270f01a/);
   assert.doesNotMatch(style, /\.nav\.active\{background:#8061ed25/);
   const shell = readCss("ui/AppShell.tsx");
-  const desktop = readCss("ui/desktop-2.0.30.css");
   assert.doesNotMatch(foundation, /\.sf-shell \.nav(?:[ .:{]|$)/,
     "retired generic navigation aliases must not override the 2.0.30 sidebar");
   assert.match(shell, /sf-nav-btn/);
-  assert.match(desktop, /\.sf-desktop-2030 \.sf-nav-btn/);
+  assert.match(foundation, /\.sf-v2-shell \.sf-floating-nav \.nav/);
   assert.match(foundation, /\.app\.sf-shell,\.app\.sf-shell\.dark\s*\{[^}]*--subtle:var\(--sf-surface-2\)/);
   assert.match(foundation, /\.app\.sf-shell:not\(\.dark\)\s*\{[^}]*--subtle:var\(--sf-surface-2\)/);
   assert.match(style, /\.legacy-run-state\s*\{/);
