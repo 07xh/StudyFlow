@@ -276,3 +276,62 @@
     }
     
 }
+
+/* Original inset course group primitives. */
+@scope (.sf-prototype-chrome) {
+
+
+    .sf-t2 {
+      background: var(--sf-surface-2);
+      border: 1px solid var(--sf-border);
+      border-radius: 11px;
+      box-shadow: var(--sf-specular);
+      transition: background-color 200ms var(--sf-ease);
+    }
+
+    .sf-inset-list > * + * {
+      position: relative;
+    }
+
+    .sf-inset-list > * + *::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 14px;
+      right: 14px;
+      height: 1px;
+      background: var(--sf-border);
+    }
+
+    .sf-inset-list.is-icon-indented > * + *::before {
+      left: 48px;
+      right: 14px;
+    }
+
+    .sf-chevron { transition: transform 220ms var(--sf-ease); }
+
+    .sf-chevron.is-rotated { transform: rotate(180deg); }
+
+    .sf-row { border-radius: 11px; border: 1px solid transparent; transition: background-color 140ms var(--sf-ease), border-color 140ms var(--sf-ease), transform 110ms var(--sf-ease); }
+
+    .sf-row:active { transform: scale(0.992); }
+
+    .sf-row:hover { background-color: var(--sf-surface-2); }
+
+    .sf-row.is-selected { background-color: var(--sf-surface-1); border-color: var(--sf-border-strong); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
+
+    .sf-row.is-running { position: relative; background-color: color-mix(in srgb, var(--sf-accent-soft) 52%, transparent); }
+
+    .sf-row.is-running.is-selected { background-color: var(--sf-surface-1); border-color: color-mix(in srgb, var(--sf-accent) 32%, var(--sf-border-strong)); }
+
+    .sf-row.is-running::before {
+      content: "";
+      position: absolute;
+      left: 4px;
+      top: 10px;
+      bottom: 10px;
+      width: 2.5px;
+      border-radius: 999px;
+      background: var(--sf-accent);
+    }
+}
