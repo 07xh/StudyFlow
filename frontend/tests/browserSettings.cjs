@@ -63,7 +63,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await settingsPage.getByRole('heading',{name:'版本与更新'}).count(),1);
    await categories.getByRole('button',{name:'校序与关于',exact:true}).click();
    assert.equal(await settingsPage.getByRole('heading',{name:'校序与关于'}).count(),1);
-   await settingsPage.getByRole('button',{name:'开发者网站',exact:true}).click();
+   await settingsPage.getByRole('button',{name:/开发者网站/}).click();
    assert.equal(await settingsPage.getByRole('heading',{name:'开发者网站'}).count(),1);
    await settingsPage.getByRole('button',{name:'返回校序与关于'}).click();
    await categories.getByRole('button',{name:'外观与桌面',exact:true}).click();
