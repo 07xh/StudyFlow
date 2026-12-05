@@ -82,7 +82,7 @@ export function CourseRecordToolbar({
     </div>
     {searchOpen&&<div className="sf-record-search-field">
       <label htmlFor={inputId}>搜索章节与学习内容</label>
-      <input ref={inputRef} id={inputId} type="search" autoComplete="off" placeholder="输入章节、知识点或视频名称"
+      <input ref={inputRef} id={inputId} type="search" data-chapter-search autoComplete="off" placeholder="输入章节、知识点或视频名称"
         value={search} onChange={event=>onSearch(event.target.value)}
         onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();closeSearch();}}}/>
       {search&&<button className="secondary" type="button" aria-label="清除搜索"

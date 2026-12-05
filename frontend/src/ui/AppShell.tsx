@@ -89,16 +89,47 @@ export function AppShell({
     catch{/* session remains usable */}
   },[sidebarCollapsed]);
   useEffect(()=>{
-    function toggleSidebar(event:KeyboardEvent){
-      const target=event.target;
+    const pageShortcuts:Record<string,Page>={
+      "1":"home","2":"platform-xuexitong","3":"platform-zhidao","4":"platform-yuketang",
+      "5":"platform-ucampus","6":"questionbank","7":"tasks","8":"settings"
+    };
+    function handleWorkspaceKeyboard(event:KeyboardEvent){
+      const target=event.target instanceof HTMLElement?event.target:null;
       if(event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||commandOpen)return;
-      if(target instanceof HTMLElement&&(target.isContentEditable||target.closest("input,textarea,select,[role=textbox]")))return;
       if(document.querySelector('[aria-modal="true"]'))return;
-      if(event.key==="["){event.preventDefault();setSidebarCollapsed(value=>!value);}
+      const chapterSearch=Boolean(target?.matches("[data-chapter-search]"));
+      if(target&&chapterSearch&&event.key==="ArrowDown"){
+        const queue=target.closest("[data-chapter-queue]");
+        const first=queue?.querySelector<HTMLElement>("[data-open-drawer]");
+        if(first){event.preventDefault();first.focus();first.scrollIntoView({block:"nearest"});}
+        return;
+      }
+      const activeItem=target?.closest<HTMLElement>("[data-open-drawer]")??null;
+      if(activeItem&&(event.key==="ArrowDown"||event.key==="ArrowUp")){
+        const queue=activeItem.closest("[data-chapter-queue]");
+        const items=queue?Array.from(queue.querySelectorAll<HTMLElement>("[data-open-drawer]")):[];
+        const index=items.indexOf(activeItem);
+        if(index>=0&&items.length){
+          event.preventDefault();
+          const nextIndex=event.key==="ArrowDown"?Math.min(items.length-1,index+1):Math.max(0,index-1);
+          items[nextIndex].focus();
+          items[nextIndex].scrollIntoView({block:"nearest"});
+        }
+        return;
+      }
+      if(target&&(target.isContentEditable||(!chapterSearch&&target.closest("input,textarea,select,[role=textbox]"))))return;
+      if(event.key==="["){event.preventDefault();setSidebarCollapsed(value=>!value);return;}
+      const next=pageShortcuts[event.key];
+      if(next){
+        event.preventDefault();
+        if(next==="questionbank"&&onOpenQuestionBank)onOpenQuestionBank();
+        else if(next==="settings")onOpenSettings();
+        else onNavigate(next);
+      }
     }
-    window.addEventListener?.("keydown",toggleSidebar);
-    return()=>window.removeEventListener?.("keydown",toggleSidebar);
-  },[commandOpen,setSidebarCollapsed]);
+    window.addEventListener?.("keydown",handleWorkspaceKeyboard);
+    return()=>window.removeEventListener?.("keydown",handleWorkspaceKeyboard);
+  },[commandOpen,onNavigate,onOpenQuestionBank,onOpenSettings,setSidebarCollapsed]);
   // Reuse the prototype's flat, grouped navigation and platform badges.
   // Existing page IDs and navigation callbacks remain the integration contract.
   const renderItem=(item:{id:Page;label:string;icon:LucideIcon})=>{

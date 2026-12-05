@@ -148,3 +148,22 @@ test("confirmation dialogs retain icon and primary action styling", () => {
   assert.match(css,/\.sf-dialog-symbol\s*\{/);
   assert.match(css,/\.sf-dialog-actions \.sf-dialog-confirm\s*\{/);
 });
+
+test("workspace keyboard shortcuts preserve the prototype map and avoid text-entry interception",()=>{
+  const shell=read("src/ui/AppShell.tsx");
+  for(const [key,page] of [["1","home"],["2","platform-xuexitong"],["3","platform-zhidao"],["4","platform-yuketang"],["5","platform-ucampus"],["6","questionbank"],["7","tasks"],["8","settings"]]){
+    assert.match(shell,new RegExp('"'+key+'":"'+page+'"'));
+  }
+  assert.match(shell,/event\.key==="\["/);
+  assert.match(shell,/data-chapter-search/);
+  assert.match(shell,/data-open-drawer/);
+  assert.match(shell,/ArrowDown/);
+  assert.match(shell,/ArrowUp/);
+});
+test("all provider chapter detail buttons expose the shared keyboard navigation contract",()=>{
+  for(const file of ["src/components/ZhidaoCourseDetailPanel.tsx","src/components/YuketangCourseDetailPanel.tsx","src/components/XuexitongPanels.tsx","src/components/UCampusCourseDetailPanel.tsx"]){
+    const source=read(file);
+    assert.match(source,/data-open-drawer/,file);
+    assert.match(source,/aria-keyshortcuts="ArrowUp ArrowDown Enter"/,file);
+  }
+});

@@ -170,7 +170,7 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
   const evidence=currentDetail?.stale?"历史缓存":currentDetail?.verified?"服务端记录":"未核验";
   const completeLabel=currentDetail?.verified&&!currentDetail.stale?"服务端已完成":"记录已完成";
   const drawerLesson=drawerIndex===null?undefined:items[drawerIndex];
-  return <section className="course-v2-detail sf-zhidao-course-detail sf-unified-records"
+  return <section className="course-v2-detail sf-zhidao-course-detail sf-unified-records" data-chapter-queue
     aria-label="课程章节进度">
     <div className="sf-zd-detail-heading">
       <div>
@@ -213,7 +213,7 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
             const percent=validPercent?Math.max(0,Math.min(100,item.progress_percent!)):null;
             return <article className="sf-zd-detail-item sf-record-item" key={index}>
               <div className="sf-zd-detail-item-head">
-                <button type="button" className="sf-chapter-detail-link" onClick={()=>setDrawerIndex(index)}>{item.name}</button>
+                <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" onClick={()=>setDrawerIndex(index)}>{item.name}</button>
                 <span className={"sf-record-status is-"+status}>
                   {kind==="ai"?(status==="completed"&&percent===null?"已达满进度":
                     percent===null?"未核验":percent+"%")

@@ -358,7 +358,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
   };
 
   const drawerVideo=videos.find(video=>video.id===drawerId);
-  return <section className="sf-ykt-course-chapters course-v2-detail sf-zhidao-course-detail sf-unified-records"
+  return <section className="sf-ykt-course-chapters course-v2-detail sf-zhidao-course-detail sf-unified-records" data-chapter-queue
     aria-label="雨课堂章节学习进度">
     <div className="sf-zd-detail-heading">
       <div>
@@ -412,7 +412,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
               expanded={isExpanded} onToggle={()=>setExpanded(previous=>({...previous,[chapter]:!isExpanded}))}>
               {items.map(video=><article className="sf-zd-detail-item sf-record-item" key={video.id}>
                 <div className="sf-zd-detail-item-head">
-                  <button type="button" className="sf-chapter-detail-link" onClick={()=>setDrawerId(video.id)}>{video.name}</button>
+                  <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" onClick={()=>setDrawerId(video.id)}>{video.name}</button>
                   <span className={"sf-record-status is-"+(video.progress_percent===null?"unverified":
                     video.server_completed?"completed":"incomplete")}>
                     {video.progress_percent===null?"未核验":

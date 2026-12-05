@@ -257,10 +257,10 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
             {expanded===item.id?"收起":"查看任务点"}
           </button>
         </div>
-        {expanded===item.id&&<div className="sf-xxt-task-panel" aria-label={item.title+"的任务点"}>
+        {expanded===item.id&&<div className="sf-xxt-task-panel" data-chapter-queue aria-label={item.title+"的任务点"}>
           <div className="sf-xxt-filters sf-xxt-task-filters" role="group" aria-label="任务点筛选">
             <label className="sf-xxt-search"><span>搜索任务</span>
-              <input type="search" value={taskSearch} placeholder="任务名称"
+              <input type="search" data-chapter-search value={taskSearch} placeholder="任务名称"
                 onChange={event=>setTaskSearch(event.target.value)}/>
             </label>
             <label className="sf-xxt-select"><span>任务类型</span>
@@ -292,7 +292,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
           <ul className="sf-xxt-task-list">
             {!taskLoading&&!taskError&&visibleTasks.map(task=><li key={task.id} className="sf-xxt-task-item">
               <span className="sf-xxt-task-type">{taskLabels[task.type]??"其他任务"}</span>
-              <button type="button" className="sf-chapter-detail-link" title={task.title} onClick={()=>setDrawer({
+              <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" title={task.title} onClick={()=>setDrawer({
                 id:task.id,courseTitle:course.title,platformLabel:"学习通",group:item.title,title:task.title,
                 kind:taskLabels[task.type]??"其他任务",duration:"未知",pct:null,confirmedPct:null,
                 status:task.completed===true?"done":task.completed===false?"queued":"unknown",

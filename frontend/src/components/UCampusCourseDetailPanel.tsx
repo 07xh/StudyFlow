@@ -94,10 +94,10 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
             {expanded===unit.id?"收起":"查看任务"}
           </button>
         </div>
-        {expanded===unit.id&&<div className="sf-xxt-task-panel">
+        {expanded===unit.id&&<div className="sf-xxt-task-panel" data-chapter-queue>
           <div className="sf-xxt-filters sf-xxt-task-filters">
             <label className="sf-xxt-search"><span>搜索任务</span>
-              <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="名称、ID 或类型"/>
+              <input type="search" data-chapter-search value={search} onChange={e=>setSearch(e.target.value)} placeholder="名称、ID 或类型"/>
             </label>
             <label className="sf-xxt-select"><span>服务器状态</span>
               <select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}>
@@ -115,7 +115,7 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
           <ul className="sf-xxt-task-list">
             {!taskBusy&&!taskError&&visible.map(t=><li className="sf-xxt-task-item" key={t.id}>
               <span className="sf-xxt-task-type">{labelType(t.type)}</span>
-              <button type="button" className="sf-chapter-detail-link" onClick={()=>setDrawer({
+              <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" onClick={()=>setDrawer({
                 id:t.id,courseTitle:course.title,platformLabel:"U校园",group:title,title:t.title||t.id,
                 kind:labelType(t.type),duration:"未知",pct:null,confirmedPct:null,
                 status:t.completed===true?"done":t.completed===false?"queued":"unknown",
