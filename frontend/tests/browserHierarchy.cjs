@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{
    assert.ok(header.y>=titlebar.y+titlebar.height-1,'Workspace header must begin below window controls');
    assert.ok(rail.y>=titlebar.y+titlebar.height-1,'Navigation must begin below window controls');
    if(width>900)assert.equal(Math.round(rail.width),248,'Desktop navigation follows the 2.0.30 sidebar width');
-   else assert.ok(rail.width<=168,'Compact navigation preserves the LightC three-region contract');
+   else assert.equal(Math.round(rail.width),68,'Compact navigation becomes the prototype-sized icon rail while preserving three regions');
    const pageHeading=await page.locator('.sf-page-heading.sf-sr-only').boundingBox();
    assert.ok(!pageHeading||pageHeading.width<=1,'The title is not duplicated above the prototype content');
    if(width>900){
