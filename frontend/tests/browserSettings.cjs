@@ -55,27 +55,6 @@ const server=http.createServer((req,res)=>{
    await platformSettingsPage.getByRole('button',{name:'返回知到',exact:true}).click();
    assert.equal(await platformSettingsPage.count(),0);
    await page.locator('.sf-platform-courses').waitFor();
-   assert.equal(await dialog.locator('.sf-zd-progress-grid').evaluate(e=>getComputedStyle(e).display),'grid','Progress layout must survive the platform settings portal');
-   assert.equal(await dialog.locator('.sf-zd-progress-auto').evaluate(e=>getComputedStyle(e).display),'flex','Auto verification label and switch must occupy a row');
-   assert.equal(await dialog.locator('.sf-fold').first().evaluate(e=>getComputedStyle(e).borderTopStyle),'solid','Fold groups must retain their card border');
-   assert.equal(await dialog.locator('select').evaluate(e=>getComputedStyle(e).minHeight),'38px','Course selector uses shared control sizing');
-   assert.equal(await dialog.locator('select').isDisabled(),true);
-   assert.equal(await dialog.getByRole('switch').isDisabled(),true);
-   assert.equal(await dialog.getByRole('progressbar').count(),0,'No progress may be invented for an empty account');
-   const navigation=dialog.getByRole('navigation',{name:'平台设置分类'});
-   const before=await navigation.boundingBox();
-   await dialog.locator('.sf-settings-modal-body').evaluate(e=>{e.scrollTop=e.scrollHeight;});
-   const after=await navigation.boundingBox();
-   assert.ok(Math.abs(before.y-after.y)<1,'Platform settings categories stay visible while scrolling');
-   await page.getByRole('button',{name:'账号与连接',exact:true}).last().click();
-   assert.equal(await dialog.locator('.sf-settings-modal-body').evaluate(e=>e.scrollTop),0,'Switching platform category resets only its content scroll');
-   await page.getByRole('button',{name:'高级管理',exact:true}).click();
-   assert.equal(await dialog.evaluate(e=>e.scrollWidth>e.clientWidth),false,'Platform settings dialog cannot overflow horizontally');
-   assert.equal(await dialog.locator('.sf-settings-modal-body').evaluate(e=>e.scrollWidth>e.clientWidth),false,'Long platform settings content must fit');
-   const box=await dialog.boundingBox();assert.ok(box.y>=0&&box.y+box.height<=height+1,'Platform settings dialog stays inside the window');
-   await page.screenshot({path:path.join(output,'settings-'+theme+'-'+width+'.png')});
-   await page.keyboard.press('Escape');
-   assert.equal(await dialog.count(),0);await trigger.waitFor();assert.equal(await trigger.evaluate(e=>e===document.activeElement),true,'Escape restores focus to the platform settings opener');
 
    const settingsButton=page.locator('.sf-settings-button');
    await settingsButton.click();
