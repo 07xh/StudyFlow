@@ -197,11 +197,11 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
   const [workspaceChapterStates,setWorkspaceChapterStates]=useState<Partial<Record<string,{status:"loading"|"error";message?:string}>>>({});
   const [workspaceLessonDetails,setWorkspaceLessonDetails]=useState<Record<string,TaskDetail[]>>({});
   const [workspaceLessonDetailStates,setWorkspaceLessonDetailStates]=useState<Record<string,{status:"loading"|"error"|"ready";message?:string}>>({});
-  const workspaceDirectoryGeneration=useRef(0);
+  const workspaceDirectoryGeneration=useRef<Record<Platform,number>>({zhidao:0,yuketang:0,xuexitong:0,ucampus:0});
   const workspaceLoadedCourses=useRef(new Set<string>());
-  const workspaceLoadingCourses=useRef(new Set<string>());
+  const workspaceLoadingCourses=useRef(new Map<string,number>());
   const workspaceLoadedLessons=useRef(new Set<string>());
-  const workspaceLoadingLessons=useRef(new Set<string>());
+  const workspaceLoadingLessons=useRef(new Map<string,number>());
   // Restore only an explicitly enabled read-only U校园 progress check after
   // StudyFlow restarts. The backend persists a scoped checkpoint and rate-limits
   // GET requests; this never resumes fabricated playback or sends heartbeats.
@@ -326,12 +326,12 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
     chapterStates:workspaceChapterStates
   }),[platforms,workspaceChapters,workspaceChapterStates]);
   function clearWorkspacePlatformCache(platform:Platform){
-    workspaceDirectoryGeneration.current++;
+    workspaceDirectoryGeneration.current[platform]++;
     const prefix=platform+":";
     for(const key of [...workspaceLoadedCourses.current])if(key.startsWith(prefix))workspaceLoadedCourses.current.delete(key);
-    for(const key of [...workspaceLoadingCourses.current])if(key.startsWith(prefix))workspaceLoadingCourses.current.delete(key);
+    for(const key of [...workspaceLoadingCourses.current.keys()])if(key.startsWith(prefix))workspaceLoadingCourses.current.delete(key);
     for(const key of [...workspaceLoadedLessons.current])if(key.startsWith(prefix))workspaceLoadedLessons.current.delete(key);
-    for(const key of [...workspaceLoadingLessons.current])if(key.startsWith(prefix))workspaceLoadingLessons.current.delete(key);
+    for(const key of [...workspaceLoadingLessons.current.keys()])if(key.startsWith(prefix))workspaceLoadingLessons.current.delete(key);
     setWorkspaceChapters(previous=>previous.filter(entry=>entry.platform!==platform));
     setWorkspaceChapterStates(previous=>{const next={...previous};for(const key of Object.keys(next))if(key.startsWith(prefix))delete next[key];return next;});
     setWorkspaceLessonDetails(previous=>{const next={...previous};for(const key of Object.keys(next))if(key.startsWith(prefix))delete next[key];return next;});
@@ -343,19 +343,20 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
     if(workspaceLoadingCourses.current.has(key)||(!force&&workspaceLoadedCourses.current.has(key)))return;
     const course=platforms[item.platform].courses.find(candidate=>candidate.course_id===item.id&&!candidate.stale);
     if(!course||platforms[item.platform].status!=="connected")return;
-    const revision=workspaceDirectoryGeneration.current;
-    workspaceLoadingCourses.current.add(key);
+    const revision=workspaceDirectoryGeneration.current[item.platform];
+    const requestId=Date.now()+Math.random();
+    workspaceLoadingCourses.current.set(key,requestId);
     setWorkspaceChapterStates(previous=>({...previous,[key]:{status:"loading"}}));
     try{
       const entry=await loadCourseChapterDirectory(workspaceReadOnlySource,course);
-      if(revision!==workspaceDirectoryGeneration.current)return;
+      if(revision!==workspaceDirectoryGeneration.current[item.platform])return;
       setWorkspaceChapters(previous=>[...previous.filter(existing=>!(existing.platform===entry.platform&&existing.courseId===entry.courseId)),entry]);
       workspaceLoadedCourses.current.add(key);
       setWorkspaceChapterStates(previous=>{const next={...previous};delete next[key];return next;});
     }catch(error){
-      if(revision===workspaceDirectoryGeneration.current)
+      if(revision===workspaceDirectoryGeneration.current[item.platform])
         setWorkspaceChapterStates(previous=>({...previous,[key]:{status:"error",message:friendlyBridgeError(error)}}));
-    }finally{workspaceLoadingCourses.current.delete(key);}
+    }finally{if(workspaceLoadingCourses.current.get(key)===requestId)workspaceLoadingCourses.current.delete(key);}
   },[desktop,consentAccepted,platforms]);
   const loadWorkspaceLesson=useCallback(async(item:RecordItem,lesson:Lesson)=>{
     if(!desktop||!consentAccepted||(item.platform!=="xuexitong"&&item.platform!=="ucampus"))return;
@@ -363,30 +364,23 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
     if(workspaceLoadedLessons.current.has(key)||workspaceLoadingLessons.current.has(key))return;
     const course=platforms[item.platform].courses.find(candidate=>candidate.course_id===item.id&&!candidate.stale);
     if(!course||platforms[item.platform].status!=="connected")return;
-    const revision=workspaceDirectoryGeneration.current;
-    workspaceLoadingLessons.current.add(key);
+    const revision=workspaceDirectoryGeneration.current[item.platform];
+    const requestId=Date.now()+Math.random();
+    workspaceLoadingLessons.current.set(key,requestId);
     setWorkspaceLessonDetailStates(previous=>({...previous,[key]:{status:"loading"}}));
     try{
       const details=await loadLessonTaskDetails(workspaceReadOnlySource,course,lesson);
-      if(revision!==workspaceDirectoryGeneration.current)return;
+      if(revision!==workspaceDirectoryGeneration.current[item.platform])return;
       setWorkspaceLessonDetails(previous=>({...previous,[key]:details}));
       setWorkspaceLessonDetailStates(previous=>({...previous,[key]:{status:"ready"}}));
       workspaceLoadedLessons.current.add(key);
     }catch(error){
-      if(revision===workspaceDirectoryGeneration.current)
+      if(revision===workspaceDirectoryGeneration.current[item.platform])
         setWorkspaceLessonDetailStates(previous=>({...previous,[key]:{status:"error",message:friendlyBridgeError(error)}}));
-    }finally{workspaceLoadingLessons.current.delete(key);}
+    }finally{if(workspaceLoadingLessons.current.get(key)===requestId)workspaceLoadingLessons.current.delete(key);}
   },[desktop,consentAccepted,platforms]);
   const refreshWorkspaceCourse=useCallback((item:RecordItem)=>{
-    const key=courseIdentity(item),prefix=key+"|";
-    workspaceDirectoryGeneration.current++;
-    workspaceLoadedCourses.current.delete(key);workspaceLoadingCourses.current.delete(key);
-    for(const lessonKey of [...workspaceLoadedLessons.current])if(lessonKey.startsWith(prefix))workspaceLoadedLessons.current.delete(lessonKey);
-    for(const lessonKey of [...workspaceLoadingLessons.current])if(lessonKey.startsWith(prefix))workspaceLoadingLessons.current.delete(lessonKey);
-    setWorkspaceChapters(previous=>previous.filter(entry=>!(entry.platform===item.platform&&entry.courseId===item.id)));
-    setWorkspaceChapterStates(previous=>{const next={...previous};delete next[key];return next;});
-    setWorkspaceLessonDetails(previous=>{const next={...previous};for(const lessonKey of Object.keys(next))if(lessonKey.startsWith(prefix))delete next[lessonKey];return next;});
-    setWorkspaceLessonDetailStates(previous=>{const next={...previous};for(const lessonKey of Object.keys(next))if(lessonKey.startsWith(prefix))delete next[lessonKey];return next;});
+    clearWorkspacePlatformCache(item.platform);
     void loadWorkspaceCourse(item,true);
   },[loadWorkspaceCourse]);
   const yuketangSummaries=useMemo(()=>{
