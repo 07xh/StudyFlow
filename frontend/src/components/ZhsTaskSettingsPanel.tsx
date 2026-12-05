@@ -267,7 +267,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
       footer={<div className="actions">
         <button className="secondary" type="button" disabled={!desktop||busy}
           onClick={()=>void load()}><RefreshCw size={15}/>重新读取</button>
-        {loadState==="failed"&&<button className="secondary" type="button"
+        {loadState==="failed"&&<button className="secondary sf-course-recovery-action" type="button"
           disabled={!desktop||busy||!courseId} onClick={()=>void restoreDefaults()}>
           恢复本课程默认参数（覆盖）
         </button>}

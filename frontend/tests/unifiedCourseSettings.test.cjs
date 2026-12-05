@@ -99,3 +99,12 @@ test("controlled ZHS inline settings open from course toolbar and leave runner s
     if(previous===undefined)delete global.window;else global.window=previous;
   }
 });
+
+test("inline course controls use a shared width, height and responsive row layout",()=>{
+ const css=fs.readFileSync(path.join(root,"ui/workspace-2.0.30.css"),"utf8");
+ assert.match(css,/--sf-course-control-height:32px;--sf-course-control-width:220px/);
+ assert.match(css,/grid-template-columns:minmax\(0,1fr\) minmax\(0,var\(--sf-course-control-width\)\)/);
+ assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/@container\(max-width:380px\)/);
+ assert.match(css,/\.sf-course-top-actions>\.secondary\{\s*min-width:100px;min-height:32px/);
+});
