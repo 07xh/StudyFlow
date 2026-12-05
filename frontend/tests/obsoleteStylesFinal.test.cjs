@@ -44,6 +44,7 @@ test("shared controls and server-evidence styles stay available", () => {
 test("retired WPF palette does not override the active desktop shell", () => {
   const style = readCss("style.css");
   const foundation = readCss("ui/foundation.css");
+  const tokens = readCss("ui/tokens-2.0.30.css");
   assert.doesNotMatch(style, /Zhidao v5\.2\.9 WPF interaction migration/);
   assert.doesNotMatch(style, /--side:#13243d/);
   assert.doesNotMatch(style, /\.nav\.active\{background:#426ac5/);
@@ -51,8 +52,10 @@ test("retired WPF palette does not override the active desktop shell", () => {
   assert.doesNotMatch(style, /\.nav\.active\{background:#8061ed25/);
   assert.match(foundation, /\.sf-shell \.nav:hover\{/);
   assert.match(foundation, /\.sf-shell \.nav.active\{/);
-  assert.match(foundation, /\.app\.sf-shell,\.app\.sf-shell\.dark\s*\{[^}]*--subtle:#2c405d/);
-  assert.match(foundation, /\.app\.sf-shell:not\(\.dark\)\s*\{[^}]*--subtle:#edf3fc/);
+  assert.match(foundation, /\.app\.sf-shell,\.app\.sf-shell\.dark\s*\{[^}]*--subtle:var\(--sf-surface-2\)/);
+  assert.match(foundation, /\.app\.sf-shell:not\(\.dark\)\s*\{[^}]*--subtle:var\(--sf-surface-2\)/);
+  assert.match(tokens, /:root,\s*\[data-theme="light"\]\s*\{[^}]*--sf-surface-2:/s);
+  assert.match(tokens, /\[data-theme="dark"\],\s*\.dark\s*\{[^}]*--sf-surface-2:/s);
   assert.match(style, /\.legacy-run-state\s*\{/);
   assert.doesNotMatch(foundation, /--subtle-text:/);
 });
