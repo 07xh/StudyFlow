@@ -236,15 +236,15 @@ export function AppShell({
       </div>
       <nav className="sf-sidebar-group" aria-label="主导航">
         {renderItem(workspaceNavigation[0])}
-        {renderItem(workspaceNavigation[1])}
       </nav>
       <nav className="sf-sidebar-group" aria-label="学习平台">
         <div className="sf-sidebar-caption">学习平台</div>
-        {renderItem(workspaceNavigation[2])}
         {[platformNavigation[2],platformNavigation[0],platformNavigation[1],platformNavigation[3]].map(renderItem)}
       </nav>
       <nav className="sf-sidebar-group" aria-label="工具与系统">
         <div className="sf-sidebar-caption">工具与系统</div>
+        {renderItem(workspaceNavigation[1])}
+        {renderItem(workspaceNavigation[2])}
         {onOpenQuestionBank&&<button type="button" className={"sf-nav-btn"+(page==="questionbank"?" is-active":"")} title="题库中心" aria-label="题库中心" aria-current={page==="questionbank"?"page":undefined} onClick={onOpenQuestionBank}><BookOpen size={16}/><span className="sf-nav-label">题库中心</span></button>}
         {workspaceNavigation.slice(3).map(renderItem)}
         <button type="button" className={"sf-nav-btn"+(page==="settings"?" is-active":"")} title="系统设置" aria-label="系统设置" aria-current={page==="settings"?"page":undefined} onClick={onOpenSettings}>

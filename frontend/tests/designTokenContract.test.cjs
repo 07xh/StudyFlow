@@ -26,3 +26,12 @@ test("common control and focus dimensions are shared by settings and catalog sur
  }
  assert.match(css,/min-height:var\(--sf-control-height\)/);
 });
+
+test("global styles and 2.0.30 tokens load before component-scoped styles",()=>{
+ const entry=fs.readFileSync(path.join(__dirname,"../src/main.tsx"),"utf8");
+ const base=entry.indexOf('import "./style.css";');
+ const tokens=entry.indexOf('import "./ui/tokens-2.0.30.css";');
+ const app=entry.indexOf('import App from "./App";');
+ assert.ok(base>=0&&tokens>base&&app>tokens,
+   "Legacy globals must load first, semantic tokens second, and App component CSS last");
+});

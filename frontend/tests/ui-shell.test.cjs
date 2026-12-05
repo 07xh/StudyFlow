@@ -179,3 +179,23 @@ test("command palette exposes a complete accessible combobox and listbox contrac
   assert.match(palette,/aria-selected=\{idx === focusIdx\}/);
   assert.match(palette,/isComposing/);
 });
+
+test("sidebar follows the prototype hierarchy while retaining every destination",()=>{
+  const shell=read("src/ui/AppShell.tsx");
+  const mainStart=shell.indexOf('<nav className="sf-sidebar-group" aria-label="主导航">');
+  const platformStart=shell.indexOf('<nav className="sf-sidebar-group" aria-label="学习平台">');
+  const toolsStart=shell.indexOf('<nav className="sf-sidebar-group" aria-label="工具与系统">');
+  assert.ok(mainStart>=0&&platformStart>mainStart&&toolsStart>platformStart);
+  const main=shell.slice(mainStart,platformStart);
+  const platforms=shell.slice(platformStart,toolsStart);
+  const tools=shell.slice(toolsStart);
+  assert.match(main,/renderItem\(workspaceNavigation\[0\]\)/);
+  assert.doesNotMatch(main,/workspaceNavigation\[1\]|workspaceNavigation\[2\]/);
+  assert.match(platforms,/platformNavigation\[2\].*platformNavigation\[0\].*platformNavigation\[1\].*platformNavigation\[3\]/s);
+  assert.doesNotMatch(platforms,/workspaceNavigation\[2\]/);
+  assert.match(tools,/renderItem\(workspaceNavigation\[1\]\)/);
+  assert.match(tools,/renderItem\(workspaceNavigation\[2\]\)/);
+  assert.equal((shell.match(/renderItem\(workspaceNavigation\[1\]\)/g)||[]).length,1);
+  for(const page of ["home","tasks","platforms","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus","records","logs","questionbank","settings"])
+    assert.ok(shell.includes('id:"'+page+'"')||page==="questionbank");
+});
