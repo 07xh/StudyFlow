@@ -104,7 +104,9 @@ test("inline course controls use a shared width, height and responsive row layou
  const css=fs.readFileSync(path.join(root,"ui/workspace-2.0.30.css"),"utf8");
  assert.match(css,/--sf-course-control-height:32px;--sf-course-control-width:220px/);
  assert.match(css,/grid-template-columns:minmax\(0,1fr\) minmax\(0,var\(--sf-course-control-width\)\)/);
- assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/--sf-course-number-width:96px/);
+ assert.match(css,/display:inline-flex;flex-wrap:wrap;width:fit-content;max-width:100%;gap:2px;padding:2\.5px/);
+ assert.match(css,/width:var\(--sf-course-number-width\);max-width:100%;text-align:right/);
  assert.match(css,/@container\(max-width:380px\)/);
- assert.match(css,/\.sf-course-top-actions>\.secondary\{\s*min-width:100px;min-height:32px/);
+ assert.match(css,/\.sf-course-top-actions>\.secondary\{\s*min-width:0;min-height:32px/);
 });
