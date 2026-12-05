@@ -17,11 +17,11 @@ import "./desktop-2.0.30.css";
 import "./command-palette.css";
 
 export type Page="home"|"tasks"|"platforms"|"platform-zhidao"|
-  "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs"|"questionbank"|"settings";
+  "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs"|"questionbank"|"settings"|"platform-settings";
 const workspaceNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
   {id:"home",label:"学习总览",icon:LayoutDashboard},
   {id:"tasks",label:"学习任务",icon:ListChecks},
-  {id:"platforms",label:"学习平台",icon:Layers3},
+  {id:"platforms",label:"全部平台",icon:Layers3},
   {id:"records",label:"学习记录",icon:History},
   {id:"logs",label:"日志中心",icon:Activity}
 ];
@@ -32,9 +32,9 @@ const platformNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
   {id:"platform-ucampus",label:"U校园",icon:BookOpen}
 ];
 const titles:Record<Page,string>={
-  home:"学习总览",tasks:"学习任务",platforms:"学习平台",
+  home:"学习总览",tasks:"学习任务",platforms:"全部平台",
   "platform-zhidao":"知到","platform-yuketang":"雨课堂","platform-xuexitong":"学习通","platform-ucampus":"U校园",
-  records:"学习记录",logs:"日志中心",questionbank:"题库中心",settings:"系统设置"
+  records:"学习记录",logs:"日志中心",questionbank:"题库中心",settings:"系统设置","platform-settings":"平台设置"
 };
 
 export function readSidebarCollapsed():boolean{
@@ -135,9 +135,10 @@ export function AppShell({
   // Existing page IDs and navigation callbacks remain the integration contract.
   const renderItem=(item:{id:Page;label:string;icon:LucideIcon})=>{
     const style=platformStyle[item.id];
+    const active=page===item.id||(page==="platform-settings"&&Boolean(style)&&item.label===currentPlatform);
     return <button key={item.id} type="button" title={item.label} aria-label={item.label}
-      aria-current={page===item.id?"page":undefined}
-      className={["sf-nav-btn",page===item.id?"is-active":""].filter(Boolean).join(" ")}
+      aria-current={active?"page":undefined}
+      className={["sf-nav-btn",active?"is-active":""].filter(Boolean).join(" ")}
       onClick={()=>onNavigate(item.id)}>
       {style?<span className="sf-app-badge" style={{background:style.bg,color:style.fg}} aria-hidden="true">{style.glyph}</span>:<item.icon size={16} aria-hidden="true"/>}
       <span className="sf-nav-label">{item.label}</span>
@@ -239,12 +240,12 @@ export function AppShell({
       </nav>
       <nav className="sf-sidebar-group" aria-label="学习平台">
         <div className="sf-sidebar-caption">学习平台</div>
+        {renderItem(workspaceNavigation[2])}
         {[platformNavigation[2],platformNavigation[0],platformNavigation[1],platformNavigation[3]].map(renderItem)}
       </nav>
       <nav className="sf-sidebar-group" aria-label="工具与系统">
         <div className="sf-sidebar-caption">工具与系统</div>
         {renderItem(workspaceNavigation[1])}
-        {renderItem(workspaceNavigation[2])}
         {onOpenQuestionBank&&<button type="button" className={"sf-nav-btn"+(page==="questionbank"?" is-active":"")} title="题库中心" aria-label="题库中心" aria-current={page==="questionbank"?"page":undefined} onClick={onOpenQuestionBank}><BookOpen size={16}/><span className="sf-nav-label">题库中心</span></button>}
         {workspaceNavigation.slice(3).map(renderItem)}
         <button type="button" className={"sf-nav-btn"+(page==="settings"?" is-active":"")} title="系统设置" aria-label="系统设置" aria-current={page==="settings"?"page":undefined} onClick={onOpenSettings}>
