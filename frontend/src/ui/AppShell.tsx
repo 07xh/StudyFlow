@@ -14,6 +14,7 @@ import {Search} from "lucide-react";
 import {PageSurface} from "./PageSurface";
 import "./foundation.css";
 import "./desktop-2.0.30.css";
+import "./command-palette.css";
 
 export type Page="home"|"tasks"|"platforms"|"platform-zhidao"|
   "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs"|"questionbank"|"settings";

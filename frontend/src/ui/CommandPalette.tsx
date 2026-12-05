@@ -1,7 +1,6 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { activateDialog, trapDialogTab } from "./modalInteraction";
-import "./command-palette.css";
 
 export interface CommandEntry {
   id: string;
@@ -64,7 +63,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, items, onC
         aria-modal="true" aria-label="快捷指令面板">
         <div className="sf-command-search">
           <Search size={16} aria-hidden="true"/>
-          <input ref={inputRef} aria-label="搜索快捷指令" aria-controls={listId}
+          <input ref={inputRef} role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-label="搜索快捷指令" aria-controls={listId}
             aria-activedescendant={filtered[focusIdx] ? listId+"-option-"+focusIdx : undefined}
             aria-expanded="true" value={query}
             onChange={(e) => { setQuery(e.target.value); setFocusIdx(0); }}

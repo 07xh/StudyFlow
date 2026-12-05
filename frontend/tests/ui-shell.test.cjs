@@ -167,3 +167,15 @@ test("all provider chapter detail buttons expose the shared keyboard navigation 
     assert.match(source,/aria-keyshortcuts="ArrowUp ArrowDown Enter"/,file);
   }
 });
+
+test("command palette exposes a complete accessible combobox and listbox contract",()=>{
+  const palette=read("src/ui/CommandPalette.tsx");
+  assert.match(palette,/role="combobox"/);
+  assert.match(palette,/aria-autocomplete="list"/);
+  assert.match(palette,/aria-controls=\{listId\}/);
+  assert.match(palette,/aria-activedescendant/);
+  assert.match(palette,/role="listbox"/);
+  assert.match(palette,/role="option"/);
+  assert.match(palette,/aria-selected=\{idx === focusIdx\}/);
+  assert.match(palette,/isComposing/);
+});
