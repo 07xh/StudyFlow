@@ -458,3 +458,44 @@
       border-radius: 999px !important;
     }
 }
+
+/* Platform course workspace: exact prototype 276px master/detail grid. */
+.sf-prototype-root .sf-platform-master-detail {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-items:start;
+  gap:20px;
+  min-width:0;
+  min-height:0;
+}
+.sf-prototype-root .sf-course-master-pane {
+  position:relative;
+  top:auto;
+  min-height:0;
+  max-height:none;
+  padding:14px;
+  border-radius:16px;
+}
+.sf-prototype-root .sf-platform-courses {gap:0;}
+.sf-prototype-root .sf-course-master-list {
+  max-height:540px;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.sf-prototype-root .sf-course-master-footer {padding-top:12px;}
+.sf-prototype-root .sf-course-master-actions button {
+  min-height:34px;
+  border-radius:999px;
+  font-size:12px;
+}
+.sf-prototype-root .sf-course-detail-stage {min-height:0;}
+@media(min-width:1024px) {
+  .sf-prototype-root .sf-platform-master-detail {
+    grid-template-columns:276px minmax(0,1fr);
+  }
+}
+@media(max-width:1023px) {
+  .sf-prototype-root .sf-platform-master-detail {
+    grid-template-columns:minmax(0,1fr);
+  }
+}
