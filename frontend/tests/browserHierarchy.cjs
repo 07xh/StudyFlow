@@ -77,32 +77,21 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.getByRole('button',{name:'打开课程列表',exact:true}).count(),0);
    assert.equal(await row.evaluate(element=>getComputedStyle(element).flexWrap),'nowrap');
    await page.getByRole('button',{name:'平台设置',exact:true}).click();
-   assert.equal(await page.getByRole('dialog',{name:'雨课堂 · 设置'}).count(),1,
-     'Platform settings open in a modal rather than replacing the course page');
-   const settingsModal=page.locator('.sf-settings-modal');
-   const settingsModalBox=await settingsModal.boundingBox();
-   assert.ok(settingsModalBox&&settingsModalBox.width<=Math.min(800,width-36)+1,
-     'The second-level settings modal respects its 800px desktop cap and viewport gutters');
-   assert.equal(await page.locator('.sf-settings-overlay').evaluate(element=>getComputedStyle(element).backdropFilter),'none',
-     'Backdrop stays crisp; material blur belongs to the modal surface');
-   assert.match(await settingsModal.evaluate(element=>getComputedStyle(element).backdropFilter),/blur\\(14px\\)/,
-     'The settings panel uses the 2.0.30 ceramic material');
+   const platformSettingsPage=page.locator('.sf-platform-settings-page');
+   await platformSettingsPage.waitFor({state:'visible'});
+   assert.equal(await page.locator('[aria-modal="true"]').count(),0,'Platform settings is a workspace route, not a modal');
+   assert.equal(await page.locator('.sf-platform-courses').count(),0,'Platform settings replaces the course workspace');
+   assert.equal(await page.getByRole('heading',{name:'雨课堂设置',exact:true}).count(),1);
    await page.mouse.move(0,0);
-   await page.screenshot({animations:'disabled',path:path.join(output,'platform-settings-'+width+'.png')});
-   assert.equal(await page.locator('.sf-platform-courses').count(),1,
-     'Course list stays mounted behind the modal');
-   assert.equal(await page.locator('.sf-platform-card').count(),0,
-     'Account management should not crowd the playback-parameter category');
-   assert.equal(await page.getByText('雨课堂默认参数',{exact:true}).count(),1,
-     'Original playback parameters are visible inside the parameter category');
+   await page.screenshot({animations:'disabled',path:path.join(output,'platform-settings-'+width+'.png'),fullPage:true});
    await page.getByRole('button',{name:'高级管理',exact:true}).click();
    assert.equal(await page.locator('.legacy-playback-panel').count(),0,
      'Advanced platform maintenance cannot mount a duplicate running player');
    assert.equal(await page.getByRole('button',{name:'打开学习任务',exact:true}).count(),1,
      'Task management is linked to the single shared task page');
    assert.equal(await page.getByRole('button',{name:'课堂范围与章节内容，展开'}).count(),1);
-   await page.getByRole('button',{name:'关闭设置面板'}).click();
-   assert.equal(await page.locator('.sf-platform-settings-view').count(),0);
+   await page.getByRole('button',{name:'返回雨课堂',exact:true}).click();
+   assert.equal(await page.locator('.sf-platform-settings-page').count(),0);
    assert.equal(await page.locator('.sf-platform-courses').count(),1,'Returning from settings must restore the platform course list');
 
    const beforeScroll=await page.locator('.sf-workspace-header').boundingBox();
@@ -115,7 +104,8 @@ const server=http.createServer((req,res)=>{
    await page.mouse.move(0,0);
    await page.screenshot({animations:'disabled',path:path.join(output,'yuketang-overview-'+width+'.png'),fullPage:true});
    await page.getByRole('button',{name:'账号与连接',exact:true}).click();
-   assert.equal(await page.getByRole('dialog',{name:'雨课堂 · 设置'}).count(),1);
+   await page.locator('.sf-platform-settings-page').waitFor({state:'visible'});
+   assert.equal(await page.locator('[aria-modal="true"]').count(),0);
    assert.equal(await page.locator('.sf-platform-login').getByLabel('Session ID',{exact:true}).count(),1);
    assert.equal(await page.locator('.sf-platform-login').getByLabel('课堂 ID',{exact:true}).count(),0);
    assert.equal(await page.locator('.sf-platform-login').getByText('读取章节视频',{exact:true}).count(),0);
@@ -129,8 +119,10 @@ const server=http.createServer((req,res)=>{
    await page.mouse.move(0,0);
    await page.screenshot({animations:'disabled',path:path.join(output,'yuketang-'+width+'.png'),fullPage:true});
    await page.keyboard.press('Escape');
-   assert.equal(await page.getByRole('dialog',{name:'雨课堂 · 设置'}).count(),0,
-     'Escape closes the second-level settings dialog');
+   assert.equal(await page.locator('.sf-platform-settings-page').count(),1,
+     'Escape does not dismiss a non-modal platform settings page');
+   await page.getByRole('button',{name:'返回雨课堂',exact:true}).click();
+   assert.equal(await page.locator('.sf-platform-settings-page').count(),0);
    await page.getByRole('button',{name:'学习任务',exact:true}).click();
    assert.equal(await page.locator('.sf-task-shortcuts,.sf-runtime-task').count(),0);
    await page.locator('.sf-window-titlebar .sf-settings-button').click();
