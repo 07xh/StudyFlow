@@ -6,10 +6,10 @@ import "./globalSettings.css";
 
 export type GlobalSettingsTab="general"|"questionbank"|"updates"|"about"|"developer";
 const groups=[
-  {id:"general" as const,label:"通用设置",icon:Palette,color:"blue"},
+  {id:"general" as const,label:"外观与桌面",icon:Palette,color:"blue"},
   {id:"questionbank" as const,label:"题库中心",icon:BookOpen,color:"green"},
   {id:"updates" as const,label:"版本与更新",icon:RefreshCw,color:"indigo"},
-  {id:"about" as const,label:"关于与开源",icon:Info,color:"gray"},
+  {id:"about" as const,label:"校序与关于",icon:Info,color:"gray"},
   {id:"developer" as const,label:"开发者网站",icon:Globe2,color:"teal"}
 ];
 const WIDTH_KEY="studyflow.settings.nav-width.v1";
