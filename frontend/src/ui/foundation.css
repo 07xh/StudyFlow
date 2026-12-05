@@ -1755,8 +1755,8 @@
 .sf-v2-shell .sf-topbar-status.sf-connection-confirmed{color:var(--sf-ok);background:var(--sf-ok-soft)}
 .sf-v2-shell .sf-topbar-status.sf-connection-error{color:var(--sf-danger);background:var(--sf-danger-soft)}
 .sf-v2-shell .sf-live-pill{
-  display:inline-flex;align-items:center;gap:7px;flex:none;min-width:0;
-  padding:3px 10px;border-radius:999px;background:var(--sf-surface-2);
+  display:inline-flex;align-items:center;gap:7px;flex:none;min-width:0;max-width:300px;
+  padding:3px 8px 3px 10px;border-radius:999px;background:var(--sf-surface-2);
   border:1px solid var(--sf-border);color:var(--sf-ink-2);font-size:13px;font-weight:500;
   font-variant-numeric:tabular-nums;white-space:nowrap;cursor:pointer;
   transition:background-color 140ms var(--sf-ease);

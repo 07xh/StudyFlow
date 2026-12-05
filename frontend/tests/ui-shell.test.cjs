@@ -209,3 +209,10 @@ test("global live task pill uses the existing complete runtime snapshot",()=>{
  assert.match(app,/runningTaskCount=\{desktop&&consentAccepted&&!runtime\.loading&&runtime\.tasks\.length===3&&runtime\.tasks\.every\(task=>!task\.unavailable\)/);
  assert.match(app,/runtime\.tasks\.filter\(task=>task\.state==="running"&&!task\.unavailable\)\.length:null/);
 });
+
+
+test("live pill belongs to the left title context, not a separate center toolbar item",()=>{
+ const shell=read("src/ui/AppShell.tsx");
+ const context=shell.slice(shell.indexOf('<div className="sf-topbar-context"'),shell.indexOf('<div className="sf-header-actions sf-window-titlebar-actions"'));
+ assert.match(context,/<h1[^>]*>[\s\S]*?<button type="button" className="sf-live-pill"[\s\S]*?<\/button>\s*<\/div>\s*$/);
+});
