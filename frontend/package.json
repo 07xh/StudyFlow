@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "test": "node --test tests/*.test.cjs",
-    "build:prototype2030": "tsc -b && vite build --config vite.prototype-2030.config.mjs"
+    "build:prototype2030": "tsc -b && vite build --config vite.prototype-2030.config.mjs",
+    "build:production2030": "tsc -b && vite build --config vite.production-2030.config.mjs"
   },
   "dependencies": {
     "@tauri-apps/api": "^2.0.0",

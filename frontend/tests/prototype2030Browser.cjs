@@ -24,6 +24,10 @@ const assert=require("node:assert/strict");
    return dialog;
   }
   await page.getByRole("button",{name:"查看测试样例",exact:true}).click();
+  await page.getByRole("button",{name:/正在运行 1 门课程/}).waitFor();
+  await page.getByRole("heading",{name:"正在运行",exact:true}).waitFor();
+  await page.getByRole("button",{name:/全部课程 4 门/}).click();
+  await page.getByText("目录状态不等于任务队列状态",{exact:true}).waitFor();
   await page.screenshot({path:"prototype-captures/overview-light.png",fullPage:true});
   await page.getByRole("button",{name:"紧凑列表",exact:true}).click();
   await page.screenshot({path:"prototype-captures/overview-list.png",fullPage:true});

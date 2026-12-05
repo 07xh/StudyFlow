@@ -44,7 +44,7 @@ export function OverviewPanel({courses,snapshot,runtimeSlots,preview,sample,layo
   </div></section>
   <section id="overview-courses" tabIndex={-1} className="sf-t1 p-4 sm:p-5 space-y-3 scroll-mt-24"><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="sf-h2 flex items-center gap-2"><BookOpen size={16}/>课程目录与归档（{courses.length}）</h2><span className="sf-meta">目录状态不等于任务队列状态</span></div>
    <details className="sf-overview-fold" open={notRunning.length>0}><summary>未在运行 · {notRunning.length}</summary><p className="sf-meta px-3 pt-2">未在执行器中报告运行状态，不代表已排队；真实队列请查看运行与诊断。</p>{courseRows(notRunning)}</details>
-   <details id="overview-unverified" className="sf-overview-fold"><summary>待核验 · {unverified.length}</summary><p className="sf-meta px-3 pt-2">没有有效服务端进度证据的课程保持未知状态。</p>{courseRows(unverified)}</details>
+   <details id="overview-unverified" tabIndex={-1} className="sf-overview-fold"><summary>待核验 · {unverified.length}</summary><p className="sf-meta px-3 pt-2">没有有效服务端进度证据的课程保持未知状态。</p>{courseRows(unverified)}</details>
    <details className="sf-overview-fold"><summary>已核验完成 · {completed.length}</summary>{courseRows(completed)}</details>
    <details className="sf-overview-fold"><summary>全部课程 · {courses.length}</summary>{courseRows(courses)}</details>
   </section>

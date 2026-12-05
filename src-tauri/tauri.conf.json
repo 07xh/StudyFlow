@@ -5,20 +5,21 @@
   "identifier": "app.studyflow.desktop",
   "build": {
     "beforeDevCommand": "npm --prefix frontend run dev -- --host 127.0.0.1",
-    "beforeBuildCommand": "npm --prefix frontend run build",
+    "beforeBuildCommand": "npm --prefix frontend run build:production2030",
     "devUrl": "http://localhost:5173",
     "frontendDist": "../frontend/dist"
   },
   "app": {
     "windows": [
       {
-        "title": "统一学习助手 · 学序",
+        "title": "学序 StudyFlow · 2.0.30",
         "width": 1150,
         "height": 780,
         "minWidth": 720,
         "minHeight": 560,
         "decorations": false,
-        "center": true
+        "center": true,
+        "url": "production-2030.html"
       }
     ],
     "security": {

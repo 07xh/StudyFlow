@@ -1,23 +1,26 @@
-# StudyFlow 2.0.30 integrated Windows acceptance profile
+# StudyFlow 2.0.30 formal release UI
 
-This opt-in Windows profile runs the new 2.0.30 workspace shell against the existing StudyFlow application controller. The normal Tauri configuration, main entry, npm build and standard installer remain unchanged.
+The default Windows/Tauri configuration now opens the integrated 2.0.30 workspace. The standard installer script `scripts/build-windows.ps1` uses `src-tauri/tauri.conf.json`, whose build command creates the single-entry `frontend/dist/production-2030.html` bundle.
 
-## What is integrated
+## Production integration
 
-- Existing platform status, course synchronization, consent gate, runtime task monitor, task recovery, execution records, operation logs, question-bank configuration, update flow and appearance settings.
-- Existing Zhidao, Yuketang, Xuexitong and UCampus account/login components.
-- Existing course playback, progress verification, mastery and platform-specific course tools are preserved in a collapsed 原有课程功能 section while their UI is migrated into the new design.
-- The 2.0.30 directory uses the existing read-only course/chapter/task adapters. It does not derive progress from local playback counters.
-- Account/connection panels and course operations are enabled only in the Windows desktop runtime and remain behind the existing first-use consent gate.
+- Existing platform status, course synchronization, first-use consent, runtime task monitor, task recovery, execution records, operation logs, question-bank configuration, update flow and appearance settings remain owned by the original App controller.
+- Existing Zhidao, Yuketang, Xuexitong and UCampus account/login components remain in use.
+- Existing course playback, progress verification, mastery and platform-specific course tools are preserved in the expandable 原有课程功能 section; this migration changes their presentation, not their business implementation.
+- The 2.0.30 workspace uses the existing read-only course/chapter/task adapters. Numeric course progress is shown only when the existing course metric has valid server-verification evidence.
+- Runtime cards use the existing runner status snapshots. A runner's status is not presented as course progress; a ring is numeric only when a matching course has verified server progress.
+- Platform and course status failures link directly to the affected platform. Unknown or unavailable status is not counted as running.
+- Chapter drawers, settings dialogs and confirmations share the reference-counted focus/scroll-lock lifecycle in `modalInteraction.ts`.
 
-## Build and run
+## Build and rollback
 
-- Development: npm run dev:prototype2030
-- Build the integrated Windows NSIS installer: npm run build:prototype2030:windows
-- The Windows CI artifact is StudyFlow-Prototype-2030-Windows-NSIS.
+- Formal Windows installer: `./scripts/build-windows.ps1`
+- Production frontend: `npm --prefix frontend run build:production2030`
+- Legacy frontend regression/rollback build: `npm --prefix frontend run build`
+- Isolated visual prototype: `npm --prefix frontend run build:prototype2030`
 
-The isolated live-2030.html entry remains available for read-only acceptance. The integrated installer opens production-2030.html.
+The legacy `src/main.tsx` and `AppShell` are retained for regression and rollback; they are not the default Tauri window entry. Visual fixtures remain confined to the standalone prototype entry and are not imported by the production entry.
 
-## Safety of migration
+## CI acceptance
 
-This is an opt-in integration profile, not the default release. The standard entry and default Tauri config are not replaced. No legacy business implementation is deleted. Course playback and other operational modules are retained from the original application; only their placement in the new workspace is transitional. Promote the new entry only after Windows real-account acceptance and page-by-page UI review.
+CI builds the legacy regression entry, isolated preview, single-entry production bundle and the default Windows NSIS installer. Browser smoke tests cover the preview and the exact production `frontend/dist` directory. The Windows job uses the normal build script rather than the opt-in acceptance configuration.
