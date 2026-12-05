@@ -38,7 +38,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-home-runtime-panel').count(),1,'The dashboard exposes the runtime state panel');
    assert.equal(await page.locator('.sf-home-main-column .sf-recent-section').count(),1,'The dashboard keeps recent courses in the main column');
    assert.equal(await page.locator('.sf-home-platform-column .sf-platform-card').count(),4,'All four platform connection cards remain visible');
-   await page.screenshot({path:path.join(output,'overview-'+width+'.png'),fullPage:true});
+   await page.screenshot({path:path.join(output,'overview-'+width+'.png'),fullPage:false});
    await page.getByRole('button',{name:'雨课堂',exact:true}).click();
    assert.equal(await page.locator('.sf-platform-courses').count(),1,'The selected platform opens on its course list');
    assert.equal(await page.getByRole('heading',{name:'课程列表',exact:true}).count(),1);
@@ -82,7 +82,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.getByRole('button',{name:'保存课堂范围',exact:true}).count(),0,
      'Platform-wide classroom configuration must not occupy the whole course landing');
    await page.mouse.move(0,0);
-   await page.screenshot({animations:'disabled',path:path.join(output,'yuketang-overview-'+width+'.png'),fullPage:true});
+   await page.screenshot({animations:'disabled',path:path.join(output,'yuketang-overview-'+width+'.png'),fullPage:false});
    await page.getByRole('button',{name:'账号与连接',exact:true}).click();
    assert.equal(await page.getByRole('dialog',{name:'雨课堂 · 设置'}).count(),1);
    assert.equal(await page.locator('.sf-platform-login').getByLabel('Session ID',{exact:true}).count(),1);
@@ -96,7 +96,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-ykt-worker').count(),0,'No invented worker states before launch');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Page cannot overflow horizontally');
    await page.mouse.move(0,0);
-   await page.screenshot({animations:'disabled',path:path.join(output,'yuketang-'+width+'.png'),fullPage:true});
+   await page.screenshot({animations:'disabled',path:path.join(output,'yuketang-'+width+'.png'),fullPage:false});
    await page.keyboard.press('Escape');
    assert.equal(await page.getByRole('dialog',{name:'雨课堂 · 设置'}).count(),0,
      'Escape closes the second-level settings dialog');
@@ -110,7 +110,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-global-settings-overlay.dark').count(),1,'Settings surface reflects the new dark theme');
    assert.ok((await page.locator('.sf-shell.dark').count())>=2,'Workspace also adopts the dark theme');
    await page.mouse.move(0,0);
-   await page.screenshot({animations:'disabled',path:path.join(output,'settings-dark-'+width+'.png'),fullPage:true});
+   await page.screenshot({animations:'disabled',path:path.join(output,'settings-dark-'+width+'.png'),fullPage:false});
    await page.keyboard.press('Escape');
    await global.waitFor({state:'detached'});
    assert.equal(await page.locator('.sf-shell.dark').count(),1,'Workspace retains dark theme after closing settings');
