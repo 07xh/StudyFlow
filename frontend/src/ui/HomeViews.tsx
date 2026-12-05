@@ -94,6 +94,84 @@ export function RuntimeAttention({tasks,courses,desktop,loading,inspectCourse,on
   </section>;
 }
 
+
+type ActiveRuntimeOverviewProps={
+  tasks:RuntimeTask[];courses:Course[];yuketangSummaries:Record<string,YuketangVideoSummary>;
+  desktop:boolean;loading:boolean;inspectCourse:(course:Course)=>void;onOpenTasks:()=>void;
+};
+export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,desktop,loading,inspectCourse,onOpenTasks}:ActiveRuntimeOverviewProps){
+  const [layout,setLayout]=useState<"cards"|"list">("cards");
+  const active=tasks.filter(task=>task.state==="running"&&!task.unavailable);
+  const complete=desktop&&!loading&&tasks.length===3&&tasks.every(task=>!task.unavailable);
+  const emptyMessage=!desktop
+    ?"浏览器预览不模拟桌面执行器；请在 Windows 桌面版查看真实运行状态。"
+    :loading
+      ?"正在读取已接入执行器的真实状态…"
+      :tasks.some(task=>task.unavailable)
+        ?"有执行器状态暂时无法读取；不可读状态不会按空闲处理。"
+        :tasks.length!==3
+          ?"执行器状态尚未完整返回；暂不判断是否空闲。"
+          :complete
+            ?"当前没有正在运行的已接入任务。启动后，真实运行状态会显示在这里。"
+            :"当前运行状态尚未完整核对。";
+  return <section className="sf-active-runtime-section" aria-label="正在运行">
+    <div className="section-head">
+      <h3>正在运行</h3>
+      <div className="sf-overview-segment" role="group" aria-label="运行任务展示方式">
+        <button type="button" aria-pressed={layout==="cards"} disabled={active.length===0} onClick={()=>setLayout("cards")}><LayoutGrid size={14}/>卡片</button>
+        <button type="button" aria-pressed={layout==="list"} disabled={active.length===0} onClick={()=>setLayout("list")}><List size={14}/>紧凑列表</button>
+      </div>
+    </div>
+    {active.length===0
+      ?<div className="sf-t1 sf-active-runtime-empty" role="status">
+        <span>{emptyMessage}</span>
+        <button type="button" className="sf-btn-ghost sf-active-runtime-action" onClick={onOpenTasks}>查看学习任务</button>
+      </div>
+      :<div className={"sf-active-runtime-grid"+(layout==="list"?" is-list":"")}>
+        {active.map(task=>{
+          const candidate=task.courseId
+            ?courses.find(item=>item.platform===task.platform&&item.course_id===task.courseId)
+            :undefined;
+          const course=candidate&&!candidate.stale?candidate:undefined;
+          const summary=course?.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined;
+          const presentation=course?presentCourse(course,summary):null;
+          const metric=course?courseMetric(course,summary):null;
+          const percent=presentation?.percent??null;
+          const percentLabel=percent===100?"100%":percent!==null?(Math.floor(percent*10)/10).toFixed(1)+"%":"";
+          const definition=platformRegistry.find(item=>item.id===task.platform);
+          const title=course?.title??(candidate?.stale?"课程记录已过期":"所属课程未在当前会话中确认");
+          return <article className="sf-active-runtime-card sf-t1-stage" key={task.runner}>
+            <div className="sf-active-runtime-top">
+              <div className="sf-active-runtime-ident">
+                <span className={"sf-app-badge sf-strip-badge "+task.platform} aria-hidden="true">{definition?.mark??platformNames[task.platform].slice(0,1)}</span>
+                <div>
+                  <small>{platformNames[task.platform]} · {runnerNames[task.runner]}</small>
+                  <strong title={title}>{title}</strong>
+                </div>
+              </div>
+              <span className="sf-active-runtime-state">运行中</span>
+            </div>
+            <div className="sf-active-runtime-progress">
+              {percent!==null&&metric
+                ?<>
+                  <div className="sf-active-runtime-progress-head"><span>{metric.label}</span><strong>{percentLabel}</strong></div>
+                  <div className="sf-track" role="progressbar" aria-label={metric.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+                    <span className={"sf-track-confirmed"+(percent===100?" is-done":"")} style={{width:Math.max(0,Math.min(100,percent))+"%"}}/>
+                  </div>
+                  <small>{metric.detail}</small>
+                </>
+                :<p>{course?presentation?.detail:candidate?.stale?"历史课程记录仅供参考；请重新同步核验。":"当前未能确认课程归属；不显示课程进度。"}</p>}
+            </div>
+            <div className="sf-active-runtime-actions">
+              {course&&<button type="button" className="sf-btn-ghost sf-active-runtime-action" onClick={()=>inspectCourse(course)}>查看课程</button>}
+              <button type="button" className="sf-btn-ghost sf-active-runtime-action" onClick={onOpenTasks}>查看任务</button>
+            </div>
+          </article>;
+        })}
+      </div>}
+  </section>;
+}
+
 type MetricsProps={courseCount:number;learningCount:number;completedCount:number;unverifiedCount:number;filter?:OverviewFilter;onFilter?:(value:OverviewFilter)=>void};
 export function CourseMetrics({courseCount,learningCount,completedCount,unverifiedCount,filter="all",onFilter}:MetricsProps){
   const cells=[

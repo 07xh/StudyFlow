@@ -32,9 +32,10 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-platform-strip').count(),1,'Home overview uses the single-container platform strip');
    assert.equal(await page.locator('.sf-platform-strip-cell').count(),4,'The platform strip exposes four independent platform actions');
    assert.equal(await page.locator('.sf-platform-dock-card').count(),0,'The separated hero-card dock is not used on the overview');
+   assert.equal(await page.getByRole('heading',{name:'正在运行',exact:true}).count(),1,'The real runtime stage is present above platform actions');
    assert.equal(await page.getByRole('heading',{name:'单平台直控',exact:true}).count(),1,'The four-platform strip is visible on the home page');
    const stripColumns=await page.locator('.sf-platform-strip').evaluate(element=>getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length);
-   assert.equal(stripColumns,width>1350?4:width>600?2:1,'The strip follows the prototype four / two / one-column breakpoints');
+   assert.equal(stripColumns,width>=1280?4:width>600?2:1,'The strip follows the prototype four / two / one-column breakpoints');
    assert.equal(await page.locator('.sf-runtime-attention').count(),0,'Browser preview cannot invent desktop runtime alerts');
    await page.mouse.move(0,0);
    await page.screenshot({animations:'disabled',path:path.join(output,'home-overview-'+width+'.png'),fullPage:true});

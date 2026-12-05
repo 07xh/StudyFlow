@@ -5,7 +5,7 @@ import {getYuketangLiveProgress} from "./legacyPlayback";
 import {yuketangScopeIssues} from "./yuketangScopeValidation";
 import {RuntimeTaskList} from "./components/RuntimeTaskList";
 import {ExecutionRecordsView,OperationLogsView} from "./ui/ActivityViews";
-import {OverviewStats,RuntimeAttention,RecentCourses,PlatformOverview} from "./ui/HomeViews";
+import {OverviewStats,RuntimeAttention,ActiveRuntimeOverview,RecentCourses,PlatformOverview} from "./ui/HomeViews";
 import {YuketangContentPanel} from "./components/YuketangContentPanel";
 import {XuexitongLoginPanel,XuexitongCourseDetailPanel,XuexitongSettingsPanel} from "./components/XuexitongPanels";
 import {XuexitongHeartbeatPanel} from "./components/XuexitongHeartbeatPanel";
@@ -894,6 +894,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           onOpenResting={()=>document.getElementById("sf-resting-courses")?.scrollIntoView({behavior:"smooth",block:"start"})}/>
         <RuntimeAttention tasks={runtime.tasks} courses={courses} desktop={desktop&&consentAccepted}
           loading={runtime.loading} inspectCourse={inspectCourse} onOpenTasks={()=>setPage("tasks")}/>
+        <ActiveRuntimeOverview tasks={runtime.tasks} courses={courses} yuketangSummaries={yuketangSummaries}
+          desktop={desktop&&consentAccepted} loading={runtime.loading}
+          inspectCourse={inspectCourse} onOpenTasks={()=>setPage("tasks")}/>
         {renderPlatforms(true)}
         <RecentCourses courses={courses} yuketangSummaries={yuketangSummaries}
           onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/>
