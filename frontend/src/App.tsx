@@ -781,7 +781,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <UCampusProgressVerifyPanel course={course} desktop={desktop}/>
           <UCampusFabricatedPanel course={course} desktop={desktop}/>
         </>:course.platform==="xuexitong"?<>
-          <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen} onParametersClose={()=>setZhsCourseSettingsOpen(false)}/>
+          <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
         </>:<>
           <div className="sf-course-scope-note" role="note">
             <span>当前课堂范围可能包含其他课程。</span>

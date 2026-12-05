@@ -144,3 +144,31 @@
   outline:var(--sf-focus-width) solid var(--sf-accent);
   outline-offset:var(--sf-focus-offset);
 }
+
+/* Course parameter drawer: the prototype's full-height right-hand surface.
+   The generic settings dialog remains unchanged for all other callers. */
+.app.sf-shell.sf-settings-overlay.sf-course-settings-overlay{
+  align-items:stretch;justify-content:flex-end;padding:0;overflow:hidden;
+  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);
+}
+.sf-settings-modal.sf-course-settings-drawer{
+  flex:0 1 auto;width:min(100%,460px);height:100%;max-height:100%;min-height:0;
+  border-radius:16px 0 0 16px;border-width:0 0 0 1px;
+  background:var(--sf-surface-1);box-shadow:-12px 0 40px rgba(15,23,42,.13);
+  animation:sf-course-settings-slide-in 230ms var(--sf-spring) both;
+}
+.sf-course-settings-drawer .sf-settings-modal-heading{padding:18px 20px 16px}
+.sf-course-settings-drawer .sf-settings-modal-kicker{font-size:12px;letter-spacing:0;line-height:1.5}
+.sf-course-settings-drawer .sf-settings-modal-close{width:28px;height:28px;border:1px solid var(--sf-border);background:var(--sf-surface-control)}
+.sf-course-settings-drawer .sf-settings-modal-body{flex:1 1 auto;padding:16px 18px;scrollbar-gutter:auto}
+.sf-course-settings-drawer .sf-settings-modal-navigation{padding:10px 18px;background:transparent;border:0}
+.sf-course-settings-drawer .sf-settings-modal-footer{padding:12px 18px;justify-content:space-between}
+.sf-course-settings-drawer .sf-settings-modal-footer .actions{gap:8px;justify-content:flex-end;margin-left:auto}
+.sf-course-settings-drawer .sf-settings-modal-footer button{min-height:32px;min-width:0;padding:5px 12px;border-radius:999px;font-size:13px;line-height:1.35}
+.sf-course-settings-drawer .sf-settings-menu{padding:2.5px;gap:2px;border-radius:10px;width:fit-content}
+.sf-course-settings-drawer .sf-settings-menu button{min-height:28px;padding:4px 12px;border:0;border-radius:7.5px;font-size:13px;font-weight:500;flex:0 1 auto}
+.sf-course-settings-drawer .sf-settings-menu button[aria-pressed="true"]{font-weight:600}
+.sf-course-settings-drawer .sf-course-settings-draft-note{color:var(--sf-ink-3);font-size:12px;line-height:1.45;margin-right:auto}
+@keyframes sf-course-settings-slide-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
+@media(max-width:460px){.sf-settings-modal.sf-course-settings-drawer{width:100%;border-radius:0}.sf-course-settings-drawer .sf-settings-modal-footer{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.sf-settings-modal.sf-course-settings-drawer{animation:none}}

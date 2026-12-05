@@ -31,10 +31,10 @@ test("selected course offers one parameter entry and hides duplicate ZHS entry",
   assert.match(course,/sf-course-platform-settings-action/);
   assert.match(course,/\?"本课参数":"平台设置"\}\s*<\/button>/);
   assert.match(course,/parametersOpen=\{zhsCourseSettingsOpen\}/);
-  assert.match(zhs,/hideTrigger\?InlineCourseSettings:SettingsDialog/);
+  assert.match(zhs,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课参数设置" drawer/);
 });
 
-test("controlled ZHS inline settings open from course toolbar and leave runner settings mounted when closed",async()=>{
+test("controlled ZHS drawer open from course toolbar and leave runner settings mounted when closed",async()=>{
   const previous=global.window;
   const storage=new Map();
   global.window={localStorage:{
@@ -61,8 +61,8 @@ test("controlled ZHS inline settings open from course toolbar and leave runner s
       validateZhsOptions:x=>x?.scope_mode==="all"
     },
     "ui/SettingsDialog.tsx":{
-      SettingsDialog:({open,onClose,navigation,children,footer})=>open
-        ?React.createElement("div",{id:"controlled-dialog"},
+      SettingsDialog:({open,onClose,navigation,children,footer,drawer})=>open
+        ?React.createElement("div",{id:"controlled-dialog","data-drawer":drawer},
           React.createElement("button",{id:"close-dialog",onClick:onClose},"关闭"),
           navigation,children,footer)
         :null
@@ -75,23 +75,24 @@ test("controlled ZHS inline settings open from course toolbar and leave runner s
   });
   try{
     await act(async()=>{view=create(make(false));});
-    assert.equal(view.root.findAllByProps({className:"sf-course-inline-params"}).length,0);
+    assert.equal(view.root.findAllByProps({id:"controlled-dialog"}).length,0);
     assert.ok(ready.some(x=>x?.scope_mode==="all"),
       "course runner should receive stored options even while dialog is hidden");
     assert.doesNotMatch(textOf(view.root),/点击设置/);
     const before=reads.length;
     await act(async()=>view.update(make(true)));
-    assert.equal(view.root.findAllByProps({className:"sf-course-inline-params"}).length,1);
+    assert.equal(view.root.findAllByProps({id:"controlled-dialog"}).length,1);
     assert.ok(reads.length>before,"opening should re-read the persisted course settings");
     const buttons=view.root.findAllByType("button");
     const scope=buttons.find(n=>textOf(n)==="课程范围");
     assert.ok(scope);
     await act(async()=>scope.props.onClick());
     assert.match(textOf(view.root),/本次选择的资源类型/);
-    await act(async()=>buttons.find(n=>textOf(n)==="收起参数").props.onClick());
+    assert.equal(view.root.findByProps({id:"controlled-dialog"}).props["data-drawer"],true);
+    await act(async()=>view.root.findByProps({id:"close-dialog"}).props.onClick());
     assert.equal(closes,1);
     await act(async()=>view.update(make(false)));
-    assert.equal(view.root.findAllByProps({className:"sf-course-inline-params"}).length,0);
+    assert.equal(view.root.findAllByProps({id:"controlled-dialog"}).length,0);
     assert.ok(ready.at(-1)?.scope_mode==="all",
       "hiding the editor must not erase the validated runner settings");
   }finally{
@@ -120,4 +121,12 @@ test("prototype switches retain native input and original 40 by 24 geometry",()=
  assert.match(css,/\.sf-switch-thumb\{[^}]*width:20px;height:20px/);
  assert.match(css,/\.sf-switch input:checked\{background:var\(--sf-ok\)\}/);
  assert.doesNotMatch(css,/\.sf-switch\{width:42px;height:24px\}/);
+});
+
+test("course parameter drawer has independent scroll and a fixed footer",()=>{
+ const css=fs.readFileSync(path.join(root,"ui/settingsDialog.css"),"utf8");
+ assert.match(css,/sf-course-settings-overlay\{[^}]*justify-content:flex-end/);
+ assert.match(css,/sf-settings-modal\.sf-course-settings-drawer\{[^}]*width:min\(100%,460px\);height:100%/);
+ assert.match(css,/\.sf-course-settings-drawer \.sf-settings-modal-body\{flex:1 1 auto/);
+ assert.match(css,/sf-course-settings-slide-in/);
 });

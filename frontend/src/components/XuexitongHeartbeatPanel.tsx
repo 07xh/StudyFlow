@@ -5,6 +5,7 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
 import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
+import {SettingsDialog} from "../ui/SettingsDialog";
 import "./XuexitongHeartbeatPanel.css";
 
 export type HeartbeatTaskView={
@@ -46,8 +47,8 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
-export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose}:{
-  course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;
+export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false}:{
+  course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;dark?:boolean;
 }){
   const [speed,setSpeed]=useState(1);
   const [jobs,setJobs]=useState(2);
@@ -203,15 +204,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const queue=currentStatus?.queue;
   const controls=currentStatus?.queue_controls;
 
-  return <section className="sf-platform-settings-view sf-xxt-runtime" aria-label="学习通本地心跳任务">
-    <p className="sf-hint">
-      本地计时不代表学习通已确认完成。运行章节数来自执行器实时状态，排队任务不会算作正在运行；启动前读取最新预设，仅主动修改的参数会同步保存。
-    </p>
-
-    {parametersOpen&&<section className="sf-course-inline-params" aria-label="本课参数">
-      <header className="sf-course-inline-params-heading"><strong>本课参数</strong>{onParametersClose&&<button type="button" className="sf-btn-ghost" onClick={onParametersClose}>收起参数</button>}</header>
-      <div className="sf-course-inline-params-body">
-    <div className="sf-settings-row sf-course-inline-fields">
+  const parameterFields=(<div className="sf-settings-row sf-course-inline-fields">
       <label>速度
         <input type="number" min={0.25} max={2} step={0.25} value={speed}
           disabled={running||busy||!desktop}
@@ -235,8 +228,21 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
           onChange={event=>setInstant(event.target.checked)}/>
         首包申报整段完成
       </label>
-    </div>
-      </div>
+    </div>);
+
+  return <section className="sf-platform-settings-view sf-xxt-runtime" aria-label="学习通本地心跳任务">
+    <p className="sf-hint">
+      本地计时不代表学习通已确认完成。运行章节数来自执行器实时状态，排队任务不会算作正在运行；启动前读取最新预设，仅主动修改的参数会同步保存。
+    </p>
+
+    {onParametersClose?<SettingsDialog open={parametersOpen} dark={dark} drawer title="本课参数设置"
+      kicker={"学习通 · "+course.title} onClose={onParametersClose}
+      footer={<><span className="sf-course-settings-draft-note">当前修改用于下次启动</span><button type="button" className="primary" onClick={onParametersClose}>确定</button></>}>
+      <section className="sf-xxt-runtime sf-course-parameter-form">
+        {parameterFields}
+      </section>
+    </SettingsDialog>:parametersOpen&&<section className="sf-course-inline-params" aria-label="本课参数">
+      {parameterFields}
     </section>}
 
     <div className="sf-actions actions">

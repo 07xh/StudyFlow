@@ -482,7 +482,7 @@ export function LegacyPlaybackPanel({
       <small className="sf-ykt-live-note">本轮视频执行结束或跳过不代表平台已完成。并发模式下按原版 Worker 实际调用归属记录本地事件及服务器响应；未能归属的进度仍留空。单节是否完成以课程章节中的服务器只读核验为准，诊断区最近值也不代表课程总进度。</small>
       </details>
     </div>}
-    {platform === "zhidao"&&<ZhsTaskSettingsPanel desktop={desktop} dark={dark} courseId={selection} courseType={selectedCourse?.course_type}
+    {platform === "zhidao"&&<ZhsTaskSettingsPanel desktop={desktop} dark={dark} courseId={selection} courseTitle={selectedCourse?.title} courseType={selectedCourse?.course_type}
       settingsOpen={courseSettingsOpen} onSettingsClose={onCourseSettingsClose} hideTrigger={detailMode}
       onReady={setZhsOptions} onEvent={onEvent}/>}
     {platform === "zhidao"&&!detailMode&&<div className="legacy-field">

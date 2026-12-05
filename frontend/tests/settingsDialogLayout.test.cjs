@@ -11,13 +11,13 @@ test("platform settings use a dedicated workspace route, not a modal",()=>{
   for(const name of ["account","parameters","advanced"])assert.match(app,new RegExp('platformSettingsSection==="'+name+'"'));
   assert.match(shell,/"platform-settings"/);
 });
-test("course parameters use an inset surface and platform settings keep their workspace without unmounting the runner",()=>{
+test("course parameters use a right drawer and platform settings retain their workspace",()=>{
   const zhs=source("components/ZhsTaskSettingsPanel.tsx");
   const ykt=source("components/YuketangTaskArea.tsx");
   const legacy=source("components/LegacyPlaybackPanel.tsx");
-  assert.match(zhs,/hideTrigger\?InlineCourseSettings:SettingsDialog/);
-  assert.match(zhs,/<SettingsSurface open=\{opened\}/);
-  assert.match(zhs,/className="sf-course-inline-params"/);
+  assert.match(zhs,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课参数设置" drawer/);
+  assert.match(source("components/XuexitongHeartbeatPanel.tsx"),/<SettingsDialog open=\{parametersOpen\} dark=\{dark\} drawer/);
+  assert.match(source("ui/SettingsDialog.tsx"),/drawer\?" sf-course-settings-drawer":""/);
   assert.doesNotMatch(ykt,/<SettingsDialog|settingsOpen/);
   assert.match(ykt,/if\(view==="player"\)return <LegacyPlaybackPanel/);
   assert.match(legacy,/<ZhsTaskSettingsPanel/);

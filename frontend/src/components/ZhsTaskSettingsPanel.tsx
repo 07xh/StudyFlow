@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {RefreshCw,Save,SlidersHorizontal} from "lucide-react";
 import {SettingsDialog} from "../ui/SettingsDialog";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail} from "../bridge";
@@ -22,21 +22,8 @@ function safeItems(detail:ZhidaoCourseDetail|null,courseId:string):Item[]{
       (item.chapter_name||"未分组章节"),completed:detail.course_type==="ai"?Boolean(item.fully_progressed):Boolean(item.server_completed)}];
   });
 }
-function InlineCourseSettings({open,title,onClose,navigation,children,footer}:{
-  open:boolean;dark:boolean;title:string;onClose:()=>void;navigation?:ReactNode;contentKey?:string;children:ReactNode;footer?:ReactNode;
-}){
-  if(!open)return null;
-  return <section className="sf-course-inline-params" aria-label="本课参数">
-    <header className="sf-course-inline-params-heading"><strong>{title}</strong>
-      <button type="button" className="sf-btn-ghost" onClick={onClose}>收起参数</button>
-    </header>
-    {navigation&&<div className="sf-course-inline-params-nav">{navigation}</div>}
-    <div className="sf-course-inline-params-body">{children}</div>
-    {footer&&<footer className="sf-course-inline-params-footer">{footer}</footer>}
-  </section>;
-}
-export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onReady,onEvent,settingsOpen,onSettingsClose,hideTrigger=false}:{
-  desktop:boolean;dark?:boolean;courseId:string;courseType?:"ai"|"shared"|null;
+export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,courseType,onReady,onEvent,settingsOpen,onSettingsClose,hideTrigger=false}:{
+  desktop:boolean;dark?:boolean;courseId:string;courseTitle?:string;courseType?:"ai"|"shared"|null;
   onReady?:(options:OriginalZhsOptions|null)=>void;onEvent?:TaskRecorder;
   settingsOpen?:boolean;onSettingsClose?:()=>void;hideTrigger?:boolean;
 }){
@@ -235,7 +222,6 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
     return [...map.entries()];
   },[items]);
 
-  const SettingsSurface=hideTrigger?InlineCourseSettings:SettingsDialog;
   return <div className="sf-inline-settings">
     {!hideTrigger&&<button type="button" className="sf-inline-settings__toggle" aria-expanded={opened}
       onClick={openSettings}>
@@ -256,7 +242,8 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
       <button className="secondary" type="button" disabled={busy||!desktop}
         onClick={()=>void load()}><RefreshCw size={14}/>重试读取</button>
     </div>}
-    <SettingsSurface open={opened} dark={dark} title="本课参数"
+    <SettingsDialog open={opened} dark={dark} title="本课参数设置" drawer
+      kicker={courseTitle?"知到 · "+courseTitle:"知到 · 当前课程"}
       onClose={closeSettings}
       navigation={<nav className="sf-settings-menu" aria-label="课程参数分类">
         {([["parameters","运行参数"],["scope","课程范围"],["advanced","高级说明"]] as const).map(([id,label])=>
@@ -274,7 +261,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
         <button className="primary" type="button" disabled={!desktop||busy||!valid||!dirty}
           onClick={()=>void save()}><Save size={15}/>保存参数</button>
       </div>}>
-      <section className="legacy-playback-panel sf-yuketang-settings-panel">
+      <section className="legacy-playback-panel sf-yuketang-settings-panel sf-course-parameter-form">
       <div className="section-head"><div><h3>ZHS 0.1.5 任务参数</h3></div>
         <span className="legacy-run-state">{loadState==="ready"?"本机参数已加载":
           loadState==="loading"?"读取中":"读取失败"}</span></div>
@@ -401,6 +388,6 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
       </div>
       {message&&<p className="legacy-state-note" role="status">{message}</p>}
       </section>
-    </SettingsSurface>
+    </SettingsDialog>
   </div>;
 }
