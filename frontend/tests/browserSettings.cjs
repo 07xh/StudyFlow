@@ -46,9 +46,9 @@ const server=http.createServer((req,res)=>{
    assert.ok(after.y>=mainBox.y-1,'Platform settings categories remain inside the visible workspace while scrolling');
    await page.locator('main').evaluate(e=>{e.scrollTop=0;});
    await navigation.getByRole('button',{name:'账号与连接',exact:true}).click();
-   assert.equal(await platformSettingsPage.getByRole('heading',{name:'账号与连接',exact:true}).count(),1,'Category navigation updates the page content');
+   assert.equal(await platformSettingsPage.locator('.sf-system-settings-heading').innerText(),'账号与连接','Category navigation updates the page content');
    await navigation.getByRole('button',{name:'高级管理',exact:true}).click();
-   assert.equal(await platformSettingsPage.getByRole('heading',{name:'高级管理',exact:true}).count(),1);
+   assert.equal(await platformSettingsPage.locator('.sf-system-settings-heading').innerText(),'高级管理');
    assert.equal(await platformSettingsPage.evaluate(e=>e.scrollWidth>e.clientWidth),false,'Platform settings page cannot overflow horizontally');
    assert.equal(await content.evaluate(e=>e.scrollWidth>e.clientWidth),false,'Long platform settings content must fit');
    await page.screenshot({path:path.join(output,'settings-'+theme+'-'+width+'.png')});
