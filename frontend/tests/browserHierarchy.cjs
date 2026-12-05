@@ -28,7 +28,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('#app-shell > main > .sf-prototype-topbar').count(),1,'Original prototype topbar is inside the workspace');
    assert.equal(await page.locator('.sf-floating-nav,.sf-workspace-header,.sf-page-heading').count(),0,'Legacy LightC chrome and duplicate page heading are removed');
    assert.equal(await page.getByRole('heading',{level:1}).count(),1,'A single page title is rendered in the topbar');
-   assert.equal(await page.getByRole('button',{name:'应用设置',exact:true}).count(),1,'Global settings belongs to the prototype sidebar');
+   assert.equal(await sidebar.locator('button[aria-label="应用设置"]').count(),1,'Global settings belongs to the prototype sidebar');
    assert.equal(await page.locator('.sf-prototype-nativebar').count(),0,'Browser preview does not render native window controls');
    if(width>=1024){
     const rail=await sidebar.boundingBox(),top=await header.boundingBox();
@@ -48,16 +48,16 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.getByRole('progressbar').count(),0,'Empty account cannot have percentage progress');
    assert.equal(await page.getByRole('button',{name:'课程中心',exact:true}).count(),0,'The global course center navigation is removed');
    assert.equal(await page.locator('.sf-home-dashboard').count(),1,'The home page renders the 2.0.30 overview');
-   assert.equal(await page.locator('.sf-overview-stat-cell').count(),4,'The overview keeps four prototype-aligned metric cells');
-   const statLabels=(await page.locator('.sf-overview-stat-copy small').allTextContents()).map(label=>label.trim());
+   assert.equal(await page.locator('.sf-stat-grid > .sf-stat-cell').count(),4,'The overview keeps four prototype-aligned metric cells');
+   const statLabels=(await page.locator('.sf-stat-cell > .sf-meta').allTextContents()).map(label=>label.trim());
    assert.deepEqual(statLabels,['运行中','待处理异常','排队与暂停','全部课程'],'Metric order follows the approved prototype');
-   const statColumns=await page.locator('.sf-overview-stat-strip').evaluate(element=>
+   const statColumns=await page.locator('.sf-stat-grid').evaluate(element=>
     getComputedStyle(element).gridTemplateColumns.split(' ').length);
    assert.equal(statColumns,width>=1024?4:2,'Metric grid follows the prototype responsive breakpoint');
-   const queueCard=page.locator('.sf-overview-stat-cell').nth(2);
+   const queueCard=page.locator('.sf-stat-grid > .sf-stat-cell').nth(2);
    assert.equal(await queueCard.evaluate(element=>element.tagName),'BUTTON','The queue metric remains a shortcut even when its count is unavailable');
-   assert.equal(await queueCard.locator('strong').innerText(),'—','Unsupported queue counts are not fabricated as zero');
-   assert.match(await queueCard.innerText(),/未提供完整队列状态/);
+   assert.equal(await queueCard.locator('.sf-stat-num').innerText(),'—','Unsupported queue counts are not fabricated as zero');
+   assert.match(await queueCard.getAttribute('title'),/未提供完整队列状态/);
    assert.equal(await page.locator('.sf-home-runtime-panel').count(),1,'The dashboard exposes the active task stage');
    const cardsMode=page.getByRole('button',{name:'槽位卡片',exact:true});
    const listMode=page.getByRole('button',{name:'紧凑列表',exact:true});
