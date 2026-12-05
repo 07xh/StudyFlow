@@ -15,7 +15,7 @@ import {UCampusProgressVerifyPanel} from "./components/UCampusProgressVerifyPane
 import {UCampusFabricatedPanel} from "./components/UCampusFabricatedPanel";
 import {useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
 import {
-  ArrowLeft,BookOpen,ListChecks,SlidersHorizontal
+  ArrowLeft,BookOpen,ListChecks,RefreshCw,SlidersHorizontal
 } from "lucide-react";
 import {initialPlatforms} from "./platforms";
 import {invalidateCourseSync,newCourseSyncCheckpoint,shouldStartCourseSync} from "./courseAutoSync";
