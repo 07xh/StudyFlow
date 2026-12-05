@@ -20,8 +20,14 @@ const server=http.createServer((req,res)=>{
    const titlebar=await page.locator('.sf-window-titlebar').boundingBox();
    const header=await page.locator('.sf-workspace-header').boundingBox(),rail=await page.locator('aside.sf-floating-nav').boundingBox();
    assert.ok(titlebar&&header&&rail,'Custom titlebar, fixed status strip and navigation must render');
-   assert.ok(header.y>=titlebar.y+titlebar.height-1,'Platform status strip must begin below window controls');
-   assert.ok(rail.y>=header.y+header.height-1,'Navigation must begin below full-width header');
+   assert.ok(header.y>=titlebar.y+titlebar.height-1,'Workspace header must begin below window controls');
+   assert.ok(rail.y>=titlebar.y+titlebar.height-1,'Navigation must begin below window controls');
+   if(width>900){
+    assert.ok(header.x>=rail.x+rail.width-1,'Desktop header belongs to the workspace column beside the permanent rail');
+    assert.ok(Math.abs(header.y-rail.y)<1.5,'Desktop navigation and workspace header share the row below the titlebar');
+   }else{
+    assert.ok(rail.y>=header.y+header.height-1,'Compact layout places the full-width header above navigation');
+   }
    assert.equal(await page.getByRole('button',{name:'应用设置',exact:true}).count(),1,'Global settings must appear once in the titlebar');
    assert.equal(await page.getByRole('button',{name:'关闭窗口'}).count(),1,'Custom window controls must render');
    assert.equal(await page.getByRole('button',{name:'关闭窗口'}).isDisabled(),true,'Window buttons cannot invoke native commands in browser preview');
