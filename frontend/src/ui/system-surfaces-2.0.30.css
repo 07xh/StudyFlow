@@ -56,9 +56,6 @@
 .sf-shell .sf-appearance-2030 .sf-settings-line strong{font-size:14px;font-weight:550}
 .sf-shell .sf-appearance-2030 .sf-settings-line{padding:16px 0}
 .sf-shell .sf-appearance-2030 .sf-settings-line .sf-theme-previews{flex:0 1 276px}
-.sf-shell .sf-global-settings-nav .sf-setting-icon{width:26px;height:26px;border-radius:7px}
-.sf-shell .sf-global-settings-nav nav button{min-height:42px;padding:7px 9px}
-@media(max-width:620px){.sf-shell .sf-appearance-2030 .sf-settings-line .sf-theme-previews{flex-basis:100%;width:100%}.sf-shell .sf-global-settings-nav nav button{min-height:36px}}
 
 /* Shared event row icon and typography from the prototype diagnostic timeline. */
 .sf-shell .sf-system-records .sf-history-list .sf-event-icon{display:grid;place-items:center;color:var(--sf-ink-2)}
