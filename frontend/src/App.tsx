@@ -620,7 +620,7 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
     if(field==="classroom_id"||field==="university_id"||field==="sign"){setVideos([]);setScopeDirty(true);}
     if(field==="sign")setSignDirty(true);
   }
-  const inspectCourse=useCallback((course:Course)=>{
+  function inspectCourse(course:Course){
     if(course.platform==="zhidao"){
       setAutoVerify(previous=>previous.courseId===course.course_id?previous:{
         ...previous,courseId:course.course_id,
@@ -629,7 +629,7 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
     }
     setZhsCourseSettingsOpen(false);
     setPlatformSettingsOpen(null);setCourseLogsOpen(false);setSelectedCourse(course);setPage("platform-"+course.platform as Page);
-  },[]);
+  }
   function renderPlatformLogin(platform:Platform){
     if(platform==="zhidao")return <><ZhidaoLoginPanel desktop={desktop} busy={Boolean(busy)}
       onOpenNative={()=>setQrOpen(true)}
@@ -966,9 +966,15 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
   const selectWorkspaceCourse=useCallback((item:RecordItem)=>{
     const course=platforms[item.platform].courses.find(candidate=>candidate.course_id===item.id&&!candidate.stale);
     if(!course)return;
-    inspectCourse(course);
+    if(course.platform==="zhidao"){
+      setAutoVerify(previous=>previous.courseId===course.course_id?previous:{
+        ...previous,courseId:course.course_id,enabled:previous.preferences[course.course_id]??true
+      });
+    }
+    setZhsCourseSettingsOpen(false);setPlatformSettingsOpen(null);setCourseLogsOpen(false);
+    setSelectedCourse(course);setPage("platform-"+course.platform as Page);
     void loadWorkspaceCourse(item);
-  },[platforms,inspectCourse,loadWorkspaceCourse]);
+  },[platforms,loadWorkspaceCourse]);
   const renderWorkspaceEngine=(tab:WorkspaceEngineTab)=>{
     if(tab==="tasks")return <>
       <TaskRecoveryPanel desktop={desktop} consentAccepted={consentAccepted} visible
