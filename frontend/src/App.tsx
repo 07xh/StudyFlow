@@ -44,6 +44,12 @@ import {
 import type {Config,Video,YuketangScope} from "./bridge";
 import type {Course,Platform,PlatformState} from "./types";
 import {AppShell,type Page} from "./ui/AppShell";
+import {Workspace,type WorkspaceEngineTab} from "./prototype2030/Workspace";
+import {PlatformConnections} from "./prototype2030/PlatformConnections";
+import {adaptReadOnlyDirectory} from "./prototype2030/directoryAdapter";
+import {courseIdentity,type Page as WorkspacePage,type RecordItem,type Lesson,type TaskDetail} from "./prototype2030/model";
+import {loadCourseChapterDirectory,loadLessonTaskDetails,type ReadOnlyRequest,type ReadOnlySource} from "./prototype2030/readOnlySource";
+import type {ChapterDirectory} from "./prototype2030/chapterAdapter";
 import {CollapsibleSection} from "./ui/CollapsibleSection";
 import {courseMetric,platformNames,selectedSessionCourse,platformProgressOverview,type YuketangVideoSummary} from "./presentation";
 import {PlatformCourseList} from "./ui/PlatformCourseList";
@@ -58,6 +64,21 @@ import {DeveloperSitePanel} from "./ui/DeveloperSitePanel";
 import {AboutOpenSourcePanel} from "./ui/AboutOpenSourcePanel";
 
 const emptyConfiguration:Config={session_id:"",csrf_token:"",classroom_id:"",university_id:"",sign:""};
+const workspaceReadOnlySource:ReadOnlySource={
+  fetchStatuses,
+  fetchCourses:fetchCoursesFromDesktop,
+  request:<T,>(message:ReadOnlyRequest)=>request<T>(message)
+};
+function workspacePageFromLegacy(page:Page):WorkspacePage{
+  if(page.startsWith("platform-"))return page.slice("platform-".length) as WorkspacePage;
+  if(page==="tasks"||page==="records"||page==="logs")return "engine";
+  return "overview";
+}
+function legacyPageFromWorkspace(page:WorkspacePage):Page{
+  if(page==="zhidao"||page==="yuketang"||page==="xuexitong"||page==="ucampus")return "platform-"+page as Page;
+  if(page==="engine")return "tasks";
+  return "home";
+}
 const ACTIVITY_KEY="studyflow.activity.v1";
 const PLATFORM_LOGIN_EXPANDED_KEY="studyflow.platform-login.expanded.v1";
 type CourseSyncPhase="idle"|"syncing"|"synced"|"failed";
@@ -77,8 +98,29 @@ function readActivity():ActivityEntry[]{
   }catch{return [];}
 }
 
-export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
+export type AppProps={onStartupReady?:()=>void;uiMode?:"legacy"|"prototype2030"};
+export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
   const [page,setPage]=useState<Page>("home");
+  const [workspacePage,setWorkspacePage]=useState<WorkspacePage>("overview");
+  const [workspaceEngineTab,setWorkspaceEngineTab]=useState<WorkspaceEngineTab>("tasks");
+  const workspacePageOrigin=useRef<Page|null>(null);
+  const handleWorkspacePageChange=useCallback((next:WorkspacePage)=>{
+    setWorkspacePage(next);
+    const legacy=legacyPageFromWorkspace(next);
+    if(legacy!==page){workspacePageOrigin.current=legacy;setPage(legacy);}
+    else workspacePageOrigin.current=null;
+    setPlatformSettingsOpen(null);
+    setZhsCourseSettingsOpen(false);
+    setSelectedCourse(null);
+  },[page]);
+  useEffect(()=>{
+    if(workspacePageOrigin.current===page){workspacePageOrigin.current=null;return;}
+    workspacePageOrigin.current=null;
+    setWorkspacePage(workspacePageFromLegacy(page));
+    if(page==="tasks")setWorkspaceEngineTab("tasks");
+    else if(page==="records")setWorkspaceEngineTab("records");
+    else if(page==="logs")setWorkspaceEngineTab("logs");
+  },[page]);
   const [globalSettingsOpen,setGlobalSettingsOpen]=useState(false);
   const [globalSettingsTab,setGlobalSettingsTab]=useState<GlobalSettingsTab>("general");
   function openGlobalSettings(tab:GlobalSettingsTab="general"){
@@ -151,6 +193,15 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const desktop=isDesktop();
   const [consentAccepted,setConsentAccepted]=useState(!desktop);
   const runtime=useRuntimeTasks(desktop&&consentAccepted);
+  const [workspaceChapters,setWorkspaceChapters]=useState<ChapterDirectory[]>([]);
+  const [workspaceChapterStates,setWorkspaceChapterStates]=useState<Partial<Record<string,{status:"loading"|"error";message?:string}>>>({});
+  const [workspaceLessonDetails,setWorkspaceLessonDetails]=useState<Record<string,TaskDetail[]>>({});
+  const [workspaceLessonDetailStates,setWorkspaceLessonDetailStates]=useState<Record<string,{status:"loading"|"error"|"ready";message?:string}>>({});
+  const workspaceDirectoryGeneration=useRef(0);
+  const workspaceLoadedCourses=useRef(new Set<string>());
+  const workspaceLoadingCourses=useRef(new Set<string>());
+  const workspaceLoadedLessons=useRef(new Set<string>());
+  const workspaceLoadingLessons=useRef(new Set<string>());
   // Restore only an explicitly enabled read-only U校园 progress check after
   // StudyFlow restarts. The backend persists a scoped checkpoint and rate-limits
   // GET requests; this never resumes fabricated playback or sends heartbeats.
@@ -270,6 +321,74 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   }
 
   const courses=useMemo(()=>Object.values(platforms).flatMap(item=>item.courses),[platforms]);
+  const workspaceSnapshot=useMemo(()=>({
+    ...adaptReadOnlyDirectory(Object.values(platforms),workspaceChapters),
+    chapterStates:workspaceChapterStates
+  }),[platforms,workspaceChapters,workspaceChapterStates]);
+  function clearWorkspacePlatformCache(platform:Platform){
+    workspaceDirectoryGeneration.current++;
+    const prefix=platform+":";
+    for(const key of [...workspaceLoadedCourses.current])if(key.startsWith(prefix))workspaceLoadedCourses.current.delete(key);
+    for(const key of [...workspaceLoadingCourses.current])if(key.startsWith(prefix))workspaceLoadingCourses.current.delete(key);
+    for(const key of [...workspaceLoadedLessons.current])if(key.startsWith(prefix))workspaceLoadedLessons.current.delete(key);
+    for(const key of [...workspaceLoadingLessons.current])if(key.startsWith(prefix))workspaceLoadingLessons.current.delete(key);
+    setWorkspaceChapters(previous=>previous.filter(entry=>entry.platform!==platform));
+    setWorkspaceChapterStates(previous=>{const next={...previous};for(const key of Object.keys(next))if(key.startsWith(prefix))delete next[key];return next;});
+    setWorkspaceLessonDetails(previous=>{const next={...previous};for(const key of Object.keys(next))if(key.startsWith(prefix))delete next[key];return next;});
+    setWorkspaceLessonDetailStates(previous=>{const next={...previous};for(const key of Object.keys(next))if(key.startsWith(prefix))delete next[key];return next;});
+  }
+  const loadWorkspaceCourse=useCallback(async(item:RecordItem,force=false)=>{
+    if(!desktop||!consentAccepted)return;
+    const key=courseIdentity(item);
+    if(workspaceLoadingCourses.current.has(key)||(!force&&workspaceLoadedCourses.current.has(key)))return;
+    const course=platforms[item.platform].courses.find(candidate=>candidate.course_id===item.id&&!candidate.stale);
+    if(!course||platforms[item.platform].status!=="connected")return;
+    const revision=workspaceDirectoryGeneration.current;
+    workspaceLoadingCourses.current.add(key);
+    setWorkspaceChapterStates(previous=>({...previous,[key]:{status:"loading"}}));
+    try{
+      const entry=await loadCourseChapterDirectory(workspaceReadOnlySource,course);
+      if(revision!==workspaceDirectoryGeneration.current)return;
+      setWorkspaceChapters(previous=>[...previous.filter(existing=>!(existing.platform===entry.platform&&existing.courseId===entry.courseId)),entry]);
+      workspaceLoadedCourses.current.add(key);
+      setWorkspaceChapterStates(previous=>{const next={...previous};delete next[key];return next;});
+    }catch(error){
+      if(revision===workspaceDirectoryGeneration.current)
+        setWorkspaceChapterStates(previous=>({...previous,[key]:{status:"error",message:friendlyBridgeError(error)}}));
+    }finally{workspaceLoadingCourses.current.delete(key);}
+  },[desktop,consentAccepted,platforms]);
+  const loadWorkspaceLesson=useCallback(async(item:RecordItem,lesson:Lesson)=>{
+    if(!desktop||!consentAccepted||(item.platform!=="xuexitong"&&item.platform!=="ucampus"))return;
+    const key=courseIdentity(item)+"|"+lesson.id;
+    if(workspaceLoadedLessons.current.has(key)||workspaceLoadingLessons.current.has(key))return;
+    const course=platforms[item.platform].courses.find(candidate=>candidate.course_id===item.id&&!candidate.stale);
+    if(!course||platforms[item.platform].status!=="connected")return;
+    const revision=workspaceDirectoryGeneration.current;
+    workspaceLoadingLessons.current.add(key);
+    setWorkspaceLessonDetailStates(previous=>({...previous,[key]:{status:"loading"}}));
+    try{
+      const details=await loadLessonTaskDetails(workspaceReadOnlySource,course,lesson);
+      if(revision!==workspaceDirectoryGeneration.current)return;
+      setWorkspaceLessonDetails(previous=>({...previous,[key]:details}));
+      setWorkspaceLessonDetailStates(previous=>({...previous,[key]:{status:"ready"}}));
+      workspaceLoadedLessons.current.add(key);
+    }catch(error){
+      if(revision===workspaceDirectoryGeneration.current)
+        setWorkspaceLessonDetailStates(previous=>({...previous,[key]:{status:"error",message:friendlyBridgeError(error)}}));
+    }finally{workspaceLoadingLessons.current.delete(key);}
+  },[desktop,consentAccepted,platforms]);
+  const refreshWorkspaceCourse=useCallback((item:RecordItem)=>{
+    const key=courseIdentity(item),prefix=key+"|";
+    workspaceDirectoryGeneration.current++;
+    workspaceLoadedCourses.current.delete(key);workspaceLoadingCourses.current.delete(key);
+    for(const lessonKey of [...workspaceLoadedLessons.current])if(lessonKey.startsWith(prefix))workspaceLoadedLessons.current.delete(lessonKey);
+    for(const lessonKey of [...workspaceLoadingLessons.current])if(lessonKey.startsWith(prefix))workspaceLoadingLessons.current.delete(lessonKey);
+    setWorkspaceChapters(previous=>previous.filter(entry=>!(entry.platform===item.platform&&entry.courseId===item.id)));
+    setWorkspaceChapterStates(previous=>{const next={...previous};delete next[key];return next;});
+    setWorkspaceLessonDetails(previous=>{const next={...previous};for(const lessonKey of Object.keys(next))if(lessonKey.startsWith(prefix))delete next[lessonKey];return next;});
+    setWorkspaceLessonDetailStates(previous=>{const next={...previous};for(const lessonKey of Object.keys(next))if(lessonKey.startsWith(prefix))delete next[lessonKey];return next;});
+    void loadWorkspaceCourse(item,true);
+  },[loadWorkspaceCourse]);
   const yuketangSummaries=useMemo(()=>{
     const results:Record<string,YuketangVideoSummary>={};
     for(const course of platforms.yuketang.courses){
@@ -316,6 +435,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       // A signed-out platform must invalidate older asynchronous course responses.
       for(const status of statuses){
         if(platformInfo(status.platform)&&status.status!=="connected"){
+          clearWorkspacePlatformCache(status.platform);
           invalidateCourseSync(syncCheckpoints.current[status.platform]);
           if(status.platform==="yuketang")resetYuketangVerification();
         }
@@ -506,7 +626,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     if(field==="classroom_id"||field==="university_id"||field==="sign"){setVideos([]);setScopeDirty(true);}
     if(field==="sign")setSignDirty(true);
   }
-  function inspectCourse(course:Course){
+  const inspectCourse=useCallback((course:Course)=>{
     if(course.platform==="zhidao"){
       setAutoVerify(previous=>previous.courseId===course.course_id?previous:{
         ...previous,courseId:course.course_id,
@@ -515,7 +635,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     }
     setZhsCourseSettingsOpen(false);
     setPlatformSettingsOpen(null);setCourseLogsOpen(false);setSelectedCourse(course);setPage("platform-"+course.platform as Page);
-  }
+  },[]);
   function renderPlatformLogin(platform:Platform){
     if(platform==="zhidao")return <><ZhidaoLoginPanel desktop={desktop} busy={Boolean(busy)}
       onOpenNative={()=>setQrOpen(true)}
@@ -680,6 +800,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   }
 
   function invalidatePlatform(platform:Platform, resetStatus = false){
+    clearWorkspacePlatformCache(platform);
     invalidateCourseSync(syncCheckpoints.current[platform]);
     if(platform==="yuketang")resetYuketangVerification();
     setSyncFeedback(previous=>({...previous,[platform]:{phase:"idle",error:""}}));
@@ -848,7 +969,101 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
 
   const renderTasks=()=> <RuntimeTaskList loading={runtime.loading} tasks={runtime.tasks} courses={courses} events={activity} desktop={desktop} onRefresh={runtime.refresh} onInspect={inspectCourse}
     onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;
+  const selectWorkspaceCourse=useCallback((item:RecordItem)=>{
+    const course=platforms[item.platform].courses.find(candidate=>candidate.course_id===item.id&&!candidate.stale);
+    if(!course)return;
+    inspectCourse(course);
+    void loadWorkspaceCourse(item);
+  },[platforms,inspectCourse,loadWorkspaceCourse]);
+  const renderWorkspaceEngine=(tab:WorkspaceEngineTab)=>{
+    if(tab==="tasks")return <>
+      <TaskRecoveryPanel desktop={desktop} consentAccepted={consentAccepted} visible
+        tasks={runtime.tasks} loading={runtime.loading}
+        connected={{zhidao:platforms.zhidao.status==="connected",yuketang:platforms.yuketang.status==="connected"}}
+        courses={courses} onRefresh={runtime.refresh}/>
+      {renderTasks()}
+    </>;
+    if(tab==="records")return <ExecutionRecordsView activity={activity} courses={courses}
+      filter={recordFilter} onFilterChange={setRecordFilter} inspectCourse={inspectCourse}/>;
+    return <OperationLogsView activity={activity} courses={courses}
+      filter={logFilter} onFilterChange={setLogFilter} inspectCourse={inspectCourse}
+      onClear={()=>setClearLogsOpen(true)}/>;
+  };
+  const renderWorkspaceCourseOperations=(item:RecordItem)=>{
+    const course=platforms[item.platform].courses.find(candidate=>candidate.course_id===item.id&&!candidate.stale);
+    if(!course)return null;
+    return <details className="sf-2030-course-operations">
+      <summary>展开原有课程功能（播放、进度核验、掌握度与课程日志）</summary>
+      <div className="sf-2030-course-operations-body">{renderCourseWorkspace(course)}</div>
+    </details>;
+  };
 
+  if(uiMode==="prototype2030"){
+    const workspaceHeaderPlatform=(workspacePage==="zhidao"||workspacePage==="yuketang"||workspacePage==="xuexitong"||workspacePage==="ucampus")?workspacePage:null;
+    return <>
+      <Workspace snapshot={workspaceSnapshot} page={workspacePage} onPageChange={handleWorkspacePageChange}
+        engineTab={workspaceEngineTab} onEngineTabChange={setWorkspaceEngineTab}
+        themeMode={mode} onThemeModeChange={setMode}
+        onRefresh={()=>void refresh()} refreshing={busy==="status"} connectionNotice={notice}
+        lastRefreshLabel={lastStatusCheckAt.current?"最近检查："+new Date(lastStatusCheckAt.current).toLocaleTimeString():""}
+        onCourseSelected={selectWorkspaceCourse} onLessonSelected={loadWorkspaceLesson}
+        onRefreshCourse={refreshWorkspaceCourse} lessonDetails={workspaceLessonDetails}
+        lessonDetailStates={workspaceLessonDetailStates}
+        renderConnectionPanel={platform=><PlatformConnections platform={platform} desktop={desktop&&consentAccepted}
+          dark={dark} status={platforms[platform].status} onChanged={()=>{
+            invalidatePlatform(platform);
+            recordEvent(platformNames[platform],"更新账号连接","success","账号连接状态已更新");
+            void refresh();
+          }}/>}
+        renderCourseOperations={renderWorkspaceCourseOperations}
+        renderEngine={renderWorkspaceEngine}
+        renderQuestionBank={()=> <QuestionBankSettingsPanel desktop={desktop&&consentAccepted} dark={dark}/>}
+        onOpenSettings={()=>openGlobalSettings()}
+        onOpenUpdates={()=>openGlobalSettings("updates")}
+        onOpenPlatformSettings={platform=>openPlatformSettings(platform,"parameters")}/>
+      {workspaceHeaderPlatform&&<SettingsDialog open={platformSettingsOpen===workspaceHeaderPlatform} dark={dark}
+        navigation={renderSettingsNavigation(workspaceHeaderPlatform)} contentKey={platformSettingsSection}
+        title={platformNames[workspaceHeaderPlatform]+" · 设置"} onClose={closePlatformSettings}
+        footer={<div className="actions">
+          <button className="secondary" type="button" disabled={settingsDraft.saving}
+            onClick={()=>guardSettingsNavigation(()=>{setPlatformSettingsOpen(null);setPage("logs");})}>日志与诊断</button>
+          <button className="secondary" type="button" disabled={settingsDraft.saving}
+            onClick={closePlatformSettings}>关闭</button>
+        </div>}>
+        {platformSettingsOpen===workspaceHeaderPlatform&&renderPlatformSettings(workspaceHeaderPlatform)}
+      </SettingsDialog>}
+      <GlobalSettingsModal open={globalSettingsOpen} dark={dark}
+        activeTab={globalSettingsTab} onTabChange={setGlobalSettingsTab} onClose={()=>setGlobalSettingsOpen(false)}>
+        {globalSettingsTab==="questionbank"&&<QuestionBankSettingsPanel desktop={desktop&&consentAccepted} dark={dark}/>}
+        {globalSettingsTab==="general"&&<AppearanceSettings mode={mode} onModeChange={setMode} compactCards={compactCards} onCompactChange={setCompactCards}/>}
+        <UpdatePanel desktop={desktop&&consentAccepted} visible={globalSettingsOpen&&globalSettingsTab==="updates"} embedded
+          onDownloaded={setNotice} onOpenChangelog={releaseChangelog.openHistory}/>
+        {globalSettingsTab==="about"&&<AboutOpenSourcePanel desktop={desktop} onOpenDeveloper={()=>setGlobalSettingsTab("developer")}/>}
+        {globalSettingsTab==="developer"&&<DeveloperSitePanel desktop={desktop}/>}
+      </GlobalSettingsModal>
+      <StudyFlowConsentGate desktop={desktop} dark={dark} onAccepted={()=>setConsentAccepted(true)} onResolved={onStartupReady}/>
+      <ReleaseNotesDialog state={releaseChangelog.dialog} dark={dark} onClose={releaseChangelog.close}
+        onRetry={releaseChangelog.retry} onOpenUpdates={()=>{releaseChangelog.close();openGlobalSettings("updates");}}/>
+      {qrOpen&&<ZhidaoQrDialog dark={dark} onClose={()=>setQrOpen(false)}
+        onVerified={()=>{setQrOpen(false);invalidatePlatform("zhidao");recordEvent("知到","扫码登录","success","知到服务端验证通过");void refresh().then(()=>setNotice(previous=>previous||"知到登录已通过服务端核验。"));}}/>}
+      <ConfirmDialog open={discardSettingsOpen} dark={dark} danger
+        title="放弃尚未保存的修改？" description="当前设置表单中的修改还没有保存。离开后将恢复为最近一次已确认的设置。"
+        confirmLabel="放弃修改" cancelLabel="继续编辑"
+        onConfirm={()=>resolveSettingsDiscard(true)} onCancel={()=>setDiscardSettingsOpen(false)}/>
+      <ConfirmDialog open={clearLogsOpen} dark={dark} danger
+        title="清空本机操作记录？" description="将删除学序保存在本机的操作与核验记录。"
+        warning="不会删除平台课程、官方学习记录或账号凭据。清空后无法恢复这些本机记录。"
+        confirmLabel="清空记录" cancelLabel="取消"
+        onConfirm={()=>{setActivity([]);try{window.localStorage.removeItem(ACTIVITY_KEY);}catch{};setClearLogsOpen(false);}}
+        onCancel={()=>setClearLogsOpen(false)}/>
+      <ConfirmDialog open={clearDialogOpen} dark={dark} danger busy={busy==="clear"}
+        title="清除学序保存的雨课堂凭据？"
+        description="此操作将清除学序在 Windows 凭据管理器中保存的雨课堂登录会话。"
+        warning="需要重新配置会话才能继续读取课程；不会删除原版雨课堂文件或课程记录。"
+        confirmLabel="确认清除" cancelLabel="保留登录"
+        onConfirm={()=>void clear()} onCancel={()=>setClearDialogOpen(false)}/>
+    </>;
+  }
   return <>
     <AppShell page={page} settingsOpen={globalSettingsOpen} onOpenSettings={()=>openGlobalSettings()} onNavigate={next=>{
       if(next==="platform-zhidao"){goPlatform("zhidao");return;}
