@@ -12,7 +12,7 @@ const zIndex=(css,selector)=>{
 test("Zhidao QR login stays above confirmation dialogs while platform settings remains a route",()=>{
   const qr=source("ZhidaoQrDialog.tsx");
   const app=source("App.tsx");
-  const css=source("style.css");
+  const css=source("ui/foundation.css");
   assert.match(app,/onOpenNative=\{\(\)=>setQrOpen\(true\)\}/);
   assert.doesNotMatch(app,/<SettingsDialog open=\{platformSettingsOpen===platform\}/);
   assert.match(app,/page==="platform-settings"&&platformSettingsOpen&&renderPlatformSettingsPage/);
@@ -27,7 +27,7 @@ test("Zhidao QR login stays above confirmation dialogs while platform settings r
 });
 
 test("QR image remains inside scrollable dialog with readable themed controls",()=>{
-  const css=source("style.css");
+  const css=source("ui/foundation.css");
   assert.match(css,/\.qr-dialog\{[^}]*overflow:auto/);
   assert.match(css,/\.qr-image\{[^}]*object-fit:contain/);
   assert.match(css,/\.qr-backdrop \.qr-footer \.secondary\{color:var\(--qr-fg/);
