@@ -928,10 +928,13 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             onOpenResting={()=>document.getElementById("sf-resting-courses")?.scrollIntoView({behavior:"smooth",block:"start"})}/>
           <RuntimeAttention tasks={runtime.tasks} courses={courses} desktop={desktop}
             loading={runtime.loading} inspectCourse={inspectCourse}/>
-          <section className="sf-home-runtime-panel sf-t1">
+          <section className="sf-home-runtime-panel">
             <div className="section-head">
               <div><h3>正在运行</h3><p>仅显示已确认运行的真实执行器；异常状态单独提示</p></div>
-              <span className="sf-home-live-label"><span/>实时状态</span>
+              <button className="secondary sf-home-runtime-refresh" type="button"
+                disabled={!desktop||runtime.loading} onClick={()=>void runtime.refresh()}>
+                <RefreshCw size={14}/>{runtime.loading?"刷新中…":"刷新状态"}
+              </button>
             </div>
             <RuntimeTaskList compact tasks={runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable)}
               courses={courses} events={activity} desktop={desktop} loading={runtime.loading}
