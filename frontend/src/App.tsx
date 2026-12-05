@@ -5,7 +5,7 @@ import {getYuketangLiveProgress} from "./legacyPlayback";
 import {yuketangScopeIssues} from "./yuketangScopeValidation";
 import {RuntimeTaskList} from "./components/RuntimeTaskList";
 import {ExecutionRecordsView,OperationLogsView} from "./ui/ActivityViews";
-import {CourseMetrics,RecentCourses,PlatformOverview} from "./ui/HomeViews";
+import {OverviewStats,RecentCourses,PlatformOverview,RuntimeAttention} from "./ui/HomeViews";
 import {YuketangContentPanel} from "./components/YuketangContentPanel";
 import {XuexitongLoginPanel,XuexitongCourseDetailPanel,XuexitongSettingsPanel} from "./components/XuexitongPanels";
 import {XuexitongHeartbeatPanel} from "./components/XuexitongHeartbeatPanel";
@@ -293,16 +293,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     if(!selectedCourse)return;
     if(!selectedSessionCourse(courses,selectedCourse))setSelectedCourse(null);
   },[courses,selectedCourse]);
-  const verifiedCourses=useMemo(()=>courses.filter(course=>
-    !course.stale&&(course.platform==="yuketang"
-      ?courseMetric(course,yuketangSummaries[course.course_id]).percent!==null
-      :course.progress_evidence==="server_verified"&&typeof course.verified_at==="string"&&
-       course.verified_at.length>0&&course.progress_percent!==null)
-  ),[courses,yuketangSummaries]);
-  const learningCount=verifiedCourses.filter(course=>
-    course.progress_percent!==null&&course.progress_percent>0&&course.progress_percent<100).length;
-  const completedCount=verifiedCourses.filter(course=>
-    course.progress_percent!==null&&course.progress_percent>=100).length;
+
 
 
   const refresh=useCallback(async()=>{
@@ -926,26 +917,23 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         courses={courses} onRefresh={runtime.refresh}/>
       {page==="home"&&<>
         <div className="sf-home-dashboard">
-          <CourseMetrics courseCount={courses.length} learningCount={learningCount}
-            completedCount={completedCount} unverifiedCount={courses.length-verifiedCourses.length}/>
-          <div className="sf-home-dashboard-grid">
-            <div className="sf-home-main-column">
-              <section className="sf-home-runtime-panel sf-t1">
-                <div className="section-head">
-                  <div><h3>运行状态</h3><p className="sf-muted">仅显示当前已接入监控的真实执行器状态</p></div>
-                  <span className="sf-home-live-label"><span/>实时状态</span>
-                </div>
-                <RuntimeTaskList compact tasks={runtime.tasks} courses={courses} events={activity}
-                  desktop={desktop} loading={runtime.loading} onRefresh={runtime.refresh}
-                  onInspect={inspectCourse}/>
-              </section>
-              <RecentCourses courses={courses} yuketangSummaries={yuketangSummaries}
-                onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/>
+          <OverviewStats tasks={runtime.tasks} courses={courses} desktop={desktop}
+            loading={runtime.loading} onOpenTasks={()=>setPage("tasks")}
+            onOpenCourses={()=>setPage("platforms")}/>
+          <RuntimeAttention tasks={runtime.tasks} courses={courses} desktop={desktop}
+            loading={runtime.loading} inspectCourse={inspectCourse}/>
+          <section className="sf-home-runtime-panel sf-t1">
+            <div className="section-head">
+              <div><h3>正在运行</h3><p>仅显示已确认运行的真实执行器；异常状态单独提示</p></div>
+              <span className="sf-home-live-label"><span/>实时状态</span>
             </div>
-            <aside className="sf-home-platform-column" aria-label="平台连接概览">
-              {renderPlatforms()}
-            </aside>
-          </div>
+            <RuntimeTaskList compact tasks={runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable)}
+              courses={courses} events={activity} desktop={desktop} loading={runtime.loading}
+              onRefresh={runtime.refresh} onInspect={inspectCourse}/>
+          </section>
+          <div className="sf-home-platform-strip">{renderPlatforms()}</div>
+          <RecentCourses courses={courses} yuketangSummaries={yuketangSummaries}
+            onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/>
         </div>
       </>}
       {page==="tasks"&&renderTasks()}
