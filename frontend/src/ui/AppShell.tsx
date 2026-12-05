@@ -23,11 +23,17 @@ const workspaceNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
   {id:"logs",label:"日志中心",icon:Activity}
 ];
 const platformNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
+  {id:"platform-xuexitong",label:"学习通",icon:BookOpen},
   {id:"platform-zhidao",label:"知到",icon:BookOpen},
   {id:"platform-yuketang",label:"雨课堂",icon:BookOpen},
-  {id:"platform-xuexitong",label:"学习通",icon:BookOpen},
   {id:"platform-ucampus",label:"U校园",icon:BookOpen}
 ];
+const platformMarks:Partial<Record<Page,{label:string;background:string}>>={
+  "platform-xuexitong":{label:"学",background:"#007AFF"},
+  "platform-zhidao":{label:"知",background:"#34C759"},
+  "platform-yuketang":{label:"雨",background:"#5856D6"},
+  "platform-ucampus":{label:"U",background:"#8E8E93"}
+};
 const titles:Record<Page,string>={
   home:"学习总览",tasks:"学习任务",platforms:"学习平台",
   "platform-zhidao":"知到","platform-yuketang":"雨课堂","platform-xuexitong":"学习通","platform-ucampus":"U校园",
@@ -76,7 +82,9 @@ export function AppShell({
       aria-current={page===item.id?"page":undefined}
       className={["nav",page===item.id?"active":"",nested?"sf-nav-child":""].filter(Boolean).join(" ")}
       onClick={()=>onNavigate(item.id)}>
-      <item.icon size={nested?16:18}/>
+      {nested&&platformMarks[item.id]
+        ?<span className="sf-nav-platform-mark" style={{background:platformMarks[item.id]!.background}} aria-hidden="true">{platformMarks[item.id]!.label}</span>
+        :<item.icon size={nested?16:18}/>}
       <span className="nav-label">{item.label}</span>
       {page===item.id&&<span className="sf-floating-nav__active-dot" aria-hidden="true"/>}
     </button>;
