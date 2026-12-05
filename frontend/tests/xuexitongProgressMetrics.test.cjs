@@ -48,10 +48,10 @@ test("runtime shows real active and queued counts without equating local time to
     assert.match(json,/未确认完成/);
     assert.match(json,/已确认完成/);
     assert.match(json,/排队中/);
-    const bars=view.root.findAllByProps({role:"progressbar"});
+    const bars=view.root.findAllByProps({role:"img"}).filter(node=>node.props.className==="sf-track");
     assert.equal(bars.length,2);
-    assert.equal(bars[0].props["aria-valuenow"],40);
-    assert.equal(bars[1].props["aria-valuenow"],0);
+    assert.match(bars[0].props["aria-label"],/本机计时 40%.*平台返回 暂无/);
+    assert.match(bars[1].props["aria-label"],/本机计时 0%.*平台返回 100%.*平台已确认完成/);
     const check=view.root.findAllByType("input").find(item=>item.props.type==="checkbox");
     assert.equal(check.props.checked,false,"instant-complete opt-in must default unchecked");
     const metrics=view.root.findByProps({className:"sf-stat-grid"});
