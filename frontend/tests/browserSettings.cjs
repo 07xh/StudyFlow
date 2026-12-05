@@ -57,9 +57,9 @@ const server=http.createServer((req,res)=>{
    assert.equal(await global.getByRole('navigation',{name:'设置分类'}).count(),1);
    await global.getByRole('button',{name:'版本与更新'}).click();
    assert.equal(await global.getByRole('heading',{name:'版本与更新'}).count(),1);
-   await global.getByRole('button',{name:'关于与开源'}).click();
-   assert.equal(await global.getByRole('heading',{name:'关于与开源',exact:true}).count(),1);
-   await global.getByRole('button',{name:'通用设置'}).click();
+   await global.getByRole('button',{name:'校序与关于'}).click();
+   assert.equal(await global.getByRole('heading',{name:'校序与关于',exact:true}).count(),1);
+   await global.getByRole('button',{name:'外观与桌面'}).click();
    assert.equal(await global.getByRole('group',{name:'选择界面主题'}).count(),1);
    assert.equal(await global.evaluate(e=>e.scrollWidth>e.clientWidth),false,'Global settings must fit horizontally');
    await page.screenshot({path:path.join(output,'settings-global-'+theme+'-'+width+'.png')});
