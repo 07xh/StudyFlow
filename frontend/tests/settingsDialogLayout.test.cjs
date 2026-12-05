@@ -5,7 +5,7 @@ const source=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 test("platform settings use a dedicated workspace route, not a modal",()=>{
   const app=source("App.tsx"),shell=source("ui/AppShell.tsx");
   assert.match(app,/page==="platform-settings"&&platformSettingsOpen&&renderPlatformSettingsPage/);
-  assert.match(app,/className="sf-platform-settings-page"/);
+  assert.match(app,/className="sf-system-settings-page sf-platform-settings-page"/);
   assert.doesNotMatch(app,/<SettingsDialog open=\{platformSettingsOpen===platform\}/);
   assert.match(app,/function closePlatformSettings\(\)[\s\S]*setPage\("platform-"\+platform as Page\)/);
   for(const name of ["account","parameters","advanced"])assert.match(app,new RegExp('platformSettingsSection==="'+name+'"'));
