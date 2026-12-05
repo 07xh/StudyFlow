@@ -33,14 +33,16 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-filters,.sf-filter').count(),0,'The old global platform filter is removed');
    assert.equal(await page.locator('.sf-platform-card,.sf-platform-login,.sf-fold,.legacy-playback-panel').count(),0,
      'The full platform landing contains only the course library, not account or execution panels');
-   const row=page.locator('.sf-platform-toolbar');
-   const actionLabels=['账号与连接','平台设置','同步课程列表'];
+   const actionGroup=page.getByRole('group',{name:'平台操作'});
+   assert.equal(await actionGroup.count(),1,'Platform actions live in the persistent course sidebar');
+   const actionLabels=['账号与连接','平台设置','同步课程'];
    const boxes=await Promise.all(actionLabels.map(async label=>page.getByRole('button',{name:label,exact:true}).boundingBox()));
    assert.ok(boxes.every(Boolean),'All platform actions must be visible');
-   assert.ok(boxes.every(box=>Math.abs(box.y-boxes[0].y)<1.5),'Three platform actions must stay in the same row');
-   assert.ok(boxes[0].x<boxes[1].x&&boxes[1].x<boxes[2].x,'Action order must be account / settings / sync');
+   assert.ok(Math.abs(boxes[0].y-boxes[1].y)<1.5,'Account and settings actions share the first row');
+   assert.ok(boxes[2].y>boxes[1].y,'Sync action spans the next row for a clear primary utility');
+   assert.ok(boxes[2].width>=boxes[0].width,'Sync action spans the full sidebar width');
+   assert.ok(boxes[0].x<boxes[1].x,'Action order must be account / settings / sync');
    assert.equal(await page.getByRole('button',{name:'打开课程列表',exact:true}).count(),0);
-   assert.equal(await row.evaluate(element=>getComputedStyle(element).flexWrap),'nowrap');
    await page.getByRole('button',{name:'平台设置',exact:true}).click();
    assert.equal(await page.getByRole('dialog',{name:'雨课堂 · 设置'}).count(),1,
      'Platform settings open in a modal rather than replacing the course page');
@@ -92,7 +94,7 @@ const server=http.createServer((req,res)=>{
    const global=page.getByRole('dialog',{name:'设置',exact:true});
    await global.waitFor({state:'visible'});
    assert.equal(await global.count(),1,'Global settings opens as a modal instead of changing main route');
-   await global.getByRole('group',{name:'主题模式'}).getByRole('button',{name:'深色',exact:true}).click();
+   await global.getByRole('group',{name:'选择界面主题'}).getByRole('button',{name:'深色',exact:true}).click();
    assert.equal(await page.locator('.sf-global-settings-overlay.dark').count(),1,'Settings surface reflects the new dark theme');
    assert.ok((await page.locator('.sf-shell.dark').count())>=2,'Workspace also adopts the dark theme');
    await page.mouse.move(0,0);
