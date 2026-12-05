@@ -4,7 +4,8 @@ const source=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 
 test("platform settings overlay preserves selected course workspace",()=>{
   const app=source("App.tsx"),dialog=source("ui/SettingsDialog.tsx");
-  assert.match(app,/selected\?renderCourseWorkspace\(selected\):renderCourses\(platform\)/);
+  assert.match(app,/renderCourses\(platform,selected\?\.course_id\?\?""\)/);
+  assert.match(app,/selected\?renderCourseWorkspace\(selected\):<div className="sf-course-empty-stage">/);
   assert.match(app,/<SettingsDialog open=\{platformSettingsOpen===platform\}/);
   for(const name of ["account","parameters","advanced"])assert.match(app,new RegExp('platformSettingsSection==="'+name+'"'));
   assert.match(dialog,/createPortal\(/);
