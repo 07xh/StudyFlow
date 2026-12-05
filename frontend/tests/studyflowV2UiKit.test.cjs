@@ -43,6 +43,12 @@ test("ActivityRing clamps progress and exposes an accessible verified state",()=
 
 test("DualTrackProgressBar keeps unavailable and invalid measurements absent",()=>{
   const {DualTrackProgressBar}=loadSource("ui/DualTrackProgressBar.tsx");
+  const playback=fs.readFileSync(path.join(__dirname,"../src/components/LegacyPlaybackPanel.tsx"),"utf8");
+  const theme=fs.readFileSync(path.join(__dirname,"../src/ui/theme-2.0.30.css"),"utf8");
+  assert.match(playback,/DualTrackProgressBar/);
+  assert.match(playback,/localPct=\{yktProgress\?\.simulation_percent\?\?null\}/);
+  assert.match(playback,/serverPct=\{yktProgress\?\.server_percent\?\?null\}/);
+  assert.match(theme,/\.sf-dual-progress-heading/);
   const empty=renderSync(React.createElement(DualTrackProgressBar,{
     localPct:null,serverPct:NaN,serverCompleted:false
   }));
