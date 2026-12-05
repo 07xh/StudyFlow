@@ -186,6 +186,11 @@ export function AppShell({
               {currentCourseTitle??platformOverview?.label??"全部课程"} · {progress==null?"—":progress.toFixed(1)+"%"}
               {currentCourseTitle&&<> · {metricLabel??"进度"} · {courseEvidence??"待核验"}{courseVerifiedAt&&Number.isFinite(Date.parse(courseVerifiedAt))?" · "+new Date(courseVerifiedAt).toLocaleString():""}</>}
             </div>
+            {typeof progress==="number"&&Number.isFinite(progress)&&<div className="sf-prototype-header-track" role="progressbar"
+              aria-label={currentCourseTitle?metricLabel??"当前课程进度":platformOverview?.label??"平台课程进度"}
+              aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(100,progress))}>
+              <span style={{width:Math.max(0,Math.min(100,progress))+"%"}}/>
+            </div>}
             <label className="sf-meta">选择课程 <select aria-label="选择课程或全部课程" value={selectedCourseId} disabled={!courseOptions.length} onChange={event=>onCourseSelect?.(event.target.value)}>
               <option value="">{courseOptions.length?"全部课程":"请先同步课程"}</option>
               {courseOptions.map(course=><option key={course.id} value={course.id}>{course.title}</option>)}
