@@ -62,7 +62,7 @@ export function AppearanceSettings({mode,onModeChange,compactCards,onCompactChan
           const active=mode===option.id;
           return <button key={option.id} type="button"
             className={"sf-theme-preview-card"+(active?" is-active":"")}
-            aria-pressed={active} onClick={()=>onModeChange(option.id)}>
+            aria-label={option.label} aria-pressed={active} onClick={()=>onModeChange(option.id)}>
             <ThemePreview mode={option.id}/>
             <span className="sf-theme-preview-card-label">
               <strong>{option.label}</strong>
