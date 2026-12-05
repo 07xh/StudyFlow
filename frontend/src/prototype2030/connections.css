@@ -50,3 +50,50 @@
 }
 
 .sf-connections-shell .sf-connection-disabled{min-width:0;padding:0;margin:0;border:0}
+
+/* Reused Xuexitong account/settings controls need the same form treatment as the new shell. */
+.sf-connections-shell .sf-platform-settings-view{
+ display:grid;gap:10px;min-width:0
+}
+.sf-connections-shell .sf-platform-settings-view>.sf-muted{
+ margin:0;line-height:1.6
+}
+.sf-connections-shell .sf-platform-settings-view>label{
+ display:block;margin:2px 0 0;color:var(--text);font-size:12px;line-height:1.5
+}
+.sf-connections-shell .sf-platform-settings-view>input,
+.sf-connections-shell .sf-platform-settings-view>select,
+.sf-connections-shell .sf-platform-settings-view>textarea,
+.sf-connections-shell .sf-platform-settings-view .sf-settings-line select,
+.sf-connections-shell .sf-platform-settings-view .sf-settings-line input:not([type="checkbox"]){
+ display:block;width:100%;min-width:0;max-width:100%;min-height:38px;box-sizing:border-box;
+ padding:9px 11px;border:1px solid var(--line);border-radius:9px;
+ background:var(--panel);color:var(--text);font-size:12px;line-height:1.45
+}
+.sf-connections-shell .sf-platform-settings-view>input::placeholder{color:var(--muted);opacity:.85}
+.sf-connections-shell .sf-platform-settings-view>input:focus-visible,
+.sf-connections-shell .sf-platform-settings-view>select:focus-visible,
+.sf-connections-shell .sf-platform-settings-view .sf-settings-line select:focus-visible{
+ outline:2px solid var(--accent);outline-offset:2px
+}
+.sf-connections-shell .sf-platform-settings-view .sf-settings-line{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;
+ color:var(--text);font-size:12px;line-height:1.5
+}
+.sf-connections-shell .sf-platform-settings-view .sf-settings-line label,
+.sf-connections-shell .sf-platform-settings-view label.sf-settings-line{
+ min-width:0;flex:1 1 auto
+}
+.sf-connections-shell .sf-platform-settings-view .sf-settings-line select{
+ flex:0 1 180px
+}
+.sf-connections-shell .sf-platform-settings-view .sf-settings-line input[type="checkbox"]{
+ width:17px;height:17px;flex:none;accent-color:var(--accent)
+}
+.sf-connections-shell .sf-platform-settings-view .actions{
+ display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px
+}
+@media(max-width:650px){
+ .sf-connections-shell .sf-platform-settings-view .sf-settings-line{align-items:flex-start;flex-direction:column}
+ .sf-connections-shell .sf-platform-settings-view .sf-settings-line select{width:100%;flex-basis:auto}
+}
