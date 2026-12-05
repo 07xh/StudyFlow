@@ -37,18 +37,24 @@ export function OverviewStats({tasks,courses,verifiedCourseCount,desktop,loading
       detail:courses.length===0?"同步后自动显示核验状态":verifiedCourseCount===courses.length?"全部课程均有服务器核验记录":("已核验 "+verifiedCourseCount+" 门 · 其余待核验"),
       tone:"courses",dot:false,action:onOpenCourses}
   ];
-  return <section className="sf-overview-stat-strip" aria-label="运行与课程总览">
+  return <section className="sf-prototype-chrome sf-t1 overflow-hidden sf-stat-grid mb-5 tabular-nums" aria-label="运行与课程总览">
     {cards.map(card=>{
-      const content=<span className="sf-overview-stat-copy">
-        <small>{card.dot&&<span className={"sf-overview-stat-dot "+card.tone}/>} {card.label}</small>
-        <strong className={card.tone}>{card.value}<em>{card.unit}</em></strong>
-        <span className="sf-overview-stat-detail">{card.detail}</span>
-      </span>;
-      return card.action
-        ?<button className="sf-overview-stat-cell" type="button" key={card.key}
-          aria-label={card.label+" "+card.value+"，查看相关页面"} onClick={card.action}>{content}</button>
-        :<article className="sf-overview-stat-cell is-unavailable" key={card.key}
-          aria-label={card.label+"状态尚未接入"}>{content}</article>;
+      const ink=card.key==="running"?"var(--sf-accent-text)":card.key==="attention"
+        ?(runtimeComplete?(attention.length?"var(--sf-warn)":"var(--sf-ok)"):"var(--sf-ink-2)")
+        :card.key==="queue"?"var(--sf-ink)":"var(--sf-ink-2)";
+      return <button type="button" key={card.key} className="sf-stat-cell px-5 py-4"
+        title={card.detail} aria-label={card.label+" "+card.value+" "+card.detail} onClick={card.action}>
+        <div className={"sf-meta"+(card.dot?" flex items-center gap-1.5":"")}>
+          {card.dot&&<span className="w-1.5 h-1.5 rounded-full" style={{background:card.key==="running"?"var(--sf-accent)":ink}} aria-hidden="true"/>}
+          <span>{card.label}</span>
+        </div>
+        {card.key==="running"
+          ?<div className="mt-1 flex items-baseline gap-2">
+            <span className="text-[23px] sf-stat-num" style={{color:ink}}>{card.value} 课</span>
+            {runtimeComplete&&<span className="sf-meta">{running.length} 个执行器</span>}
+          </div>
+          :<div className={(card.key==="attention"?"text-[23px] mt-1":"text-[21px] mt-1.5")+" sf-stat-num"} style={{color:ink}}>{card.value}</div>}
+      </button>;
     })}
   </section>;
 }
