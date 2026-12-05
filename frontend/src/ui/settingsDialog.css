@@ -134,6 +134,7 @@
 .sf-course-settings-drawer .sf-settings-modal-heading h2{font-weight:700;margin-top:2px}
 .sf-course-settings-drawer .sf-settings-modal-kicker{display:block;font-size:12px;letter-spacing:0;line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sf-course-settings-drawer .sf-settings-modal-close{width:32px;height:32px;border:1px solid var(--sf-border-strong);background:var(--sf-surface-control);box-shadow:var(--sf-specular)}
+.sf-course-settings-drawer .sf-settings-modal-close:hover{background:var(--sf-surface-hover);color:var(--sf-ink)}
 .sf-course-settings-drawer .sf-settings-modal-body{flex:1 1 auto;padding:16px 20px;scrollbar-gutter:auto}
 .sf-course-settings-drawer .sf-settings-modal-navigation{padding:10px 20px;background:transparent;border:0}
 .sf-course-settings-drawer .sf-settings-modal-footer{padding:14px 20px;justify-content:space-between;gap:12px}

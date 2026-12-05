@@ -186,7 +186,7 @@
   align-items:center;justify-content:space-between;gap:12px;
   margin:-20px -20px 0;padding:14px 20px;
   border:0;border-bottom:1px solid var(--sf-border);border-radius:16px 16px 0 0;
-  background:var(--sf-pill-bg);box-shadow:none;
+  background:var(--sf-surface-1);box-shadow:none;
 }
 .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-context h2{
   color:var(--sf-ink);font-size:17px;font-weight:700;letter-spacing:-.025em;line-height:1.35;
@@ -197,7 +197,7 @@
   min-height:32px;height:32px;padding:0 12px;white-space:nowrap;line-height:1.25;
   border:1px solid var(--sf-border-strong);border-radius:999px;
   background:var(--sf-surface-control);color:var(--sf-ink-2);
-  box-shadow:var(--sf-specular);font-size:12px;font-weight:550;
+  box-shadow:var(--sf-specular);font-size:13px;font-weight:500;
   transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease),color 140ms var(--sf-ease);
 }
 .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-context .sf-course-back:hover,

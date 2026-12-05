@@ -28,23 +28,6 @@
 }.app.sf-shell.dark{color-scheme:dark}
 .app.sf-shell:not(.dark){
   color-scheme:light;
-  --bg:var(--sf-canvas);
-  --panel:var(--sf-surface-1);
-  --panel-raised:var(--sf-surface-pane);
-  --text:var(--sf-ink);
-  --muted:var(--sf-ink-2);
-  --line:var(--sf-border);
-  --side:var(--sf-topbar);
-  --accent:var(--sf-accent);
-  --accent-strong:var(--sf-accent-hover);
-  --accent-text:var(--sf-accent-text);
-  --soft-accent:var(--sf-accent-soft);
-  --subtle:var(--sf-surface-2);
-  --success:var(--sf-ok);
-  --success-bg:var(--sf-ok-soft);
-  --warning:var(--sf-warn);
-  --warning-bg:var(--sf-warn-soft);
-  --soft-shadow:var(--sf-shadow-card);
   background:var(--sf-canvas-grad);
 }
 .sf-shell,.sf-shell *{box-sizing:border-box}
@@ -70,14 +53,8 @@
 .sf-shell .legacy-playback-panel,
 .sf-shell .course-v2-detail{
   min-width:0;border:1px solid var(--line);border-radius:16px;
-  background:linear-gradient(150deg,rgba(57,65,73,.86),rgba(38,44,51,.94));
-  box-shadow:var(--soft-shadow);
-}
-.sf-shell:not(.dark) .platform-card,
-.sf-shell:not(.dark) .settings-card,
-.sf-shell:not(.dark) .legacy-playback-panel,
-.sf-shell:not(.dark) .course-v2-detail{
-  background:linear-gradient(150deg,#fff,var(--sf-surface-1));
+  background:var(--sf-surface-1);
+  box-shadow:var(--sf-shadow-card);
 }
 .sf-shell .platform-card{
   display:flex;flex-direction:column;gap:0;padding:17px;
@@ -882,26 +859,9 @@
 }
 
 
-/* Persistent navigation is defined once above; avoid late overlay overrides. */
-/* Course detail is one vertical workspace: course total first, lesson detail next,
-   then runtime log, server verification, local simulation and player parameters. */
-.sf-shell .sf-course-workspace{
-  display:flex;
-  flex-direction:column;
-  gap:13px;
-  min-width:0;
-}
+/* Shared course heading; detailed visual layout lives in workspace-2.0.30.css. */
 .sf-shell .sf-course-detail-topline{
-  display:flex;
-  align-items:center;
-  justify-content:flex-end;
-  gap:12px;
-  margin:0 0 2px;
-}
-.sf-shell .sf-course-detail-topline>.secondary{
-  min-height:32px;
-  padding:6px 10px;
-  flex:none;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
 }
 .sf-shell .sf-course-workspace>.sf-zhidao-course-detail,
 .sf-shell .sf-course-workspace>.sf-zhidao-activity,
@@ -969,10 +929,6 @@
 }
 @media(max-width:760px){
   .sf-shell .sf-zd-progress-grid.is-detail{grid-template-columns:minmax(0,1fr)}
-}
-@media(max-width:520px){
-  .sf-shell .sf-course-detail-topline{align-items:flex-start}
-  .sf-shell .sf-course-detail-topline>.secondary{min-height:30px;padding:5px 7px;font-size:10px}
 }
 
 .sf-shell .sf-ykt-live.sf-detail-live .sf-ykt-live-grid{
@@ -1180,7 +1136,6 @@
 .sf-shell .sf-destructive-action{color:var(--danger,#e98a8a)}
 .sf-shell .main .sf-fold-toggle strong{font-size:14px}
 .sf-shell .main .section-head h3{font-size:14px}
-.sf-shell .sf-course-detail-topline{justify-content:space-between;flex-wrap:wrap}
 @media(max-width:800px){.sf-shell .sf-history-list article{flex-wrap:wrap}.sf-shell .sf-history-list article>time{flex-basis:100%}}
 
 .sf-shell .sf-platform-expanded .sf-zhidao-account-tools{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:transparent;margin:10px 0 0;padding:12px 0 0}
@@ -1696,7 +1651,7 @@
   width:100%;height:100%;min-width:0;min-height:0;max-height:100%;
   display:flex;flex-direction:column;gap:10px;overflow:hidden;padding:14px 12px;
   border:0;border-right:1px solid var(--line);border-radius:0;background:var(--sf-sidebar);box-shadow:none;
-  backdrop-filter:none;-webkit-backdrop-filter:none;
+  backdrop-filter:blur(24px) saturate(175%);-webkit-backdrop-filter:blur(24px) saturate(175%);
 }
 .sf-v2-shell .sf-sidebar-brand{display:flex;align-items:center;gap:10px;min-width:0;padding:4px 6px 12px;border-bottom:1px solid var(--line)}
 .sf-v2-shell .sf-sidebar-brand-mark{
@@ -1747,6 +1702,7 @@
   grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:12px;
   width:100%;height:52px;min-height:52px;min-width:0;margin:0;padding:0 12px 0 20px;
   border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--sf-topbar);box-shadow:none;user-select:none;
+  backdrop-filter:blur(18px) saturate(165%);-webkit-backdrop-filter:blur(18px) saturate(165%);
 }
 .sf-v2-shell .sf-topbar-context{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
 .sf-v2-shell .sf-topbar-title{
