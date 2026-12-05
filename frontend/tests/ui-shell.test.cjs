@@ -5,21 +5,23 @@ const path = require("node:path");
 const read = relative => fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
 
 test("2.0.30 sidebar is persistent and reserves a collapsible column", () => {
-  const shell=read("src/ui/AppShell.tsx"),css=read("src/ui/desktop-2.0.30.css"),tokens=read("src/ui/tokens-2.0.30.css");
+  const shell=read("src/ui/AppShell.tsx"),css=read("src/ui/foundation.css"),tokens=read("src/ui/tokens-2.0.30.css");
   for(const page of ["home","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus","tasks","platforms","records","logs"])
     assert.match(shell,new RegExp('id:"'+page+'"'));
   assert.match(shell,/sf-settings-button/);
   assert.match(shell,/sidebarCollapsed/);
   assert.match(shell,/onNavigate\(item\.id\)/);
-  assert.match(shell,/<aside className="sf-sidebar-shell sf-sidebar-bg" aria-label="主导航">/);
+  assert.match(shell,/<aside className="sf-sidebar-shell sf-sidebar-bg sf-floating-nav" aria-label="主导航">/);
   assert.match(shell,/onRefresh/);
   assert.match(tokens,/--sf-accent:\s*#0062CC/);
   assert.match(css,/grid-template-columns:248px minmax\(0,1fr\)/);
   assert.match(css,/grid-template-columns:68px minmax\(0,1fr\)/);
-  assert.match(css,/grid-row:2\/4/);
+  assert.match(css,/grid-template-rows:52px minmax\(0,1fr\)/);
+  assert.match(css,/grid-row:1 \/ -1/);
   assert.match(css,/backdrop-filter:none/);
   assert.match(shell,/studyflow\.nav\.sidebar-collapsed/);
-  assert.doesNotMatch(shell,/sf-floating-nav|onPointerEnter|onPointerLeave/);
+  assert.match(shell,/sf-v2-shell/);
+  assert.doesNotMatch(shell,/onPointerEnter|onPointerLeave/);
 });
 
 test("dashboard only shows real course and server-verified live progress", () => {
@@ -180,25 +182,21 @@ test("command palette exposes a complete accessible combobox and listbox contrac
   assert.match(palette,/isComposing/);
 });
 
-test("sidebar follows the prototype hierarchy while retaining every destination",()=>{
+test("sidebar keeps workspace navigation grouped and platform destinations expandable",()=>{
   const shell=read("src/ui/AppShell.tsx");
-  const mainStart=shell.indexOf('<nav className="sf-sidebar-group" aria-label="主导航">');
-  const platformStart=shell.indexOf('<nav className="sf-sidebar-group" aria-label="学习平台">');
-  const toolsStart=shell.indexOf('<nav className="sf-sidebar-group" aria-label="工具与系统">');
-  assert.ok(mainStart>=0&&platformStart>mainStart&&toolsStart>platformStart);
-  const main=shell.slice(mainStart,platformStart);
-  const platforms=shell.slice(platformStart,toolsStart);
-  const tools=shell.slice(toolsStart);
-  assert.match(main,/renderItem\(workspaceNavigation\[0\]\)/);
-  assert.doesNotMatch(main,/workspaceNavigation\[1\]|workspaceNavigation\[2\]/);
-  assert.match(platforms,/renderItem\(workspaceNavigation\[2\]\)/);
-  assert.match(platforms,/platformNavigation\[2\].*platformNavigation\[0\].*platformNavigation\[1\].*platformNavigation\[3\]/s);
-  assert.equal((platforms.match(/renderItem\(workspaceNavigation\[2\]\)/g)||[]).length,1,
-    "the all-platform landing is a single item inside the platform group");
-  assert.match(tools,/renderItem\(workspaceNavigation\[1\]\)/);
-  assert.doesNotMatch(tools,/workspaceNavigation\[2\]/,
-    "the all-platform landing must not be repeated in tools and system");
-  assert.equal((shell.match(/renderItem\(workspaceNavigation\[1\]\)/g)||[]).length,1);
+  const navStart=shell.indexOf('<nav className="sf-floating-nav__nav" aria-label="主导航">');
+  const footerStart=shell.indexOf('<div className="sf-sidebar-footer">');
+  assert.ok(navStart>=0&&footerStart>navStart);
+  const navigation=shell.slice(navStart,footerStart);
+  const footer=shell.slice(footerStart);
+  assert.match(navigation,/workspaceNavigation\.map/);
+  assert.match(navigation,/item\.id==="platforms"/);
+  assert.match(navigation,/sf-platform-nav/);
+  assert.match(navigation,/platformNavigation\.map\(child=>renderItem\(child,true\)\)/);
+  assert.match(navigation,/aria-label="平台二级页面"/);
+  assert.match(footer,/onOpenQuestionBank/);
+  assert.match(footer,/sf-settings-button/);
+  assert.match(footer,/sf-sidebar-collapse-btn/);
   for(const page of ["home","tasks","platforms","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus","records","logs","questionbank","settings"])
-    assert.ok(shell.includes('id:"'+page+'"')||page==="questionbank");
+    assert.ok(shell.includes('id:"'+page+'"')||page==="questionbank"||page==="settings");
 });

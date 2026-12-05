@@ -1978,3 +1978,120 @@
 .sf-shell .sf-activity-toolbar>[role="status"]{align-self:center;font-size:11px;white-space:nowrap}
 .sf-shell .sf-log-course{flex:none;align-self:center}
 @media(max-width:650px){.sf-shell .sf-activity-toolbar label{flex:1 1 130px}.sf-shell .sf-activity-toolbar .sf-activity-search{flex-basis:100%}.sf-shell .sf-log-course{margin-left:auto}}
+
+
+/* StudyFlow 2.0.30 — single 52px topbar and full-height collapsible navigation. */
+.app.sf-shell.sf-desktop-2030.sf-v2-shell{
+  display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:52px minmax(0,1fr);
+  gap:0;width:100%;height:100vh;min-height:100vh;max-height:100vh;overflow:hidden;padding:0;align-items:stretch;
+  background:var(--sf-canvas-grad);
+}
+.app.sf-shell.sf-desktop-2030.sf-v2-shell.sf-sidebar-collapsed{grid-template-columns:68px minmax(0,1fr)}
+.sf-v2-shell .sf-floating-nav{
+  grid-column:1;grid-row:1 / -1;position:relative;top:auto;left:auto;
+  width:100%;height:100%;min-width:0;min-height:0;max-height:100%;
+  display:flex;flex-direction:column;gap:10px;overflow:hidden;padding:14px 12px;
+  border:0;border-right:1px solid var(--line);border-radius:0;background:var(--sf-sidebar);box-shadow:none;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.sf-v2-shell .sf-sidebar-brand{display:flex;align-items:center;gap:10px;min-width:0;padding:4px 6px 12px;border-bottom:1px solid var(--line)}
+.sf-v2-shell .sf-sidebar-brand-mark{
+  width:34px;height:34px;flex:none;display:grid;place-items:center;padding:0;border:0;border-radius:10px;
+  color:#fff;background:linear-gradient(145deg,#38A1FF,#0066D6);box-shadow:0 3px 10px rgba(0,102,214,.24);
+  font-size:15px;font-weight:750;cursor:pointer;
+}
+.sf-v2-shell .sf-sidebar-brand-copy{display:grid;min-width:0;gap:1px}
+.sf-v2-shell .sf-sidebar-brand-copy strong{font-size:15px;font-weight:700;line-height:1.2;color:var(--text)}
+.sf-v2-shell .sf-sidebar-brand-copy small{font-size:11px;letter-spacing:.2px;color:var(--muted)}
+.sf-v2-shell .sf-floating-nav__nav{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:7px;padding:2px 2px 8px 0;
+}
+.sf-v2-shell .sf-platform-nav-parent{display:flex;align-items:center;gap:3px;min-width:0}
+.sf-v2-shell .sf-floating-nav .nav{
+  width:100%;min-width:0;min-height:36px;display:flex;align-items:center;gap:10px;padding:8px 10px;
+  border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);
+  text-align:left;font-size:14px;font-weight:500;cursor:pointer;
+  transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease),color 140ms var(--sf-ease),transform 110ms var(--sf-ease);
+}
+.sf-v2-shell .sf-floating-nav .nav:hover{background:var(--sf-surface-hover);color:var(--text)}
+.sf-v2-shell .sf-floating-nav .nav.active{background:var(--sf-accent-soft);color:var(--sf-accent-text);font-weight:650}
+.sf-v2-shell .sf-floating-nav .nav:active{transform:scale(.985)}
+.sf-v2-shell .sf-floating-nav .nav svg{flex:none}
+.sf-v2-shell .sf-floating-nav .nav-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-v2-shell .sf-nav-expand{
+  width:28px;height:28px;flex:none;display:grid;place-items:center;border:0;border-radius:8px;
+  background:transparent;color:var(--muted);cursor:pointer;
+}
+.sf-v2-shell .sf-nav-expand:hover{background:var(--sf-surface-hover);color:var(--text)}
+.sf-v2-shell .sf-chevron-closed{transform:rotate(-90deg)}
+.sf-v2-shell .sf-subnav{display:flex;flex-direction:column;gap:2px;margin:3px 0 5px 12px;padding:4px 0 0 8px;border-left:1px solid var(--line)}
+.sf-v2-shell .sf-floating-nav .sf-subnav-item{min-height:33px;padding:6px 9px 6px 10px;font-size:13px}
+.sf-v2-shell .sf-v2-nav-app-badge{
+  width:22px;height:22px;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  border-radius:6px;font-size:12px;font-weight:700;color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
+}
+.sf-v2-shell .sf-sidebar-footer{display:flex;flex-direction:column;gap:3px;flex:none;padding-top:8px;border-top:1px solid var(--line)}
+.sf-v2-shell .sf-sidebar-footer .nav{min-height:34px}
+.sf-v2-shell .sf-sidebar-collapse-btn{margin-top:3px;color:var(--muted)}
+.sf-v2-shell.sf-sidebar-collapsed .sf-sidebar-brand{justify-content:center;padding:2px 0 10px}
+.sf-v2-shell.sf-sidebar-collapsed .sf-sidebar-brand-copy,
+.sf-v2-shell.sf-sidebar-collapsed .sf-floating-nav .nav-label,
+.sf-v2-shell.sf-sidebar-collapsed .sf-floating-nav .sf-nav-expand{display:none}
+.sf-v2-shell.sf-sidebar-collapsed .sf-floating-nav .nav{justify-content:center;padding:8px 4px}
+.sf-v2-shell.sf-sidebar-collapsed .sf-subnav{margin:3px 0 5px;padding:4px 0 0;border-left:0}
+.sf-v2-shell .sf-workspace-header{
+  grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  width:100%;height:52px;min-height:52px;min-width:0;margin:0;padding:0 12px 0 20px;
+  border:0;border-bottom:1px solid var(--line);border-radius:0;background:var(--sf-topbar);box-shadow:none;user-select:none;
+}
+.sf-v2-shell .sf-topbar-context{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.sf-v2-shell .sf-topbar-title{
+  min-width:0;margin:0;color:var(--text);font-size:18px;font-weight:700;letter-spacing:-.025em;line-height:1.2;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.sf-v2-shell .sf-topbar-status{flex:none;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--sf-surface-2);color:var(--muted);font-size:11px;font-weight:600}
+.sf-v2-shell .sf-topbar-status.sf-connection-confirmed{color:var(--sf-ok);background:var(--sf-ok-soft)}
+.sf-v2-shell .sf-topbar-status.sf-connection-error{color:var(--sf-danger);background:var(--sf-danger-soft)}
+.sf-v2-shell .sf-header-actions{display:flex;align-items:center;gap:5px;flex:none;margin:0}
+.sf-v2-shell .sf-cmd-trigger{
+  height:33px;display:inline-flex;align-items:center;gap:7px;padding:0 10px;
+  border:1px solid var(--line);border-radius:9px;background:var(--sf-surface-control);color:var(--muted);font-size:12px;cursor:pointer;
+}
+.sf-v2-shell .sf-cmd-trigger kbd{padding:1px 5px;border:1px solid var(--line);border-radius:5px;font-size:10px}
+.sf-v2-shell .sf-mode{padding:4px 8px;border:1px solid var(--line);border-radius:8px;font-size:11px}
+.sf-v2-shell .theme-button,.sf-v2-shell .sf-window-control{
+  width:32px;height:32px;display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:8px;
+  background:transparent;color:var(--muted);cursor:pointer;
+}
+.sf-v2-shell .theme-button:hover,.sf-v2-shell .sf-window-control:hover{background:var(--sf-surface-hover);color:var(--text)}
+.sf-v2-shell .sf-window-control:disabled{opacity:.38;cursor:default}
+.sf-v2-shell .sf-window-control-separator{width:1px;height:18px;flex:none;background:var(--line);margin:0 3px}
+.sf-v2-shell .sf-window-close:hover{background:var(--sf-danger-soft);color:var(--sf-danger)}
+.sf-v2-shell .main{
+  grid-column:2;grid-row:2;width:auto;max-width:none;min-width:0;min-height:0;height:100%;max-height:100%;
+  margin:0;padding:22px 28px 36px;overflow-y:auto;overscroll-behavior:contain;
+  border:0;border-radius:0;background:transparent!important;box-shadow:none;
+}
+.sf-v2-shell .main > .sf-page-surface{width:100%;max-width:1320px;margin-inline:auto}
+.sf-v2-shell .sf-context-progress-strip{
+  width:100%;max-width:1320px;margin:0 auto 16px;padding:13px 16px;
+  border:1px solid var(--line);border-radius:14px;background:var(--panel-raised);box-shadow:var(--sf-specular);
+}
+@media(max-width:900px){
+  .app.sf-shell.sf-desktop-2030.sf-v2-shell:not(.sf-sidebar-collapsed){grid-template-columns:196px minmax(0,1fr)}
+  .sf-v2-shell .main{padding:16px 16px 28px}
+  .sf-v2-shell .sf-workspace-header{padding:0 9px 0 14px;gap:7px}
+  .sf-v2-shell .sf-cmd-trigger span,.sf-v2-shell .sf-cmd-trigger kbd,.sf-v2-shell .sf-mode{display:none}
+}
+@media(max-width:680px){
+  .app.sf-shell.sf-desktop-2030.sf-v2-shell:not(.sf-sidebar-collapsed){grid-template-columns:64px minmax(0,1fr)}
+  .sf-v2-shell:not(.sf-sidebar-collapsed) .sf-sidebar-brand-copy,
+  .sf-v2-shell:not(.sf-sidebar-collapsed) .sf-floating-nav .nav-label,
+  .sf-v2-shell:not(.sf-sidebar-collapsed) .sf-floating-nav .sf-nav-expand{display:none}
+  .sf-v2-shell:not(.sf-sidebar-collapsed) .sf-floating-nav .nav{justify-content:center;padding:8px 4px}
+  .sf-v2-shell .main{padding:12px 10px 24px}
+  .sf-v2-shell .sf-topbar-title{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sf-v2-shell .sf-floating-nav .nav,.sf-v2-shell .sf-cmd-trigger,.sf-v2-shell .theme-button{transition:none!important}
+}

@@ -26,8 +26,8 @@ test("source settings use shared theme surfaces without adding behavior",()=>{
  assert.match(css,/\.sf-qb-error\{[^}]*var\(--sf-danger\)/);
 });
 test("desktop page content keeps the prototype's centered 1320px reading width",()=>{
- const css=read("ui/desktop-2.0.30.css");
- assert.match(css,/\.sf-desktop-2030 \.main > \.sf-page-surface\{[^}]*width:100%[^}]*max-width:1320px[^}]*margin-inline:auto/);
+ const css=read("ui/foundation.css");
+ assert.match(css,/\.sf-v2-shell \.main > \.sf-page-surface\{[^}]*width:100%[^}]*max-width:1320px[^}]*margin-inline:auto/);
 });
 test("confirmation keyboard handler does not intercept IME composition",()=>{
  assert.match(read("ui/ConfirmDialog.tsx"),/event\.nativeEvent\.isComposing\|\|event\.keyCode===229/);

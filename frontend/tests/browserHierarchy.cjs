@@ -17,16 +17,15 @@ const server=http.createServer((req,res)=>{
    await context.addInitScript(()=>localStorage.setItem('studyflow.appearance.v2','light'));
    const page=await context.newPage();page.on('pageerror',error=>failures.push(error.message));
    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
-   const titlebar=await page.locator('.sf-window-titlebar').boundingBox();
-   const header=await page.locator('.sf-workspace-header').boundingBox(),rail=await page.locator('aside.sf-sidebar-shell').boundingBox();
-   assert.ok(titlebar&&header&&rail,'Custom titlebar, fixed status strip and navigation must render');
-   assert.ok(header.y>=titlebar.y+titlebar.height-1,'Platform status strip must begin below window controls');
-   assert.ok(Math.abs(rail.y-header.y)<1,'Sidebar and header begin on the same row');
+   const header=await page.locator('.sf-workspace-header').boundingBox(),rail=await page.locator('aside.sf-floating-nav').boundingBox();
+   assert.ok(header&&rail,'Unified topbar and full-height navigation must render');
+   assert.ok(Math.abs(rail.y)<1&&Math.abs(rail.height-900)<2,'Sidebar must span the full application height');
+   assert.ok(Math.abs(header.y)<1&&Math.abs(header.height-52)<2,'The single workspace topbar must be 52px high');
    assert.ok(header.x>=rail.x+rail.width-1,'Header must occupy the content column');
-   const platformLabel=page.locator('.sf-workspace-platform-copy > small').first();
-   assert.equal(await platformLabel.evaluate(element=>getComputedStyle(element).whiteSpace),'nowrap','Platform context label cannot wrap into a clipped second line');
-   assert.equal(await page.locator('.sf-workspace-platform-copy > strong').evaluate(element=>element.scrollWidth<=element.clientWidth+1),true,'Platform name must remain fully visible at supported window widths');
-   assert.equal(await page.locator('.sf-window-titlebar .sf-settings-button').count(),1,'System settings must appear once in the titlebar');
+   const pageTitle=page.locator('.sf-topbar-title');
+   assert.equal(await pageTitle.evaluate(element=>getComputedStyle(element).whiteSpace),'nowrap','Topbar page title cannot wrap into a clipped second line');
+   assert.equal(await pageTitle.evaluate(element=>element.scrollWidth<=element.clientWidth+1),true,'Topbar page title must remain clipped safely at supported window widths');
+   assert.equal(await page.locator('.sf-settings-button').count(),1,'System settings must have one navigation entry');
    assert.equal(await page.getByRole('button',{name:/关闭窗口/}).count(),1,'Custom window controls must render');
    assert.equal(await page.getByRole('button',{name:/关闭窗口/}).isDisabled(),true,'Window buttons cannot invoke native commands in browser preview');
    assert.equal(await page.getByRole('progressbar').count(),0,'Empty account cannot have percentage progress');
@@ -44,8 +43,8 @@ const server=http.createServer((req,res)=>{
    await page.screenshot({animations:'disabled',path:path.join(output,'home-overview-'+width+'.png'),fullPage:true});
    await page.getByRole('button',{name:'收起侧边栏',exact:true}).first().click();
    await page.waitForFunction(()=>{
-     const shell=document.querySelector('.sf-desktop-2030');
-     const rail=document.querySelector('aside.sf-sidebar-shell');
+     const shell=document.querySelector('.sf-v2-shell');
+     const rail=document.querySelector('aside.sf-floating-nav');
      return shell?.classList.contains('sf-sidebar-collapsed')&&Math.abs(rail.getBoundingClientRect().width-68)<2;
    },null,{timeout:3000});
    assert.equal(await page.evaluate(()=>localStorage.getItem('studyflow.nav.sidebar-collapsed')),'true');
@@ -125,7 +124,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-platform-settings-page').count(),0);
    await page.getByRole('button',{name:'学习任务',exact:true}).click();
    assert.equal(await page.locator('.sf-task-shortcuts,.sf-runtime-task').count(),0);
-   await page.locator('.sf-window-titlebar .sf-settings-button').click();
+   await page.locator('.sf-settings-button').click();
    const settingsPage=page.locator('.sf-system-settings-page');
    await settingsPage.waitFor({state:'visible'});
    assert.equal(await page.locator('[aria-modal="true"]').count(),0,'System settings is a route, not a modal');

@@ -8,23 +8,22 @@ const {create,act}=require("react-test-renderer");
 
 const read=relative=>fs.readFileSync(path.join(__dirname,"..","src",relative),"utf8");
 
-test("2.0.30 workspace header and persistent sidebar occupy separate columns",()=>{
+test("2.0.30 workspace uses a 52px unified topbar and a full-height collapsible sidebar",()=>{
   const shell=read("ui/AppShell.tsx");
-  const css=read("ui/desktop-2.0.30.css");
-  const header=shell.indexOf('<header className="sf-header sf-workspace-header sf-topbar-bg">');
-  const sidebar=shell.indexOf('<aside className="sf-sidebar-shell sf-sidebar-bg" aria-label="主导航">');
+  const css=read("ui/foundation.css");
+  const sidebar=shell.indexOf('<aside className="sf-sidebar-shell sf-sidebar-bg sf-floating-nav" aria-label="主导航">');
+  const header=shell.indexOf('<header className="sf-header sf-workspace-header"');
   const main=shell.indexOf('<main className="main" id="main-content">');
-  assert.ok(header>=0&&sidebar>header&&main>sidebar);
-  assert.match(shell,/<small>\{currentPlatform\?"当前学习平台":"工作区"\}<\/small>/);
-  assert.match(shell,/<strong>\{currentPlatform\?\?"学序工作区"\}<\/strong>/);
+  assert.ok(sidebar>=0&&header>sidebar&&main>header);
+  assert.match(shell,/const isPlatformCoursePage=/);
   assert.match(shell,/currentCourseTitle\?metricLabel/);
   assert.match(shell,/platformOverview\?\.label/);
   assert.match(shell,/selectedCourseId/);
   assert.match(shell,/全部课程/);
-  assert.match(shell,/currentCourseTitle\?courseProgress:platformOverview\?\.percent/);
-  assert.match(css,/\.sf-workspace-header\{[^}]*grid-column:2;grid-row:2/s);
-  assert.match(css,/\.sf-sidebar-shell\{[^}]*grid-column:1;grid-row:2\/4/s);
-  assert.match(css,/\.main\{[^}]*grid-column:2;grid-row:3/s);
+  assert.match(css,/grid-template-rows:52px minmax\(0,1fr\)/);
+  assert.match(css,/\.sf-floating-nav\{[^}]*grid-column:1;grid-row:1 \/ -1/s);
+  assert.match(css,/\.sf-workspace-header\{[^}]*grid-column:2;grid-row:1/s);
+  assert.match(css,/\.main\{[^}]*grid-column:2;grid-row:2/s);
 });
 
 function loadCollapsibleSection(){

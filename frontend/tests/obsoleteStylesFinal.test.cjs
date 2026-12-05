@@ -73,10 +73,11 @@ test("2.0.30 replaces obsolete navigation and overview presentation", () => {
   const foundation = readCss("ui/foundation.css");
   const shell = readCss("ui/AppShell.tsx");
   const overview = readCss("ui/HomeViews.tsx");
-  assert.doesNotMatch(foundation, /\.(?:sf-floating-nav[\w-]*|sf-metric-card|sf-metric-icon|sf-metrics-grid|sf-recent-(?:row|thumb|main|title-line|track|detail|progress-label|list))(?=[^\w-]|$)/);
+  assert.doesNotMatch(foundation, /\.(?:sf-metric-card|sf-metric-icon|sf-metrics-grid|sf-recent-(?:row|thumb|main|title-line|track|detail|progress-label|list))(?=[^\w-]|$)/);
   assert.doesNotMatch(foundation, /\.sf-shell \.nav(?:[ .:{]|$)/,
     "legacy generic nav rules were replaced by the shared 2.0.30 sidebar");
-  assert.match(shell, /sf-sidebar-shell/);
+  assert.match(shell, /sf-floating-nav/);
+  assert.match(foundation, /grid-template-rows:52px minmax\\(0,1fr\\)/);
   assert.match(overview, /sf-overview-stats/);
   assert.match(overview, /sf-overview-course-row/);
 });

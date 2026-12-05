@@ -48,30 +48,25 @@ test("platform settings open separately without duplicating the main workspace c
   assert.match(landingBlock,/selected\?renderCourseWorkspace\(selected\):/);
 });
 
-test("2.0.30 frame preserves native window controls and fixed platform header",()=>{
+test("2.0.30 frame preserves native window controls inside the unified 52px topbar",()=>{
   const shell=source("ui/AppShell.tsx");
-  const css=source("ui/desktop-2.0.30.css");
+  const css=source("ui/foundation.css");
   const windowConfig=JSON.parse(fs.readFileSync(path.join(__dirname,"..","..","src-tauri","tauri.conf.json"),"utf8"));
   const capabilities=JSON.parse(fs.readFileSync(path.join(__dirname,"..","..","src-tauri","capabilities","default.json"),"utf8"));
-  assert.equal(windowConfig.app.windows[0].decorations,false,"Custom titlebar cannot coexist with native titlebar");
+  assert.equal(windowConfig.app.windows[0].decorations,false,"Custom window controls require undecorated window chrome");
   for(const permission of ["core:window:allow-close","core:window:allow-minimize","core:window:allow-toggle-maximize","core:window:allow-start-dragging"])
     assert.ok(capabilities.permissions.includes(permission));
   assert.match(shell,/data-tauri-drag-region/);
   assert.match(shell,/sf-window-titlebar-actions/);
-  assert.equal((shell.match(/sf-settings-button/g)||[]).length,1,"The titlebar keeps one settings shortcut");
+  assert.equal((shell.match(/sf-settings-button/g)||[]).length,1,"System settings has one dedicated navigation entry");
   assert.match(shell,/sf-settings-button[^>]*onClick=\{onOpenSettings\}/);
   assert.match(shell,/aria-label="系统设置"[^>]*onClick=\{onOpenSettings\}/);
-  assert.match(shell,/page==="platform-zhidao"\|\|page==="platform-yuketang"\|\|page==="platform-xuexitong"\|\|page==="platform-ucampus"/,
-    "The top course picker must be hidden on the platform settings page");
+  assert.match(shell,/const isPlatformCoursePage=/,"Course progress is restricted to platform course pages, not platform settings");
   assert.match(shell,/getCurrentWindow\(\)\.minimize\(\)/);
   assert.match(shell,/getCurrentWindow\(\)\.toggleMaximize\(\)/);
   assert.match(shell,/getCurrentWindow\(\)\.close\(\)/);
-  assert.match(shell,/sf-workspace-empty-progress/);
-  assert.match(shell,/<small>\{currentPlatform\?"当前学习平台":"工作区"\}<\/small>/);
-  assert.match(shell,/<strong>\{currentPlatform\?\?"学序工作区"\}<\/strong>/,
-    "the top-left context must not repeat the all-platform page title");
-  assert.match(css,/grid-template-rows:34px auto minmax\(0,1fr\)/);
-  assert.match(css,/\.sf-workspace-header\{[^}]*grid-column:2;grid-row:2/s);
-  assert.match(css,/\.main\{[^}]*grid-column:2;grid-row:3/s);
+  assert.match(css,/grid-template-rows:52px minmax\(0,1fr\)/);
+  assert.match(css,/\.sf-workspace-header\{[^}]*grid-column:2;grid-row:1/s);
+  assert.match(css,/\.main\{[^}]*grid-column:2;grid-row:2/s);
   assert.match(css,/overflow-y:auto/);
 });
