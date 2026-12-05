@@ -17,15 +17,18 @@ export function OverviewStats({tasks,courses,verifiedCourseCount,desktop,loading
     .map(task=>task.platform+":"+task.courseId));
   const attention=tasks.filter(task=>task.unavailable||(task.state==="exited"&&typeof task.exitCode==="number"&&task.exitCode!==0));
   const available=desktop&&!loading;
+  const runtimeComplete=available&&tasks.length===3&&tasks.every(task=>!task.unavailable);
   const runningValue=running.length===0?"0":runningCourseKeys.size?String(runningCourseKeys.size):"—";
   const cards=[
-    {key:"running",label:"运行中",value:available?runningValue:"—",unit:"课",
+    {key:"running",label:"运行中",value:runtimeComplete?runningValue:"—",unit:"课",
       detail:!desktop?"请在 Windows 桌面版查看真实状态":loading?"正在读取执行器状态":
+        !runtimeComplete?"执行器状态尚未完整返回；暂不汇总数量":
         running.length===0?"未发现正在运行的已接入任务":
         runningCourseKeys.size?("已确认 "+running.length+" 个执行器运行 · "+runningCourseKeys.size+" 门课程"):"执行器正在运行，但课程归属尚未核实",
       tone:"running",dot:true,action:onOpenTasks},
-    {key:"attention",label:"待处理异常",value:available?String(attention.length):"—",unit:"项",
+    {key:"attention",label:"待处理异常",value:runtimeComplete?String(attention.length):"—",unit:"项",
       detail:!desktop?"需要桌面端实时状态":loading?"正在核对任务状态":
+        !runtimeComplete?"部分执行器状态不可读；异常数量不完整":
         attention.length?"运行状态不可读或进程异常退出":"未发现已接入执行器异常",
       tone:attention.length?"attention":"ok",dot:true,action:onOpenTasks},
     {key:"queue",label:"排队与暂停",value:"—",unit:"",
