@@ -126,7 +126,9 @@ async function openCourse(page){
    const page=await context.newPage();page.on('pageerror',error=>failures.push(error.message));
    await openCourse(page);
    assert.equal(await page.getByRole('heading',{name:courseTitle,exact:true}).count(),1,'The selected course title appears once in the prototype detail header');
-   assert.equal(await page.locator('.sf-course-workspace > .sf-t1').count(),1,'The course overview uses the original prototype inset surface');
+   assert.equal(await page.locator('.sf-course-workspace > .sf-t1').count(),2,'Course overview and chapter records use the original prototype inset surfaces');
+   assert.equal(await page.locator('.sf-course-workspace > .sf-t1[aria-label$="课程概览"]').count(),1,'The original course overview header remains distinct');
+   assert.equal(await page.locator('.sf-course-workspace > .sf-t1[aria-label="课程章节与资源"]').count(),1,'Real chapter records sit in the original inset chapter surface');
    assert.equal(await page.getByText('暂无可确认的服务器进度',{exact:true}).count(),1,'Unverified fixture data does not fabricate a course progress value');
    assert.equal(await page.locator('.sf-course-workspace .sf-course-hero-card').count(),0,'The former custom course hero is removed');
    assert.equal(await page.locator('.sf-platform-master-detail.has-selection').count(),1);
