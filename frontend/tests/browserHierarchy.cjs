@@ -46,6 +46,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-home-runtime-panel').count(),1,'The dashboard exposes the active task stage');
    assert.equal(await page.locator('.sf-home-dashboard > .sf-home-platform-strip .sf-platform-card').count(),4,'All four platform cards sit in the platform strip');
    assert.equal(await page.locator('.sf-home-dashboard > .sf-recent-section').count(),1,'The dashboard keeps the complete synchronized course roster');
+   assert.equal(await page.getByRole('heading',{name:/排队与其余课程/}).count(),1,'The overview groups courses outside the running and attention stages');
    assert.equal(await page.locator('.sf-home-dashboard-grid').count(),0,'The prototype is not rearranged into a two-column summary/sidebar dashboard');
    await page.screenshot({path:path.join(output,'overview-'+width+'.png'),fullPage:false});
    await page.getByRole('button',{name:'雨课堂',exact:true}).click();
