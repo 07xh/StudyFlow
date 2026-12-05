@@ -1,4 +1,4 @@
-import {Activity,AlertTriangle,BookOpen,ChevronRight,GraduationCap,LogIn,RefreshCw,Settings2} from "lucide-react";
+import {Activity,AlertTriangle,BookOpen,ChevronRight,GraduationCap,LogIn,RefreshCw} from "lucide-react";
 import type {Course,Platform,PlatformState} from "../types";
 import type {RuntimeTask} from "../runtimeTasks";
 import {runnerNames} from "../runtimeTasks";
