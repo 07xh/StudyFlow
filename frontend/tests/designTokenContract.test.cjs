@@ -19,7 +19,7 @@ test("common control and focus dimensions are shared by settings and catalog sur
  for(const [key,value] of [["icon-control-size","32px"],["control-height","35px"],["control-radius","10px"],["filter-height","34px"],["filter-radius","9px"],["focus-width","2px"],["focus-offset","2px"]]){
   assert.ok(css.includes("--sf-"+key+":"+value+";"));
  }
- for(const name of ["ui/settingsDialog.css","ui/globalSettings.css","components/XuexitongPanels.css"]){
+ for(const name of ["ui/settingsDialog.css","ui/systemSettings.css","components/XuexitongPanels.css"]){
   const source=read(name);
   assert.match(source,/var\(--sf-focus-width\)/);
   assert.match(source,/var\(--sf-focus-offset\)/);
