@@ -64,6 +64,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/studyflow-browser-tools/node_modules
         run: node tests/browserHierarchy.cjs
+      - name: Verify course master-detail workspace with isolated IPC fixture
+        env:
+          NODE_PATH: ${{ runner.temp }}/studyflow-browser-tools/node_modules
+        run: node tests/browserCourseWorkspace.cjs
       - name: Verify settings portal layout and keyboard interactions
         env:
           NODE_PATH: ${{ runner.temp }}/studyflow-browser-tools/node_modules
@@ -72,7 +76,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: StudyFlow-UI-Hierarchy-Captures
+          name: StudyFlow-UI-Visual-Captures
           path: frontend/test-artifacts/*.png
           if-no-files-found: ignore
           retention-days: 7
