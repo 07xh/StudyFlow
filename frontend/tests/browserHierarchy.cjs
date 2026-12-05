@@ -52,6 +52,8 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-home-dashboard > .sf-home-platform-strip .sf-platform-card').count(),0,'The overview does not use four oversized platform hero cards');
    assert.equal(await page.locator('.sf-prototype-platform-dock').count(),1,'The overview uses the prototype compact platform dock');
    assert.equal(await page.locator('.sf-prototype-platform-cell').count(),4,'The compact dock contains all four platform controls');
+   const dockNames=(await page.locator('.sf-prototype-platform-main strong').allTextContents()).map(value=>value.trim());
+   assert.deepEqual(dockNames,['学习通','知到','雨课堂','U校园'],'Platform dock follows the approved prototype order');
    assert.equal(await page.getByRole('heading',{name:'单平台直控',exact:true}).count(),1,'The platform section keeps the prototype heading');
    const dockColumns=await page.locator('.sf-prototype-platform-dock').evaluate(element=>
     getComputedStyle(element).gridTemplateColumns.split(' ').length);
