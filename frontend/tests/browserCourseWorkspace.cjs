@@ -76,7 +76,8 @@ async function installFixture(context){
 
 async function openCourse(page){
  await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
- await page.getByRole('button',{name:'知到',exact:true}).click();
+ assert.equal(await page.locator('.sf-consent-overlay').count(),0,'The accepted test consent must not block the workspace');
+ await page.getByRole('button',{name:'知到',exact:true}).click({force:true});
  await page.locator('.sf-master-course-row').first().waitFor({timeout:10000});
  await page.locator('.sf-master-course-row').first().click();
  await page.locator('.sf-course-hero-card').waitFor({timeout:10000});
