@@ -50,3 +50,42 @@ test("global stylesheet is a reset, not a second visual system",()=>{
   assert.match(style,/\.sf-ykt-single-recheck/);
   assert.match(style,/\.sf-ucampus-login/);
 });
+
+
+function collectCssFiles(directory){
+  return fs.readdirSync(directory,{withFileTypes:true}).flatMap(entry=>{
+    const target=path.join(directory,entry.name);
+    if(entry.isDirectory())return collectCssFiles(target);
+    return entry.isFile()&&entry.name.endsWith(".css")?[target]:[];
+  });
+}
+
+test("no retired LightC palette or runtime dependency remains in the frontend",()=>{
+  const sourceRoot=path.join(__dirname,"..","src");
+  const cssFiles=collectCssFiles(sourceRoot);
+  assert.ok(cssFiles.length>0,"frontend CSS files must be scanned");
+  const retired=[
+    "#0dc17d","#078f5c","#13d992","#56e9aa","#54efae","#0dce85",
+    "#55f0b0","#0acb83","#08291b","#062a1b","rgba(19,217,146",
+    "rgba(13,193,125","rgba(28,58,43","rgba(30,70,48"
+  ];
+  for(const file of cssFiles){
+    const css=fs.readFileSync(file,"utf8").toLowerCase();
+    assert.doesNotMatch(css,/lightc/i,path.relative(sourceRoot,file)+" must not import or name LightC");
+    for(const token of retired){
+      assert.equal(css.includes(token),false,
+        path.relative(sourceRoot,file)+" retains retired LightC palette token "+token);
+    }
+  }
+  const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,"..","package.json"),"utf8"));
+  const dependencies=Object.keys({...manifest.dependencies,...manifest.devDependencies});
+  assert.equal(dependencies.some(name=>/lightc/i.test(name)),false,
+    "the active frontend must not depend on LightC");
+});
+
+test("unused pre-2.0.30 overview selectors are removed",()=>{
+  const style=read("style.css");
+  const foundation=read("ui/foundation.css");
+  assert.doesNotMatch(style,/\.course-grid\\b|\.course-card\\b|\.course-provider\\b/);
+  assert.doesNotMatch(foundation,/\.sf-shell \.metrics\\b|\.sf-shell \.metric\\b|\.sf-shell \.course-grid\\b|\.sf-shell \.course-card\\b|\.sf-shell \.course-provider\\b/);
+});

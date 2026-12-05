@@ -9,7 +9,7 @@ The supplied HTML prototype and UI Kit are the visual reference. The ZIP contain
 | Surface | Owner |
 | --- | --- |
 | Semantic tokens, common controls | frontend/src/ui/tokens-2.0.30.css |
-| Desktop frame, collapsible navigation | AppShell.tsx, desktop-2.0.30.css |
+| Desktop frame, 52px topbar and collapsible navigation | AppShell.tsx, foundation.css |
 | Overview, course rows, compact provider strip | HomeViews.tsx, overview-2.0.30.css |
 | Provider workspace and read-only chapter drawer | PlatformCourseList.tsx, CourseCard.tsx, ChapterDetailDrawer.tsx, workspace-2.0.30.css |
 | Rings and verified progress presentation | ActivityRing.tsx, DualTrackProgressBar.tsx |
@@ -18,7 +18,14 @@ The supplied HTML prototype and UI Kit are the visual reference. The ZIP contain
 | Appearance, updates, about and developer subview | AppearanceSettings.tsx, ThemeModeSelector.tsx, UpdatePanel.tsx, AboutOpenSourcePanel.tsx, DeveloperSitePanel.tsx, system-surfaces-2.0.30.css |
 | Local event records and diagnostics | ActivityViews.tsx |
 | Source-management appearance only | components/QuestionBank.css |
-| Remaining shared legacy layout aliases | foundation.css |
+| Compatibility selectors for retained platform panels (semantic tokens only) | foundation.css |
+
+## Retired LightC implementation
+
+- The former graphite/green LightC-inspired theme and 34px three-region shell are retired.
+- The active desktop frame uses the 2.0.30 semantic token system, a 52px topbar and a full-height collapsible sidebar.
+- The frontend does not import LightC components, assets or source code and has no LightC runtime dependency.
+- Historical LightC review documents remain only as archive/licensing records; they are not current UI specifications.
 
 ## Deliberate differences from the prototype
 

@@ -1,5 +1,7 @@
 # LightC-UI 2.18.3 源码审查与迁移边界
 
+> 历史许可证审查记录，不是当前 UI 设计规范。StudyFlow 当前界面以 `docs/ui-2.0.30-integration.md` 为准；项目不引入 LightC 源码、组件或资源。
+
 ## 已读取的用户提供压缩包
 - 文件：`LightC-UI-源码-2.18.3.zip`
 - 316 个 ZIP 条目，解压前文件总大小约 6.9 MB。

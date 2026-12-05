@@ -1,5 +1,7 @@
 # 学序统一仪表盘与平台内登录重构
 
+> **历史档案，已被 StudyFlow 2.0.30 取代。** 本文中的石墨灰/绿色主题、旧窄侧栏和页面结构不再是当前设计依据；当前 UI 以 `docs/ui-2.0.30-integration.md` 为准。
+
 验收方向：用户提供的 LightC-UI 2.18.3 预览及后续明确的交互要求（2026-11-14）。
 
 ## 界面结构
@@ -44,7 +46,7 @@ Windows 默认窗口 1150×780，最小窗口 720×560；布局使用弹性网�
 - `frontend/src/components/YuketangLoginPanel.tsx`：雨课堂会话配置
 - `frontend/src/components/LegacyPlaybackPanel.tsx`：原版任务进程控制
 - `frontend/src/App.tsx`：真实数据、统计、任务、记录和本机操作日志
-- `frontend/src/ui/foundation.css`：石墨玻璃主题与响应式样式
+- `frontend/src/ui/foundation.css`：当时的石墨玻璃主题样式（仅作历史记录，已由 2.0.30 语义令牌体系取代）
 - `frontend/tests/`：平台登录归属、真实数据和旧功能接线回归
 
 通过 CI 不代表已完成 Windows 真机登录与 UI 截图验收。
