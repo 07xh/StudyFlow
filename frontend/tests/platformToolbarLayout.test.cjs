@@ -24,8 +24,10 @@ test("platform settings open separately without duplicating the main workspace c
   const app=source("App.tsx");
   const ykt=source("components/YuketangTaskArea.tsx");
   assert.match(app,/const renderPlatformSettings=\(platform:Platform\)=>/);
-  assert.match(app,/<SettingsDialog open=\{platformSettingsOpen===platform\}/);
-  assert.match(app,/platformSettingsOpen===platform&&renderPlatformSettings\(platform\)/);
+  assert.doesNotMatch(app,/<SettingsDialog open=\{platformSettingsOpen===platform\}/,
+    "platform-level settings must not render as a dialog");
+  assert.match(app,/page==="platform-settings"&&platformSettingsOpen&&renderPlatformSettingsPage\(platformSettingsOpen\)/);
+  assert.match(app,/className="sf-platform-settings-page"/);
   assert.match(app,/id="platform:zhidao:defaults"/);
   assert.match(app,/id="platform:zhidao:progress"/);
   assert.match(app,/id="platform:zhidao:data"/);
@@ -56,7 +58,11 @@ test("2.0.30 frame preserves native window controls and fixed platform header",(
     assert.ok(capabilities.permissions.includes(permission));
   assert.match(shell,/data-tauri-drag-region/);
   assert.match(shell,/sf-window-titlebar-actions/);
-  assert.equal((shell.match(/sf-settings-button/g)||[]).length,1,"Global settings must not repeat in second row");
+  assert.equal((shell.match(/sf-settings-button/g)||[]).length,1,"The titlebar keeps one settings shortcut");
+  assert.match(shell,/sf-settings-button[^>]*onClick=\{onOpenSettings\}/);
+  assert.match(shell,/aria-label="系统设置"[^>]*onClick=\{onOpenSettings\}/);
+  assert.match(shell,/page==="platform-zhidao"\|\|page==="platform-yuketang"\|\|page==="platform-xuexitong"\|\|page==="platform-ucampus"/,
+    "The top course picker must be hidden on the platform settings page");
   assert.match(shell,/getCurrentWindow\(\)\.minimize\(\)/);
   assert.match(shell,/getCurrentWindow\(\)\.toggleMaximize\(\)/);
   assert.match(shell,/getCurrentWindow\(\)\.close\(\)/);
