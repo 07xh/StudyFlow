@@ -21,12 +21,12 @@ The supplied HTML prototype and UI Kit are the visual reference. The ZIP contain
 | Source-management appearance only | components/QuestionBank.css |
 | Compatibility selectors for retained platform panels (semantic tokens only) | foundation.css |
 
-## Retired LightC implementation
+## Retired third-party UI implementation
 
-- The former graphite/green LightC-inspired theme and 34px three-region shell are retired.
+- The former graphite/green visual system and 34px three-region shell are retired.
 - The active desktop frame uses the 2.0.30 semantic token system, a 52px topbar and a full-height collapsible sidebar.
-- The frontend does not import LightC components, assets or source code and has no LightC runtime dependency.
-- Historical LightC review documents remain only as archive/licensing records; they are not current UI specifications.
+- The frontend does not import third-party UI components, assets or source code and has no third-party UI runtime dependency.
+- Obsolete first-round UI specifications and interaction notes have been removed. Only `docs/THIRD_PARTY_UI_LICENSE_REVIEW.md` remains as a neutral licensing/provenance record, not a current UI specification.
 
 ## Deliberate differences from the prototype
 

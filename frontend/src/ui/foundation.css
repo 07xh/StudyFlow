@@ -114,28 +114,6 @@
   color:var(--accent-text);background:transparent;border:0;
   font-size:11px;font-weight:650;cursor:pointer;
 }
-.sf-shell .sf-course-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.sf-shell .sf-course-icon{
-  width:39px;height:39px;display:grid;place-items:center;flex:none;border-radius:12px;
-}
-.sf-shell .sf-course-evidence{color:var(--muted);font-size:10px;line-height:1.45}
-.sf-shell .sf-progress-area{margin-top:auto}
-.sf-shell .sf-progress-label{
-  display:flex;justify-content:space-between;align-items:center;gap:10px;
-  color:var(--muted);font-size:12px;line-height:1.5;
-}
-.sf-shell .sf-progress-label span:last-child{
-  flex-shrink:0;color:var(--text);font-size:17px;font-weight:750;
-  line-height:1.2;font-variant-numeric:tabular-nums;
-}
-.sf-shell .sf-progress{
-  height:8px;margin-top:8px;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.09);
-}
-.sf-shell:not(.dark) .sf-progress{background:var(--sf-track-bg)}
-.sf-shell .sf-progress>div{
-  height:100%;border-radius:20px;background:var(--sf-accent);
-}
-.sf-shell .sf-course-details{align-self:flex-start;margin-top:3px}
 .sf-shell .sf-search-toolbar{
   display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:11px;margin:0 0 14px;
 }
@@ -179,19 +157,6 @@
 }
 .sf-shell .video-list small,.sf-shell .video-list span{color:var(--muted);font-size:10px}
 .sf-shell .video-list strong{flex:1;color:var(--text);font-size:12px}
-.sf-shell .sf-theme-options{
-  display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;
-  max-width:100%;padding:4px;border:1px solid var(--line);border-radius:11px;
-  background:rgba(255,255,255,.035);
-}
-.sf-shell .sf-theme-choice{
-  display:inline-flex;align-items:center;justify-content:center;gap:6px;
-  padding:8px 10px;border:0;border-radius:8px;color:var(--muted);
-  background:transparent;font-size:10px;cursor:pointer;
-}
-.sf-shell .sf-theme-choice.active{
-  color:var(--accent-text);background:var(--soft-accent);box-shadow:inset 0 0 0 1px var(--sf-accent-soft);
-}
 .sf-shell .sf-switch{position:relative;display:inline-flex;align-items:center;width:40px;height:24px;flex:none}
 .sf-shell .sf-switch input{
   position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;
