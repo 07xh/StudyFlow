@@ -171,21 +171,48 @@ type PlatformOverviewProps={
   onEnterCourses:(platform:Platform)=>void;
 };
 export function PlatformOverview({platforms,desktop,busy,syncing,onRefresh,onSync,onLogin,onEnterCourses}:PlatformOverviewProps){
-  return <section className="sf-platform-section">
+  const visual={
+    xuexitong:{background:"#007AFF",foreground:"#FFFFFF"},
+    zhidao:{background:"#34C759",foreground:"#FFFFFF"},
+    yuketang:{background:"#5856D6",foreground:"#FFFFFF"},
+    ucampus:{background:"#8E8E93",foreground:"#FFFFFF"}
+  } as const;
+  return <section className="sf-platform-section sf-prototype-platform-section">
     <div className="section-head">
-      <h3>学习平台</h3>
-      <button className="secondary sf-refresh" type="button" disabled={!desktop||busy}
-        onClick={onRefresh}><RefreshCw size={15}/>检测连接</button>
+      <h3>单平台直控</h3>
+      <button className="text-button sf-platform-dock-refresh" type="button" disabled={!desktop||busy}
+        onClick={onRefresh}><RefreshCw size={14}/>检测连接</button>
     </div>
-    <div className="platform-grid sf-platform-grid">
-      {platformRegistry.map(definition=><PlatformCard key={definition.id}
-        definition={definition} state={platforms[definition.id]} desktop={desktop}
-        busy={busy||syncing[definition.id]} expanded={false}
-        onSync={()=>onSync(definition.id)}
-        onToggleLogin={()=>onLogin(definition.id)}
-        onEnterCourses={()=>onEnterCourses(definition.id)}>
-        {null}
-      </PlatformCard>)}
+    <div className="sf-prototype-platform-dock">
+      {platformRegistry.map(definition=>{
+        const state=platforms[definition.id];
+        const connected=state.status==="connected";
+        const status=connected
+          ?state.courses.length+" 门课程 · 已连接"
+          :state.status==="connecting"?"正在连接"
+          :state.status==="error"?"连接异常":"尚未登录";
+        const actionLabel=definition.id==="ucampus"?"复测":connected?"同步":"登录";
+        const action=definition.id==="ucampus"
+          ?()=>onSync(definition.id)
+          :connected?()=>onSync(definition.id):()=>onLogin(definition.id);
+        const Icon=definition.id==="ucampus"?Activity:connected?RefreshCw:Settings2;
+        return <div className="sf-prototype-platform-cell" key={definition.id}>
+          <button type="button" className="sf-prototype-platform-main" onClick={()=>onEnterCourses(definition.id)}>
+            <span className="sf-app-badge" style={{background:visual[definition.id].background,color:visual[definition.id].foreground}}>
+              {definition.id==="xuexitong"?"学":definition.id==="zhidao"?"知":definition.id==="yuketang"?"雨":"U"}
+            </span>
+            <span className="sf-prototype-platform-copy">
+              <strong>{definition.name}</strong>
+              <small>{status}</small>
+            </span>
+          </button>
+          <button type="button" className="sf-dock-btn sf-prototype-platform-action"
+            disabled={!desktop||busy||syncing[definition.id]||(definition.id!=="ucampus"&&!connected&&!state.message)}
+            onClick={action}>
+            <Icon size={13}/><span>{syncing[definition.id]?"同步中":actionLabel}</span>
+          </button>
+        </div>;
+      })}
     </div>
   </section>;
 }
