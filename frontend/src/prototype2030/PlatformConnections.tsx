@@ -120,7 +120,7 @@ export function PlatformConnections({platform,desktop,dark,status,onChanged}:Pro
   {platform==="zhidao"&&<>
    <ZhidaoLoginPanel desktop={desktop} busy={busyNow} onOpenNative={()=>setQrOpen(true)} onImported={()=>{setNotice("知到 Cookie 已导入，正在重新检测连接状态。");onChanged();}}/>
    <ZhidaoAccountTools desktop={desktop} dark={dark} view="account" onDataChanged={()=>{setNotice("知到本机账号数据已更新。");onChanged();}}/>
-   {qrOpen&&<ZhidaoQrDialog dark={dark} onClose={()=>setQrOpen(false)} onVerified={()=>{setNotice("知到扫码登录已通过服务端验证，正在刷新课程目录。");onChanged();}}/>}
+   {qrOpen&&<ZhidaoQrDialog dark={dark} onClose={()=>setQrOpen(false)} onVerified={()=>{setQrOpen(false);setNotice("知到扫码登录已通过服务端验证，正在刷新课程目录。");onChanged();}}/>}
   </>}
   {platform==="yuketang"&&<>
    <fieldset className="sf-connection-disabled" disabled={!desktop}><YuketangLoginPanel config={config} desktop={desktop} busy={busyNow} connected={connected}
