@@ -68,13 +68,29 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-platform-card,.sf-platform-login,.sf-fold,.legacy-playback-panel').count(),0,
      'The full platform landing contains only the course library, not account or execution panels');
    const row=page.locator('.sf-platform-toolbar');
-   const actionLabels=['账号与连接','平台设置','同步课程列表'];
-   const boxes=await Promise.all(actionLabels.map(async label=>page.getByRole('button',{name:label,exact:true}).boundingBox()));
-   assert.ok(boxes.every(Boolean),'All platform actions must be visible');
-   assert.ok(boxes.every(box=>Math.abs(box.y-boxes[0].y)<1.5),'Three platform actions must stay in the same row');
-   assert.ok(boxes[0].x<boxes[1].x&&boxes[1].x<boxes[2].x,'Action order must be account / settings / sync');
-   assert.equal(await page.getByRole('button',{name:'打开课程列表',exact:true}).count(),0);
-   assert.equal(await row.evaluate(element=>getComputedStyle(element).flexWrap),'nowrap');
+   const accountButton=page.getByRole('button',{name:'账号与连接',exact:true});
+   const settingsButton=page.getByRole('button',{name:'平台设置',exact:true});
+   assert.equal(await accountButton.count(),1,'Disconnected platforms keep one account entry point');
+   assert.equal(await settingsButton.count(),1,'Platform settings remain available');
+   assert.equal(await page.getByRole('button',{name:'同步课程列表',exact:true}).count(),0,
+     'A disconnected platform must not expose an unusable sync action');
+   assert.ok((await accountButton.getAttribute('class')).includes('primary'),
+     'Account connection is the primary action while disconnected');
+   assert.ok((await settingsButton.getAttribute('class')).includes('secondary'),
+     'Platform settings remains a secondary action');
+   assert.equal(await page.getByRole('button',{name:'前往账号登录',exact:true}).count(),0,
+     'The account action is not duplicated inside the empty state');
+   assert.equal(await row.evaluate(element=>getComputedStyle(element).flexWrap),'wrap');
+   const toolbarBox=await row.boundingBox(),emptyBox=await page.locator('.sf-platform-empty-layout').boundingBox();
+   assert.ok(toolbarBox&&emptyBox,'The toolbar and empty state must both have visible geometry');
+   assert.ok(Math.abs(toolbarBox.x-emptyBox.x)<1.5&&Math.abs(toolbarBox.width-emptyBox.width)<1.5,
+     'The action toolbar aligns to the centered empty-state card');
+   assert.ok(toolbarBox.y<emptyBox.y,'Actions precede the empty-state content');
+   assert.equal(await page.locator('.sf-context-progress-strip').count(),0,
+     'A platform without selectable courses must not show an empty progress overview');
+   assert.equal(await page.locator('.sf-platform-split,.sf-platform-detail-stage').count(),0,
+     'A zero-course page must not retain an empty master/detail split');
+   assert.equal(await page.getByText('暂无真实课程数据',{exact:true}).count(),1);
    await page.getByRole('button',{name:'平台设置',exact:true}).click();
    const platformSettingsPage=page.locator('.sf-platform-settings-page');
    await platformSettingsPage.waitFor({state:'visible'});
@@ -154,12 +170,18 @@ const server=http.createServer((req,res)=>{
    for(const provider of providers){
      await page.getByRole('button',{name:provider.label,exact:true}).click();
      await page.locator('.sf-platform-workspace-2030').waitFor({state:'visible'});
-     assert.equal(await page.locator('.sf-platform-split').count(),1,
-       provider.label+' must use the shared provider workspace split');
-     assert.equal(await page.locator('.sf-platform-detail-stage').count(),1,
-       provider.label+' must retain the course detail stage');
-     assert.equal(await page.getByRole('heading',{name:'选择课程',exact:true}).count(),1,
-       provider.label+' empty state must explain how to open a course');
+     assert.equal(await page.locator('.sf-platform-empty-layout').count(),1,
+       provider.label+' without courses must use the shared centered empty layout');
+     assert.equal(await page.locator('.sf-platform-split,.sf-platform-detail-stage').count(),0,
+       provider.label+' without courses must not render an empty master/detail split');
+     assert.equal(await page.locator('.sf-context-progress-strip').count(),0,
+       provider.label+' without selectable courses must not show an empty progress overview');
+     assert.equal(await page.getByText('暂无真实课程数据',{exact:true}).count(),1,
+       provider.label+' must explain the honest empty-data state');
+     assert.equal(await page.getByRole('button',{name:'同步课程列表',exact:true}).count(),0,
+       provider.label+' must not expose sync before login');
+     assert.equal(await page.getByRole('button',{name:'前往账号登录',exact:true}).count(),0,
+       provider.label+' must not duplicate the top-level account action');
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
        provider.label+' workspace cannot overflow horizontally');
      if(width===1280||width===720){
