@@ -720,47 +720,63 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         ?mergeZhidaoEvidence(previous.zhidao.courses,list):list}}));
     const scope="course:"+course.platform+":"+course.course_id+":";
     const catalogOnly=course.platform==="xuexitong"||course.platform==="ucampus";
-    return <section className="sf-course-workspace" aria-label={course.title+" · 课程工作台"}>
-      <section className="sf-course-hero-card" aria-label={course.title+"课程概览"}>
-        <div className="sf-course-detail-topline">
-          <div className="sf-course-context">
-            <button className="secondary sf-course-back" type="button" onClick={()=>enterCourses(course.platform)}><ArrowLeft size={15}/>课程列表</button>
-            <div className="sf-course-context-copy">
-              <span className="sf-course-platform-eyebrow">{platformNames[course.platform]} · 课程工作区</span>
-              <h2 title={course.title}>{course.title}</h2>
+    const metric=courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined);
+    const verifiedAt=metric.verifiedAt&&Number.isFinite(Date.parse(metric.verifiedAt))
+      ?new Date(metric.verifiedAt).toLocaleString():null;
+    return <section className="sf-course-workspace sf-prototype-chrome" aria-label={course.title+" · 课程工作台"}>
+      <section className="sf-t1 p-5" aria-label={course.title+"课程概览"}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <button className="secondary sf-course-back" type="button" onClick={()=>enterCourses(course.platform)}>
+              <ArrowLeft size={15}/>课程列表
+            </button>
+            <h2 className="text-[17px] font-bold tracking-tight sf-ink truncate" title={course.title}>{course.title}</h2>
+            <div className="sf-meta mt-1 tabular-nums flex items-center gap-2 flex-wrap">
+              <span className="font-medium sf-ink-2">{platformNames[course.platform]}</span>
+              <span className="sf-ink-3">·</span>
+              <span>{course.stale?"历史缓存待核验":metric.evidenceLabel}</span>
+              <span className="sf-ink-3">·</span>
+              <span>{metric.percent===null?"暂无可确认的服务器进度":metric.label+" "+metric.percent.toFixed(1)+"%"}</span>
+              {course.course_type&&course.platform==="zhidao"&&
+                <span className="sf-ink-3">· {course.course_type==="ai"?"智慧课程":"共享课程"}</span>}
             </div>
           </div>
-          <div className="sf-course-top-actions">
-          {course.platform==="zhidao"&&<button
-            className="secondary sf-course-mastery-action" type="button"
-            onClick={()=>setMasteryDialogCourseKey(course.course_id)}>
-            <ListChecks size={15}/>全自动掌握度
-          </button>}
-          <button className="secondary sf-course-settings-action" type="button"
-            onClick={()=>{
-              setCourseLogsOpen(false);
-              if(course.platform==="zhidao"){
-                setPlatformSettingsOpen(null);
-                setZhsCourseSettingsOpen(true);
-              }else{
-                openPlatformSettings(course.platform,"parameters");
-              }
-            }}>
-            <SlidersHorizontal size={15}/>{course.platform==="zhidao"?"本课参数":"平台设置"}
-          </button>
-          <button className="secondary sf-course-logs-action" type="button"
-            onClick={()=>{setPlatformSettingsOpen(null);setCourseLogsOpen(true);}}>日志与诊断</button>
-          {!catalogOnly&&<button className="secondary" onClick={()=>{setCourseLogsOpen(false);setPage("tasks");}}>运行任务</button>}
+          <div className="flex items-center gap-2 flex-wrap sf-course-top-actions">
+            {course.platform==="zhidao"&&<button
+              className="secondary sf-course-mastery-action" type="button"
+              onClick={()=>setMasteryDialogCourseKey(course.course_id)}>
+              <ListChecks size={15}/>全自动掌握度
+            </button>}
+            <button className="secondary sf-course-settings-action" type="button"
+              onClick={()=>{
+                setCourseLogsOpen(false);
+                if(course.platform==="zhidao"){
+                  setPlatformSettingsOpen(null);
+                  setZhsCourseSettingsOpen(true);
+                }else{
+                  openPlatformSettings(course.platform,"parameters");
+                }
+              }}>
+              <SlidersHorizontal size={15}/>{course.platform==="zhidao"?"本课参数":"平台设置"}
+            </button>
+            <button className="secondary sf-course-logs-action" type="button"
+              onClick={()=>{setPlatformSettingsOpen(null);setCourseLogsOpen(true);}}>日志与诊断</button>
+            {!catalogOnly&&<button className="secondary" type="button" onClick={()=>{setCourseLogsOpen(false);setPage("tasks");}}>运行任务</button>}
           </div>
         </div>
-        <div className="sf-course-hero-meta">
-          <span className="sf-course-platform-pill">{platformNames[course.platform]}</span>
-          <span className={"sf-course-evidence-pill"+(course.stale?" is-stale":"")}>
-            {course.stale?"历史缓存":courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined).evidenceLabel}
-          </span>
-          {course.platform==="zhidao"&&course.course_type&&
-            <span className="sf-course-type-pill">{course.course_type==="ai"?"智慧课程":"共享课程"}</span>}
-        </div>
+        {metric.percent!==null&&<div className="mt-3.5 sf-t2 px-3.5 py-3">
+          <div className="flex items-center justify-between text-[13px] tabular-nums mb-2">
+            <span className="sf-ink-2">{metric.label} · 服务器已核验</span>
+            <strong className="sf-ink">{metric.percent.toFixed(1)}%</strong>
+          </div>
+          <div className="sf-track" role="progressbar" aria-label={metric.label+"（服务器已核验）"}
+            aria-valuemin={0} aria-valuemax={100} aria-valuenow={metric.percent}>
+            <div className={"sf-track-confirmed"+(metric.percent===100?" is-done":"")} style={{width:metric.percent+"%"}}/>
+          </div>
+          <div className="mt-1.5 text-[13px] sf-ink-3">
+            {metric.detail}{verifiedAt?" · 最后核验 "+verifiedAt:""}
+          </div>
+        </div>}
       </section>
       <section className="sf-course-playback-stage" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
         <div className="sf-course-player-heading">
