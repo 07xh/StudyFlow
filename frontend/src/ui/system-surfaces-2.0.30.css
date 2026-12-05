@@ -55,7 +55,10 @@
 .sf-setting-icon:is(.is-indigo,.is-updates,.is-questionbank){background:var(--sf-accent-soft);color:var(--sf-accent-text)}
 .sf-shell .sf-appearance-2030 .sf-settings-line strong{font-size:14px;font-weight:550}
 .sf-shell .sf-appearance-2030 .sf-settings-line{padding:16px 0}
-.sf-shell .sf-appearance-2030 .sf-settings-line .sf-theme-previews{flex:0 1 276px}
+.sf-shell .sf-appearance-2030 .sf-settings-line>.sf-setting-identity{flex:1 1 180px;min-width:min(100%,180px)}
+.sf-shell .sf-appearance-2030 .sf-settings-line .sf-theme-previews{flex:0 1 276px;min-width:min(100%,228px);max-width:100%;margin-left:auto}
+.sf-shell .sf-appearance-2030 .sf-theme-card{min-width:0;width:100%}
+.sf-shell .sf-appearance-2030 .sf-theme-card>span{white-space:nowrap;font-size:12px}
 
 /* Shared event row icon and typography from the prototype diagnostic timeline. */
 .sf-shell .sf-system-records .sf-history-list .sf-event-icon{display:grid;place-items:center;color:var(--sf-ink-2)}

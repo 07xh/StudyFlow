@@ -95,7 +95,22 @@ const server=http.createServer((req,res)=>{
    assert.equal(await settingsPage.getByRole('heading',{name:'开发者网站'}).count(),1);
    await settingsPage.getByRole('button',{name:'返回校序与关于'}).click();
    await categories.getByRole('button',{name:'外观与桌面',exact:true}).click();
-   assert.equal(await settingsPage.getByRole('group',{name:'主题模式'}).count(),1);
+   const themeOptions=settingsPage.getByRole('group',{name:'主题模式'});
+   assert.equal(await themeOptions.count(),1);
+   assert.equal(await themeOptions.evaluate(e=>getComputedStyle(e).display),'grid','Theme previews must not inherit legacy flex selector');
+   const appearanceGeometry=await themeOptions.evaluate(e=>{
+     const row=e.parentElement, identity=row.querySelector('.sf-setting-identity');
+     const title=identity.querySelector('strong'), cards=[...e.querySelectorAll('button')];
+     return {labelWidth:identity.querySelector('div').getBoundingClientRect().width,
+       titleHeight:title.getBoundingClientRect().height,
+       groupFits:e.scrollWidth<=e.clientWidth+1,
+       cardWidths:cards.map(card=>card.getBoundingClientRect().width)};
+   });
+   assert.ok(appearanceGeometry.labelWidth>=100,'Theme label must not collapse into a vertical text column');
+   assert.ok(appearanceGeometry.titleHeight<=30,'Theme title remains a single readable row');
+   assert.ok(appearanceGeometry.groupFits,'Theme previews fit their container');
+   assert.equal(appearanceGeometry.cardWidths.length,3);
+   assert.ok(Math.max(...appearanceGeometry.cardWidths)-Math.min(...appearanceGeometry.cardWidths)<=1,'All theme cards use equal grid columns');
    const sidebarSwitch=page.getByRole('switch',{name:'紧凑侧边栏',exact:true});
    const initialCollapsed=await sidebarSwitch.isChecked();
    await sidebarSwitch.setChecked(!initialCollapsed);

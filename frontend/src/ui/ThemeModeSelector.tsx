@@ -6,7 +6,7 @@ const options:{id:ThemeMode;label:string}[]=[{id:"light",label:"浅色"},{id:"da
 
 /** Preview geometry and colors adapted from the 2.0.30 HTML prototype. */
 export function ThemeModeSelector({mode,onChange}:Props){
-  return <div role="group" aria-label="主题模式" className="sf-theme-options sf-theme-previews">
+  return <div role="group" aria-label="主题模式" className="sf-theme-previews">
     {options.map(({id,label})=><button key={id} type="button"
       className={"sf-theme-card"+(mode===id?" is-active":"")}
       aria-pressed={mode===id} title={label} onClick={()=>onChange(id)}>
