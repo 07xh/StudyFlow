@@ -22,11 +22,7 @@ button:focus-visible{outline:3px solid var(--sf-accent);outline-offset:2px}
 .course-v2-detail h3{margin:8px 0;font-size:17px}
 .course-v2-detail p{color:var(--muted);font-size:12px;line-height:1.6;margin:0}
 
-@media(max-width:900px){
-  .nav{justify-content:center}
-}
 @media(max-width:700px){
-  .main{padding:22px 14px}
   .course-v2-detail{flex-wrap:wrap}
 }
 @media(prefers-reduced-motion:reduce){

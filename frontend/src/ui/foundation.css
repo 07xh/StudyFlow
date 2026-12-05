@@ -273,20 +273,11 @@
 .sf-shell .course-v2-detail h3{margin:6px 0;color:var(--text);font-size:15px}
 .sf-shell .course-v2-detail p{margin:0;color:var(--muted);font-size:11px;line-height:1.6}
 .sf-shell .sf-section{margin-bottom:22px}
-.sf-shell.sf-compact .course-card{min-height:165px;padding:14px}
 .sf-shell.sf-compact .platform-card{padding:15px}
 .sf-shell button:active:not(:disabled){transform:translateY(0) scale(.985)}
 .sf-shell ::selection{color:var(--sf-ink);background:var(--sf-accent-soft)}
 
-@media(max-width:720px){
-              .sf-shell .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-  .sf-shell .metric{padding:11px}
-  .sf-shell .metric strong{font-size:18px}
-}
 @media(max-width:500px){
-                .sf-shell .metrics{grid-template-columns:1fr 1fr}
-  .sf-shell .metric{align-items:flex-start;flex-direction:column;gap:5px}
-  .sf-shell .metric strong{max-width:100%}
   .sf-shell .section-head{align-items:center}
   .sf-shell .sf-search-toolbar{align-items:stretch}
   .sf-shell .sf-search{max-width:none}
