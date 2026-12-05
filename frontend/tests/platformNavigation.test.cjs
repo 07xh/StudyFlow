@@ -4,14 +4,10 @@ const fs=require("node:fs");
 const path=require("node:path");
 const source=p=>fs.readFileSync(path.join(__dirname,"..","src",p),"utf8");
 
-test("new graphite shell keeps dedicated sidebar pages",()=>{
+test("preview sidebar keeps all dedicated platform pages",()=>{
  const shell=source("ui/AppShell.tsx");
- assert.match(shell,/platformNavigation/);
- assert.match(shell,/"platform-zhidao"/);
- assert.match(shell,/"platform-yuketang"/);
- assert.match(shell,/sf-subnav/);
- assert.match(shell,/setPlatformExpanded/);
- assert.doesNotMatch(shell,/id:"courses",label:"课程中心"/);
+ for(const name of ["zhidao","yuketang","xuexitong","ucampus"])assert.ok(shell.includes('id:"platform-'+name+'"'));
+ assert.match(shell,/providers\.map/);assert.match(shell,/setCollapsed/);assert.doesNotMatch(shell,/id:"courses"/);
 });
 
 test("new dashboard keeps platform-owned login and task panels",()=>{
@@ -23,7 +19,7 @@ test("new dashboard keeps platform-owned login and task panels",()=>{
  const landing=app.slice(app.indexOf('const renderPlatformDetail='),app.indexOf('async function configureFromPanel'));
  assert.match(settings,/<PlatformCard/);
  assert.doesNotMatch(landing,/<PlatformCard|<YuketangContentPanel|<RuntimeTaskList/);
- assert.match(landing,/renderCourses\(platform\)/);
+ assert.match(landing,/renderCourses\(platform,selected\?\.course_id\)/);
  assert.match(app,/platformLoginExpanded/);
  assert.match(app,/Record<Platform,boolean>/);
  assert.match(app,/expanded=\{platformLoginExpanded\[platform\]\}/);
@@ -83,18 +79,11 @@ test("first-run consent uses native bundled resources and blocks the desktop unt
 });
 
 
-test("LightC-style left rail is compact, permanent, and keeps settings in the header",()=>{
- const shell=source("ui/AppShell.tsx");
- const css=source("ui/foundation.css");
- assert.match(shell,/<aside className="sf-floating-nav" aria-label="主导航">/);
- assert.match(shell,/sf-settings-button/);
- assert.match(shell,/setPlatformExpanded/);
- assert.match(css,/grid-template-columns:clamp\(172px,16vw,202px\) minmax\(0,1fr\)/);
- assert.match(css,/grid-template-columns:144px minmax\(0,1fr\)/);
- assert.match(css,/position:sticky/);
- assert.match(css,/\.sf-shell \.sf-floating-nav \.nav/);
- assert.doesNotMatch(shell,/PanelLeft|handleTriggerClick|onPointerEnter/);
- assert.doesNotMatch(css,/sf-floating-nav__trigger|sf-floating-nav__panel/);
+test("preview rail supports collapsed and expanded widths and one settings action",()=>{
+ const shell=source("ui/AppShell.tsx"),css=source("ui/preview-shell.css");
+ assert.match(shell,/sf-preview-sidebar/);assert.match(shell,/onClick=\{onOpenSettings\}/);assert.match(shell,/setCollapsed/);
+ assert.match(css,/grid-template-columns:248px minmax\(0,1fr\)/);assert.match(css,/grid-template-columns:68px minmax\(0,1fr\)/);
+ assert.match(css,/\.sf-preview-topbar\{position:sticky/);assert.doesNotMatch(shell,/sf-floating-nav|sf-window-titlebar/);
 });
 
 test("course details use one foldable workspace and show total progress only in the header",()=>{
@@ -107,7 +96,7 @@ test("course details use one foldable workspace and show total progress only in 
  const css=source("ui/foundation.css");
  assert.match(app,/renderCourseWorkspace/);
  assert.doesNotMatch(app,/sf-course-total-progress/);
- assert.match(app,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
+ assert.match(app,/<section className="sf-course-playback-stage sf-preview-detail-card" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
  assert.match(app,/headerTitle=\{workspaceCourse\?"课程详情":undefined\}/);
  assert.match(app,/courseProgress=\{activeCourseProgress\}/);
  assert.match(app,/activeSelectedCourse/);
@@ -125,8 +114,8 @@ test("course details use one foldable workspace and show total progress only in 
  assert.match(simulation,/sf-detail-live/);
  assert.match(css,/sf-ykt-live\.sf-detail-live \.sf-ykt-live-grid/);
  assert.match(css,/\.sf-course-workspace>section\{margin:0\}/);
- assert.match(css,/\.sf-workspace-header/);
- assert.match(css,/\.sf-fold-body\[hidden\]/);
+ assert.match(source("ui/preview-shell.css"),/\.sf-preview-topbar/);
+ assert.match(source("ui/preview-details.css"),/\.sf-preview-fold-body\[hidden\]/);
  assert.match(css,/sf-zd-detail-list-expanded/);
 });
 

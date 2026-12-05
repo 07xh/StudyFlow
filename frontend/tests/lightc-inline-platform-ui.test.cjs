@@ -7,7 +7,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 test("platform sidebar has separate pages and platform-owned login components",()=>{
   const app=read("App.tsx"),shell=read("ui/AppShell.tsx");
   const card=read("ui/PlatformCard.tsx");
-  assert.match(shell,/platformNavigation/);
+  assert.match(shell,/providers\.map/);
   assert.match(shell,/id:"platform-zhidao"/);
   assert.match(shell,/id:"platform-yuketang"/);
   assert.match(app,/if\(platform==="zhidao"\)return <><ZhidaoLoginPanel/);

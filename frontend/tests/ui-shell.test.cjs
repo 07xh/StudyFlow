@@ -4,27 +4,13 @@ const fs = require("node:fs");
 const path = require("node:path");
 const read = relative => fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
 
-test("LightC-style slim navigation is always visible and reserves its own column", () => {
-  const shell=read("src/ui/AppShell.tsx");
-  const css=read("src/ui/foundation.css");
-  for(const page of ["home","platform-zhidao","platform-yuketang","tasks","platforms","records","logs"])
-    assert.match(shell,new RegExp('id:"'+page+'"'));
-  assert.match(shell,/sf-settings-button/);
-  assert.match(shell,/id:"platform-zhidao"/);
-  assert.match(shell,/id:"platform-yuketang"/);
-  assert.match(shell,/platformExpanded/);
-  assert.match(shell,/onNavigate\(item\.id\)/);
-  assert.match(shell,/<aside className="sf-floating-nav" aria-label="主导航">/);
-  assert.match(shell,/onRefresh/);
-  assert.match(css,/--accent:#13d992/);
-  assert.match(css,/\.app\.sf-shell\s*\{[^}]*display:grid;[^}]*grid-template-columns:clamp\(172px,16vw,202px\) minmax\(0,1fr\)/s);
-  assert.match(css,/\.sf-shell \.sf-floating-nav\s*\{[^}]*position:sticky;/s);
-  assert.match(css,/\.sf-shell \.main\s*\{[^}]*width:auto;/s);
-  assert.match(css,/backdrop-filter:blur/);
-  assert.match(css,/\.sf-shell \.sf-floating-nav \.sf-subnav/);
-  assert.doesNotMatch(css,/sf-floating-nav__trigger|sf-floating-nav__panel/);
-  assert.doesNotMatch(shell,/navOpen|setNavOpen|onPointerEnter|onPointerLeave|PanelLeft/);
-  assert.doesNotMatch(shell,/studyflow\.nav\.collapsed|setCollapsed/);
+test("preview navigation is full-height, collapsible, and keeps dedicated pages",()=>{
+ const shell=read("src/ui/AppShell.tsx"),css=read("src/ui/preview-shell.css");
+ for(const page of ["home","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus","tasks","platforms","records","logs"])assert.ok(shell.includes('"'+page+'"'));
+ assert.match(shell,/onOpenSettings/);assert.match(shell,/setCollapsed/);assert.match(shell,/onNavigate\(id\)/);assert.match(shell,/studyflow\.preview\.sidebar-collapsed/);
+ assert.match(css,/--sf-accent: #0062CC/);assert.match(css,/grid-template-columns:248px minmax\(0,1fr\)/);assert.match(css,/grid-template-columns:68px minmax\(0,1fr\)/);
+ assert.match(css,/\.sf-preview-sidebar\{[^}]*height:100%/);
+ assert.doesNotMatch(shell,/sf-floating-nav|sf-window-titlebar/);
 });
 
 test("dashboard only shows real course and server-verified live progress", () => {
@@ -96,7 +82,7 @@ test("platform login is available first and worker status stays distinct from co
   assert.doesNotMatch(settings,/<RuntimeTaskList/,"Platform settings must not mount a second task manager");
   assert.match(settings,/打开学习任务/);
   assert.doesNotMatch(detail,/<PlatformCard|<RuntimeTaskList|<YuketangContentPanel/);
-  assert.match(detail, /renderCourses\(platform\)/);
+  assert.match(detail, /renderCourses\(platform,selected\?\.course_id\)/);
   assert.match(playback,/sf-live-progress-summary/);
   assert.match(playback,/workerSlots\.map/);
   assert.doesNotMatch(playback,/sf-live-course-progress/);
@@ -113,7 +99,7 @@ test("StudyFlow shared controls keep their own accessible interaction contracts"
   assert.match(toggle,/currentTarget\.checked/);
   assert.match(empty,/aria-live="polite"/);
   assert.match(empty,/aria-atomic="true"/);
-  assert.match(empty,/sf-empty-action/);
+  assert.match(empty,/sf-preview-empty-action/);
   assert.match(theme,/role="group"/);
   assert.match(theme,/aria-pressed=\{mode==="light"\}/);
   assert.match(theme,/onChange\("dark"\)/);

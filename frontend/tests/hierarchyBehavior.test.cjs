@@ -7,7 +7,7 @@ function browser(){const before=global.window;global.window={localStorage:{getIt
 test('global and unverified header contexts have no percentage track, verified metric keeps its actual meaning',()=>{
  const restore=browser();let view;
  const Shell=load('ui/AppShell.tsx').AppShell;
- const base={page:'settings',onNavigate:()=>{},dark:false,onThemeToggle:()=>{},onRefresh:()=>{},desktop:false,notice:'',onDismissNotice:()=>{},compact:false};
+ const base={page:'home',onNavigate:()=>{},dark:false,onThemeToggle:()=>{},onRefresh:()=>{},desktop:false,notice:'',onDismissNotice:()=>{},compact:false};
  try{
   act(()=>{view=create(React.createElement(Shell,base));});
   assert.equal(view.root.findAllByProps({role:'progressbar'}).length,0);

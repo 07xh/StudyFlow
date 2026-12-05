@@ -149,3 +149,6 @@
 .sf-preview-shell .sf-preview-status,.sf-preview-shell .sf-preview-evidence{color:var(--sf-ink-3);font-size:12px}.sf-preview-shell .sf-preview-evidence{max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sf-preview-shell .sf-preview-bottom{margin-top:auto}
 @media(max-width:1023px){.app.sf-shell.sf-preview-shell{grid-template-columns:68px minmax(0,1fr)}.sf-preview-shell .sf-preview-brand-copy,.sf-preview-shell .sf-preview-collapse,.sf-preview-shell .sf-preview-group-title,.sf-preview-shell .sf-preview-nav-label{display:none}.sf-preview-shell .sf-preview-brand,.sf-preview-shell .sf-nav-btn{justify-content:center;padding-left:0;padding-right:0}.sf-preview-shell .sf-preview-topbar{padding:12px 16px}.app.sf-shell.sf-preview-shell .main.sf-preview-content{padding:20px 16px}}
 @media(prefers-reduced-motion:reduce){.app.sf-shell.sf-preview-shell{transition:none}}
+
+/* Verified metric retains its accessible label and determinate track. */
+.sf-preview-shell .sf-preview-header-progress{display:grid;gap:4px;min-width:100px}.sf-preview-shell .sf-preview-header-progress .sf-track{display:block}

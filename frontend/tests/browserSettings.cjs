@@ -27,7 +27,7 @@ const server=http.createServer((req,res)=>{
    const dialog=page.getByRole('dialog',{name:'知到 · 设置'});
    assert.equal(await dialog.locator('.sf-zd-progress-grid').evaluate(e=>getComputedStyle(e).display),'grid','Progress layout must survive the portal');
    assert.equal(await dialog.locator('.sf-zd-progress-auto').evaluate(e=>getComputedStyle(e).display),'flex','Auto verification label and switch must occupy a row');
-   assert.equal(await dialog.locator('.sf-fold').first().evaluate(e=>getComputedStyle(e).borderTopStyle),'solid','Fold groups must retain their card border');
+   assert.equal(await dialog.locator('.sf-preview-fold').first().evaluate(e=>getComputedStyle(e).borderTopStyle),'solid','Fold groups must retain their card border');
    assert.equal(await dialog.locator('select').evaluate(e=>getComputedStyle(e).minHeight),'38px','Course selector uses shared control sizing');
    assert.equal(await dialog.locator('select').isDisabled(),true);
    assert.equal(await dialog.getByRole('switch').isDisabled(),true);
@@ -51,7 +51,7 @@ const server=http.createServer((req,res)=>{
    const global=page.getByRole('dialog',{name:'设置',exact:true});
    await global.waitFor({state:'visible'});
    assert.equal(await global.count(),1,'Global settings must float above the workspace');
-   assert.equal(await page.locator('.sf-platform-courses').count(),1,'The underlying workspace stays mounted');
+   assert.equal(await page.locator('.sf-preview-course-pane').count(),1,'The underlying workspace stays mounted');
    const globalRect=await global.boundingBox();
    assert.ok(globalRect.x>=0&&globalRect.y>=0&&globalRect.x+globalRect.width<=width+1&&globalRect.y+globalRect.height<=height+1,'Floating settings fits');
    assert.equal(await global.getByRole('navigation',{name:'设置分类'}).count(),1);
@@ -66,7 +66,7 @@ const server=http.createServer((req,res)=>{
    await page.keyboard.press('Escape');
    await global.waitFor({state:'detached'});
    assert.equal(await settingsButton.evaluate(e=>e===document.activeElement),true,'Settings restores focus to the opener');
-   assert.equal(await page.locator('.sf-platform-courses').count(),1,'Closing settings preserves platform content');
+   assert.equal(await page.locator('.sf-preview-course-pane').count(),1,'Closing settings preserves platform content');
    await context.close();
   }
   assert.deepEqual(errors,[]);console.log('Settings browser regression passed: light/dark at 1280, 960 and 720px (125% scale).');

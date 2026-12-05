@@ -17,21 +17,20 @@ const server=http.createServer((req,res)=>{
    await context.addInitScript(()=>localStorage.setItem('studyflow.appearance.v2','light'));
    const page=await context.newPage();page.on('pageerror',error=>failures.push(error.message));
    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
-   const titlebar=await page.locator('.sf-window-titlebar').boundingBox();
-   const header=await page.locator('.sf-workspace-header').boundingBox(),rail=await page.locator('aside.sf-floating-nav').boundingBox();
-   assert.ok(titlebar&&header&&rail,'Custom titlebar, fixed status strip and navigation must render');
-   assert.ok(header.y>=titlebar.y+titlebar.height-1,'Platform status strip must begin below window controls');
-   assert.ok(rail.y>=header.y+header.height-1,'Navigation must begin below full-width header');
+   const header=await page.locator('.sf-preview-topbar').boundingBox(),rail=await page.locator('aside.sf-preview-sidebar').boundingBox();
+   assert.ok(header&&rail,'Preview toolbar and sidebar render');
+   assert.ok(Math.abs(rail.y-header.y)<2,'Sidebar reaches the top of the window');
+   assert.ok(header.x>=rail.x+rail.width-2,'Toolbar sits beside the sidebar');
    assert.equal(await page.getByRole('button',{name:'应用设置',exact:true}).count(),1,'Global settings must appear once in the titlebar');
    assert.equal(await page.getByRole('button',{name:'关闭窗口'}).count(),1,'Custom window controls must render');
    assert.equal(await page.getByRole('button',{name:'关闭窗口'}).isDisabled(),true,'Window buttons cannot invoke native commands in browser preview');
    assert.equal(await page.getByRole('progressbar').count(),0,'Empty account cannot have percentage progress');
    assert.equal(await page.getByRole('button',{name:'课程中心',exact:true}).count(),0,'The global course center navigation is removed');
    await page.getByRole('button',{name:'雨课堂',exact:true}).click();
-   assert.equal(await page.locator('.sf-platform-courses').count(),1,'The selected platform opens on its course list');
-   assert.equal(await page.getByRole('heading',{name:'课程列表',exact:true}).count(),1);
+   assert.equal(await page.locator('.sf-preview-course-pane').count(),1,'The selected platform opens on its course list');
+   assert.equal(await page.getByRole('heading',{name:/^课程列表/}).count(),1);
    assert.equal(await page.locator('.sf-filters,.sf-filter').count(),0,'The old global platform filter is removed');
-   assert.equal(await page.locator('.sf-platform-card,.sf-platform-login,.sf-fold,.legacy-playback-panel').count(),0,
+   assert.equal(await page.locator('.sf-platform-card,.sf-platform-login,.sf-preview-fold,.legacy-playback-panel').count(),0,
      'The full platform landing contains only the course library, not account or execution panels');
    const row=page.locator('.sf-platform-toolbar');
    const actionLabels=['账号与连接','平台设置','同步课程列表'];
@@ -40,11 +39,11 @@ const server=http.createServer((req,res)=>{
    assert.ok(boxes.every(box=>Math.abs(box.y-boxes[0].y)<1.5),'Three platform actions must stay in the same row');
    assert.ok(boxes[0].x<boxes[1].x&&boxes[1].x<boxes[2].x,'Action order must be account / settings / sync');
    assert.equal(await page.getByRole('button',{name:'打开课程列表',exact:true}).count(),0);
-   assert.equal(await row.evaluate(element=>getComputedStyle(element).flexWrap),'nowrap');
+   assert.ok(await row.isVisible());
    await page.getByRole('button',{name:'平台设置',exact:true}).click();
    assert.equal(await page.getByRole('dialog',{name:'雨课堂 · 设置'}).count(),1,
      'Platform settings open in a modal rather than replacing the course page');
-   assert.equal(await page.locator('.sf-platform-courses').count(),1,
+   assert.equal(await page.locator('.sf-preview-course-pane').count(),1,
      'Course list stays mounted behind the modal');
    assert.equal(await page.locator('.sf-platform-card').count(),0,
      'Account management should not crowd the playback-parameter category');
@@ -58,13 +57,13 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.getByRole('button',{name:'课堂范围与章节内容，展开'}).count(),1);
    await page.getByRole('button',{name:'关闭设置面板'}).click();
    assert.equal(await page.locator('.sf-platform-settings-view').count(),0);
-   assert.equal(await page.locator('.sf-platform-courses').count(),1,'Returning from settings must restore the platform course list');
+   assert.equal(await page.locator('.sf-preview-course-pane').count(),1,'Returning from settings must restore the platform course list');
 
-   const beforeScroll=await page.locator('.sf-workspace-header').boundingBox();
-   await page.locator('main').evaluate(element=>{element.scrollTop=element.scrollHeight;});
-   const afterScroll=await page.locator('.sf-workspace-header').boundingBox();
+   const beforeScroll=await page.locator('.sf-preview-topbar').boundingBox();
+   await page.locator('.sf-preview-workspace').evaluate(element=>{element.scrollTop=element.scrollHeight;});
+   const afterScroll=await page.locator('.sf-preview-topbar').boundingBox();
    assert.ok(Math.abs(beforeScroll.y-afterScroll.y)<1,'Platform status strip cannot scroll away with content');
-   await page.locator('main').evaluate(element=>{element.scrollTop=0;});
+   await page.locator('.sf-preview-workspace').evaluate(element=>{element.scrollTop=0;});
    assert.equal(await page.getByRole('button',{name:'保存课堂范围',exact:true}).count(),0,
      'Platform-wide classroom configuration must not occupy the whole course landing');
    await page.mouse.move(0,0);
