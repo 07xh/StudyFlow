@@ -11,6 +11,11 @@ test("2.0.30 shell keeps dedicated sidebar pages",()=>{
  assert.match(shell,/"platform-yuketang"/);
  assert.match(shell,/sf-sidebar-group/);
  assert.match(shell,/setSidebarCollapsed/);
+ assert.match(shell,/label:"全部平台"/);
+ assert.equal((shell.match(/renderItem\(workspaceNavigation\[2\]\)/g)||[]).length,1,
+   "The all-platform landing appears once, inside the platform group");
+ assert.match(shell,/aria-label="学习平台"[\s\S]*renderItem\(workspaceNavigation\[2\]\)/);
+ assert.doesNotMatch(shell,/aria-label="工具与系统"[\s\S]*renderItem\(workspaceNavigation\[2\]\)/);
  assert.doesNotMatch(shell,/id:"courses",label:"课程中心"/);
 });
 
