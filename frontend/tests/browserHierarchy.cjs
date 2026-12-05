@@ -17,24 +17,34 @@ const server=http.createServer((req,res)=>{
    await context.addInitScript(()=>localStorage.setItem('studyflow.appearance.v2','light'));
    const page=await context.newPage();page.on('pageerror',error=>failures.push(error.message));
    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
-   const titlebar=await page.locator('.sf-window-titlebar').boundingBox();
-   const header=await page.locator('.sf-workspace-header').boundingBox(),rail=await page.locator('aside.sf-floating-nav').boundingBox();
-   assert.ok(titlebar&&header&&rail,'Custom titlebar, fixed status strip and navigation must render');
-   assert.ok(header.y>=titlebar.y+titlebar.height-1,'Workspace header must begin below window controls');
-   assert.ok(rail.y>=titlebar.y+titlebar.height-1,'Navigation must begin below window controls');
-   if(width>900)assert.equal(Math.round(rail.width),248,'Desktop navigation follows the 2.0.30 sidebar width');
-   else assert.equal(Math.round(rail.width),68,'Compact navigation becomes the prototype-sized icon rail while preserving three regions');
-   const pageHeading=await page.locator('.sf-page-heading.sf-sr-only').boundingBox();
-   assert.ok(!pageHeading||pageHeading.width<=1,'The title is not duplicated above the prototype content');
-   if(width>900){
-    assert.ok(header.x>=rail.x+rail.width-1,'Desktop header belongs to the workspace column beside the permanent rail');
-    assert.ok(Math.abs(header.y-rail.y)<1.5,'Desktop navigation and workspace header share the row below the titlebar');
+   const sidebar=page.locator('#sidebar');
+   const header=page.locator('.sf-prototype-topbar');
+   const navigate=async(name)=>{
+    if(width<1024)await page.getByRole('button',{name:'打开菜单',exact:true}).click();
+    await sidebar.getByRole('button',{name,exact:true}).click();
+    if(width<1024)assert.equal(await sidebar.evaluate(element=>element.classList.contains('is-mobile-open')),false);
+   };
+   assert.equal(await page.locator('#app-shell > #sidebar').count(),1,'Original prototype sidebar is a sibling of the workspace');
+   assert.equal(await page.locator('#app-shell > main > .sf-prototype-topbar').count(),1,'Original prototype topbar is inside the workspace');
+   assert.equal(await page.locator('.sf-floating-nav,.sf-workspace-header,.sf-page-heading').count(),0,'Legacy LightC chrome and duplicate page heading are removed');
+   assert.equal(await page.getByRole('heading',{level:1}).count(),1,'A single page title is rendered in the topbar');
+   assert.equal(await page.getByRole('button',{name:'应用设置',exact:true}).count(),1,'Global settings belongs to the prototype sidebar');
+   assert.equal(await page.locator('.sf-prototype-nativebar').count(),0,'Browser preview does not render native window controls');
+   if(width>=1024){
+    const rail=await sidebar.boundingBox(),top=await header.boundingBox();
+    assert.ok(rail&&top);
+    assert.equal(Math.round(rail.width),248,'Desktop sidebar uses original 248px geometry');
+    assert.ok(top.x>=rail.x+rail.width-1&&Math.abs(top.y-rail.y)<2,'Sidebar and workspace share a full-height row');
+    await sidebar.getByRole('button',{name:'收起侧边栏',exact:true}).click();
+    await page.waitForFunction(()=>Math.abs(document.getElementById('sidebar').getBoundingClientRect().width-68)<1);
+    await sidebar.getByRole('button',{name:'展开侧边栏',exact:true}).click();
+    await page.waitForFunction(()=>Math.abs(document.getElementById('sidebar').getBoundingClientRect().width-248)<1);
    }else{
-    assert.ok(rail.y>=header.y+header.height-1,'Compact layout places the full-width header above navigation');
+    await page.getByRole('button',{name:'打开菜单',exact:true}).click();
+    assert.equal(await sidebar.evaluate(element=>element.classList.contains('is-mobile-open')),true);
+    await page.keyboard.press('Escape');
+    assert.equal(await sidebar.evaluate(element=>element.classList.contains('is-mobile-open')),false);
    }
-   assert.equal(await page.getByRole('button',{name:'应用设置',exact:true}).count(),1,'Global settings must appear once in the titlebar');
-   assert.equal(await page.getByRole('button',{name:'关闭窗口'}).count(),1,'Custom window controls must render');
-   assert.equal(await page.getByRole('button',{name:'关闭窗口'}).isDisabled(),true,'Window buttons cannot invoke native commands in browser preview');
    assert.equal(await page.getByRole('progressbar').count(),0,'Empty account cannot have percentage progress');
    assert.equal(await page.getByRole('button',{name:'课程中心',exact:true}).count(),0,'The global course center navigation is removed');
    assert.equal(await page.locator('.sf-home-dashboard').count(),1,'The home page renders the 2.0.30 overview');
@@ -65,14 +75,14 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.getByRole('heading',{name:'单平台直控',exact:true}).count(),1,'The platform section keeps the prototype heading');
    const dockColumns=await page.locator('.sf-prototype-platform-dock').evaluate(element=>
     getComputedStyle(element).gridTemplateColumns.split(' ').length);
-   assert.equal(dockColumns,width>1120?4:width>680?2:1,'Platform dock follows the prototype responsive columns');
+   assert.equal(dockColumns,width>=1280?4:width>=640?2:1,'Platform dock follows the prototype responsive columns');
    assert.equal(await page.locator('.sf-home-runtime-panel.sf-t1').count(),0,'The running stage is not wrapped in an extra oversized card');
    assert.equal(await page.locator('.sf-home-live-label').count(),0,'The old live-status badge is not added to the prototype stage');
    assert.equal(await page.locator('.sf-home-dashboard > .sf-recent-section').count(),1,'The dashboard keeps the complete synchronized course roster');
    assert.equal(await page.getByRole('heading',{name:/排队与其余课程/}).count(),1,'The overview groups courses outside the running and attention stages');
    assert.equal(await page.locator('.sf-home-dashboard-grid').count(),0,'The prototype is not rearranged into a two-column summary/sidebar dashboard');
    await page.screenshot({path:path.join(output,'overview-'+width+'.png'),fullPage:false});
-   await page.getByRole('button',{name:'雨课堂',exact:true}).click();
+   await navigate('雨课堂');
    assert.equal(await page.locator('.sf-platform-courses').count(),1,'The selected platform opens on its course list');
    assert.equal(await page.getByRole('heading',{name:'课程列表',exact:true}).count(),1);
    assert.equal(await page.locator('.sf-filters,.sf-filter').count(),0,'The old global platform filter is removed');
@@ -107,9 +117,9 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-platform-settings-view').count(),0);
    assert.equal(await page.locator('.sf-platform-courses').count(),1,'Returning from settings must restore the platform course list');
 
-   const beforeScroll=await page.locator('.sf-workspace-header').boundingBox();
+   const beforeScroll=await header.boundingBox();
    await page.locator('main').evaluate(element=>{element.scrollTop=element.scrollHeight;});
-   const afterScroll=await page.locator('.sf-workspace-header').boundingBox();
+   const afterScroll=await header.boundingBox();
    assert.ok(Math.abs(beforeScroll.y-afterScroll.y)<1,'Platform status strip cannot scroll away with content');
    await page.locator('main').evaluate(element=>{element.scrollTop=0;});
    assert.equal(await page.getByRole('button',{name:'保存课堂范围',exact:true}).count(),0,
@@ -133,9 +143,10 @@ const server=http.createServer((req,res)=>{
    await page.keyboard.press('Escape');
    assert.equal(await page.getByRole('dialog',{name:'雨课堂 · 设置'}).count(),0,
      'Escape closes the second-level settings dialog');
-   await page.getByRole('button',{name:'学习任务',exact:true}).click();
+   await navigate('学习任务');
    assert.equal(await page.locator('.sf-task-shortcuts,.sf-runtime-task').count(),0);
-   await page.getByRole('button',{name:'应用设置',exact:true}).click();
+   if(width<1024)await page.getByRole('button',{name:'打开菜单',exact:true}).click();
+   await sidebar.getByRole('button',{name:'应用设置',exact:true}).click();
    const global=page.getByRole('dialog',{name:'设置',exact:true});
    await global.waitFor({state:'visible'});
    assert.equal(await global.count(),1,'Global settings opens as a modal instead of changing main route');
