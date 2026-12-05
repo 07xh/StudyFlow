@@ -171,8 +171,8 @@ export function AppShell({
       <div className="sf-workspace-platform" aria-label="当前学习平台">
         <span className="sf-workspace-platform-icon" aria-hidden="true"><Layers3 size={21}/></span>
         <div className="sf-workspace-platform-copy">
-          <small>当前学习平台</small>
-          <strong>{currentPlatform??"全部平台"}</strong>
+          <small>{currentPlatform?"当前学习平台":"工作区"}</small>
+          <strong>{currentPlatform??"学序工作区"}</strong>
           {currentPlatform&&<small className={currentPlatformStatus==="connected"?"sf-connection-confirmed":"sf-connection-pending"}>{currentPlatformStatus==="connected"?"已连接":currentPlatformStatus==="error"?"连接异常":currentPlatformStatus==="connecting"?"连接中":"未连接"}</small>}
         </div>
       </div>
