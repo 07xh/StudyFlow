@@ -50,3 +50,7 @@ The live Tauri entry now reuses the original StudyFlow first-use consent gate. P
 
 ## Phase 15
 The live Tauri course workspace now exposes an opt-in per-platform account/connection panel. It composes the existing Zhidao QR/Cookie/account tools, Yuketang session and scope components, Xuexitong session/settings components, and UCampus login panel. The connection UI is mounted only after the first-use consent gate is accepted. It does not add a new authentication protocol or write-to-study operation; browser preview controls remain disabled. Yuketang credential/scope/clear operations retain the existing Bridge operation names and local credential-storage behavior.
+
+
+## Phase 16 — integrated application acceptance entry
+The new production-2030.html entry now renders the 2.0.30 Workspace with the existing App controller under an explicit uiMode=prototype2030 flag. The standard App entry remains the default. The Workspace consumes the existing platform/course state, and its read-only chapter/task adapter loads details lazily with per-platform cache invalidation. Existing runtime tasks, task recovery, execution records, operation logs, question-bank configuration, appearance/update settings, account components and platform course operations are exposed through render slots. Course-specific legacy operations remain collapsed until their individual UI surfaces are migrated; no business code is deleted. The Windows acceptance profile now opens this integrated entry. The standalone live-2030.html read-only entry remains available for isolated data-path tests.

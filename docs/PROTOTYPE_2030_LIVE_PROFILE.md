@@ -1,13 +1,23 @@
-# StudyFlow 2.0.30 live read-only Tauri profile
+# StudyFlow 2.0.30 integrated Windows acceptance profile
 
-This is an opt-in desktop profile. It does not replace the default StudyFlow UI or alter the default Tauri configuration.
+This opt-in Windows profile runs the new 2.0.30 workspace shell against the existing StudyFlow application controller. The normal Tauri configuration, main entry, npm build and standard installer remain unchanged.
 
-## Run on Windows
+## What is integrated
 
-- Development: `npm run dev:prototype2030`
-- Build NSIS installer (builds the Python sidecar, icons, Rust tests and installer): `npm run build:prototype2030:windows`
-- The development command expects the existing `packaging/sidecar/studyflow-bridge.exe`; on a clean checkout, build it first with `./scripts/build-sidecar.ps1` after installing the desktop Python dependencies.
+- Existing platform status, course synchronization, consent gate, runtime task monitor, task recovery, execution records, operation logs, question-bank configuration, update flow and appearance settings.
+- Existing Zhidao, Yuketang, Xuexitong and UCampus account/login components.
+- Existing course playback, progress verification, mastery and platform-specific course tools are preserved in a collapsed 原有课程功能 section while their UI is migrated into the new design.
+- The 2.0.30 directory uses the existing read-only course/chapter/task adapters. It does not derive progress from local playback counters.
+- Account/connection panels and course operations are enabled only in the Windows desktop runtime and remain behind the existing first-use consent gate.
 
-The profile opens `live-2030.html` from `frontend/dist-prototype-2030`. It reuses the existing first-use consent gate and, after consent, calls only the existing read-only status, course, chapter, and task operations. It does not enable playback, task execution, mastery submission, or credential editing.
+## Build and run
 
-The default `npm run dev`, `npm run build`, and normal installer configuration remain unchanged. The profile is for Windows acceptance before any production entry replacement.
+- Development: npm run dev:prototype2030
+- Build the integrated Windows NSIS installer: npm run build:prototype2030:windows
+- The Windows CI artifact is StudyFlow-Prototype-2030-Windows-NSIS.
+
+The isolated live-2030.html entry remains available for read-only acceptance. The integrated installer opens production-2030.html.
+
+## Safety of migration
+
+This is an opt-in integration profile, not the default release. The standard entry and default Tauri config are not replaced. No legacy business implementation is deleted. Course playback and other operational modules are retained from the original application; only their placement in the new workspace is transitional. Promote the new entry only after Windows real-account acceptance and page-by-page UI review.

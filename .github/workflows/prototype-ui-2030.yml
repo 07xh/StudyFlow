@@ -44,7 +44,7 @@ jobs:
           path: frontend/dist-prototype-2030
 
   windows-tauri-profile:
-    name: Windows Tauri 2.0.30 live-read-only profile
+    name: Windows Tauri 2.0.30 integrated production-entry profile
     runs-on: windows-latest
     timeout-minutes: 50
     steps:
