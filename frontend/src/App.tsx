@@ -15,7 +15,7 @@ import {UCampusProgressVerifyPanel} from "./components/UCampusProgressVerifyPane
 import {UCampusFabricatedPanel} from "./components/UCampusFabricatedPanel";
 import {useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
 import {
-  ArrowLeft,ListChecks,SlidersHorizontal
+  ArrowLeft,BookOpen,ListChecks,SlidersHorizontal
 } from "lucide-react";
 import {initialPlatforms} from "./platforms";
 import {invalidateCourseSync,newCourseSyncCheckpoint,shouldStartCourseSync} from "./courseAutoSync";
@@ -925,7 +925,30 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         visible={page==="home"||page==="tasks"} tasks={runtime.tasks} loading={runtime.loading}
         connected={{zhidao:platforms.zhidao.status==="connected",yuketang:platforms.yuketang.status==="connected"}}
         courses={courses} onRefresh={runtime.refresh}/>
-      {page==="home"&&<>{renderPlatforms()}<CourseMetrics courseCount={courses.length} learningCount={learningCount} completedCount={completedCount} unverifiedCount={courses.length-verifiedCourses.length}/><RecentCourses courses={courses} yuketangSummaries={yuketangSummaries} onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/></>}
+      {page==="home"&&<>
+        <div className="sf-home-dashboard">
+          <CourseMetrics courseCount={courses.length} learningCount={learningCount}
+            completedCount={completedCount} unverifiedCount={courses.length-verifiedCourses.length}/>
+          <div className="sf-home-dashboard-grid">
+            <div className="sf-home-main-column">
+              <section className="sf-home-runtime-panel sf-t1">
+                <div className="section-head">
+                  <div><h3>运行状态</h3><p className="sf-muted">仅显示当前已接入监控的真实执行器状态</p></div>
+                  <span className="sf-home-live-label"><span/>实时状态</span>
+                </div>
+                <RuntimeTaskList compact tasks={runtime.tasks} courses={courses} events={activity}
+                  desktop={desktop} loading={runtime.loading} onRefresh={runtime.refresh}
+                  onInspect={inspectCourse}/>
+              </section>
+              <RecentCourses courses={courses} yuketangSummaries={yuketangSummaries}
+                onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/>
+            </div>
+            <aside className="sf-home-platform-column" aria-label="平台连接概览">
+              {renderPlatforms()}
+            </aside>
+          </div>
+        </div>
+      </>}
       {page==="tasks"&&renderTasks()}
       {page==="platforms"&&renderPlatforms()}
       {page==="platform-zhidao"&&renderPlatformDetail("zhidao")}
