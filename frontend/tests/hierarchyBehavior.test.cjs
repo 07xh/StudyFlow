@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const React=require('react'),{create,act}=require('react-test-renderer');
 const load=require('./helpers/load.cjs');
 const words=node=>typeof node==='string'?node:(node.children??[]).map(words).join('');
-function browser(){const before=global.window;global.window={localStorage:{getItem:()=>null,setItem:()=>{}},setInterval:()=>1,clearInterval:()=>{}};return ()=>{if(before===undefined)delete global.window;else global.window=before;};}
+function browser(){const before=global.window;global.window={localStorage:{getItem:()=>null,setItem:()=>{}},setInterval:()=>1,clearInterval:()=>{},addEventListener:()=>{},removeEventListener:()=>{},matchMedia:()=>({matches:false,addEventListener:()=>{},removeEventListener:()=>{}})};return ()=>{if(before===undefined)delete global.window;else global.window=before;};}
 
 test('global and unverified header contexts have no percentage track, verified metric keeps its actual meaning',()=>{
  const restore=browser();let view;
