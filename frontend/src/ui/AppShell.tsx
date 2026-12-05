@@ -1,6 +1,6 @@
 import type {ConnectionStatus} from "../types";
 import type {PlatformProgressOverview} from "../presentation";
-import {useEffect,useState,type ReactNode} from "react";
+import {useEffect,useRef,useState,type ReactNode} from "react";
 import {
   Activity,BookOpen,History,
   LayoutDashboard,Layers3,ListChecks,Moon,Minus,Maximize2,X,Menu,PanelLeftClose,
@@ -62,6 +62,8 @@ export function AppShell({
 }:Props){
   const [collapsed,setCollapsed]=useState(readSidebarCollapsed);
   const [mobileOpen,setMobileOpen]=useState(false);
+  const mobileMenuRef=useRef<HTMLButtonElement>(null);
+  const closeMobile=()=>{setMobileOpen(false);mobileMenuRef.current?.focus();};
   const [commandPaletteOpen,setCommandPaletteOpen]=useState(false);
 
   useEffect(()=>{
@@ -73,12 +75,12 @@ export function AppShell({
       if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"&&!event.isComposing){
         event.preventDefault();setCommandPaletteOpen(true);
       }
-      if(event.key==="Escape")setMobileOpen(false);
+      if(event.key==="Escape"&&mobileOpen)closeMobile();
     };
     window.addEventListener("keydown",handleShortcut);
     return ()=>window.removeEventListener("keydown",handleShortcut);
-  },[]);
-  const navigate=(next:Page)=>{setMobileOpen(false);onNavigate(next);};
+  },[mobileOpen]);
+  const navigate=(next:Page)=>{if(mobileOpen)closeMobile();onNavigate(next);};
   const renderItem=(item:{id:Page;label:string;icon:LucideIcon})=>
     <button key={item.id} type="button" title={item.label} aria-label={item.label}
       aria-current={page===item.id?"page":undefined}
@@ -125,10 +127,10 @@ export function AppShell({
         </div>
         <div className="flex items-center gap-1.5">
           <button type="button" className="p-2 rounded-lg sf-ink-2 hover:bg-slate-500/10" aria-label="快捷搜索" onClick={()=>setCommandPaletteOpen(true)}><Search size={20}/></button>
-          <button type="button" className="p-2 rounded-lg sf-ink-2 hover:bg-slate-500/10" aria-label="打开菜单" aria-expanded={mobileOpen} onClick={()=>setMobileOpen(true)}><Menu size={20}/></button>
+          <button type="button" className="p-2 rounded-lg sf-ink-2 hover:bg-slate-500/10" ref={mobileMenuRef} aria-label="打开菜单" aria-expanded={mobileOpen} onClick={()=>setMobileOpen(true)}><Menu size={20}/></button>
         </div>
       </header>
-      {mobileOpen&&<button type="button" className="sf-prototype-mobile-backdrop" aria-label="关闭菜单背景" onClick={()=>setMobileOpen(false)}/>}
+      {mobileOpen&&<button type="button" className="sf-prototype-mobile-backdrop" aria-label="关闭菜单背景" onClick={closeMobile}/>}
       <aside id="sidebar" className={"sf-prototype-chrome sf-sidebar-shell sf-sidebar-bg border-r sf-divider flex flex-col justify-between p-3"+(collapsed?" is-collapsed":"")+(mobileOpen?" is-mobile-open":"")}>
         <div id="sidebar-top-content" className="space-y-4">
           <div className={"flex items-center pt-0.5 "+(collapsed?"justify-center":"justify-between px-1.5")}>
@@ -156,7 +158,7 @@ export function AppShell({
               {workspaceNavigation.filter(item=>item.id==="tasks"||item.id==="records"||item.id==="logs").map(renderItem)}
               <button type="button" title="系统设置" aria-label="应用设置" aria-haspopup="dialog" aria-expanded={settingsOpen}
                 className={"sf-nav-btn w-full flex items-center py-2 text-[14px] "+(collapsed?"justify-center px-0":"px-2.5 gap-2.5")}
-                onClick={()=>{setMobileOpen(false);onOpenSettings();}}><Settings size={16}/>{!collapsed&&"系统设置"}</button>
+                onClick={()=>{if(mobileOpen)closeMobile();onOpenSettings();}}><Settings size={16}/>{!collapsed&&"系统设置"}</button>
             </nav>
           </div>
         </div>
