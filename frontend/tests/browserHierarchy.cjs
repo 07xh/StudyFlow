@@ -142,6 +142,71 @@ const server=http.createServer((req,res)=>{
    await page.keyboard.press('Escape');
    assert.equal(await settingsPage.count(),1,'Escape does not close a non-modal system settings page');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+
+   // Page-by-page acceptance: all provider workspaces must share the same
+   // 2.0.30 frame and remain usable without inventing demo course data.
+   const providers=[
+     {label:'知到',key:'zhidao'},
+     {label:'雨课堂',key:'yuketang'},
+     {label:'学习通',key:'xuexitong'},
+     {label:'U校园',key:'ucampus'}
+   ];
+   for(const provider of providers){
+     await page.getByRole('button',{name:provider.label,exact:true}).click();
+     await page.locator('.sf-platform-workspace-2030').waitFor({state:'visible'});
+     assert.equal(await page.locator('.sf-platform-split').count(),1,
+       provider.label+' must use the shared provider workspace split');
+     assert.equal(await page.locator('.sf-platform-detail-stage').count(),1,
+       provider.label+' must retain the course detail stage');
+     assert.equal(await page.getByRole('heading',{name:'选择课程',exact:true}).count(),1,
+       provider.label+' empty state must explain how to open a course');
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
+       provider.label+' workspace cannot overflow horizontally');
+     if(width===1280||width===720){
+       await page.mouse.move(0,0);
+       await page.screenshot({animations:'disabled',
+         path:path.join(output,'provider-'+provider.key+'-'+width+'.png'),fullPage:true});
+     }
+   }
+
+   await page.getByRole('button',{name:'学习记录',exact:true}).click();
+   await page.locator('.sf-system-records').waitFor({state:'visible'});
+   assert.equal(await page.getByRole('heading',{name:'执行与核验记录',exact:true}).count(),1,
+     'Execution records must open as a first-class workspace page');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
+     'Execution records cannot overflow horizontally');
+   if(width===1280||width===720){
+     await page.mouse.move(0,0);
+     await page.screenshot({animations:'disabled',
+       path:path.join(output,'execution-records-'+width+'.png'),fullPage:true});
+   }
+
+   await page.getByRole('button',{name:'日志中心',exact:true}).click();
+   await page.locator('.sf-system-records').waitFor({state:'visible'});
+   assert.equal(await page.getByRole('heading',{name:'本机操作记录',exact:true}).count(),1,
+     'Operation logs must open as a first-class workspace page');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
+     'Operation logs cannot overflow horizontally');
+   if(width===1280||width===720){
+     await page.mouse.move(0,0);
+     await page.screenshot({animations:'disabled',
+       path:path.join(output,'operation-logs-'+width+'.png'),fullPage:true});
+   }
+
+   await page.getByRole('button',{name:'题库中心',exact:true}).click();
+   await page.locator('.sf-qb-hub').waitFor({state:'visible'});
+   assert.equal(await page.getByText('题库中心仅在 Windows EXE 中可用。',{exact:true}).count(),1,
+     'Browser preview must state the real desktop-only boundary instead of showing fake token data');
+   assert.equal(await page.locator('[aria-modal="true"]').count(),0,
+     'Question bank landing must not open an unrelated settings modal');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
+     'Question bank landing cannot overflow horizontally');
+   if(width===1280||width===720){
+     await page.mouse.move(0,0);
+     await page.screenshot({animations:'disabled',
+       path:path.join(output,'question-bank-'+width+'.png'),fullPage:true});
+   }
+
    await context.close();
   }
   assert.deepEqual(failures,[]);console.log('Hierarchy browser smoke passed: 1280 / 960 / 720px at 125% scale.');

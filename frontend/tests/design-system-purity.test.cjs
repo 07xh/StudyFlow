@@ -89,3 +89,26 @@ test("unused pre-2.0.30 overview selectors are removed",()=>{
   assert.doesNotMatch(style,/\.course-grid\b|\.course-card\b|\.course-provider\b/);
   assert.doesNotMatch(foundation,/\.sf-shell \.metrics\b|\.sf-shell \.metric\b|\.sf-shell \.course-grid\b|\.sf-shell \.course-card\b|\.sf-shell \.course-provider\b|\.sf-shell\.sf-compact \.course-card\b/);
 });
+
+
+function collectSourceFiles(directory){
+  return fs.readdirSync(directory,{withFileTypes:true}).flatMap(entry=>{
+    const target=path.join(directory,entry.name);
+    if(entry.isDirectory())return collectSourceFiles(target);
+    return entry.isFile()&&/\\.(?:ts|tsx|js|jsx|css|svg|html)$/i.test(entry.name)?[target]:[];
+  });
+}
+
+test("active frontend source has no LightC runtime, package, or asset reference",()=>{
+  const sourceRoot=path.join(__dirname,"..","src");
+  const sourceFiles=collectSourceFiles(sourceRoot);
+  assert.ok(sourceFiles.length>0,"frontend source files must be scanned");
+  for(const file of sourceFiles){
+    const source=fs.readFileSync(file,"utf8");
+    assert.doesNotMatch(source,/\\bLightC(?:-UI)?\\b|@lightc\\//i,
+      path.relative(sourceRoot,file)+" must remain independent of LightC");
+  }
+  const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,"..","package.json"),"utf8"));
+  assert.doesNotMatch(JSON.stringify(manifest),/lightc/i,
+    "the frontend manifest must not retain a LightC dependency or package alias");
+});
