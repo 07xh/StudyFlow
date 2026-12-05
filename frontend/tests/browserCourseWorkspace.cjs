@@ -90,7 +90,7 @@ async function openCourse(page){
  if((page.viewportSize()?.width??1280)<1024)await page.getByRole('button',{name:'打开菜单',exact:true}).click();
  await page.locator('#sidebar').getByRole('button',{name:'知到',exact:true}).click();
  await page.waitForTimeout(1200);
- const rowCount=await page.locator('.sf-master-course-row').count();
+ const rowCount=await page.locator('.sf-course-master-list .sf-row').count();
  if(rowCount===0){
   const diagnostics=await page.evaluate(()=>({calls:window.__studyflowTestCalls??[]}));
   const sidebar=await page.locator('.sf-course-master-pane').innerText().catch(()=> '');
@@ -98,7 +98,7 @@ async function openCourse(page){
  }
  await page.locator('.sf-master-course-row').first().waitFor({timeout:10000});
  await page.locator('.sf-master-course-row').first().click();
- await page.locator('.sf-course-hero-card').waitFor({timeout:10000});
+ await page.locator('.sf-course-workspace > .sf-t1').waitFor({timeout:10000});
  await page.locator('.sf-zhidao-course-detail').waitFor({timeout:10000});
  await page.locator('.sf-record-chapter .sf-ykt-chapter-toggle').first().click();
  await page.locator('.sf-zd-detail-item').first().waitFor({timeout:5000});
@@ -125,7 +125,10 @@ async function openCourse(page){
    await installFixture(context);
    const page=await context.newPage();page.on('pageerror',error=>failures.push(error.message));
    await openCourse(page);
-   assert.equal(await page.getByRole('heading',{name:courseTitle,exact:true}).count(),1,'The selected course title appears once in its detail hero');
+   assert.equal(await page.getByRole('heading',{name:courseTitle,exact:true}).count(),1,'The selected course title appears once in the prototype detail header');
+   assert.equal(await page.locator('.sf-course-workspace > .sf-t1').count(),1,'The course overview uses the original prototype inset surface');
+   assert.equal(await page.getByText('暂无可确认的服务器进度',{exact:true}).count(),1,'Unverified fixture data does not fabricate a course progress value');
+   assert.equal(await page.locator('.sf-course-workspace .sf-course-hero-card').count(),0,'The former custom course hero is removed');
    assert.equal(await page.locator('.sf-platform-master-detail.has-selection').count(),1);
    if(width<=720){
     assert.equal(await page.locator('.sf-course-master-pane').isVisible(),false,'The mobile master pane hides after selecting a course');
