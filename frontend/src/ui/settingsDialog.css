@@ -172,3 +172,44 @@
 @keyframes sf-course-settings-slide-in{from{transform:translateX(100%)}to{transform:translateX(0)}}
 @media(max-width:460px){.sf-settings-modal.sf-course-settings-drawer{width:100%;border-radius:0}.sf-course-settings-drawer .sf-settings-modal-footer{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.sf-settings-modal.sf-course-settings-drawer{animation:none}}
+
+/* Prototype-sized native controls inside the shared course drawer. */
+.sf-course-settings-drawer .sf-course-prototype-form{display:grid;gap:14px}
+.sf-course-settings-drawer .sf-course-setting-group{padding:4px 14px;border:1px solid var(--sf-border);border-radius:12px;background:var(--sf-surface-2)}
+.sf-course-settings-drawer .sf-course-setting-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;min-width:0}
+.sf-course-settings-drawer .sf-course-setting-row+.sf-course-setting-row{border-top:1px solid var(--sf-border)}
+.sf-course-settings-drawer .sf-course-setting-row.is-stacked{flex-direction:column;align-items:flex-start;gap:10px}
+.sf-course-settings-drawer .sf-course-setting-copy{flex:1 1 135px;min-width:0}
+.sf-course-settings-drawer .sf-course-setting-row.is-stacked .sf-course-setting-copy{flex:0 1 auto}
+.sf-course-settings-drawer .sf-course-setting-copy :is(label,strong){display:block;color:var(--sf-ink);font-size:14px;font-weight:550;line-height:1.5}
+.sf-course-settings-drawer .sf-course-setting-copy small{display:block;color:var(--sf-ink-2);font-size:13px;line-height:1.5}
+.sf-course-settings-drawer .sf-course-range-control{display:flex;align-items:center;gap:12px;flex:0 1 192px;max-width:100%;min-width:0}
+.sf-course-settings-drawer .sf-course-range-control output{width:42px;text-align:right;font-size:14px;font-weight:600;color:var(--sf-ink);font-variant-numeric:tabular-nums;flex:none}
+.sf-shell .sf-course-settings-drawer input[type="range"].sf-course-range{
+  -webkit-appearance:none;appearance:none;width:100%;min-width:0;height:4px;min-height:4px;margin:0;padding:0;border:0;border-radius:999px;
+  background:var(--sf-track-bg);box-shadow:none;cursor:pointer;
+}
+.sf-shell .sf-course-settings-drawer input[type="range"].sf-course-range::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:17px;height:17px;border-radius:999px;background:#fff;border:.5px solid rgba(15,23,42,.14);
+  box-shadow:0 1px 4px rgba(15,23,42,.24),0 .5px 1px rgba(15,23,42,.14);transition:transform 150ms var(--sf-spring);
+}
+.sf-shell .sf-course-settings-drawer input[type="range"].sf-course-range:hover:not(:disabled)::-webkit-slider-thumb{transform:scale(1.1)}
+.sf-shell .sf-course-settings-drawer input[type="range"].sf-course-range:active:not(:disabled)::-webkit-slider-thumb{transform:scale(1.18)}
+.sf-shell .sf-course-settings-drawer input[type="range"].sf-course-range:disabled{opacity:.5;cursor:not-allowed}
+.sf-course-settings-drawer .sf-course-setting-segment{
+  position:relative;display:inline-flex;flex-wrap:wrap;gap:2px;padding:2.5px;max-width:100%;width:fit-content;
+  border:1px solid var(--sf-border);border-radius:10px;background:var(--sf-segment-bg)
+}
+.sf-shell .sf-course-settings-drawer .sf-course-setting-segment button{
+  min-width:0;min-height:28px;padding:4px 12px;border:0;border-radius:7.5px;background:transparent;box-shadow:none;color:var(--sf-ink-2);
+  font-size:13px;font-weight:500;white-space:nowrap;transition:color 150ms var(--sf-ease)
+}
+.sf-shell .sf-course-settings-drawer .sf-course-setting-segment button[aria-pressed="true"]{
+  color:var(--sf-ink);font-weight:600;background:var(--sf-segment-pill);
+  box-shadow:0 1px 3px rgba(15,23,42,.1),0 .5px 1px rgba(15,23,42,.06)
+}
+.sf-shell .sf-course-settings-drawer .sf-course-setting-segment button:disabled{opacity:.5;cursor:not-allowed}
+.sf-course-settings-drawer .sf-course-setting-advanced{border-top:1px solid var(--sf-border);padding:12px 0;min-width:0}
+.sf-course-settings-drawer .sf-course-setting-advanced summary{color:var(--sf-ink-2);font-size:13px;font-weight:500;cursor:pointer}
+.sf-course-settings-drawer .sf-course-setting-advanced p{padding:8px 0;margin:0}
+@media(prefers-reduced-motion:reduce){.sf-shell .sf-course-settings-drawer input[type="range"].sf-course-range::-webkit-slider-thumb{transition:none;transform:none!important}}

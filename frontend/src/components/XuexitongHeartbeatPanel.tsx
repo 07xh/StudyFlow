@@ -238,8 +238,40 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     {onParametersClose?<SettingsDialog open={parametersOpen} dark={dark} drawer title="本课参数设置"
       kicker={"学习通 · "+course.title} onClose={onParametersClose}
       footer={<><span className="sf-course-settings-draft-note">当前修改用于下次启动</span><button type="button" className="primary" onClick={onParametersClose}>确定</button></>}>
-      <section className="sf-xxt-runtime sf-course-parameter-form">
-        {parameterFields}
+      <section className="sf-course-parameter-form sf-course-prototype-form" aria-label="学习通本课参数">
+        <div className="sf-course-setting-group">
+          <div className="sf-course-setting-row">
+            <div className="sf-course-setting-copy">
+              <label htmlFor="sf-course-speed">播放倍速</label>
+              <small>播放速度范围 0.25× 至 2.0×，步进 0.25</small>
+            </div>
+            <div className="sf-course-range-control">
+              <input id="sf-course-speed" className="sf-course-range" type="range"
+                min={0.25} max={2} step={0.25} value={speed} disabled={running||busy||!desktop}
+                onChange={event=>{speedEdited.current=true;setSpeed(Number(event.target.value));}}/>
+              <output htmlFor="sf-course-speed">{speed}×</output>
+            </div>
+          </div>
+          <div className="sf-course-setting-row is-stacked">
+            <div className="sf-course-setting-copy"><strong>独立章节并发</strong><small>本课并发设置（1–4 路）</small></div>
+            <div className="sf-course-setting-segment" role="group" aria-label="独立章节并发">
+              {[1,2,3,4].map(value=><button key={value} type="button" aria-pressed={jobs===value}
+                disabled={running||busy||!desktop} onClick={()=>{jobsEdited.current=true;setJobs(value);}}>{value} 路</button>)}
+            </div>
+          </div>
+          <div className="sf-course-setting-row is-stacked">
+            <div className="sf-course-setting-copy"><strong>任务类型范围</strong><small>选择媒体任务类型</small></div>
+            <div className="sf-course-setting-segment" role="group" aria-label="任务类型范围">
+              {([["all","视频 + 音频"],["Video","仅视频"],["Audio","仅音频"]] as const).map(([value,label])=>
+                <button key={value} type="button" aria-pressed={mediaType===value} disabled={running||busy||!desktop}
+                  onClick={()=>setMediaType(value)}>{label}</button>)}
+            </div>
+          </div>
+        </div>
+        <details className="sf-course-setting-advanced">
+          <summary>高级参数与播放器设置</summary>
+          <p className="sf-course-settings-draft-note">其他运行参数请在现有平台设置中核对。</p>
+        </details>
       </section>
     </SettingsDialog>:parametersOpen&&<section className="sf-course-inline-params" aria-label="本课参数">
       {parameterFields}

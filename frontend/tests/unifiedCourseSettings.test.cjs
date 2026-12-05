@@ -130,3 +130,13 @@ test("course parameter drawer has independent scroll and a fixed footer",()=>{
  assert.match(css,/\.sf-course-settings-drawer \.sf-settings-modal-body\{flex:1 1 auto/);
  assert.match(css,/sf-course-settings-slide-in/);
 });
+
+test("course drawer playback preference uses native accessible range and prototype geometry",()=>{
+ const source=fs.readFileSync(path.join(root,"components/XuexitongHeartbeatPanel.tsx"),"utf8");
+ const css=fs.readFileSync(path.join(root,"ui/settingsDialog.css"),"utf8");
+ assert.match(source,/className="sf-course-range" type="range"/);
+ assert.match(source,/<output htmlFor="sf-course-speed">/);
+ assert.match(source,/className="sf-course-setting-segment" role="group"/);
+ assert.match(css,/\.sf-course-setting-segment\{[^}]*gap:2px;padding:2\.5px/);
+ assert.match(css,/\.sf-course-range::-webkit-slider-thumb\{[^}]*width:17px;height:17px/);
+});
