@@ -2512,3 +2512,95 @@
 @media (prefers-reduced-motion:reduce){
   .sf-v2-toast,.sf-v2-toast-bar,.sf-v2-segment-pill,.sf-v2-track-tip{animation:none!important;transition-duration:.01ms!important}
 }
+
+
+/* === StudyFlow 2.0.30 P2 Single-Platform Master-Detail Split Layout === */
+.sf-v2-master-detail{
+  display:grid;
+  grid-template-columns:276px minmax(0,1fr);
+  gap:18px;
+  align-items:start;
+  min-width:0;
+}
+.sf-v2-detail-stage{min-width:0}
+.sf-v2-master-pane{
+  position:sticky;top:0;
+  display:flex;flex-direction:column;gap:10px;
+  padding:14px;border-radius:16px;
+  border:1px solid var(--line);
+  background:var(--side);
+  box-shadow:var(--soft-shadow),var(--sf-specular);
+  max-height:calc(100vh - 110px);
+}
+.sf-v2-master-head{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-bottom:10px;border-bottom:1px solid var(--line);
+}
+.sf-v2-master-head h3{margin:0;font-size:14px;font-weight:680;color:var(--text)}
+.sf-v2-master-search{
+  display:flex;align-items:center;gap:8px;
+  padding:0 11px;height:34px;border-radius:999px;
+  border:1px solid var(--line);background:var(--panel-raised);color:var(--muted);
+}
+.sf-v2-master-search:focus-within{border-color:var(--accent);background:var(--panel);box-shadow:0 0 0 3px var(--soft-accent)}
+.sf-v2-master-search input{
+  flex:1;min-width:0;border:0;outline:0;background:transparent;
+  color:var(--text);font-size:13px;
+}
+.sf-v2-master-list{
+  flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  display:flex;flex-direction:column;gap:4px;padding-right:2px;
+}
+.sf-v2-master-group{
+  font-size:12px;font-weight:600;color:var(--muted);
+  padding:6px 8px 3px;
+}
+.sf-v2-master-row{
+  position:relative;width:100%;text-align:left;
+  display:flex;flex-direction:column;gap:4px;
+  padding:9px 11px;border-radius:11px;
+  border:1px solid transparent;background:transparent;color:var(--text);
+  cursor:pointer;transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease),transform 110ms var(--sf-ease);
+}
+.sf-v2-master-row:hover{background:var(--panel-raised)}
+.sf-v2-master-row:active{transform:scale(.99)}
+.sf-v2-master-row.is-running{padding-left:14px;background:color-mix(in srgb,var(--soft-accent) 45%,transparent)}
+.sf-v2-master-row.is-running::before{
+  content:"";position:absolute;left:4px;top:9px;bottom:9px;width:2.5px;
+  border-radius:999px;background:var(--accent);
+}
+.sf-v2-master-row.is-selected{
+  background:var(--panel);border-color:var(--line);
+  box-shadow:0 1px 3px rgba(15,23,42,.08),var(--sf-specular);
+}
+.sf-v2-master-row.is-running.is-selected{border-color:rgba(0,122,255,.32)}
+.sf-v2-master-row-title{
+  font-size:14px;font-weight:580;line-height:1.35;color:var(--text);
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+}
+.sf-v2-master-row.is-selected .sf-v2-master-row-title{font-weight:650;color:var(--accent-text)}
+.sf-v2-master-row-meta{
+  display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);
+  font-variant-numeric:tabular-nums;
+}
+.sf-v2-master-row-meta .is-accent{color:var(--accent-text);font-weight:600}
+.sf-v2-master-dot{width:6px;height:6px;border-radius:50%;flex:none;background:var(--muted);opacity:.65}
+.sf-v2-master-dot.is-running{background:var(--accent);opacity:1;box-shadow:0 0 0 3px var(--soft-accent)}
+.sf-v2-master-dot.is-done{background:var(--success);opacity:1}
+.sf-v2-master-pct{color:var(--muted)}
+.sf-v2-master-empty{padding:22px 10px;text-align:center;font-size:13px;color:var(--muted)}
+.sf-v2-master-footer{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-top:10px;border-top:1px solid var(--line);font-size:12px;
+}
+.sf-v2-master-conn{display:inline-flex;align-items:center;gap:6px;color:var(--muted)}
+.sf-v2-master-acct-btn{
+  border:0;background:transparent;color:var(--accent-text);
+  font-size:12px;font-weight:600;padding:4px 8px;border-radius:999px;cursor:pointer;
+  transition:background-color 140ms var(--sf-ease);
+}
+.sf-v2-master-acct-btn:hover{background:var(--soft-accent)}
+@media(max-width:1040px){
+  .sf-v2-master-detail{grid-template-columns:minmax(0,1fr)}
+  .sf-v2-master-pane{display:none}
+}

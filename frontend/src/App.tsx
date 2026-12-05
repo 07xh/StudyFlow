@@ -47,6 +47,7 @@ import {AppShell,type Page} from "./ui/AppShell";
 import {CollapsibleSection} from "./ui/CollapsibleSection";
 import {courseMetric,platformNames,selectedSessionCourse,platformProgressOverview,type YuketangVideoSummary} from "./presentation";
 import {PlatformCourseList} from "./ui/PlatformCourseList";
+import {PlatformMasterPane} from "./ui/PlatformMasterPane";
 import {PlatformCard} from "./ui/PlatformCard";
 import {platformInfo} from "./ui/registry";
 import {useAppearance} from "./ui/useAppearance";
@@ -696,7 +697,23 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         ?mergeZhidaoEvidence(previous.zhidao.courses,list):list}}));
     const scope="course:"+course.platform+":"+course.course_id+":";
     const catalogOnly=course.platform==="xuexitong"||course.platform==="ucampus";
-    return <section className="sf-course-workspace" aria-label={course.title+" · 课程工作台"}>
+    const platformRunningIds=runtime.tasks
+      .filter(task=>task.state==="running"&&!task.unavailable&&task.platform===course.platform&&task.courseId)
+      .map(task=>task.courseId as string);
+    return <div className="sf-v2-master-detail">
+      <PlatformMasterPane
+        platform={course.platform}
+        state={platforms[course.platform]}
+        selectedCourseId={course.course_id}
+        runningCourseIds={platformRunningIds}
+        yuketangSummaries={yuketangSummaries}
+        onSelectCourse={inspectCourse}
+        onOpenAccount={()=>{
+          setPlatformLoginExpanded(previous=>({...previous,[course.platform]:true}));
+          openPlatformSettings(course.platform,"account");
+        }}
+      />
+      <section className="sf-course-workspace sf-v2-detail-stage" aria-label={course.title+" · 课程工作台"}>
       <div className="sf-course-detail-topline">
         <div className="sf-course-context">
           <button className="secondary sf-course-back" type="button" onClick={()=>enterCourses(course.platform)}><ArrowLeft size={15}/>课程列表</button>
@@ -824,7 +841,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           查看平台与历史未归属记录
         </button>
       </SettingsDialog>
-    </section>;
+    </section>
+    </div>;
   };
 
   const activeSelectedCourse=selectedSessionCourse(courses,selectedCourse);

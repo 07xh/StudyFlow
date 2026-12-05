@@ -169,3 +169,31 @@ test("NoticeBanner renders floating Toast with countdown bar and dismiss button"
   assert.equal(dismissed, true);
   renderer.act(() => tree.unmount());
 });
+
+
+test("PlatformMasterPane groups running courses, hides unverified percentages, and switches in-place", () => {
+  const {PlatformMasterPane} = loadSource("ui/PlatformMasterPane.tsx");
+  let chosen = null;
+  const courses = [
+    {platform: "zhidao", course_id: "c1", title: "高等数学", progress_percent: 62.5, progress_evidence: "server_verified", verified_at: "2026-12-05T10:00:00Z"},
+    {platform: "zhidao", course_id: "c2", title: "大学英语", progress_percent: null, progress_evidence: "none", verified_at: null}
+  ];
+  const tree = renderSync(React.createElement(PlatformMasterPane, {
+    platform: "zhidao",
+    state: {platform: "zhidao", status: "connected", courses},
+    selectedCourseId: "c1",
+    runningCourseIds: ["c1"],
+    onSelectCourse: (c) => { chosen = c.course_id; },
+    onOpenAccount: () => {}
+  }));
+  const json = JSON.stringify(tree.toJSON());
+  assert.match(json, /正在进行（/);
+  assert.match(json, /未在运行（/);
+  assert.match(json, /"63"/);
+  assert.match(json, /待核验/);
+  const rowBtns = tree.root.findAllByType("button").filter(b => String(b.props.className || "").includes("sf-v2-master-row"));
+  assert.equal(rowBtns.length, 2);
+  renderer.act(() => rowBtns[1].props.onClick());
+  assert.equal(chosen, "c2");
+  renderer.act(() => tree.unmount());
+});
