@@ -6,7 +6,7 @@ function loadMode():ThemeMode{
   try{
     const stored=window.localStorage.getItem(STORAGE_KEY);
     return stored==="light"||stored==="dark"||stored==="system"?stored:"light";
-  }catch{return "dark";}
+  }catch{return "light";}
 }
 export function useAppearance(){
   const [mode,setMode]=useState<ThemeMode>(loadMode);
