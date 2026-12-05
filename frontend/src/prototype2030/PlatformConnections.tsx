@@ -111,7 +111,7 @@ export function PlatformConnections({platform,desktop,dark,status,onChanged}:Pro
  };
 
  const title=platformNames[platform]||platform;
- return <div className={"app sf-shell sf-connections-shell"+(dark?" dark":"")} data-platform={platform}>
+ return <div role="region" aria-label={title+"账号与连接"} className={"app sf-shell sf-connections-shell"+(dark?" dark":"")} data-platform={platform}>
   <section className="sf-connection-summary" aria-label={title+"连接状态"}>
    <div className="sf-connection-brand"><span className="sf-connection-symbol"><KeyRound size={17}/></span><div><h3>{title} · 账号与连接</h3><p>复用 StudyFlow 原有登录组件与本机凭据管理，不在新版界面另造认证协议。</p></div></div>
    <span className={"sf-platform-status"+(connected?" connected":"")}><span className="sf-status-dot"/>{statusText(status)}</span>
