@@ -11,7 +11,8 @@ test("the integrated profile is opt-in and the standard app entry stays unchange
  const main=fs.readFileSync(path.join(__dirname,"../src/main.tsx"),"utf8");
  const config=JSON.parse(fs.readFileSync(path.join(__dirname,"../../src-tauri/tauri.prototype-2030.conf.json"),"utf8"));
  assert.ok(app.includes('uiMode="legacy"'));
- assert.ok(entry.includes('<App uiMode="prototype2030"/>'));
+ assert.ok(entry.includes('<App uiMode="prototype2030" onStartupReady={notifyStartupReady}/>'));
+ assert.ok(entry.includes("studyflowStartupReady"));
  assert.ok(main.includes('<App onStartupReady={notifyStartupReady}/>'));
  assert.equal(config.app.windows[0].url,"production-2030.html");
 });
@@ -29,4 +30,12 @@ test("the default AppShell remains present for the legacy mode and is not delete
  const app=read("App.tsx");
  assert.ok(app.includes('<AppShell page={page}'));
  assert.ok(app.includes('if(uiMode==="prototype2030")'));
+});
+
+test("integrated workspace retains native window controls and uses the desktop-only guard",()=>{
+ const workspace=read("prototype2030/Workspace.tsx");
+ assert.ok(workspace.includes("getCurrentWindow().minimize()"));
+ assert.ok(workspace.includes("getCurrentWindow().toggleMaximize()"));
+ assert.ok(workspace.includes("getCurrentWindow().close()"));
+ assert.ok(workspace.includes("{desktop&&<div className=\"sf-window-titlebar\""));
 });

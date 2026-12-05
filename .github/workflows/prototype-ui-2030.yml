@@ -61,7 +61,7 @@ jobs:
       - uses: swatinem/rust-cache@v2
         with:
           workspaces: src-tauri -> target
-      - name: Build isolated live-read-only Windows installer
+      - name: Build integrated 2.0.30 Windows installer
         shell: pwsh
         run: ./scripts/build-windows-prototype2030.ps1
       - uses: actions/upload-artifact@v4
