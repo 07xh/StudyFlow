@@ -1,5 +1,6 @@
 /* StudyFlow 2.0.30 — desktop shell semantic palette. */
 .app.sf-shell,.app.sf-shell.dark{
+  color:var(--text);
   --bg:var(--sf-canvas);
   --panel:var(--sf-surface-1);
   --panel-raised:var(--sf-surface-pane);

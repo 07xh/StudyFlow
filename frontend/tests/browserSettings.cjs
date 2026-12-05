@@ -59,6 +59,11 @@ const server=http.createServer((req,res)=>{
    assert.equal(await platformSettingsPage.locator('.sf-system-settings-heading').innerText(),'账号与连接','Category navigation updates the page content');
    await navigation.getByRole('button',{name:'高级管理',exact:true}).click();
    assert.equal(await platformSettingsPage.locator('.sf-system-settings-heading').innerText(),'高级管理');
+   const note=platformSettingsPage.locator('.sf-zd-progress-note');
+   assert.equal(await note.count(),1,'The local data maintenance note remains visible');
+   const noteColor=await note.evaluate(element=>getComputedStyle(element).color);
+   const shellColor=await page.locator('.sf-v2-shell').evaluate(element=>getComputedStyle(element).color);
+   assert.equal(noteColor,shellColor,'Dark and light settings notes inherit the shared application text color');
    assert.equal(await platformSettingsPage.evaluate(e=>e.scrollWidth>e.clientWidth),false,'Platform settings page cannot overflow horizontally');
    assert.equal(await content.evaluate(e=>e.scrollWidth>e.clientWidth),false,'Long platform settings content must fit');
    await page.screenshot({path:path.join(output,'settings-'+theme+'-'+width+'.png')});

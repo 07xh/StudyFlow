@@ -21,6 +21,7 @@ test("the active shell has one 52px topbar and no retired three-region layout",(
   assert.ok(!fs.existsSync(path.join(__dirname,"..","src","ui","desktop-2.0.30.css")),
     "the retired 34px titlebar/three-region stylesheet must not ship");
   assert.match(tokens,/--sf-accent:\s*#0062CC/);
+  assert.match(foundation,/\.app\.sf-shell,\.app\.sf-shell\.dark\{[^}]*color:var\(--text\)/s);
 });
 
 test("the LightC mint accent is fully replaced by semantic 2.0.30 tokens",()=>{
