@@ -28,7 +28,8 @@ test("platform settings retain diagnostics navigation without duplicate inline a
  const b=app.indexOf("const renderPlatformDetail=",a);
  assert.ok(a>=0&&b>a);
  assert.doesNotMatch(app.slice(a,b),/打开完整日志与诊断记录/);
- assert.match(app,/footer=\{<div className="actions">[\s\S]*?setPage\("logs"\)/);
- assert.match(app,/disabled=\{settingsDraft\.saving\} onClick=\{closePlatformSettings\}>关闭<\/button>/);
- assert.match(app,/function closePlatformSettings\(\)\{guardSettingsNavigation\(\(\)=>setPlatformSettingsOpen\(null\)\);\}/);
+ assert.match(app,/className="sf-platform-settings-page-actions"/);
+ assert.match(app,/disabled=\{settingsDraft\.saving\}[\s\S]*setPage\("logs"\)[\s\S]*>日志与诊断<\/button>/);
+ assert.match(app,/className="secondary sf-platform-settings-back" onClick=\{closePlatformSettings\}/);
+ assert.match(app,/function closePlatformSettings\(\)[\s\S]*guardSettingsNavigation\(\(\)=>[\s\S]*setPage\("platform-"\+platform as Page\)/);
 });
