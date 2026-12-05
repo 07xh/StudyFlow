@@ -87,7 +87,7 @@ type RecentCoursesProps={
 export function RecentCourses({courses,yuketangSummaries,onOpenPlatforms,inspectCourse}:RecentCoursesProps){
   return <section className="sf-recent-section">
     <div className="section-head">
-      <h3>课程概览</h3>
+      <h3>已同步课程</h3>
       <button className="text-button" type="button" onClick={onOpenPlatforms}>
         查看学习平台<ChevronRight size={16}/>
       </button>
@@ -97,7 +97,7 @@ export function RecentCourses({courses,yuketangSummaries,onOpenPlatforms,inspect
           description="先完成平台登录，连接验证通过后会自动同步真实课程。"
           action={<button className="secondary" type="button" onClick={onOpenPlatforms}>管理平台登录</button>}/>
       :<div className="sf-recent-list">
-        {courses.slice(0,4).map(course=>{
+        {courses.map(course=>{
           const data=presentCourse(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined);
           return <article className="sf-recent-row" key={course.platform+":"+course.course_id}>
             <div className={"sf-recent-thumb "+course.platform}>
