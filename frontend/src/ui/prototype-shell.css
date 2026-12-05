@@ -335,3 +335,17 @@
       background: var(--sf-accent);
     }
 }
+
+/* Root elements that carry both the scope marker and prototype utility class
+   must be styled outside @scope: scoped selectors only match descendants. */
+.sf-prototype-root .sf-stat-grid {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1px;
+  background:var(--sf-border);
+}
+.sf-prototype-root .sf-stat-grid>.sf-stat-cell {background:var(--sf-surface-1);}
+.sf-prototype-root .sf-stat-grid>.sf-stat-cell:hover {background:var(--sf-surface-2);}
+@media(min-width:1024px) {
+  .sf-prototype-root .sf-stat-grid {grid-template-columns:repeat(4,minmax(0,1fr));}
+}
