@@ -1,4 +1,4 @@
-import React,{useCallback,useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import {KeyRound,ShieldCheck,ChevronDown,ChevronUp} from "lucide-react";
 import {request,friendlyBridgeError,type Config,type Video,type YuketangScope} from "../bridge";
 import type {Platform} from "../types";
