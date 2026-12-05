@@ -49,6 +49,14 @@ const server=http.createServer((req,res)=>{
    assert.equal(await queueCard.locator('strong').innerText(),'—','Unsupported queue counts are not fabricated as zero');
    assert.match(await queueCard.innerText(),/未提供完整队列状态/);
    assert.equal(await page.locator('.sf-home-runtime-panel').count(),1,'The dashboard exposes the active task stage');
+   const cardsMode=page.getByRole('button',{name:'槽位卡片',exact:true});
+   const listMode=page.getByRole('button',{name:'紧凑列表',exact:true});
+   assert.equal(await cardsMode.count(),1,'The running stage exposes the prototype cards view');
+   assert.equal(await listMode.count(),1,'The running stage exposes the prototype compact-list view');
+   await listMode.click();
+   assert.equal(await page.locator('.sf-home-runtime-panel .sf-runtime-list.is-list').count(),1,'Compact-list mode changes the real runtime list presentation');
+   await cardsMode.click();
+   assert.equal(await page.locator('.sf-home-runtime-panel .sf-runtime-list.is-cards').count(),1,'Cards mode restores the default presentation');
    assert.equal(await page.locator('.sf-home-dashboard > .sf-home-platform-strip .sf-platform-card').count(),0,'The overview does not use four oversized platform hero cards');
    assert.equal(await page.locator('.sf-prototype-platform-dock').count(),1,'The overview uses the prototype compact platform dock');
    assert.equal(await page.locator('.sf-prototype-platform-cell').count(),4,'The compact dock contains all four platform controls');
