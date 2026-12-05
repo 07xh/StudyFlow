@@ -150,7 +150,8 @@ test("compact platform overview uses the unified four-cell strip and preserves r
   }));});
   assert.equal(view.root.findAllByProps({className:"sf-platform-strip-cell"}).length,4);
   assert.equal(view.root.findAllByProps({className:"sf-platform-dock-card"}).length,0);
-  const output=JSON.stringify(view.toJSON());
+  const flattenText=node=>Array.isArray(node)?node.map(flattenText).join(""):node&&typeof node==="object"?flattenText(node.children??[]):typeof node==="string"?node:"";
+  const output=flattenText(view.toJSON());
   assert.match(output,/已连接 · 1 门课程/);
   assert.match(output,/未连接 · 0 门课程/);
   assert.match(output,/连接中 · 0 门课程/);
