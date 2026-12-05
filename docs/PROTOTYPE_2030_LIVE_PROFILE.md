@@ -15,6 +15,7 @@ This opt-in Windows profile runs the new 2.0.30 workspace shell against the exis
 - Development: npm run dev:prototype2030
 - Build the integrated Windows NSIS installer: npm run build:prototype2030:windows
 - The Windows CI artifact is StudyFlow-Prototype-2030-Windows-NSIS.
+- Windows CI also launches the packaged executable and verifies that it remains alive through the startup smoke window.
 
 The isolated live-2030.html entry remains available for read-only acceptance. The integrated installer opens production-2030.html.
 

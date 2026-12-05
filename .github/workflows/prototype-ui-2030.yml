@@ -64,6 +64,21 @@ jobs:
       - name: Build integrated 2.0.30 Windows installer
         shell: pwsh
         run: ./scripts/build-windows-prototype2030.ps1
+      - name: Smoke launch integrated Windows application
+        shell: pwsh
+        run: |
+          $exe = Join-Path (Get-Location) "src-tauri/target/release/studyflow.exe"
+          if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) { throw "Packaged application binary not found: $exe" }
+          $process = Start-Process -FilePath $exe -PassThru
+          try {
+            Start-Sleep -Seconds 8
+            $process.Refresh()
+            if ($process.HasExited) { throw "StudyFlow exited during the Windows startup smoke test (exit code $($process.ExitCode))" }
+            Write-Host "Integrated StudyFlow Windows process remained alive after startup."
+          } finally {
+            $process.Refresh()
+            if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+          }
       - uses: actions/upload-artifact@v4
         with:
           name: StudyFlow-Prototype-2030-Windows-NSIS
