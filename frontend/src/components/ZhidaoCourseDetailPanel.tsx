@@ -202,7 +202,7 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
         const completed=all.filter(item=>lessonStatus(item,kind)==="completed").length;
         const verified=all.filter(item=>lessonStatus(item,kind)!=="unverified").length;
         const allDone=all.length>0&&all.every(item=>lessonStatus(item,kind)==="completed");
-        const open=expanded[chapter]??shouldExpandChapterGroup(statusFilter,Boolean(search.trim()),allDone);
+        const open=expanded[chapter]??shouldExpandChapterGroup(statusFilter,Boolean(search.trim()||chapterFilter),allDone);
         return <CourseChapterGroup key={chapter} title={chapter}
           meta={`${all.length} 项 · ${verified} 核验 · ${completed} 完成`}
           expanded={open}

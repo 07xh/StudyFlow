@@ -406,7 +406,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
             const count=allItems.filter(item=>item.progress_percent!==null).length;
             const done=allItems.filter(item=>item.server_completed===true).length;
             const allDone=allItems.length>0&&allItems.every(item=>item.server_completed===true);
-            const isExpanded=expanded[chapter]??shouldExpandChapterGroup(filter,Boolean(search.trim()),allDone);
+            const isExpanded=expanded[chapter]??shouldExpandChapterGroup(filter,Boolean(search.trim()||chapterFilter),allDone);
             return <CourseChapterGroup key={chapter} title={chapter}
               meta={`${allItems.length} 节 · ${count} 核验 · ${done} 完成`}
               expanded={isExpanded} onToggle={()=>setExpanded(previous=>({...previous,[chapter]:!isExpanded}))}>

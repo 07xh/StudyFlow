@@ -453,6 +453,11 @@ test("authoritative completed=1 classifies a 98.1% watched video as done without
   const Panel=component(async()=>page([reported],0,1,null));
   let view;
   await act(async()=>{view=create(React.createElement(Panel,props));});
+  const group=view.root.findAllByType("button").find(button=>
+    String(button.props.className||"").includes("sf-ykt-chapter-toggle"));
+  assert.ok(group);
+  assert.equal(group.props["aria-expanded"],false,"fully completed groups collapse in the default view");
+  await act(async()=>{group.props.onClick();});
   const out=JSON.stringify(view.toJSON());
   assert.equal(Panel.summary("123").completed,1);
   assert.match(out,/服务器已确认完成 · 原始观看进度 98.1%（口径不同）/);
