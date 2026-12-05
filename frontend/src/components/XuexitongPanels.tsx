@@ -6,6 +6,7 @@ import {
   type XuexitongChapter,type ChapterFilter,type TaskFilter,type CompletionFilter
 } from "../xuexitongCatalog";
 import "./XuexitongPanels.css";
+import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
 
 type Chapter = XuexitongChapter;
 const initialSettings:XuexitongSettings={
@@ -144,6 +145,7 @@ export function XuexitongCourseDetailPanel({course,desktop}:{
   const [chapterError,setChapterError]=useState("");
   const [revision,setRevision]=useState(0);
   const [expanded,setExpanded]=useState<string|null>(null);
+  const [drawerItem,setDrawerItem]=useState<ChapterDrawerItem|null>(null);
   const [taskLoading,setTaskLoading]=useState(false);
   const [tasks,setTasks]=useState<XuexitongTaskItem[]>([]);
   const [taskError,setTaskError]=useState("");
@@ -157,6 +159,7 @@ export function XuexitongCourseDetailPanel({course,desktop}:{
     taskCache.current.clear();
     setChapterSearch("");
     setChapterFilter("all");
+    setDrawerItem(null);
   },[course.course_id]);
 
   const overview=chapterOverview(chapters);
@@ -253,6 +256,15 @@ export function XuexitongCourseDetailPanel({course,desktop}:{
             }}>
             {expanded===item.id?"收起":"查看任务点"}
           </button>
+          <button type="button" className="secondary sf-record-detail-trigger"
+            onClick={()=>setDrawerItem({
+              id:course.course_id+":"+item.id,courseTitle:course.title,platformLabel:"学习通",
+              group:"课程章节",title:item.title,kind:"章节",duration:"—",percent:null,
+              statusLabel:item.locked?"未解锁":item.completed?"已标记完成":"待学习",
+              statusTone:item.locked?"warn":item.completed?"done":"active",
+              verified:true,evidenceLabel:"学习通章节目录接口",
+              detail:"此状态来自学习通章节目录。章节标记不等同于视频或任务点完成率；具体任务点状态请在章节内展开查看。"
+            })}>章节详情</button>
         </div>
         {expanded===item.id&&<div className="sf-xxt-task-panel" aria-label={item.title+"的任务点"}>
           <div className="sf-xxt-filters sf-xxt-task-filters" role="group" aria-label="任务点筛选">
@@ -299,5 +311,6 @@ export function XuexitongCourseDetailPanel({course,desktop}:{
       </article>)}
     </div>
     <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">章节与任务状态来自学习通页面返回的标记，不等于官方课程总进度。</p></details>
+    <ChapterDetailDrawer item={drawerItem} onClose={()=>setDrawerItem(null)}/>
   </section>;
 }
