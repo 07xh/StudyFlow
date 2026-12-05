@@ -183,3 +183,82 @@
 
 .sf-prototype-header-track{height:4px;width:72px;overflow:hidden;border-radius:999px;background:var(--sf-track-bg)}
 .sf-prototype-header-track>span{display:block;height:100%;border-radius:inherit;background:var(--sf-accent)}
+
+/* Exact original overview primitives. */
+@scope (.sf-prototype-chrome) {
+
+    .sf-h2 { font-size: 15px; line-height: 1.35; font-weight: 630; letter-spacing: -0.015em; color: var(--sf-ink); }
+
+
+    .sf-t1-stage {
+      background: var(--sf-surface-1);
+      border: 1px solid var(--sf-border);
+      border-radius: 16px;
+      box-shadow: var(--sf-shadow-stage);
+      contain: layout style;
+      transition: border-color 160ms var(--sf-ease), transform 160ms var(--sf-ease);
+    }
+
+    .sf-t1-stage:hover {
+      border-color: color-mix(in srgb, var(--sf-accent) 26%, var(--sf-border-strong));
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05), 0 18px 38px -12px rgba(0, 122, 255, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      transform: translateY(-1.5px);
+    }
+
+    .sf-stat-cell {
+      text-align: left;
+      width: 100%;
+      transition: background-color 150ms var(--sf-ease);
+      cursor: pointer;
+    }
+
+    .sf-stat-cell:hover { background-color: var(--sf-surface-hover); }
+
+    .sf-stat-cell:active { background-color: var(--sf-accent-soft); }
+
+    .sf-dock-btn {
+      background: var(--sf-surface-2);
+      color: var(--sf-ink-2);
+      border: 1px solid transparent;
+      font-weight: 500;
+      transition: background-color 150ms var(--sf-ease), color 150ms var(--sf-ease), border-color 150ms var(--sf-ease), transform 110ms var(--sf-ease);
+    }
+
+    .sf-dock-btn:hover {
+      background: var(--sf-accent-soft);
+      color: var(--sf-accent-text);
+      border-color: color-mix(in srgb, var(--sf-accent) 24%, transparent);
+    }
+
+    .sf-dock-btn:active { transform: scale(0.97); }
+
+    .sf-stat-num {
+      font-weight: 650;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+    }
+
+
+    .sf-alert-bar {
+      background: var(--sf-warn-soft);
+      border: 1px solid var(--sf-warn-border);
+      border-radius: 16px;
+      box-shadow: var(--sf-specular);
+    }
+.sf-stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1px;
+      background: var(--sf-border);
+    }
+    @media (min-width: 1024px) {
+      .sf-stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    .sf-stat-grid > .sf-stat-cell {
+      background: var(--sf-surface-1);
+    }
+    .sf-stat-grid > .sf-stat-cell:hover {
+      background: var(--sf-surface-2);
+    }
+    
+}
