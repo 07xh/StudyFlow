@@ -329,7 +329,7 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
     const sourceCourse=task.courseId?platforms[task.platform].courses.find(candidate=>candidate.course_id===task.courseId&&!candidate.stale):undefined;
     const record=task.courseId?workspaceSnapshot.courses.find(candidate=>candidate.platform===task.platform&&candidate.id===task.courseId):undefined;
     const verified=record?.evidence==="server_verified";
-    return {id:task.runner,runner:runnerNames[task.runner],platform:task.platform,courseId:task.courseId,courseTitle:sourceCourse?.title??(task.courseId?"课程待匹配":"未关联具体课程"),state:task.unavailable?"unavailable":task.state,percent:verified?record?.percent??null:null,evidence:verified?"server_verified":"unknown"};
+    return {id:task.runner,runner:runnerNames[task.runner],platform:task.platform,courseId:task.courseId,courseTitle:sourceCourse?.title??(task.courseId?"课程待匹配":"未关联具体课程"),state:task.unavailable?"unavailable":task.state,percent:verified?record?.percent??null:null,evidence:verified?"server_verified" as const:"unknown" as const};
   }),[runtime.tasks,platforms,workspaceSnapshot.courses]);
   function clearWorkspacePlatformCache(platform:Platform){
     workspaceDirectoryGeneration.current[platform]++;
