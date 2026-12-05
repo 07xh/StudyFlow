@@ -16,7 +16,7 @@ import "./foundation.css";
 export type Page="home"|"tasks"|"platforms"|"platform-zhidao"|
   "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs";
 const workspaceNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
-  {id:"home",label:"首页",icon:LayoutDashboard},
+  {id:"home",label:"总览与并发",icon:LayoutDashboard},
   {id:"tasks",label:"学习任务",icon:ListChecks},
   {id:"platforms",label:"学习平台",icon:Layers3},
   {id:"records",label:"学习记录",icon:History},
@@ -35,7 +35,7 @@ const platformMarks:Partial<Record<Page,{label:string;background:string}>>={
   "platform-ucampus":{label:"U",background:"#8E8E93"}
 };
 const titles:Record<Page,string>={
-  home:"学习总览",tasks:"学习任务",platforms:"学习平台",
+  home:"总览与并发",tasks:"学习任务",platforms:"学习平台",
   "platform-zhidao":"知到","platform-yuketang":"雨课堂","platform-xuexitong":"学习通","platform-ucampus":"U校园",
   records:"学习记录",logs:"日志中心"
 };
