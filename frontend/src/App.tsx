@@ -668,7 +668,12 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
         <button type="button" key={section} aria-pressed={platformSettingsSection===section}
           disabled={settingsDraft.saving} onClick={()=>{if(section!==platformSettingsSection)guardSettingsNavigation(()=>{setYuketangScopeJumpRequest(0);setPlatformSettingsSection(section);});}}>{label}</button>)}
     </nav>;
-  const renderPlatformSettings=(platform:Platform)=> <section className="sf-platform-settings-view" aria-label={platformNames[platform]+"参数设置"}>
+  const renderPlatformSettings=(platform:Platform)=>{
+    if(uiMode==="prototype2030"&&platformSettingsSection==="account")
+      return <section className="sf-platform-settings-view" aria-label={platformNames[platform]+"账号连接说明"}>
+        <p className="sf-muted">账号连接已经迁移到当前平台页面顶部的「账号与连接」面板。请在那里完成登录、会话配置和凭据维护。</p>
+      </section>;
+    return <section className="sf-platform-settings-view" aria-label={platformNames[platform]+"参数设置"}>
     {platformSettingsSection==="account"&&<PlatformCard definition={platformInfo(platform)!} state={platforms[platform]}
       desktop={desktop} busy={Boolean(busy)||syncFeedback[platform].phase==="syncing"} variant="account"
       expanded={platformLoginExpanded[platform]} onSync={()=>void sync(platform,true)}
@@ -703,7 +708,8 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
       {platformSettingsSection==="parameters"&&<YuketangTaskArea courses={platforms.yuketang.courses} view="settings"
         desktop={desktop} connected={platforms.yuketang.status==="connected"&&!scopeDirty}
         events={activity} onEvent={(action,result,detail,context)=>recordEvent("雨课堂",action,result,detail,context)}/>}
-      {platformSettingsSection==="advanced"&&<>
+      {platformSettingsSection==="advanced"&&uiMode==="prototype2030"&&<p className="sf-muted">课堂范围、Session、CSRF 与章节视频读取已迁移到当前雨课堂页面顶部的「账号与连接」面板。</p>}
+      {platformSettingsSection==="advanced"&&uiMode!=="prototype2030"&&<>
       <CollapsibleSection id="platform:yuketang:content" title="课堂范围与章节内容" defaultExpanded={false}
         expandRequest={yuketangScopeJumpRequest}>
         <YuketangContentPanel config={config} videos={videos} desktop={desktop}
@@ -721,6 +727,7 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
       </button>
     </div>}
   </section>;
+  };
 
   // Platform configuration is a second-level overlay; the live course stays mounted.
   const renderPlatformDetail=(platform:Platform)=>{
@@ -1001,7 +1008,7 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
   if(uiMode==="prototype2030"){
     const workspaceHeaderPlatform=(workspacePage==="zhidao"||workspacePage==="yuketang"||workspacePage==="xuexitong"||workspacePage==="ucampus")?workspacePage:null;
     return <>
-      <Workspace snapshot={workspaceSnapshot} page={workspacePage} onPageChange={handleWorkspacePageChange} selectedCourseId={selectedCourse?.course_id??""}
+      <Workspace desktop={desktop} snapshot={workspaceSnapshot} page={workspacePage} onPageChange={handleWorkspacePageChange} selectedCourseId={selectedCourse?.course_id??""}
         engineTab={workspaceEngineTab} onEngineTabChange={setWorkspaceEngineTab}
         themeMode={mode} onThemeModeChange={setMode}
         onRefresh={()=>void refresh()} refreshing={busy==="status"} connectionNotice={notice}
