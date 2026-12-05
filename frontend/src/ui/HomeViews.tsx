@@ -162,7 +162,7 @@ export function RecentCourses({courses,tasks,yuketangSummaries,onOpenPlatforms,i
       </article>;
     })}
   </div>;
-  return <div className="sf-prototype-chrome">
+  return <div className="sf-prototype-chrome sf-recent-section">
     <section id="sf-resting-courses" className="sf-t1 p-5 space-y-4" aria-label="排队与其余课程">
       <div className="flex items-center justify-between pb-3 border-b sf-divider">
         <h2 className="sf-h2">排队与其余课程（{resting.length}）</h2>
