@@ -16,7 +16,7 @@ test("LightC-style slim navigation is always visible and reserves its own column
   assert.match(shell,/onNavigate\(item\.id\)/);
   assert.match(shell,/<aside className="sf-floating-nav" aria-label="主导航">/);
   assert.match(shell,/onRefresh/);
-  assert.match(css,/--accent:#13d992/);
+  assert.match(css,/--accent:var\(--sf-accent\)/);
   assert.match(css,/\.app\.sf-shell\s*\{[^}]*display:grid;[^}]*grid-template-columns:clamp\(172px,16vw,202px\) minmax\(0,1fr\)/s);
   assert.match(css,/\.sf-shell \.sf-floating-nav\s*\{[^}]*position:sticky;/s);
   assert.match(css,/\.sf-shell \.main\s*\{[^}]*width:auto;/s);
@@ -130,7 +130,7 @@ test("consent requires one explicit decision and keeps a single exit action", ()
   assert.match(gate,/点击“同意并继续使用”即表示你已阅读并同意/);
   assert.match(gate,/退出学序/);
   assert.match(gate,/同意并继续使用/);
-  assert.match(css,/--accent-text:#078f5c/);
+  assert.match(css,/--accent-text:var\(--sf-accent-text\)/);
   assert.match(css,/sf-consent-confirmation/);
   assert.match(css,/sf-zd-progress-grid/);
 });
@@ -151,4 +151,20 @@ test("confirmation dialogs retain icon and primary action styling", () => {
   const css=read("src/ui/interactions.css");
   assert.match(css,/\.sf-dialog-symbol\s*\{/);
   assert.match(css,/\.sf-dialog-actions \.sf-dialog-confirm\s*\{/);
+});
+
+test("modal surfaces use the shared 2.0.30 tokens without legacy mint overrides",()=>{
+  const styles=[
+    read("src/ui/foundation.css"),
+    read("src/ui/globalSettings.css"),
+    read("src/ui/interactions.css"),
+    read("src/ui/settingsDialog.css"),
+    read("src/ui/theme-2.0.30.css")
+  ];
+  const legacy=/#(?:13d992|0dc17d|43e6a2|50e5a4|37df9a|078f5c)|rgba\((?:19,217,146|13,193,125)/i;
+  for(const css of styles)assert.doesNotMatch(css,legacy);
+  assert.match(styles[1],/var\(--sf-accent\)/);
+  assert.match(styles[2],/var\(--sf-accent\)/);
+  assert.match(styles[3],/var\(--sf-accent\)/);
+  assert.match(styles[0],/var\(--sf-accent\)/);
 });
