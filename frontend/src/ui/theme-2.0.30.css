@@ -1233,3 +1233,8 @@ body { background:var(--sf-canvas); color:var(--sf-ink); }
 @media(prefers-reduced-motion:reduce) {
   .sf-master-course-row,.sf-theme-preview-card { transition:none!important; }
 }
+
+.sf-shell .sf-course-hero-card .sf-course-context .sf-course-back { display:none; }
+@media(max-width:720px) {
+  .sf-shell .sf-course-hero-card .sf-course-context .sf-course-back { display:inline-flex; }
+}
