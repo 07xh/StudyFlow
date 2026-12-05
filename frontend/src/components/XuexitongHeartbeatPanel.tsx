@@ -4,6 +4,7 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
+import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
 import "./XuexitongHeartbeatPanel.css";
 
 export type HeartbeatTaskView={
@@ -261,23 +262,23 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
     {tasks.length===0?<div className="sf-xxt-empty" role="status">暂无任务记录，开始后将在这里显示执行状态。</div>:
     <div className="sf-xxt-table-scroll" role="region" aria-label="学习通任务状态表" tabIndex={0}>
     <table className="sf-task-table" aria-label="心跳任务状态">
-      <thead><tr><th>任务与章节</th><th>运行状态</th><th>本地计时（非平台进度）</th><th>学习通返回状态</th><th>最近一次请求</th></tr></thead>
+      <thead><tr><th>任务与章节</th><th>运行状态</th><th>双轨进度（本机 / 平台）</th><th>学习通返回状态</th><th>最近一次请求</th></tr></thead>
       <tbody>
         {tasks.map(task=>{
           const percent=localPercent(task);
+          const serverPercent=task.server_confirmed?100:
+            task.duration>0&&Number.isFinite(task.server_play_time)&&task.server_play_time>0
+              ?Math.max(0,Math.min(100,Math.round(task.server_play_time/task.duration*100)))
+              :null;
           return <tr key={task.task_id}>
             <td><strong>{task.title||task.task_id}</strong><small className="sf-xxt-task-chapter">{task.chapter||"未知章节"}</small></td>
             <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}>{stateLabels[task.state]||task.state}</span></td>
             <td>
               <div className="sf-xxt-local-time">
-                <span>{formatDuration(task.playing_time)} / {task.duration>0?formatDuration(task.duration):"未知"}</span>
-                <span>{percent===null?"—":`${percent}%`}</span>
+                <span>本机 {formatDuration(task.playing_time)} / {task.duration>0?formatDuration(task.duration):"未知"}</span>
               </div>
-              {percent!==null?<div className="sf-xxt-progress" role="progressbar"
-                aria-label={`本地计时：${task.title||task.task_id}`}
-                aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-                <span style={{width:`${percent}%`}}/>
-              </div>:<small className="sf-xxt-progress-unknown">时长未知，暂不显示进度</small>}
+              <DualTrackProgressBar localPct={percent} serverPct={serverPercent}
+                serverCompleted={task.server_confirmed}/>
               <small className="sf-xxt-task-chapter">本地记录 · 已发送 {task.sent_count} 次</small>
             </td>
             <td>
