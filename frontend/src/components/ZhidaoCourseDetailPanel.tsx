@@ -3,6 +3,7 @@ import {RefreshCw} from "lucide-react";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail,type ZhidaoProgressSnapshot} from "../bridge";
 import type {Course} from "../types";
 import {CourseChapterGroup,CourseRecordToolbar} from "../ui/CourseRecordViews";
+import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
 
 type Props={course:Course;desktop:boolean;onCoursesUpdated?:(courses:Course[])=>void;
   /** App-scoped monitor already refreshes this course; do not duplicate a slow server read. */
@@ -49,8 +50,9 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
   const [search,setSearch]=useState("");
   const [chapterFilter,setChapterFilter]=useState("");
   const [expanded,setExpanded]=useState<Record<string,boolean>>({});
+  const [drawerItem,setDrawerItem]=useState<ChapterDrawerItem|null>(null);
   useEffect(()=>{
-    setStatusFilter("all");setSearch("");setChapterFilter("");setExpanded({});
+    setStatusFilter("all");setSearch("");setChapterFilter("");setExpanded({});setDrawerItem(null);
   },[course.course_id]);
 
   const load=useCallback(async(verifyServer=false)=>{
@@ -214,6 +216,19 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
                   aria-label={item.name+"知识点进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
                   <span style={{width:percent+"%"}}/>
                 </div>}
+              <button type="button" className="secondary sf-record-detail-trigger"
+                onClick={()=>setDrawerItem({
+                  id:course.course_id+":"+index,courseTitle:course.title,platformLabel:"知到",
+                  group:chapter,title:item.name,kind:kind==="ai"?"知识点":"视频",
+                  duration:item.duration_seconds===undefined?"—":seconds(item.duration_seconds),
+                  percent:percent??(item.fully_progressed===true?100:null),
+                  statusLabel:currentDetail?.stale?"历史缓存":status==="completed"?"已完成":status==="incomplete"?"未完成":"未核验",
+                  statusTone:currentDetail?.stale?"warn":status==="completed"?"done":status==="incomplete"?"active":"neutral",
+                  verified:Boolean(currentDetail?.verified&&!currentDetail.stale),
+                  lastSyncAt:currentDetail?.verified_at??undefined,
+                  detail:kind==="ai"?(item.theme||"智慧课程知识点记录")
+                    :"已记录 "+seconds(item.studied_seconds)+" / 总时长 "+seconds(item.duration_seconds)
+                })}>查看详情</button>
             </article>;
           })}
         </CourseChapterGroup>;
@@ -224,5 +239,6 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
       智慧课程知识点的满进度与课程总体进度是不同指标；共享课按服务端视频记录显示。
       未核验不等于未完成，历史缓存不等于当前服务器核验，不提交学习记录。
     </p></details>
+    <ChapterDetailDrawer item={drawerItem} onClose={()=>setDrawerItem(null)}/>
   </section>;
 }
