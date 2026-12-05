@@ -6,8 +6,10 @@ interface DualTrackProgressBarProps {
 
 /** Compare real local timing with the platform-returned timing/completion flag. */
 export function DualTrackProgressBar({localPct,serverPct,serverCompleted}:DualTrackProgressBarProps){
-  const local=localPct===null?null:Math.max(0,Math.min(100,localPct));
-  const server=serverPct===null?null:Math.max(0,Math.min(100,serverPct));
+  const clamp=(value:number|null)=>typeof value==="number"&&Number.isFinite(value)
+    ?Math.max(0,Math.min(100,value)):null;
+  const local=clamp(localPct);
+  const server=clamp(serverPct);
   return <div className="sf-dual-progress" aria-label="本机计时与平台返回进度">
     <div className="sf-dual-progress-heading">
       <span>本机计时 <strong>{local===null?"—":local.toFixed(0)+"%"}</strong></span>
