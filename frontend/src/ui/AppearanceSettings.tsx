@@ -33,7 +33,7 @@ function ThemePreview({mode}:{mode:ThemeMode}){
       :<>
         <span className="sf-theme-preview-sidebar"/>
         <span className="sf-theme-preview-bar"/>
-        <span className="sf-theme-preview-card"/>
+        <span className="sf-theme-preview-surface"/>
         <span className="sf-theme-preview-surface sf-theme-preview-surface-small"/>
       </>}
   </div>;
