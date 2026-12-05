@@ -56,6 +56,7 @@ interface Props {
   onRefresh:()=>void;refreshBusy?:boolean;refreshing?:boolean;desktop:boolean;notice:string;onDismissNotice:()=>void;
   compact:boolean;children:ReactNode;
   headerTitle?:string;
+  runningTaskCount?:number|null;
   currentPlatform?:string;
   currentCourseTitle?:string;
   courseProgress?:number|null;platformOverview?:PlatformProgressOverview|null;selectedCourseId?:string;
@@ -64,7 +65,7 @@ interface Props {
 }
 export function AppShell({
   page,onNavigate,onOpenSettings,onOpenQuestionBank,sidebarState,dark,onThemeToggle,onRefresh,
-  refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,
+  refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,runningTaskCount=null,
   currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],
   onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
 }:Props){
@@ -227,6 +228,12 @@ export function AppShell({
           {currentPlatformStatus==="connected"?"已连接":currentPlatformStatus==="error"?"连接异常":currentPlatformStatus==="connecting"?"连接中":"未连接"}
         </span>}
       </div>
+      <button type="button" className="sf-live-pill" onClick={()=>onNavigate("home")}
+        title="已接入执行器的真实运行任务数；点击返回学习总览"
+        aria-label={runningTaskCount===null?"正在运行：状态待核实，返回学习总览":"正在运行 "+runningTaskCount+" 个已接入任务，返回学习总览"}>
+        <span className={"sf-live-pill-dot"+(runningTaskCount!==null&&runningTaskCount>0?" is-active":"")} aria-hidden="true"/>
+        <span className="sf-live-pill-text" aria-live="polite">正在运行 {runningTaskCount===null?"—":runningTaskCount}<span className="sf-live-pill-unit">{runningTaskCount===null?"":" 个任务"}</span></span>
+      </button>
       <div className="sf-header-actions sf-window-titlebar-actions">
         <button className="sf-cmd-trigger" type="button" title="快捷指令与搜索 (Ctrl+K)"
           aria-label="打开快捷指令面板" onClick={()=>setCommandOpen(true)}>

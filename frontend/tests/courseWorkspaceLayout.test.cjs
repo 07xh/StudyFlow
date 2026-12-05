@@ -30,3 +30,9 @@ test("provider course detail surfaces use the 2.0.30 workspace frame",()=>{
  assert.match(workspace,/sf-platform-workspace-2030 \.sf-course-player-heading/);
  assert.match(workspace,/background:var\(--sf-surface-1\)/);
 });
+
+
+test("course action bar sticks to the workspace scroll viewport",()=>{
+ const workspace=read("ui/workspace-2.0.30.css");
+ assert.match(workspace,/\.sf-course-detail-topline\{\s*position:sticky;top:0;z-index:15;/);
+});

@@ -200,3 +200,12 @@ test("sidebar keeps workspace navigation grouped and platform destinations expan
   for(const page of ["home","tasks","platforms","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus","records","logs","questionbank","settings"])
     assert.ok(shell.includes('id:"'+page+'"')||page==="questionbank"||page==="settings");
 });
+
+
+test("global live task pill uses the existing complete runtime snapshot",()=>{
+ const shell=read("src/ui/AppShell.tsx"),app=read("src/App.tsx");
+ assert.match(shell,/className="sf-live-pill" onClick=\{\(\)=>onNavigate\("home"\)\}/);
+ assert.match(shell,/runningTaskCount===null\?"—":runningTaskCount/);
+ assert.match(app,/runningTaskCount=\{desktop&&consentAccepted&&!runtime\.loading&&runtime\.tasks\.length===3&&runtime\.tasks\.every\(task=>!task\.unavailable\)/);
+ assert.match(app,/runtime\.tasks\.filter\(task=>task\.state==="running"&&!task\.unavailable\)\.length:null/);
+});

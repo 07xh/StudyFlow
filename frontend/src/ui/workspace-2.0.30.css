@@ -178,6 +178,8 @@
    their shared frame adopts the 2.0.30 ceramic surfaces and typography. */
 .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-workspace{gap:14px}
 .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-workspace .sf-course-detail-topline{
+  position:sticky;top:0;z-index:15;
+  backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);
   align-items:center;justify-content:space-between;gap:12px;
   margin:0;padding:14px 16px;
   border:1px solid var(--sf-border);border-radius:16px;
