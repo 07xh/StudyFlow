@@ -35,7 +35,7 @@ test("platform settings open separately without duplicating the main workspace c
   assert.match(ykt,/view\?:"player"\|"settings"/);
   assert.match(ykt,/if\(view==="player"\)return <LegacyPlaybackPanel/);
   assert.doesNotMatch(ykt,/settingsOpen|view="both"|sf-inline-settings/);
-  assert.match(ykt,/return <section className="legacy-playback-panel sf-yuketang-settings-panel"/);
+  assert.match(ykt,/return <section className="legacy-playback-panel sf-yuketang-settings-panel sf-course-parameter-form"/);
   assert.doesNotMatch(app,/id="platform:yuketang:tasks"/);
   const settingsBlock=app.slice(app.indexOf('const renderPlatformSettings='),app.indexOf('const renderPlatformDetail='));
   const landingBlock=app.slice(app.indexOf('const renderPlatformDetail='),app.indexOf('async function configureFromPanel'));
