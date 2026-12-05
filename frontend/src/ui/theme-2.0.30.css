@@ -1523,3 +1523,44 @@ body { background:var(--sf-canvas); color:var(--sf-ink); }
   font-weight:750;
   line-height:1;
 }
+
+.sf-shell .sf-home-runtime-controls {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  flex-wrap:wrap;
+  gap:8px;
+}
+.sf-shell .sf-home-runtime-controls .sf-segment {
+  display:inline-flex;
+  align-items:center;
+  gap:2px;
+  padding:3px;
+  border:1px solid var(--sf-border);
+  border-radius:999px;
+  background:var(--sf-surface-pane);
+}
+.sf-shell .sf-home-runtime-controls .sf-segment-btn {
+  min-height:27px;
+  padding:5px 10px;
+  border:0;
+  border-radius:999px;
+  color:var(--sf-ink-2);
+  background:transparent;
+  font-size:10px;
+}
+.sf-shell .sf-home-runtime-controls .sf-segment-btn.is-active {
+  color:var(--sf-accent-text);
+  background:var(--sf-surface-1);
+  box-shadow:0 1px 4px rgba(15,23,42,.09);
+}
+.sf-shell .sf-home-runtime-panel .sf-runtime-list.is-cards {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.sf-shell .sf-home-runtime-panel .sf-runtime-list.is-list {
+  grid-template-columns:minmax(0,1fr);
+}
+@media(max-width:720px) {
+  .sf-shell .sf-home-runtime-controls { width:100%;justify-content:space-between; }
+  .sf-shell .sf-home-runtime-panel .sf-runtime-list.is-cards { grid-template-columns:minmax(0,1fr); }
+}
