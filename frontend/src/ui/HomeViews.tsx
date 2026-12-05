@@ -113,7 +113,7 @@ export function RecentCourses({courses,tasks,yuketangSummaries,onOpenPlatforms,i
           <div className="sf-recent-title-line">
             <span className={"sf-course-platform-tag "+course.platform}>{platformNames[course.platform]}</span>
             <strong title={course.title}>{course.title}</strong>
-            {data.percent===100&&<span className="sf-completed-tag">服务器已核验完成</span>}
+            {data.percent===100&&<span className="sf-completed-tag">核验指标已达 100%</span>}
           </div>
           <div className="sf-recent-progress-label">
             <span>{data.percent===null?"暂无平台核验记录":metric.label+"："+data.percent.toFixed(1)+"%"}</span>
@@ -149,7 +149,7 @@ export function RecentCourses({courses,tasks,yuketangSummaries,onOpenPlatforms,i
           {rows(pending)}
         </section>}
         {completed.length>0&&<details className="sf-resting-completed">
-          <summary>已核验完成（{completed.length}）</summary>
+          <summary>已核验指标 100%（{completed.length}）</summary>
           {rows(completed)}
         </details>}
       </div>}
