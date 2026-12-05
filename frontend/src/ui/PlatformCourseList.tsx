@@ -1,8 +1,7 @@
-import {BookOpen,ChevronRight,Search} from "lucide-react";
+import {ChevronRight,Search} from "lucide-react";
 import type {Course,Platform,PlatformState} from "../types";
 import {platformNames,type YuketangVideoSummary,courseMetric,presentCourse} from "../presentation";
 import {ActivityRing} from "./ActivityRing";
-import {EmptyState} from "./EmptyState";
 
 type Props={
   platform:Platform;
