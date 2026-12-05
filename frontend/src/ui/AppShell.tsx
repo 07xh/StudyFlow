@@ -8,6 +8,7 @@ import {NoticeBanner} from "./NoticeBanner";
 import {PageSurface} from "./PageSurface";
 import "./foundation.css";
 import "./preview-shell.css";
+import "./preview-pages.css";
 export type Page="home"|"tasks"|"platforms"|"platform-zhidao"|"platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs";
 const titles:Record<Page,string>={home:"总览与学习",tasks:"学习任务",platforms:"学习平台","platform-zhidao":"知到","platform-yuketang":"雨课堂","platform-xuexitong":"学习通","platform-ucampus":"U校园",records:"学习记录",logs:"运行与诊断"};
 const providers:{id:Page;glyph:string;color:string}[]=[{id:"platform-xuexitong",glyph:"学",color:"#007AFF"},{id:"platform-zhidao",glyph:"知",color:"#34C759"},{id:"platform-yuketang",glyph:"雨",color:"#5856D6"},{id:"platform-ucampus",glyph:"U",color:"#8E8E93"}];

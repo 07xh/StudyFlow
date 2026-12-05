@@ -6,6 +6,7 @@ import {EmptyState} from "./EmptyState";
 
 type Props={
   platform:Platform;
+  selectedCourseId?:string;
   state:PlatformState;
   query:string;
   feedback:{phase:"idle"|"syncing"|"synced"|"failed";error:string};
@@ -16,28 +17,28 @@ type Props={
 };
 
 /** Controlled course search and evidence-only course cards for every platform. */
-export function PlatformCourseList({platform,state,query,feedback,yuketangSummaries,onQueryChange,inspectCourse,onLogin}:Props){
+export function PlatformCourseList({platform,state,query,feedback,yuketangSummaries,onQueryChange,inspectCourse,onLogin,selectedCourseId=""}:Props){
     const platformCourses=state.courses;
     const search=query.trim().toLocaleLowerCase();
     const visible=platformCourses.filter(course=>
       course.title.toLocaleLowerCase().includes(search)||
       course.course_id.toLocaleLowerCase().includes(search));
-    return <section className="sf-platform-courses" aria-label={platformNames[platform]+"课程列表"}>
-      <div className="section-head"><h3>课程列表</h3>
-        <span className="sf-muted" role="status" aria-live="polite">
+    return <section className="sf-preview-course-pane sf-t1" aria-label={platformNames[platform]+"课程列表"}>
+      <div className="sf-preview-section-heading"><h3 className="sf-h2">课程列表 · {platformCourses.length}</h3>
+        <span className="sf-meta" role="status" aria-live="polite">
           {feedback.phase==="syncing"?"正在自动读取真实课程…":
            feedback.phase==="failed"?"课程同步失败，可点击「同步课程列表」重试":
            feedback.phase==="synced"?"已同步真实课程":""}
         </span>
       </div>
-      <div className="sf-search-toolbar">
-        <label className="sf-search"><Search size={16}/><input type="search"
+      <div className="sf-preview-search-toolbar">
+        <label className="sf-preview-search"><Search size={16}/><input className="sf-input" type="search"
           placeholder="搜索当前平台课程名称或 ID" value={query} onChange={event=>onQueryChange(event.target.value)}
           aria-label="搜索当前平台课程"/></label>
       </div>
       {visible.length>0
-        ?<div className="course-grid">{visible.map(course=>
-          <CourseCard course={course} yuketangSummary={course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined} onInspect={inspectCourse} key={course.platform+":"+course.course_id}/>)}</div>
+        ?<div className="sf-preview-course-list">{visible.map(course=>
+          <CourseCard course={course} selected={selectedCourseId===course.course_id} yuketangSummary={course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined} onInspect={inspectCourse} key={course.platform+":"+course.course_id}/>)}</div>
         :<EmptyState icon={BookOpen}
           title={platformCourses.length>0?"未找到匹配课程":"暂无真实课程数据"}
           description={platformCourses.length>0

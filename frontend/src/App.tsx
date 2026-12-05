@@ -612,8 +612,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const renderPlatformDetail=(platform:Platform)=>{
     if(!platformInfo(platform))return null;
     const selected=activeSelectedCourse?.platform===platform?activeSelectedCourse:null;
-    return <div className="sf-platform-workspace">
-      {!selected&&<div className="sf-platform-toolbar actions" role="group" aria-label="平台操作">
+    return <div className="sf-platform-workspace sf-preview-platform-workspace">
+      {<div className="sf-platform-toolbar actions sf-preview-platform-toolbar" role="group" aria-label="平台操作">
         <button type="button" className="secondary" onClick={()=>{
           setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));
           openPlatformSettings(platform,"account");
@@ -626,7 +626,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           disabled={!desktop||Boolean(busy)||syncFeedback[platform].phase==="syncing"||platforms[platform].status!=="connected"}
           onClick={()=>void sync(platform,true)}>{syncFeedback[platform].phase==="syncing"?"课程同步中…":"同步课程列表"}</button>
       </div>}
-      {selected?renderCourseWorkspace(selected):renderCourses(platform)}
+      <div className="sf-preview-course-layout">
+        {renderCourses(platform,selected?.course_id)}
+        <div className="sf-preview-course-detail-pane">{selected?renderCourseWorkspace(selected):<section className="sf-t1 sf-preview-empty"><h3 className="sf-h2">选择一门课程</h3><p className="sf-meta">从左侧列表选择课程，查看真实课程信息与学习记录。</p></section>}</div>
+      </div>
       <SettingsDialog open={platformSettingsOpen===platform} dark={dark}
         navigation={renderSettingsNavigation(platform)} contentKey={platformSettingsSection}
         title={platformNames[platform]+" · 设置"} onClose={closePlatformSettings}
@@ -838,7 +841,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const activeCourseProgress=activeMetric?.percent??null;
   const platformOverview=headerPlatform?platformProgressOverview(platforms[headerPlatform].courses,yuketangSummaries):null;
 
-  const renderCourses=(platform:Platform)=> <PlatformCourseList platform={platform} state={platforms[platform]}
+  const renderCourses=(platform:Platform,selectedCourseId?:string)=> <PlatformCourseList selectedCourseId={selectedCourseId} platform={platform} state={platforms[platform]}
     query={courseQueries[platform]} feedback={syncFeedback[platform]} yuketangSummaries={yuketangSummaries}
     onQueryChange={value=>setCourseQueries(previous=>({...previous,[platform]:value}))}
     inspectCourse={inspectCourse} onLogin={()=>{
@@ -882,7 +885,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         visible={page==="home"||page==="tasks"} tasks={runtime.tasks} loading={runtime.loading}
         connected={{zhidao:platforms.zhidao.status==="connected",yuketang:platforms.yuketang.status==="connected"}}
         courses={courses} onRefresh={runtime.refresh}/>
-      {page==="home"&&<>{renderPlatforms()}<CourseMetrics courseCount={courses.length} learningCount={learningCount} completedCount={completedCount} unverifiedCount={courses.length-verifiedCourses.length}/><RecentCourses courses={courses} yuketangSummaries={yuketangSummaries} onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/></>}
+      {page==="home"&&<><CourseMetrics courseCount={courses.length} learningCount={learningCount} completedCount={completedCount} unverifiedCount={courses.length-verifiedCourses.length}/>{renderPlatforms()}<RecentCourses courses={courses} yuketangSummaries={yuketangSummaries} onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/></>}
       {page==="tasks"&&renderTasks()}
       {page==="platforms"&&renderPlatforms()}
       {page==="platform-zhidao"&&renderPlatformDetail("zhidao")}
