@@ -4,12 +4,13 @@ import {useEffect,useState,type ReactNode} from "react";
 import {
   Activity,BookOpen,ChevronDown,History,
   LayoutDashboard,Layers3,ListChecks,Moon,Minus,Maximize2,X,
-  RefreshCw,Settings,Sun
+  RefreshCw,Search,Settings,Sun
 } from "lucide-react";
 import type {LucideIcon} from "lucide-react";
 import {getCurrentWindow} from "@tauri-apps/api/window";
 import {NoticeBanner} from "./NoticeBanner";
 import {PageSurface} from "./PageSurface";
+import {CommandPalette,type CommandEntry} from "./CommandPalette";
 import "./foundation.css";
 
 export type Page="home"|"tasks"|"platforms"|"platform-zhidao"|
@@ -53,11 +54,22 @@ export function AppShell({
   page,onNavigate,settingsOpen,onOpenSettings,dark,onThemeToggle,onRefresh,refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
 }:Props){
   const [platformExpanded,setPlatformExpanded]=useState(readPlatformExpanded);
+  const [commandPaletteOpen,setCommandPaletteOpen]=useState(false);
 
   useEffect(()=>{
     try{window.localStorage.setItem("studyflow.nav.platform-expanded",String(platformExpanded));}
     catch{/* The current navigation state remains available for this session. */}
   },[platformExpanded]);
+  useEffect(()=>{
+    const handleShortcut=(event:KeyboardEvent)=>{
+      if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"&&!event.isComposing){
+        event.preventDefault();
+        setCommandPaletteOpen(true);
+      }
+    };
+    window.addEventListener("keydown",handleShortcut);
+    return ()=>window.removeEventListener("keydown",handleShortcut);
+  },[]);
   const platformActive=page==="platforms"||page==="platform-zhidao"||page==="platform-yuketang"||page==="platform-xuexitong"||page==="platform-ucampus";
   const renderItem=(item:{id:Page;label:string;icon:LucideIcon},nested=false)=>
     <button key={item.id} type="button" title={item.label} aria-label={item.label}
@@ -93,7 +105,20 @@ export function AppShell({
       :renderItem(item))}
   </nav>;
 
-  return <div className={["app","sf-shell",dark?"dark":"",compact?"sf-compact":""].filter(Boolean).join(" ")}>
+  const commandItems:CommandEntry[]=[
+    {id:"page-home",category:"功能页面",title:"学习总览",description:"查看课程与平台概览",onRun:()=>onNavigate("home")},
+    {id:"page-tasks",category:"功能页面",title:"学习任务",description:"查看当前运行与排队任务",onRun:()=>onNavigate("tasks")},
+    {id:"page-platforms",category:"功能页面",title:"学习平台",description:"管理四个平台的连接与课程",onRun:()=>onNavigate("platforms")},
+    {id:"page-zhidao",category:"功能页面",title:"知到",description:"打开知到课程工作区",onRun:()=>onNavigate("platform-zhidao")},
+    {id:"page-yuketang",category:"功能页面",title:"雨课堂",description:"打开雨课堂课程工作区",onRun:()=>onNavigate("platform-yuketang")},
+    {id:"page-xuexitong",category:"功能页面",title:"学习通",description:"打开学习通课程工作区",onRun:()=>onNavigate("platform-xuexitong")},
+    {id:"page-ucampus",category:"功能页面",title:"U校园",description:"打开 U 校园只读工作区",onRun:()=>onNavigate("platform-ucampus")},
+    {id:"page-records",category:"功能页面",title:"学习记录",description:"查看执行与核验记录",onRun:()=>onNavigate("records")},
+    {id:"page-logs",category:"功能页面",title:"日志中心",description:"查看本机操作日志",onRun:()=>onNavigate("logs")},
+    {id:"settings",category:"界面偏好",title:"打开设置",description:"外观、题库、更新与关于",onRun:onOpenSettings},
+    {id:"refresh",category:"批量操作",title:"检测平台连接",description:"重新读取各平台真实登录状态",onRun:onRefresh}
+  ];
+  return <div data-theme={dark?"dark":"light"} className={["app","sf-shell",dark?"dark":"",compact?"sf-compact":""].filter(Boolean).join(" ")}>
     <div className="sf-window-titlebar" data-tauri-drag-region aria-label="窗口标题栏">
       <div className="sf-window-titlebar-brand" data-tauri-drag-region>
         <Layers3 size={15} aria-hidden="true"/>
@@ -165,6 +190,9 @@ export function AppShell({
         <span className="sf-mode">
           {desktop?"Windows 桌面":"浏览器预览"}
         </span>
+        <button className="theme-button sf-command-trigger" type="button"
+          title="快捷指令（Ctrl+K）" aria-label="打开快捷指令" aria-haspopup="dialog"
+          onClick={()=>setCommandPaletteOpen(true)}><Search size={17}/></button>
         <button className="theme-button" type="button" title={refreshing?"正在检测平台连接":"检测平台连接"}
           aria-label={refreshing?"正在检测平台连接":"检测平台连接"} aria-busy={refreshing} disabled={!desktop||refreshBusy} onClick={onRefresh}>
           <RefreshCw size={17}/>
@@ -183,5 +211,7 @@ export function AppShell({
       <NoticeBanner message={notice} onDismiss={onDismissNotice}/>
       <PageSurface page={page}>{children}</PageSurface>
     </main>
+    <CommandPalette open={commandPaletteOpen} items={commandItems}
+      onClose={()=>setCommandPaletteOpen(false)}/>
   </div>;
 }
