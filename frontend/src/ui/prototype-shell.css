@@ -172,3 +172,11 @@
   .sf-prototype-root #sidebar.is-mobile-open {transform:translateX(0);}
   .sf-prototype-root #view-root {padding:20px 16px 24px;}
 }
+
+.sf-prototype-root #app-shell>header {flex:none;}
+.sf-prototype-root .sf-prototype-mobile-backdrop {
+  position:fixed;inset:0;z-index:40;background:var(--sf-backdrop);border:0;
+}
+@media(min-width:1024px) {
+  .sf-prototype-root .sf-prototype-mobile-backdrop {display:none;}
+}
