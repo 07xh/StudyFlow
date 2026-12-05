@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type UCampusTask,type UCampusUnit} from "../bridge";
+import {ChapterDetailDrawer,type ChapterDrawerData} from "../ui/CourseRecordViews";
 import "./XuexitongPanels.css";
 
 /** Read-only U校园 task directory in the shared StudyFlow course workspace.
@@ -22,10 +23,11 @@ export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop
   const [filter,setFilter]=useState<"all"|"pending"|"completed"|"unknown">("all");
   const [search,setSearch]=useState("");
   const [unitSearch,setUnitSearch]=useState("");
+  const [drawerItem,setDrawerItem]=useState<ChapterDrawerData|null>(null);
 
   useEffect(()=>{
     let active=true;
-    setUnits([]);setExpanded(null);setTasks([]);setError("");
+    setUnits([]);setExpanded(null);setTasks([]);setError("");setDrawerItem(null);
     if(!desktop){setBusy(false);return()=>{active=false;};}
     setBusy(true);
     void request<UCampusUnit[]>({operation:"ucampus.units.list",course_id:course.course_id})
@@ -111,14 +113,31 @@ export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop
           {taskError&&<p role="alert">{taskError}</p>}
           {!taskBusy&&!taskError&&tasks.length===0&&<p className="sf-muted" role="status">本单元未返回任务。</p>}
           <ul className="sf-xxt-task-list">
-            {!taskBusy&&!taskError&&visible.map(t=><li className="sf-xxt-task-item" key={t.id}>
-              <span className="sf-xxt-task-type">{labelType(t.type)}</span>
-              <strong>{t.title||t.id}</strong>
-              <span className={"sf-xxt-state "+(t.completed===true?"completed":t.completed===false?"pending":"unknown")}>
-                {t.completed===true?"已通过":t.completed===false?"未通过":"待核验"}
-              </span>
-              <small>{t.required===true?"必修":t.required===false?"非必修":"必修状态未知"}</small>
-            </li>)}
+            {!taskBusy&&!taskError&&visible.map(t=>{
+              const openUnitTaskDrawer=()=>setDrawerItem({
+                id:t.id,
+                courseTitle:course.title,
+                platformLabel:"U校园（只读）",
+                group:title,
+                title:t.title||t.id,
+                kind:labelType(t.type),
+                localPct:null,
+                serverPct:null,
+                verified:t.completed===true,
+                note:t.completed===true?"服务器返回 pass 标记（已通过）；只读模式不合成百分比进度。":t.completed===false?"服务器标记为未通过；当前仅支持只读查看。":"该任务状态待核验。"
+              });
+              return <li className="sf-xxt-task-item" key={t.id} tabIndex={0} role="button"
+                aria-label={"查看任务详情："+(t.title||t.id)}
+                onClick={openUnitTaskDrawer}
+                onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openUnitTaskDrawer();}}}>
+                <span className="sf-xxt-task-type">{labelType(t.type)}</span>
+                <strong>{t.title||t.id}</strong>
+                <span className={"sf-xxt-state "+(t.completed===true?"completed":t.completed===false?"pending":"unknown")}>
+                  {t.completed===true?"已通过":t.completed===false?"未通过":"待核验"}
+                </span>
+                <small>{t.required===true?"必修":t.required===false?"非必修":"必修状态未知"}</small>
+              </li>;
+            })}
           </ul>
           {!taskBusy&&!taskError&&tasks.length>0&&visible.length===0&&
             <p className="sf-muted" role="status">没有符合筛选条件的任务。</p>}
@@ -126,5 +145,6 @@ export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop
       </article>)}
     </div>
     <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">当前仅提供课程与任务状态的只读展示。任务“已通过”来自服务器 pass 标记，不代表整门课程完成。</p></details>
+    <ChapterDetailDrawer item={drawerItem} onClose={()=>setDrawerItem(null)}/>
   </section>;
 }

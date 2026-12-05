@@ -2190,8 +2190,8 @@
 @keyframes sfV2CheckDraw{from{stroke-dashoffset:24}to{stroke-dashoffset:0}}
 .sf-v2-check-path{stroke-dasharray:24;stroke-dashoffset:0;animation:sfV2CheckDraw 260ms var(--sf-ease) both}
 @media (prefers-reduced-motion:reduce){.sf-v2-check-path,.sf-v2-track-confirmed,.sf-v2-track-sent{transition-duration:.01ms!important;animation-duration:.01ms!important}}
-.sf-shell .sf-unified-records .sf-record-item.sf-v2-record-interactive{cursor:pointer;transition:border-color 140ms var(--sf-ease),background 140ms var(--sf-ease)}
-.sf-shell .sf-unified-records .sf-record-item.sf-v2-record-interactive:hover,.sf-shell .sf-unified-records .sf-record-item.sf-v2-record-interactive:focus-visible{border-color:var(--accent);background:var(--soft-accent);outline:none}
+.sf-shell .sf-unified-records .sf-record-item.sf-v2-record-interactive,.sf-v2-shell .sf-xxt-task-item[role="button"]{cursor:pointer;transition:border-color 140ms var(--sf-ease),background 140ms var(--sf-ease)}
+.sf-shell .sf-unified-records .sf-record-item.sf-v2-record-interactive:hover,.sf-shell .sf-unified-records .sf-record-item.sf-v2-record-interactive:focus-visible,.sf-v2-shell .sf-xxt-task-item[role="button"]:hover,.sf-v2-shell .sf-xxt-task-item[role="button"]:focus-visible{border-color:var(--accent);background:var(--soft-accent);outline:none}
 
 @keyframes sfV2DrawerIn{from{opacity:.5;transform:translateX(24px)}to{opacity:1;transform:none}}
 @keyframes sfV2CmdIn{from{opacity:0;transform:translateY(-6px) scale(.97)}to{opacity:1;transform:none}}
@@ -2260,7 +2260,7 @@
 }
 .sf-v2-shell .sf-topbar-context{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
 .sf-v2-shell .sf-topbar-title{
-  margin:0;font-size:15px;font-weight:720;letter-spacing:-.2px;color:var(--text);
+  margin:0;font-size:18px;font-weight:700;letter-spacing:-.024em;color:var(--text);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .sf-v2-shell .sf-topbar-status{
@@ -2294,4 +2294,221 @@
   .sf-v2-shell .sf-floating-nav .sf-subnav{margin:4px 0 0;padding:4px 0 0;border-left:0;border-top:1px solid var(--line)}
   .sf-v2-shell .sf-sidebar-brand{justify-content:center}
   .sf-v2-shell .sf-floating-nav .nav{justify-content:center;padding:8px}
+}
+
+
+/* === StudyFlow 2.0.30 P0+P1 Apple HIG x Linear Typography, Capsule Controls & Visual Kit === */
+.sf-v2-shell{font-size:14px;line-height:1.55}
+.sf-v2-shell .actions button,.sf-v2-shell .primary,.sf-v2-shell .secondary{
+  border-radius:999px;font-size:13px;font-weight:550;padding:7px 14px;min-height:34px;
+  transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease),color 140ms var(--sf-ease),transform 110ms var(--sf-ease),box-shadow 140ms var(--sf-ease);
+}
+.sf-v2-shell .primary{box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 4px 12px rgba(0,102,214,.22)}
+.sf-v2-shell .secondary{box-shadow:var(--sf-specular)}
+.sf-v2-shell button:active:not(:disabled){transform:scale(.968)}
+.sf-v2-shell .sf-cmd-trigger{border-radius:999px;padding:0 12px;font-size:13px;font-weight:500;gap:8px}
+.sf-v2-shell .sf-cmd-trigger kbd{font-size:11px;padding:1px 6px;border-radius:6px}
+.sf-v2-shell .theme-button{border-radius:999px;border-color:transparent;background:transparent}
+.sf-v2-shell .theme-button:hover{border-color:var(--line)}
+.sf-v2-shell .course-card>strong{font-size:15px;font-weight:650;line-height:1.4}
+.sf-v2-shell .course-card>small,.sf-v2-shell .sf-course-evidence{font-size:12px}
+.sf-v2-shell .course-provider{font-size:12px;padding:3px 10px}
+.sf-v2-shell .sf-search input,.sf-v2-shell .sf-record-chapter-select select{font-size:13px}
+.sf-v2-shell .sf-search{border-radius:999px}
+.sf-v2-shell .sf-muted{font-size:13px}
+.sf-v2-shell .sf-topbar-status{font-size:12px;padding:3px 10px}
+.sf-v2-shell .sf-mode{border-radius:999px;font-size:12px;padding:5px 10px}
+
+/* macOS Sequoia Visual Appearance Preview Cards */
+.sf-shell .sf-theme-options.sf-v2-theme-cards{
+  display:grid;grid-template-columns:repeat(3,minmax(84px,1fr));gap:10px;
+  padding:0;border:0;background:transparent;width:min(288px,100%);
+}
+.sf-shell .sf-v2-theme-card{
+  display:flex;flex-direction:column;align-items:center;gap:6px;
+  padding:6px;border-radius:12px;border:1px solid var(--line);
+  background:var(--panel-raised);color:var(--text);font-size:13px;font-weight:500;
+  cursor:pointer;transition:border-color 150ms var(--sf-ease),transform 130ms var(--sf-ease),box-shadow 150ms var(--sf-ease);
+}
+.sf-shell .sf-v2-theme-card:hover{transform:translateY(-1px);border-color:var(--accent)}
+.sf-shell .sf-v2-theme-card.active{
+  border-color:var(--accent);background:var(--panel);color:var(--accent-text);
+  box-shadow:0 0 0 2.5px var(--soft-accent);font-weight:600;
+}
+.sf-v2-theme-preview{
+  position:relative;display:block;width:100%;height:46px;border-radius:8px;overflow:hidden;
+  border:1px solid rgba(15,23,42,.1);
+}
+.sf-v2-theme-preview-light{background:#EEF1F6}
+.sf-v2-theme-preview-light .sf-v2-tp-side{position:absolute;inset:0 auto 0 0;width:33%;background:#F7F9FC;border-right:1px solid rgba(15,23,42,.08)}
+.sf-v2-theme-preview-light .sf-v2-tp-bar{position:absolute;top:10px;right:8px;left:40%;height:7px;border-radius:99px;background:#007AFF}
+.sf-v2-theme-preview-light .sf-v2-tp-card{position:absolute;top:24px;right:8px;left:40%;height:12px;border-radius:4px;background:#FFFFFF}
+.sf-v2-theme-preview-dark{background:#14161A;border-color:rgba(255,255,255,.1)}
+.sf-v2-theme-preview-dark .sf-v2-tp-side{position:absolute;inset:0 auto 0 0;width:33%;background:#1C1E23;border-right:1px solid rgba(255,255,255,.08)}
+.sf-v2-theme-preview-dark .sf-v2-tp-bar{position:absolute;top:10px;right:8px;left:40%;height:7px;border-radius:99px;background:#0A84FF}
+.sf-v2-theme-preview-dark .sf-v2-tp-card{position:absolute;top:24px;right:8px;left:40%;height:12px;border-radius:4px;background:#262930}
+.sf-v2-theme-preview-system{display:flex}
+.sf-v2-tp-half-light{position:relative;width:50%;height:100%;background:#EEF1F6}
+.sf-v2-tp-half-dark{position:relative;width:50%;height:100%;background:#14161A}
+.sf-v2-tp-half-light .sf-v2-tp-mini-bar{position:absolute;top:10px;left:6px;right:4px;height:7px;border-radius:99px;background:#007AFF}
+.sf-v2-tp-half-dark .sf-v2-tp-mini-bar{position:absolute;top:10px;left:4px;right:6px;height:7px;border-radius:99px;background:#0A84FF}
+
+/* DualTrackProgressBar Frosted Tooltip */
+.sf-v2-track-tip-wrap{position:relative}
+.sf-v2-track-tip{
+  position:absolute;bottom:calc(100% + 8px);left:0;z-index:25;
+  padding:6px 11px;border-radius:10px;
+  background:var(--sf-pill-bg);border:1px solid var(--line);
+  box-shadow:var(--soft-shadow),var(--sf-specular);
+  font-size:12px;color:var(--text);white-space:nowrap;
+  pointer-events:none;opacity:0;transform:translateY(4px) scale(.97);
+  transition:opacity 150ms var(--sf-ease),transform 180ms var(--sf-spring);
+}
+.sf-v2-track-tip-wrap:hover .sf-v2-track-tip,
+.sf-v2-track-tip-wrap:focus-within .sf-v2-track-tip{opacity:1;transform:translateY(0) scale(1)}
+
+/* Apple Segmented Control with Spring Sliding Pill */
+.sf-v2-segment{
+  position:relative;display:inline-flex;align-items:center;gap:2px;
+  padding:3px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel-raised);
+}
+.sf-v2-segment-pill{
+  position:absolute;top:3px;bottom:3px;left:0;border-radius:7.5px;
+  background:var(--panel);box-shadow:0 1px 3px rgba(15,23,42,.12);
+  pointer-events:none;z-index:0;
+  transition:transform 230ms var(--sf-spring),width 230ms var(--sf-spring);
+}
+.sf-v2-segment-btn{
+  position:relative;z-index:1;padding:4px 12px;border:0;border-radius:7.5px;
+  background:transparent;color:var(--muted);font-size:13px;font-weight:500;
+  cursor:pointer;white-space:nowrap;transition:color 140ms var(--sf-ease);
+}
+.sf-v2-segment-btn:hover{color:var(--text)}
+.sf-v2-segment-btn.is-active{color:var(--text);font-weight:600}
+
+/* Sidebar Platform Badges & Bottom Engine Health Card */
+.sf-sidebar-badge{
+  margin-left:auto;flex-shrink:0;font-size:11px;font-weight:600;
+  font-variant-numeric:tabular-nums;padding:1px 7px;border-radius:999px;
+  color:var(--muted);background:var(--panel-raised);
+}
+.sf-sidebar-badge.is-running{color:var(--accent-text);background:var(--soft-accent)}
+.sf-sidebar-badge.is-ok{color:var(--success);background:var(--success-bg)}
+.sf-sidebar-badge.is-error{color:#ff554a;background:rgba(255,69,58,.14)}
+.sf-v2-shell.sf-nav-collapsed .sf-sidebar-badge,
+.sf-v2-shell.sf-nav-collapsed .sf-sidebar-engine-detail{display:none}
+.sf-sidebar-engine-card{
+  width:100%;text-align:left;padding:9px 11px;border-radius:12px;
+  border:1px solid var(--line);background:var(--panel-raised);
+  color:var(--text);cursor:pointer;display:flex;flex-direction:column;gap:3px;
+  transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease);
+}
+.sf-sidebar-engine-card:hover{background:var(--soft-accent);border-color:rgba(0,122,255,.28)}
+.sf-sidebar-engine-row{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:600}
+.sf-sidebar-engine-dot{width:7px;height:7px;border-radius:50%;flex:none;background:var(--success)}
+.sf-sidebar-engine-dot.is-running{background:var(--accent);box-shadow:0 0 0 3px var(--soft-accent)}
+.sf-sidebar-engine-dot.is-warn{background:var(--warning)}
+.sf-sidebar-engine-meta{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.sf-v2-shell.sf-nav-collapsed .sf-sidebar-engine-card{padding:8px;align-items:center}
+
+/* Overview 4-Cell Ceramic Stat Strip & Running Stage */
+.sf-v2-stat-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;
+  border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  background:var(--line);box-shadow:var(--soft-shadow);margin-bottom:20px;
+}
+.sf-v2-stat-cell{
+  display:flex;flex-direction:column;align-items:flex-start;gap:4px;
+  padding:15px 18px;border:0;background:var(--panel);color:var(--text);
+  text-align:left;cursor:pointer;transition:background-color 150ms var(--sf-ease);
+}
+.sf-v2-stat-cell:hover{background:var(--panel-raised)}
+.sf-v2-stat-label{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+.sf-v2-stat-dot{width:6px;height:6px;border-radius:50%;flex:none}
+.sf-v2-stat-num{font-size:22px;font-weight:680;letter-spacing:-.025em;font-variant-numeric:tabular-nums;line-height:1.2}
+.sf-v2-stat-sub{font-size:12px;color:var(--muted);font-weight:500;margin-left:6px}
+@media(max-width:900px){.sf-v2-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.sf-v2-stage-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.sf-v2-stage-card{
+  display:flex;flex-direction:column;gap:12px;padding:16px 18px;
+  border:1px solid var(--line);border-radius:16px;background:var(--panel);
+  box-shadow:var(--soft-shadow),var(--sf-specular);
+  transition:border-color 160ms var(--sf-ease),transform 160ms var(--sf-ease);
+}
+.sf-v2-stage-card:hover{border-color:rgba(0,122,255,.32);transform:translateY(-1px)}
+.sf-v2-stage-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.sf-v2-stage-title{font-size:15px;font-weight:650;color:var(--text);margin:4px 0 0}
+.sf-v2-stage-meta{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.sf-v2-stage-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+.sf-v2-compact-list{border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden;box-shadow:var(--soft-shadow)}
+.sf-v2-compact-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 16px;border-top:1px solid var(--line);
+}
+.sf-v2-compact-row:first-child{border-top:0}
+.sf-v2-stage-empty{
+  padding:22px 18px;border:1px solid var(--line);border-radius:16px;
+  background:var(--panel);text-align:center;color:var(--muted);font-size:13px;
+}
+
+/* Single-Row 4-Platform Quick Dock */
+.sf-v2-platform-dock{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;
+  border:1px solid var(--line);border-radius:16px;overflow:hidden;
+  background:var(--line);box-shadow:var(--soft-shadow);
+}
+.sf-v2-dock-item{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:12px 14px;background:var(--panel);min-width:0;
+}
+.sf-v2-dock-main{
+  display:flex;align-items:center;gap:10px;min-width:0;flex:1;
+  border:0;background:transparent;padding:0;text-align:left;cursor:pointer;color:var(--text);
+}
+.sf-v2-dock-main:hover strong{color:var(--accent-text)}
+.sf-v2-dock-copy{min-width:0;display:grid;gap:1px}
+.sf-v2-dock-copy strong{font-size:14px;font-weight:620;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-v2-dock-copy small{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sf-v2-app-badge{
+  width:26px;height:26px;border-radius:7px;flex:none;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:13px;font-weight:700;color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.28);
+}
+@media(max-width:1024px){.sf-v2-platform-dock{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.sf-v2-platform-dock{grid-template-columns:1fr}}
+
+/* CommandPalette Footer */
+.sf-v2-cmd-footer{
+  padding:9px 16px;border-top:1px solid var(--line);
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  font-size:12px;color:var(--muted);
+}
+
+/* Floating Toast Notification Stack */
+.sf-v2-toast-root{
+  position:fixed;right:20px;bottom:20px;z-index:70;
+  display:flex;flex-direction:column;gap:8px;max-width:min(380px,calc(100vw - 32px));
+  pointer-events:none;
+}
+.sf-v2-toast{
+  pointer-events:auto;position:relative;overflow:hidden;
+  display:flex;align-items:center;gap:10px;
+  padding:11px 14px;border-radius:13px;
+  background:var(--sf-pill-bg);border:1px solid var(--line);
+  box-shadow:var(--soft-shadow),var(--sf-specular);
+  color:var(--text);font-size:13px;line-height:1.45;
+  animation:sfV2CmdIn 180ms var(--sf-spring) both;
+}
+.sf-v2-toast-msg{flex:1;min-width:0}
+@keyframes sfV2ToastBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+.sf-v2-toast-bar{
+  position:absolute;left:0;right:0;bottom:0;height:2px;
+  background:var(--accent);transform-origin:left;
+  animation:sfV2ToastBar 4500ms linear forwards;
+}
+@media (prefers-reduced-motion:reduce){
+  .sf-v2-toast,.sf-v2-toast-bar,.sf-v2-segment-pill,.sf-v2-track-tip{animation:none!important;transition-duration:.01ms!important}
 }

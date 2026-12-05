@@ -97,6 +97,10 @@ export const CommandPalette: FC<CommandPaletteProps> = ({open, items, onClose}) 
             ))
           )}
         </div>
+        <div className="sf-v2-cmd-footer">
+          <span>↑↓ 选择 · Enter 执行 · Esc 关闭</span>
+          <span>快捷键：1–9 切页 · [ 收缩栏</span>
+        </div>
       </div>
     </div>
   );

@@ -118,3 +118,54 @@ test("ChapterDetailDrawer renders unverified state without fabricating 0%", () =
   assert.doesNotMatch(json, /本机上报进度/);
   renderer.act(() => tree.unmount());
 });
+
+
+test("SegmentedControl renders active option and triggers onChange", () => {
+  const {SegmentedControl} = loadSource("ui/SegmentedControl.tsx");
+  let chosen = "cards";
+  const tree = renderSync(React.createElement(SegmentedControl, {
+    ariaLabel: "运行视图切换",
+    value: "cards",
+    onChange: (v) => { chosen = v; },
+    options: [{value: "cards", label: "槽位卡片"}, {value: "list", label: "紧凑列表"}]
+  }));
+  const buttons = tree.root.findAllByType("button");
+  assert.equal(buttons.length, 2);
+  assert.equal(buttons[0].props["aria-pressed"], true);
+  renderer.act(() => buttons[1].props.onClick());
+  assert.equal(chosen, "list");
+  renderer.act(() => tree.unmount());
+});
+
+test("ThemeModeSelector renders three Sequoia visual theme preview cards", () => {
+  const {ThemeModeSelector} = loadSource("ui/ThemeModeSelector.tsx");
+  let selected = "light";
+  const tree = renderSync(React.createElement(ThemeModeSelector, {
+    mode: "light",
+    onChange: (next) => { selected = next; }
+  }));
+  const json = JSON.stringify(tree.toJSON());
+  assert.match(json, /sf-v2-theme-preview-light/);
+  assert.match(json, /sf-v2-theme-preview-dark/);
+  assert.match(json, /sf-v2-theme-preview-system/);
+  const buttons = tree.root.findAllByType("button");
+  renderer.act(() => buttons[1].props.onClick());
+  assert.equal(selected, "dark");
+  renderer.act(() => tree.unmount());
+});
+
+test("NoticeBanner renders floating Toast with countdown bar and dismiss button", () => {
+  const {NoticeBanner} = loadSource("ui/NoticeBanner.tsx");
+  let dismissed = false;
+  const tree = renderSync(React.createElement(NoticeBanner, {
+    message: "已同步 4 门真实课程",
+    onDismiss: () => { dismissed = true; }
+  }));
+  const json = JSON.stringify(tree.toJSON());
+  assert.match(json, /sf-v2-toast-bar/);
+  assert.match(json, /已同步 4 门真实课程/);
+  const closeBtn = tree.root.findByType("button");
+  renderer.act(() => closeBtn.props.onClick());
+  assert.equal(dismissed, true);
+  renderer.act(() => tree.unmount());
+});

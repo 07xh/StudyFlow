@@ -148,7 +148,13 @@ export function DualTrackProgressBar({
   const sent = typeof sentPct === "number" ? Math.max(confirmed, Math.min(100, sentPct)) : confirmed;
   const toneCls = tone === "done" ? "is-done" : tone === "warn" ? "is-warn" : "";
 
-  return <div className="sf-v2-dual-box">
+  return <div className="sf-v2-dual-box sf-v2-track-tip-wrap" tabIndex={0}>
+    <div className="sf-v2-track-tip" role="tooltip">
+      <span>服务端确认 {confirmed.toFixed(1)}%</span>
+      {sent > confirmed
+        ? <span> · 本机已报 {sent.toFixed(1)}%（待核验 {(sent - confirmed).toFixed(1)}%）</span>
+        : <span> · 已与服务端同步</span>}
+    </div>
     <div style={{display:"flex",justifyContent:"space-between",fontSize:13,fontVariantNumeric:"tabular-nums",marginBottom:7}}>
       <span style={{color:"var(--muted)"}}>
         服务器已确认 <strong style={{color:"var(--text)"}}>{confirmed.toFixed(1)}%</strong>

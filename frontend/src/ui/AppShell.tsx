@@ -43,6 +43,8 @@ function readSidebarCollapsed(){
   catch{return false;}
 }
 
+export type SidebarBadge={label:string;tone:"running"|"ok"|"error"|"idle"};
+
 type Props={
   page:Page;onNavigate:(page:Page)=>void;settingsOpen:boolean;onOpenSettings:()=>void;dark:boolean;onThemeToggle:()=>void;
   onRefresh:()=>void;refreshBusy?:boolean;refreshing?:boolean;desktop:boolean;notice:string;onDismissNotice:()=>void;
@@ -53,11 +55,14 @@ type Props={
   onCourseSelect?:(courseId:string)=>void;metricLabel?:string;
   courseEvidence?:string;courseVerifiedAt?:string|null;
   currentPlatformStatus?:ConnectionStatus;
+  platformBadges?:Partial<Record<Page,SidebarBadge>>;
+  runningTaskCount?:number;
+  connectedPlatformCount?:number;
 };
 
 /** StudyFlow 2.0.30 shell: full-height Sequoia left rail + unified right header + contextual progress strip. */
 export function AppShell({
-  page,onNavigate,settingsOpen,onOpenSettings,dark,onThemeToggle,onRefresh,refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
+  page,onNavigate,settingsOpen,onOpenSettings,dark,onThemeToggle,onRefresh,refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus,platformBadges,runningTaskCount=0,connectedPlatformCount=0
 }:Props){
   const [platformExpanded,setPlatformExpanded]=useState(readPlatformExpanded);
   const [sidebarCollapsed,setSidebarCollapsed]=useState(readSidebarCollapsed);
@@ -120,13 +125,15 @@ export function AppShell({
 
   const renderItem=(item:{id:Page;label:string;icon:LucideIcon},nested=false)=>{
     const Icon=item.icon,active=page===item.id;
+    const badge=platformBadges?.[item.id];
     return <button key={item.id} type="button" title={item.label} aria-label={item.label}
       className={["nav",active?"active":"",nested?"sf-subnav-item":""].filter(Boolean).join(" ")}
       aria-current={active?"page":undefined}
       onClick={()=>onNavigate(item.id)}>
       <Icon size={nested?16:18}/>
       <span className="nav-label">{item.label}</span>
-      {active&&<span className="sf-floating-nav__active-dot" aria-hidden="true"/>}
+      {badge&&<span className={"sf-sidebar-badge is-"+badge.tone}>{badge.label}</span>}
+      {active&&!badge&&<span className="sf-floating-nav__active-dot" aria-hidden="true"/>}
     </button>;
   };
 
@@ -166,6 +173,19 @@ export function AppShell({
       </nav>
 
       <div className="sf-sidebar-footer">
+        <button className="sf-sidebar-engine-card" type="button"
+          title={runningTaskCount>0?`运行中 ${runningTaskCount} 项任务 · 点击查看学习任务`:desktop?"本地引擎正常 · 点击查看学习任务":"浏览器预览模式"}
+          aria-label="本地引擎状态"
+          onClick={()=>onNavigate("tasks")}>
+          <span className="sf-sidebar-engine-row">
+            <span style={{display:"inline-flex",alignItems:"center",gap:7,minWidth:0}}>
+              <span className={"sf-sidebar-engine-dot "+(runningTaskCount>0?"is-running":desktop?"":"is-warn")} aria-hidden="true"/>
+              <span className="sf-sidebar-engine-detail">{runningTaskCount>0?"引擎运行中":desktop?"本地引擎正常":"浏览器预览"}</span>
+            </span>
+            {runningTaskCount>0&&<span className="sf-sidebar-engine-detail sf-sidebar-engine-meta">{runningTaskCount} 路</span>}
+          </span>
+          <span className="sf-sidebar-engine-detail sf-sidebar-engine-meta">已连接 {connectedPlatformCount} / 4 平台</span>
+        </button>
         <button className="nav sf-sidebar-collapse-btn" type="button"
           title={sidebarCollapsed?"展开侧栏 ([)":"收起侧栏 ([)"}
           aria-label={sidebarCollapsed?"展开侧栏":"收起侧栏"}
@@ -230,11 +250,11 @@ export function AppShell({
               </strong>
             </div>
             {progressValue!=null&&
-              <div className="sf-workspace-progress-track" role="progressbar"
+              <div className="sf-workspace-progress-track sf-v2-track" role="progressbar"
                 aria-label={currentCourseTitle?metricLabel??"当前课程进度":platformOverview?.label??"平台课程进度"}
                 aria-valuemin={0} aria-valuemax={100}
                 aria-valuenow={progressValue}>
-                <span style={{width:progressValue+"%"}}/>
+                <span className={"sf-v2-track-confirmed"+(progressValue>=100?" is-done":"")} style={{width:progressValue+"%"}}/>
               </div>}
             <div className="sf-header-evidence">
               <span>{currentCourseTitle?courseEvidence??"待核验":platformOverview?.detail??"暂无课程进度数据"}</span>

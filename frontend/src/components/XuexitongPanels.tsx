@@ -5,6 +5,7 @@ import {
   chapterOverview,filterXuexitongChapters,filterXuexitongTasks,
   type XuexitongChapter,type ChapterFilter,type TaskFilter,type CompletionFilter
 } from "../xuexitongCatalog";
+import {ChapterDetailDrawer,type ChapterDrawerData} from "../ui/CourseRecordViews";
 import "./XuexitongPanels.css";
 
 type Chapter = XuexitongChapter;
@@ -152,11 +153,13 @@ export function XuexitongCourseDetailPanel({course,desktop}:{
   const [taskSearch,setTaskSearch]=useState("");
   const [taskFilter,setTaskFilter]=useState<TaskFilter>("all");
   const [taskCompletion,setTaskCompletion]=useState<CompletionFilter>("all");
+  const [drawerItem,setDrawerItem]=useState<ChapterDrawerData|null>(null);
   const taskCache=useRef(new Map<string,{items:XuexitongTaskItem[];readAt:number}>());
   useEffect(()=>{
     taskCache.current.clear();
     setChapterSearch("");
     setChapterFilter("all");
+    setDrawerItem(null);
   },[course.course_id]);
 
   const overview=chapterOverview(chapters);
@@ -287,17 +290,35 @@ export function XuexitongCourseDetailPanel({course,desktop}:{
               {tasks.length===0?"本章节未返回可识别的任务点。":"没有符合筛选条件的任务。"}
             </p>}
           <ul className="sf-xxt-task-list">
-            {!taskLoading&&!taskError&&visibleTasks.map(task=><li key={task.id} className="sf-xxt-task-item">
-              <span className="sf-xxt-task-type">{taskLabels[task.type]??"其他任务"}</span>
-              <strong title={task.title}>{task.title}</strong>
-              <span className={"sf-xxt-state "+(task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
-                {task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}
-              </span>
-            </li>)}
+            {!taskLoading&&!taskError&&visibleTasks.map(task=>{
+              const openTaskDrawer=()=>setDrawerItem({
+                id:task.id,
+                courseTitle:course.title,
+                platformLabel:"学习通",
+                group:item.title,
+                title:task.title||task.id,
+                kind:taskLabels[task.type]??"其他任务",
+                localPct:null,
+                serverPct:task.completed===true?100:null,
+                verified:task.completed===true,
+                note:task.completed===true?"学习通页面返回已标记完成。":task.completed===false?"学习通页面标记为未完成，尚无百分比明细。":"该任务点状态待核验。"
+              });
+              return <li key={task.id} className="sf-xxt-task-item" tabIndex={0} role="button"
+                aria-label={"查看任务点详情："+(task.title||task.id)}
+                onClick={openTaskDrawer}
+                onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();openTaskDrawer();}}}>
+                <span className="sf-xxt-task-type">{taskLabels[task.type]??"其他任务"}</span>
+                <strong title={task.title}>{task.title}</strong>
+                <span className={"sf-xxt-state "+(task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
+                  {task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}
+                </span>
+              </li>;
+            })}
           </ul>
         </div>}
       </article>)}
     </div>
     <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">章节与任务状态来自学习通页面返回的标记，不等于官方课程总进度。</p></details>
+    <ChapterDetailDrawer item={drawerItem} onClose={()=>setDrawerItem(null)}/>
   </section>;
 }

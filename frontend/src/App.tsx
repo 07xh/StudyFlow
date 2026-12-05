@@ -5,7 +5,7 @@ import {getYuketangLiveProgress} from "./legacyPlayback";
 import {yuketangScopeIssues} from "./yuketangScopeValidation";
 import {RuntimeTaskList} from "./components/RuntimeTaskList";
 import {ExecutionRecordsView,OperationLogsView} from "./ui/ActivityViews";
-import {CourseMetrics,RecentCourses,PlatformOverview} from "./ui/HomeViews";
+import {CourseMetrics,OverviewRunningStage,PlatformOverview,PlatformQuickDock,RecentCourses} from "./ui/HomeViews";
 import {YuketangContentPanel} from "./components/YuketangContentPanel";
 import {XuexitongLoginPanel,XuexitongCourseDetailPanel,XuexitongSettingsPanel} from "./components/XuexitongPanels";
 import {XuexitongHeartbeatPanel} from "./components/XuexitongHeartbeatPanel";
@@ -849,6 +849,26 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const renderTasks=()=> <RuntimeTaskList loading={runtime.loading} tasks={runtime.tasks} courses={courses} events={activity} desktop={desktop} onRefresh={runtime.refresh} onInspect={inspectCourse}
     onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;
 
+  const runningTasks=runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable);
+  const connectedPlatformCount=(["zhidao","yuketang","xuexitong","ucampus"] as const).filter(p=>platforms[p].status==="connected").length;
+  const sidebarPlatformBadges:Partial<Record<Page,{label:string;tone:"running"|"ok"|"error"|"idle"}>>=(()=>{
+    const make=(p:Platform)=>{
+      const runCount=runningTasks.filter(t=>t.platform===p).length;
+      if(runCount>0)return {label:`运行 ${runCount}`,tone:"running" as const};
+      if(p==="ucampus")return {label:"只读",tone:"idle" as const};
+      if(platforms[p].status==="error")return {label:"异常",tone:"error" as const};
+      if(platforms[p].status==="connected")return {label:"已连",tone:"ok" as const};
+      return undefined;
+    };
+    const badges:Partial<Record<Page,{label:string;tone:"running"|"ok"|"error"|"idle"}>>={};
+    for(const p of ["zhidao","yuketang","xuexitong","ucampus"] as const){
+      const b=make(p);
+      if(b)badges[("platform-"+p) as Page]=b;
+    }
+    if(runningTasks.length>0)badges.tasks={label:String(runningTasks.length),tone:"running"};
+    return badges;
+  })();
+
   return <>
     <AppShell page={page} settingsOpen={globalSettingsOpen} onOpenSettings={()=>openGlobalSettings()} onNavigate={next=>{
       if(next==="platform-zhidao"){goPlatform("zhidao");return;}
@@ -863,6 +883,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       dark={dark} onThemeToggle={toggleTheme} onRefresh={()=>void refresh()} refreshBusy={Boolean(busy)} refreshing={busy==="status"}
       desktop={desktop} notice={notice} onDismissNotice={()=>setNotice("")}
       compact={compactCards}
+      platformBadges={sidebarPlatformBadges}
+      runningTaskCount={runningTasks.length}
+      connectedPlatformCount={connectedPlatformCount}
       headerTitle={workspaceCourse?"课程详情":undefined}
       currentPlatform={headerPlatform?platformNames[headerPlatform]:undefined}
       currentCourseTitle={workspaceCourse?.title} courseProgress={activeCourseProgress} platformOverview={platformOverview}
@@ -882,7 +905,15 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         visible={page==="home"||page==="tasks"} tasks={runtime.tasks} loading={runtime.loading}
         connected={{zhidao:platforms.zhidao.status==="connected",yuketang:platforms.yuketang.status==="connected"}}
         courses={courses} onRefresh={runtime.refresh}/>
-      {page==="home"&&<>{renderPlatforms()}<CourseMetrics courseCount={courses.length} learningCount={learningCount} completedCount={completedCount} unverifiedCount={courses.length-verifiedCourses.length}/><RecentCourses courses={courses} yuketangSummaries={yuketangSummaries} onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/></>}
+      {page==="home"&&<>
+        <CourseMetrics courseCount={courses.length} learningCount={learningCount} completedCount={completedCount}
+          unverifiedCount={courses.length-verifiedCourses.length} runningCount={runningTasks.length}
+          onOpenTasks={()=>setPage("tasks")} onOpenPlatforms={()=>setPage("platforms")}/>
+        <OverviewRunningStage tasks={runtime.tasks} courses={courses} yuketangSummaries={yuketangSummaries}
+          onInspectCourse={inspectCourse} onOpenTasks={()=>setPage("tasks")}/>
+        <PlatformQuickDock platforms={platforms} onEnterCourses={enterCourses} onLogin={platform=>goPlatform(platform,true)}/>
+        <RecentCourses courses={courses} yuketangSummaries={yuketangSummaries} onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/>
+      </>}
       {page==="tasks"&&renderTasks()}
       {page==="platforms"&&renderPlatforms()}
       {page==="platform-zhidao"&&renderPlatformDetail("zhidao")}
