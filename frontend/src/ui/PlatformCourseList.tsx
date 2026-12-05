@@ -47,13 +47,13 @@ export function PlatformCourseList({
         aria-label={"搜索"+platformNames[platform]+"课程"}/>
     </label>
     {visible.length>0
-      ?<div className="sf-course-master-list" role="list" aria-label="已同步课程">
+      ?<div className="sf-course-master-list" aria-label="已同步课程">
         {visible.map(course=>{
           const summary=course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined;
           const metric=courseMetric(course,summary);
           const evidence=presentCourse(course,summary);
           const selected=course.course_id===selectedCourseId;
-          return <button type="button" role="listitem"
+          return <button type="button"
             key={course.platform+":"+course.course_id}
             className={"sf-master-course-row"+(selected?" is-selected":"")}
             aria-pressed={selected}
