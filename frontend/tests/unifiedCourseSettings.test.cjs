@@ -106,7 +106,7 @@ test("inline course controls use a shared width, height and responsive row layou
  assert.match(css,/--sf-course-control-height:32px;--sf-course-control-width:220px/);
  assert.match(css,/grid-template-columns:minmax\(0,1fr\) minmax\(0,var\(--sf-course-control-width\)\)/);
  assert.match(css,/--sf-course-number-width:96px/);
- assert.match(css,/display:inline-flex;flex-wrap:wrap;width:fit-content;max-width:100%;gap:2px;padding:2\.5px/);
+ assert.doesNotMatch(css,/\.sf-course-inline-params-(heading|nav|footer|body)\b/);
  assert.match(css,/width:var\(--sf-course-number-width\);max-width:100%;text-align:right/);
  assert.match(css,/@container\(max-width:380px\)/);
  assert.match(css,/\.sf-course-top-actions>\.secondary\{\s*min-width:0;min-height:32px/);
@@ -128,7 +128,10 @@ test("course parameter drawer has independent scroll and a fixed footer",()=>{
  assert.match(css,/sf-course-settings-overlay\{[^}]*justify-content:flex-end/);
  assert.match(css,/sf-settings-modal\.sf-course-settings-drawer\{[^}]*width:min\(100%,460px\);height:100%/);
  assert.match(css,/\.sf-course-settings-drawer \.sf-settings-modal-body\{flex:1 1 auto/);
- assert.match(css,/sf-course-settings-slide-in/);
+ assert.match(css,/sf-course-settings-slide-in 200ms var\(--sf-spring\)/);
+ assert.match(css,/backdrop-filter:blur\(4px\)/);
+ assert.match(css,/\.sf-course-settings-drawer \.sf-settings-modal-close\{width:32px;height:32px/);
+ assert.match(css,/\.sf-course-setting-group\{[^}]*border-radius:11px/);
 });
 
 test("course drawer playback preference uses native accessible range and prototype geometry",()=>{

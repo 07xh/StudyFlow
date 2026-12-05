@@ -36,3 +36,11 @@ test("course action bar sticks to the workspace scroll viewport",()=>{
  const workspace=read("ui/workspace-2.0.30.css");
  assert.match(workspace,/\.sf-course-detail-topline\{\s*position:sticky;top:0;z-index:15;/);
 });
+
+test("course header belongs to a single ceramic workspace rather than an isolated card",()=>{
+ const workspace=read("ui/workspace-2.0.30.css");
+ assert.match(workspace,/\.sf-course-workspace\{\s*gap:14px;padding:20px;border:1px solid var\(--sf-border\)/);
+ assert.match(workspace,/\.sf-course-detail-topline\{[^}]*margin:-20px -20px 0;padding:14px 20px/);
+ assert.match(workspace,/\.sf-course-detail-topline\{[^}]*border:0;border-bottom:1px solid var\(--sf-border\)/);
+ assert.match(workspace,/\.sf-course-playback-stage\{[^}]*background:transparent;box-shadow:none/);
+});

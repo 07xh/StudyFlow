@@ -32,7 +32,7 @@ export function SettingsDialog({open,dark,title,onClose,children,kicker="设置"
         <header className="sf-settings-modal-heading">
           <div><span className="sf-settings-modal-kicker">{kicker}</span><h2 id={titleId}>{title}</h2></div>
           <button ref={closeButton} type="button" className="sf-settings-modal-close"
-            aria-label="关闭设置面板" onClick={onClose}><X size={18}/></button>
+            aria-label={drawer?"关闭参数抽屉":"关闭设置面板"} onClick={onClose}><X size={drawer?16:18}/></button>
         </header>
         {navigation&&<div className="sf-settings-modal-navigation">{navigation}</div>}
         <div className="sf-settings-modal-body" ref={body}>{children}</div>
