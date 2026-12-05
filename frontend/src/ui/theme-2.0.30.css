@@ -568,3 +568,77 @@ body { background:var(--sf-canvas); color:var(--sf-ink); }
   .sf-shell .sf-mode { display:none; }
   .sf-shell .main { padding:14px 10px 20px; }
 }
+
+/* First-run consent and QR login are portalled outside the app shell. */
+.sf-consent-overlay {
+  background:var(--sf-backdrop);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.sf-consent-overlay .sf-consent-dialog {
+  --panel:var(--sf-pill-bg);
+  --text:var(--sf-ink);
+  --muted:var(--sf-ink-2);
+  --line:var(--sf-border);
+  --accent:var(--sf-accent);
+  --accent-text:var(--sf-accent-text);
+  --soft-accent:var(--sf-accent-soft);
+  --warning:var(--sf-warn);
+  --success:var(--sf-ok);
+  color:var(--sf-ink);
+  background:var(--sf-pill-bg);
+  border-color:var(--sf-border-strong);
+  box-shadow:var(--sf-shadow-popover);
+}
+.sf-consent-header>span {
+  color:#fff;
+  background:var(--sf-accent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
+}
+.sf-consent-tabs button.active {
+  color:var(--sf-accent-text);
+  background:var(--sf-accent-soft);
+  border-color:var(--sf-border-strong);
+}
+.sf-consent-actions .primary {
+  color:#fff;
+  background:var(--sf-accent);
+  border-color:transparent;
+}
+.sf-consent-actions .primary:hover:not(:disabled) { background:var(--sf-accent-hover); }
+.sf-consent-exit:focus-visible,
+.sf-consent-tabs button:focus-visible { outline-color:var(--sf-accent); }
+.qr-backdrop {
+  --accent:var(--sf-accent);
+  --accent-text:var(--sf-accent-text);
+  --soft-accent:var(--sf-accent-soft);
+  background:var(--sf-backdrop)!important;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+}
+.qr-backdrop .qr-dialog {
+  --qr-bg:var(--sf-pill-bg);
+  --qr-fg:var(--sf-ink);
+  --qr-muted:var(--sf-ink-2);
+  --qr-line:var(--sf-border-strong);
+  color:var(--sf-ink);
+  background:var(--sf-pill-bg);
+  border-color:var(--sf-border-strong);
+  box-shadow:var(--sf-shadow-popover);
+}
+.qr-backdrop .qr-image-area,
+.qr-backdrop[data-theme="light"] .qr-image-area {
+  background:var(--sf-surface-2);
+  border-color:var(--sf-border);
+}
+.sf-shell .sf-settings-button[aria-expanded="true"] {
+  color:var(--sf-accent-text);
+  border-color:var(--sf-accent);
+  background:var(--sf-accent-soft);
+}
+.sf-shell .sf-unified-records .sf-record-status.is-completed {
+  color:var(--sf-ok);
+  background:var(--sf-ok-soft);
+  border-color:var(--sf-warn-border);
+}
+.sf-shell .sf-xxt-chapter-head .sf-record-detail-trigger { margin-top:0; }
