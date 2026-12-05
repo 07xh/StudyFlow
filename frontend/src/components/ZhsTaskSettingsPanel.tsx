@@ -22,8 +22,8 @@ function safeItems(detail:ZhidaoCourseDetail|null,courseId:string):Item[]{
       (item.chapter_name||"未分组章节"),completed:detail.course_type==="ai"?Boolean(item.fully_progressed):Boolean(item.server_completed)}];
   });
 }
-export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onReady,onEvent,settingsOpen,onSettingsClose,hideTrigger=false}:{
-  desktop:boolean;dark?:boolean;courseId:string;courseType?:"ai"|"shared"|null;
+export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,courseType,onReady,onEvent,settingsOpen,onSettingsClose,hideTrigger=false}:{
+  desktop:boolean;dark?:boolean;courseId:string;courseTitle?:string;courseType?:"ai"|"shared"|null;
   onReady?:(options:OriginalZhsOptions|null)=>void;onEvent?:TaskRecorder;
   settingsOpen?:boolean;onSettingsClose?:()=>void;hideTrigger?:boolean;
 }){
@@ -242,7 +242,8 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
       <button className="secondary" type="button" disabled={busy||!desktop}
         onClick={()=>void load()}><RefreshCw size={14}/>重试读取</button>
     </div>}
-    <SettingsDialog open={opened} dark={dark} title="当前课程 · ZHS 参数"
+    <SettingsDialog open={opened} dark={dark} title="本课参数设置" drawer
+      kicker={courseTitle?"知到 · "+courseTitle:"知到 · 当前课程"}
       onClose={closeSettings}
       navigation={<nav className="sf-settings-menu" aria-label="课程参数分类">
         {([["parameters","运行参数"],["scope","课程范围"],["advanced","高级说明"]] as const).map(([id,label])=>
@@ -253,14 +254,14 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
       footer={<div className="actions">
         <button className="secondary" type="button" disabled={!desktop||busy}
           onClick={()=>void load()}><RefreshCw size={15}/>重新读取</button>
-        {loadState==="failed"&&<button className="secondary" type="button"
+        {loadState==="failed"&&<button className="secondary sf-course-recovery-action" type="button"
           disabled={!desktop||busy||!courseId} onClick={()=>void restoreDefaults()}>
           恢复本课程默认参数（覆盖）
         </button>}
         <button className="primary" type="button" disabled={!desktop||busy||!valid||!dirty}
           onClick={()=>void save()}><Save size={15}/>保存参数</button>
       </div>}>
-      <section className="legacy-playback-panel sf-yuketang-settings-panel">
+      <section className="legacy-playback-panel sf-yuketang-settings-panel sf-course-parameter-form">
       <div className="section-head"><div><h3>ZHS 0.1.5 任务参数</h3></div>
         <span className="legacy-run-state">{loadState==="ready"?"本机参数已加载":
           loadState==="loading"?"读取中":"读取失败"}</span></div>

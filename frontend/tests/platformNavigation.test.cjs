@@ -4,13 +4,17 @@ const fs=require("node:fs");
 const path=require("node:path");
 const source=p=>fs.readFileSync(path.join(__dirname,"..","src",p),"utf8");
 
-test("new graphite shell keeps dedicated sidebar pages",()=>{
+test("2.0.30 shell keeps dedicated sidebar pages in an expandable platform group",()=>{
  const shell=source("ui/AppShell.tsx");
  assert.match(shell,/platformNavigation/);
  assert.match(shell,/"platform-zhidao"/);
  assert.match(shell,/"platform-yuketang"/);
- assert.match(shell,/sf-subnav/);
- assert.match(shell,/setPlatformExpanded/);
+ assert.match(shell,/sf-floating-nav__nav/);
+ assert.match(shell,/sf-platform-nav/);
+ assert.match(shell,/setSidebarCollapsed/);
+ assert.match(shell,/label:"全部平台"/);
+ assert.match(shell,/platformNavigation\.map\(child=>renderItem\(child,true\)\)/);
+ assert.match(shell,/aria-label="平台二级页面"/);
  assert.doesNotMatch(shell,/id:"courses",label:"课程中心"/);
 });
 
@@ -83,17 +87,18 @@ test("first-run consent uses native bundled resources and blocks the desktop unt
 });
 
 
-test("LightC-style left rail is compact, permanent, and keeps settings in the header",()=>{
+test("2.0.30 sidebar is permanent, collapsible, and retains native window settings",()=>{
  const shell=source("ui/AppShell.tsx");
  const css=source("ui/foundation.css");
- assert.match(shell,/<aside className="sf-floating-nav" aria-label="主导航">/);
+ assert.match(shell,/<aside className="sf-sidebar-shell sf-sidebar-bg sf-floating-nav" aria-label="主导航">/);
  assert.match(shell,/sf-settings-button/);
- assert.match(shell,/setPlatformExpanded/);
- assert.match(css,/grid-template-columns:clamp\(172px,16vw,202px\) minmax\(0,1fr\)/);
- assert.match(css,/grid-template-columns:144px minmax\(0,1fr\)/);
- assert.match(css,/position:sticky/);
- assert.match(css,/\.sf-shell \.sf-floating-nav \.nav/);
- assert.doesNotMatch(shell,/PanelLeft|handleTriggerClick|onPointerEnter/);
+ assert.match(shell,/setSidebarCollapsed/);
+ assert.match(css,/grid-template-columns:248px minmax\(0,1fr\)/);
+ assert.match(css,/grid-template-columns:68px minmax\(0,1fr\)/);
+ assert.match(css,/grid-row:1 \/ -1/);
+ assert.match(css,/\.sf-v2-shell \.sf-floating-nav \.nav/);
+ assert.match(shell,/PanelLeftClose/);
+ assert.doesNotMatch(shell,/handleTriggerClick|onPointerEnter/);
  assert.doesNotMatch(css,/sf-floating-nav__trigger|sf-floating-nav__panel/);
 });
 

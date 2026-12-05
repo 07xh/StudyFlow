@@ -29,12 +29,16 @@ export function chapterOverview(chapters:readonly XuexitongChapter[]){
 export function filterXuexitongChapters(
   chapters:readonly XuexitongChapter[],query:string,status:ChapterFilter
 ):XuexitongChapter[] {
-  return chapters.filter(chapter=>
+  const matches=chapters.filter(chapter=>
     (includesSearch(chapter.title,query)||includesSearch(chapter.id,query))&&
     (status==="all" ||
       (status==="locked"&&chapter.locked) ||
       (status==="completed"&&!chapter.locked&&chapter.completed) ||
       (status==="pending"&&!chapter.locked&&!chapter.completed)));
+  const rank=(chapter:XuexitongChapter)=>chapter.locked?2:chapter.completed?1:0;
+  return matches.map((chapter,index)=>({chapter,index}))
+    .sort((left,right)=>rank(left.chapter)-rank(right.chapter)||left.index-right.index)
+    .map(entry=>entry.chapter);
 }
 
 export function filterXuexitongTasks(

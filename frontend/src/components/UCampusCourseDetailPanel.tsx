@@ -2,6 +2,7 @@ import {useEffect,useState} from "react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type UCampusTask,type UCampusUnit} from "../bridge";
 import "./XuexitongPanels.css";
+import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
 
 /** Read-only U校园 task directory in the shared StudyFlow course workspace.
  * Uses only a server response; it never synthesizes completion or a progress bar.
@@ -10,7 +11,8 @@ const typeLabels:Record<string,string>={
   video:"视频",audio:"音频",text:"阅读",task:"练习",document:"资料",unknown:"其他"
 };
 function labelType(type:string){return typeLabels[type]??type;}
-export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop:boolean}){
+export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Course;desktop:boolean;dark?:boolean}){
+  const [drawer,setDrawer]=useState<ChapterDrawerItem|null>(null);
   const [units,setUnits]=useState<UCampusUnit[]>([]);
   const [busy,setBusy]=useState(desktop);
   const [error,setError]=useState("");
@@ -25,7 +27,7 @@ export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop
 
   useEffect(()=>{
     let active=true;
-    setUnits([]);setExpanded(null);setTasks([]);setError("");
+    setUnits([]);setExpanded(null);setTasks([]);setError("");setDrawer(null);
     if(!desktop){setBusy(false);return()=>{active=false;};}
     setBusy(true);
     void request<UCampusUnit[]>({operation:"ucampus.units.list",course_id:course.course_id})
@@ -92,10 +94,10 @@ export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop
             {expanded===unit.id?"收起":"查看任务"}
           </button>
         </div>
-        {expanded===unit.id&&<div className="sf-xxt-task-panel">
+        {expanded===unit.id&&<div className="sf-xxt-task-panel" data-chapter-queue>
           <div className="sf-xxt-filters sf-xxt-task-filters">
             <label className="sf-xxt-search"><span>搜索任务</span>
-              <input type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="名称、ID 或类型"/>
+              <input type="search" data-chapter-search value={search} onChange={e=>setSearch(e.target.value)} placeholder="名称、ID 或类型"/>
             </label>
             <label className="sf-xxt-select"><span>服务器状态</span>
               <select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}>
@@ -113,7 +115,13 @@ export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop
           <ul className="sf-xxt-task-list">
             {!taskBusy&&!taskError&&visible.map(t=><li className="sf-xxt-task-item" key={t.id}>
               <span className="sf-xxt-task-type">{labelType(t.type)}</span>
-              <strong>{t.title||t.id}</strong>
+              <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" onClick={()=>setDrawer({
+                id:t.id,courseTitle:course.title,platformLabel:"U校园",group:title,title:t.title||t.id,
+                kind:labelType(t.type),duration:"未知",pct:null,confirmedPct:null,
+                status:t.completed===true?"done":t.completed===false?"queued":"unknown",
+                verified:typeof t.completed==="boolean",
+                evidenceLabel:t.completed===true?"服务器标记已通过":t.completed===false?"服务器标记未通过":"待核验"
+              })}>{t.title||t.id}</button>
               <span className={"sf-xxt-state "+(t.completed===true?"completed":t.completed===false?"pending":"unknown")}>
                 {t.completed===true?"已通过":t.completed===false?"未通过":"待核验"}
               </span>
@@ -125,6 +133,7 @@ export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop
         </div>}
       </article>)}
     </div>
+    <ChapterDetailDrawer item={drawer} dark={dark} onClose={()=>setDrawer(null)}/>
     <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">当前仅提供课程与任务状态的只读展示。任务“已通过”来自服务器 pass 标记，不代表整门课程完成。</p></details>
   </section>;
 }

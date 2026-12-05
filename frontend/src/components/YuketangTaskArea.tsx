@@ -100,19 +100,17 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
   if(view==="player")return <LegacyPlaybackPanel platform="yuketang" courses={courses} desktop={desktop}
     connected={connected} yuketangOptions={options} settingsReady={loaded}
     detailMode={detailMode} onEvent={onEvent} events={events}/>;
-  return <section className="legacy-playback-panel sf-yuketang-settings-panel">
+  return <section className="legacy-playback-panel sf-yuketang-settings-panel sf-course-parameter-form">
       <div className="section-head">
         <div><h3><SlidersHorizontal size={17}/>雨课堂默认参数</h3></div>
         <span className="legacy-run-state">{loaded?"已读取本机配置":"等待读取配置"}</span>
       </div>
       <div className="legacy-options">
-        <h4 className="sf-settings-section-title">播放参数</h4>
+        <h4 className="sf-settings-section-title">常用播放参数</h4>
         <div className="legacy-option-grid">
           {([
             ["video_speed","视频倍速",0.1,4,0.1],
-            ["heartbeat_interval","心跳间隔（秒）",1,120,1],
             ["max_concurrent_videos","并发数量",1,32,1],
-            ["test_video_count","测试视频数量",1,10000,1],
           ] as const).map(([id,label,min,max,step])=><label key={id}>
             <span>{label}</span>
             <input type="number" min={min} max={max} step={step}
@@ -141,7 +139,6 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
           {([
             ["skip_completed","跳过已完成"],
             ["use_concurrent","原版并发模式"],
-            ["test_mode","仅运行测试视频数量"],
             ["auto_richtext","保留原版图文处理"],
           ] as const).map(([id,label])=><label key={id}>
             <input type="checkbox" checked={options[id]} disabled={!desktop||busy!==null}
@@ -149,8 +146,17 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
           </label>)}
         </div>
         <details className="sf-ykt-advanced-options">
-          <summary>图文与诊断参数</summary>
+          <summary>进阶与诊断参数</summary>
           <div className="legacy-option-grid">
+            {([
+              ["heartbeat_interval","心跳间隔（秒）",1,120,1],
+              ["test_video_count","测试视频数量",1,10000,1],
+            ] as const).map(([id,label,min,max,step])=><label key={id}>
+              <span>{label}</span>
+              <input type="number" min={min} max={max} step={step}
+                value={options[id]} disabled={!desktop||busy!==null}
+                onChange={event=>update(id,Number(event.target.value))}/>
+            </label>)}
             <label>
               <span>每篇图文停留（秒）</span>
               <input type="number" min={0} max={3600} step={1}
@@ -165,6 +171,11 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
             </label>
           </div>
           <div className="legacy-flags">
+            <label>
+              <input type="checkbox" checked={options.test_mode} disabled={!desktop||busy!==null}
+                onChange={event=>update("test_mode",event.currentTarget.checked)}/>
+              仅运行测试视频数量
+            </label>
             <label>
               <input type="checkbox" checked={options.debug} disabled={!desktop||busy!==null}
                 onChange={event=>update("debug",event.currentTarget.checked)}/>

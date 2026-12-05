@@ -49,10 +49,13 @@ test("retired WPF palette does not override the active desktop shell", () => {
   assert.doesNotMatch(style, /\.nav\.active\{background:#426ac5/);
   assert.doesNotMatch(style, /\.nav:hover\{background:#8270f01a/);
   assert.doesNotMatch(style, /\.nav\.active\{background:#8061ed25/);
-  assert.match(foundation, /\.sf-shell \.nav:hover\{/);
-  assert.match(foundation, /\.sf-shell \.nav.active\{/);
-  assert.match(foundation, /\.app\.sf-shell,\.app\.sf-shell\.dark\s*\{[^}]*--subtle:#2c405d/);
-  assert.match(foundation, /\.app\.sf-shell:not\(\.dark\)\s*\{[^}]*--subtle:#edf3fc/);
+  const shell = readCss("ui/AppShell.tsx");
+  assert.doesNotMatch(foundation, /\.sf-shell \.nav(?:[ .:{]|$)/,
+    "retired generic navigation aliases must not override the 2.0.30 sidebar");
+  assert.match(shell, /sf-nav-btn/);
+  assert.match(foundation, /\.sf-v2-shell \.sf-floating-nav \.nav/);
+  assert.match(foundation, /\.app\.sf-shell,\.app\.sf-shell\.dark\s*\{[^}]*--subtle:var\(--sf-surface-2\)/);
+  assert.doesNotMatch(foundation, /\.app\.sf-shell:not\(\.dark\)\s*\{[^}]*--subtle:/, "light mode inherits the semantic alias from the shared shell");
   assert.match(style, /\.legacy-run-state\s*\{/);
   assert.doesNotMatch(foundation, /--subtle-text:/);
 });
@@ -62,4 +65,18 @@ test("first-run consent sheet avoids duplicate declarations", () => {
   assert.equal((foundation.match(/\.sf-consent-header>div\{flex:1;min-width:0\}/g) || []).length, 1);
   // max-width:600px already covers the old max-width:540px padding override.
   assert.equal((foundation.match(/\.sf-consent-header\{padding:14px\}/g) || []).length, 1);
+});
+
+
+test("2.0.30 replaces obsolete navigation and overview presentation", () => {
+  const foundation = readCss("ui/foundation.css");
+  const shell = readCss("ui/AppShell.tsx");
+  const overview = readCss("ui/HomeViews.tsx");
+  assert.doesNotMatch(foundation, /\.(?:sf-metric-card|sf-metric-icon|sf-metrics-grid|sf-recent-(?:row|thumb|main|title-line|track|detail|progress-label|list))(?=[^\w-]|$)/);
+  assert.doesNotMatch(foundation, /\.sf-shell \.nav(?:[ .:{]|$)/,
+    "legacy generic nav rules were replaced by the shared 2.0.30 sidebar");
+  assert.match(shell, /sf-floating-nav/);
+  assert.ok(foundation.includes("grid-template-rows:52px minmax(0,1fr)"));
+  assert.match(overview, /sf-overview-stats/);
+  assert.match(overview, /sf-overview-course-row/);
 });

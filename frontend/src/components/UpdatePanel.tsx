@@ -75,7 +75,7 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
     finally{setBusy(false);}
   }
 
-  return <section className="settings-card" hidden={!visible}>
+  return <section className="settings-card sf-t1 sf-update-2030" hidden={!visible}>
     <div className="section-head">{!embedded&&<h3>版本与更新</h3>}<span>{current?"v"+current:"Windows 桌面版"}</span></div>
     <div className="sf-settings-line"><label htmlFor="update-channel">更新通道</label>
       <select id="update-channel" value={settings.channel} disabled={!desktop||busy||!loaded}

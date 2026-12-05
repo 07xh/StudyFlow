@@ -4,27 +4,24 @@ const fs = require("node:fs");
 const path = require("node:path");
 const read = relative => fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
 
-test("LightC-style slim navigation is always visible and reserves its own column", () => {
-  const shell=read("src/ui/AppShell.tsx");
-  const css=read("src/ui/foundation.css");
-  for(const page of ["home","platform-zhidao","platform-yuketang","tasks","platforms","records","logs"])
+test("2.0.30 sidebar is persistent and reserves a collapsible column", () => {
+  const shell=read("src/ui/AppShell.tsx"),css=read("src/ui/foundation.css"),tokens=read("src/ui/tokens-2.0.30.css");
+  for(const page of ["home","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus","tasks","platforms","records","logs"])
     assert.match(shell,new RegExp('id:"'+page+'"'));
   assert.match(shell,/sf-settings-button/);
-  assert.match(shell,/id:"platform-zhidao"/);
-  assert.match(shell,/id:"platform-yuketang"/);
-  assert.match(shell,/platformExpanded/);
+  assert.match(shell,/sidebarCollapsed/);
   assert.match(shell,/onNavigate\(item\.id\)/);
-  assert.match(shell,/<aside className="sf-floating-nav" aria-label="主导航">/);
+  assert.match(shell,/<aside className="sf-sidebar-shell sf-sidebar-bg sf-floating-nav" aria-label="主导航">/);
   assert.match(shell,/onRefresh/);
-  assert.match(css,/--accent:#13d992/);
-  assert.match(css,/\.app\.sf-shell\s*\{[^}]*display:grid;[^}]*grid-template-columns:clamp\(172px,16vw,202px\) minmax\(0,1fr\)/s);
-  assert.match(css,/\.sf-shell \.sf-floating-nav\s*\{[^}]*position:sticky;/s);
-  assert.match(css,/\.sf-shell \.main\s*\{[^}]*width:auto;/s);
-  assert.match(css,/backdrop-filter:blur/);
-  assert.match(css,/\.sf-shell \.sf-floating-nav \.sf-subnav/);
-  assert.doesNotMatch(css,/sf-floating-nav__trigger|sf-floating-nav__panel/);
-  assert.doesNotMatch(shell,/navOpen|setNavOpen|onPointerEnter|onPointerLeave|PanelLeft/);
-  assert.doesNotMatch(shell,/studyflow\.nav\.collapsed|setCollapsed/);
+  assert.match(tokens,/--sf-accent:\s*#0062CC/);
+  assert.match(css,/grid-template-columns:248px minmax\(0,1fr\)/);
+  assert.match(css,/grid-template-columns:68px minmax\(0,1fr\)/);
+  assert.match(css,/grid-template-rows:52px minmax\(0,1fr\)/);
+  assert.match(css,/grid-row:1 \/ -1/);
+  assert.match(css,/backdrop-filter:none/);
+  assert.match(shell,/studyflow\.nav\.sidebar-collapsed/);
+  assert.match(shell,/sf-v2-shell/);
+  assert.doesNotMatch(shell,/onPointerEnter|onPointerLeave/);
 });
 
 test("dashboard only shows real course and server-verified live progress", () => {
@@ -115,9 +112,10 @@ test("StudyFlow shared controls keep their own accessible interaction contracts"
   assert.match(empty,/aria-atomic="true"/);
   assert.match(empty,/sf-empty-action/);
   assert.match(theme,/role="group"/);
-  assert.match(theme,/aria-pressed=\{mode==="light"\}/);
-  assert.match(theme,/onChange\("dark"\)/);
-  assert.match(theme,/onChange\("system"\)/);
+  assert.match(theme,/aria-pressed=\{mode===id\}/);
+  assert.match(theme,/id:"dark"/);
+  assert.match(theme,/id:"system"/);
+  assert.match(theme,/onChange\(id\)/);
   for(const source of [toggle,empty,theme])
     assert.doesNotMatch(source,/LightC-UI|Evan Lau/);
 });
@@ -130,7 +128,7 @@ test("consent requires one explicit decision and keeps a single exit action", ()
   assert.match(gate,/点击“同意并继续使用”即表示你已阅读并同意/);
   assert.match(gate,/退出学序/);
   assert.match(gate,/同意并继续使用/);
-  assert.match(css,/--accent-text:#078f5c/);
+  assert.match(css,/--accent-text:var\(--sf-accent-text\)/);
   assert.match(css,/sf-consent-confirmation/);
   assert.match(css,/sf-zd-progress-grid/);
 });
@@ -151,4 +149,81 @@ test("confirmation dialogs retain icon and primary action styling", () => {
   const css=read("src/ui/interactions.css");
   assert.match(css,/\.sf-dialog-symbol\s*\{/);
   assert.match(css,/\.sf-dialog-actions \.sf-dialog-confirm\s*\{/);
+});
+
+test("workspace keyboard shortcuts preserve the prototype map and avoid text-entry interception",()=>{
+  const shell=read("src/ui/AppShell.tsx");
+  for(const [key,page] of [["1","home"],["2","platform-xuexitong"],["3","platform-zhidao"],["4","platform-yuketang"],["5","platform-ucampus"],["6","questionbank"],["7","tasks"],["8","settings"]]){
+    assert.match(shell,new RegExp('"'+key+'":"'+page+'"'));
+  }
+  assert.match(shell,/event\.key==="\["/);
+  assert.match(shell,/data-chapter-search/);
+  assert.match(shell,/data-open-drawer/);
+  assert.match(shell,/ArrowDown/);
+  assert.match(shell,/ArrowUp/);
+});
+test("all provider chapter detail buttons expose the shared keyboard navigation contract",()=>{
+  for(const file of ["src/components/ZhidaoCourseDetailPanel.tsx","src/components/YuketangCourseDetailPanel.tsx","src/components/XuexitongPanels.tsx","src/components/UCampusCourseDetailPanel.tsx"]){
+    const source=read(file);
+    assert.match(source,/data-open-drawer/,file);
+    assert.match(source,/aria-keyshortcuts="ArrowUp ArrowDown Enter"/,file);
+  }
+});
+
+test("command palette exposes a complete accessible combobox and listbox contract",()=>{
+  const palette=read("src/ui/CommandPalette.tsx");
+  assert.match(palette,/role="combobox"/);
+  assert.match(palette,/aria-autocomplete="list"/);
+  assert.match(palette,/aria-controls=\{listId\}/);
+  assert.match(palette,/aria-activedescendant/);
+  assert.match(palette,/role="listbox"/);
+  assert.match(palette,/role="option"/);
+  assert.match(palette,/aria-selected=\{idx === focusIdx\}/);
+  assert.match(palette,/isComposing/);
+});
+
+test("sidebar keeps workspace navigation grouped and platform destinations expandable",()=>{
+  const shell=read("src/ui/AppShell.tsx");
+  const navStart=shell.indexOf('<nav className="sf-floating-nav__nav" aria-label="主导航">');
+  const footerStart=shell.indexOf('<div className="sf-sidebar-footer">');
+  assert.ok(navStart>=0&&footerStart>navStart);
+  const navigation=shell.slice(navStart,footerStart);
+  const footer=shell.slice(footerStart);
+  assert.match(navigation,/workspaceNavigation\.map/);
+  assert.match(navigation,/item\.id==="platforms"/);
+  assert.match(navigation,/sf-platform-nav/);
+  assert.match(navigation,/platformNavigation\.map\(child=>renderItem\(child,true\)\)/);
+  assert.match(navigation,/aria-label="平台二级页面"/);
+  assert.match(footer,/onOpenQuestionBank/);
+  assert.match(footer,/sf-settings-button/);
+  assert.match(footer,/sf-sidebar-collapse-btn/);
+  for(const page of ["home","tasks","platforms","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus","records","logs","questionbank","settings"])
+    assert.ok(shell.includes('id:"'+page+'"')||page==="questionbank"||page==="settings");
+});
+
+
+test("global live task pill uses the existing complete runtime snapshot",()=>{
+ const shell=read("src/ui/AppShell.tsx"),app=read("src/App.tsx");
+ assert.match(shell,/className="sf-live-pill" onClick=\{\(\)=>onNavigate\("home"\)\}/);
+ assert.match(shell,/runningTaskCount===null\?"—":runningTaskCount/);
+ assert.match(app,/runningTaskCount=\{desktop&&consentAccepted&&!runtime\.loading&&runtime\.tasks\.length===3&&runtime\.tasks\.every\(task=>!task\.unavailable\)/);
+ assert.match(app,/runtime\.tasks\.filter\(task=>task\.state==="running"&&!task\.unavailable\)\.length:null/);
+});
+
+
+test("live pill belongs to the left title context, not a separate center toolbar item",()=>{
+ const shell=read("src/ui/AppShell.tsx");
+ const context=shell.slice(shell.indexOf('<div className="sf-topbar-context"'),shell.indexOf('<div className="sf-header-actions sf-window-titlebar-actions"'));
+ assert.match(context,/<h1[^>]*>[\s\S]*?<button type="button" className="sf-live-pill"[\s\S]*?<\/button>\s*<\/div>\s*$/);
+});
+
+
+test("prototype toolbar groups real search, theme, current notice, refresh and task navigation in order",()=>{
+ const shell=read("src/ui/AppShell.tsx"),css=read("src/ui/foundation.css");
+ const toolbar=shell.slice(shell.indexOf('<div className="sf-header-actions sf-window-titlebar-actions"'),shell.indexOf('</header>'));
+ const order=['className="sf-cmd-trigger"','aria-label={dark?','aria-label="当前通知"','aria-busy={refreshing}','className="sf-topbar-task-action"','className="sf-window-control-separator"'].map(value=>toolbar.indexOf(value));
+ assert.ok(order.every((value,index)=>value>=0&&(index===0||value>order[index-1])));
+ assert.match(toolbar,/onNavigate\("tasks"\)/);
+ assert.doesNotMatch(toolbar,/全部暂停|演示模式/);
+ assert.match(css,/\.sf-v2-shell \.sf-cmd-trigger\{[^}]*border-radius:999px/);
 });

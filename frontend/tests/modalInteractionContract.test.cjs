@@ -33,22 +33,35 @@ test("nested confirmation can close without unlocking the parent settings",()=>{
  assert.equal(a(),true);
  assert.equal(document.body.style.overflow,"auto");
 });
-test("settings and confirmation dialogs share focus and scroll handling",()=>{
- for(const name of ["SettingsDialog","GlobalSettingsModal","ConfirmDialog"]){
+test("platform and confirmation dialogs share focus handling; system settings is a route",()=>{
+ for(const name of ["SettingsDialog","ConfirmDialog"]){
   const source=read("ui/"+name+".tsx");
   assert.match(source,/activateDialog\(\(\)=>/);
   assert.match(source,/trapDialogTab\(event,/);
   assert.match(source,/tabIndex=\{-1\}/);
  }
  assert.doesNotMatch(read("ui/SettingsDialog.tsx"),/onMouseDown=\{handleBackdrop\}/);
- assert.doesNotMatch(read("ui/GlobalSettingsModal.tsx"),/onMouseDown=\{backdrop\}/);
+ const systemSettings=read("ui/SystemSettingsView.tsx");
+ assert.match(systemSettings,/aria-label="系统设置分类"/);
+ assert.doesNotMatch(systemSettings,/aria-modal|createPortal|activateDialog|trapDialogTab/);
+ const app=read("App.tsx");
+ const platformSettings=app.slice(app.indexOf("const renderPlatformSettingsPage="),app.indexOf("// Platform settings are a dedicated workspace route"));
+ assert.match(platformSettings,/className="sf-system-settings-page sf-platform-settings-page"/);
+ assert.doesNotMatch(platformSettings,/aria-modal|createPortal/);
+ assert.doesNotMatch(app,/GlobalSettingsModal/);
+ assert.equal(fs.existsSync(path.join(__dirname,"../src/ui/GlobalSettingsModal.tsx")),false);
+ assert.equal(fs.existsSync(path.join(__dirname,"../src/ui/globalSettings.css")),false);
+
 });
+
 test("draft changes require explicit discard and saving blocks settings navigation",()=>{
  const app=read("App.tsx");
  const panel=read("components/XuexitongPanels.tsx");
  assert.match(app,/if\(settingsDraft.saving\)return/);
  assert.match(app,/if\(settingsDraft.dirty\)\{pendingSettingsNavigation.current=action/);
- assert.match(app,/onClose=\{closePlatformSettings\}/);
+ assert.match(app,/className="secondary sf-platform-settings-back" onClick=\{closePlatformSettings\}/);
+ assert.match(app,/function closePlatformSettings\(\)[\s\S]*guardSettingsNavigation\(\(\)=>/);
+ assert.match(app,/page==="platform-settings"&&platformSettingsOpen&&renderPlatformSettingsPage/);
  assert.match(app,/onDraftChange=\{setSettingsDraft\}/);
  assert.match(app,/onConfirm=\{\(\)=>resolveSettingsDiscard\(true\)\}/);
  assert.match(app,/onCancel=\{\(\)=>resolveSettingsDiscard\(false\)\}/);
@@ -66,4 +79,13 @@ test("shared dialog focus falls back to the panel and restores the opener",()=>{
  close();
  assert.equal(document.activeElement,opener);
  assert.equal(document.body.style.overflow,"auto");
+});
+
+test("second-level settings modal uses 2.0.30 surfaces without changing focus lifecycle",()=>{
+ const css=read("ui/settingsDialog.css");
+ assert.match(css,/background:var\(--sf-backdrop\)!important/);
+ assert.match(css,/backdrop-filter:none/);
+ assert.match(css,/backdrop-filter:blur\(14px\) saturate\(150%\)/);
+ assert.match(css,/var\(--sf-segment-bg\)/);
+ assert.match(css,/var\(--sf-border-strong\)/);
 });

@@ -3,6 +3,22 @@ import type {ReactNode} from "react";
 import {ChevronDown,ChevronRight,Search,X} from "lucide-react";
 
 export type RecordFilterOption={id:string;label:string;count:number};
+
+/** Match the prototype: active groups first, fully completed groups last. */
+export function prioritizeIncompleteGroups<T>(
+  groups:Array<[string,T[]]>,
+  isComplete:(groupName:string)=>boolean
+):Array<[string,T[]]>{
+  return groups.map((group,index)=>({group,index,complete:isComplete(group[0])}))
+    .sort((a,b)=>Number(a.complete)-Number(b.complete)||a.index-b.index)
+    .map(item=>item.group);
+}
+
+/** In the unfiltered view, collapse only fully completed groups by default. */
+export function shouldExpandChapterGroup(filter:string,hasSearch:boolean,allDone:boolean):boolean{
+  return !(filter==="all"&&!hasSearch&&allDone);
+}
+
 type RecordToolbarProps={
   filters:RecordFilterOption[];
   activeFilter:string;
@@ -66,7 +82,7 @@ export function CourseRecordToolbar({
     </div>
     {searchOpen&&<div className="sf-record-search-field">
       <label htmlFor={inputId}>搜索章节与学习内容</label>
-      <input ref={inputRef} id={inputId} type="search" autoComplete="off" placeholder="输入章节、知识点或视频名称"
+      <input ref={inputRef} id={inputId} type="search" data-chapter-search autoComplete="off" placeholder="输入章节、知识点或视频名称"
         value={search} onChange={event=>onSearch(event.target.value)}
         onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();closeSearch();}}}/>
       {search&&<button className="secondary" type="button" aria-label="清除搜索"

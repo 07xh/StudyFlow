@@ -2,39 +2,39 @@ const test=require("node:test"),assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const source=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 
-test("global settings is one floating workspace, not a route",()=>{
+test("system settings is a dedicated 2.0.30 workspace route, not a floating modal",()=>{
  const app=source("App.tsx"),shell=source("ui/AppShell.tsx");
- assert.doesNotMatch(app,/page==="settings"/);
- assert.doesNotMatch(shell,/onNavigate\("settings"\)/);
- assert.match(shell,/onOpenSettings/);
- assert.match(shell,/aria-haspopup="dialog"/);
- assert.match(app,/<GlobalSettingsModal open=\{globalSettingsOpen\}/);
- assert.match(app,/onOpenUpdates=\{\(\)=>\{releaseChangelog.close\(\);openGlobalSettings\("updates"\);\}\}/);
- assert.match(app,/globalSettingsTab==="general"/);
- assert.match(app,/globalSettingsTab==="updates"/);
- assert.match(app,/globalSettingsTab==="about"/);
- assert.match(app,/globalSettingsTab==="developer"/);
- assert.match(source("ui/GlobalSettingsModal.tsx"),/label:"开发者网站"/);
- assert.match(app,/<UpdatePanel desktop=\{desktop&&consentAccepted\}/);
- assert.match(app,/<AboutOpenSourcePanel desktop=\{desktop\} onOpenDeveloper=/);
- assert.doesNotMatch(app,/view="about"/);
+ const view=source("ui/SystemSettingsView.tsx"),css=source("ui/systemSettings.css");
+ assert.match(app,/page==="settings"&&<SystemSettingsView/);
+ assert.match(app,/page==="questionbank"&&<QuestionBankSettingsPanel/);
+ assert.match(app,/systemSettingsTab==="appearance"/);
+ assert.match(app,/systemSettingsTab==="guardrails"/);
+ assert.match(app,/systemSettingsTab==="updates"/);
+ assert.match(app,/systemSettingsTab==="about"/);
+ assert.match(app,/systemSettingsTab==="developer"/);
+ assert.match(app,/onOpenUpdates=\{\(\)=>\{releaseChangelog.close\(\);openSystemSettings\("updates"\);\}\}/);
+ assert.doesNotMatch(app,/GlobalSettingsModal|globalSettingsOpen|globalSettingsTab|openGlobalSettings/);
+ assert.match(shell,/settings:"系统设置"/);
+ assert.match(shell,/aria-label="系统设置"/);
+ assert.match(shell,/sf-settings-button.*is-active/);
+ assert.doesNotMatch(shell,/aria-haspopup="dialog"/);
+ for(const label of ["外观与桌面","心跳与护栏","版本与更新","校序与关于"])assert.ok(view.includes(label));
+ assert.match(view,/aria-label="系统设置分类"/);
+ assert.match(css,/grid-template-columns:236px minmax\(0,1fr\)/);
+ assert.match(css,/@media\(max-width:760px\)/);
+ assert.doesNotMatch(shell,/settingsOpen/);
 });
-test("floating global settings portal retains focus, keyboard and resize semantics",()=>{
- const modal=source("ui/GlobalSettingsModal.tsx"),css=source("ui/globalSettings.css");
- assert.match(modal,/createPortal\(/);
- assert.match(modal,/aria-modal="true"/);
- assert.match(modal,/aria-label="设置分类"/);
- assert.match(modal,/aria-label="调整设置导航宽度"/);
- assert.match(modal,/window.localStorage.setItem\(WIDTH_KEY/);
- assert.match(modal,/event.key==="Escape"/);
- assert.match(modal,/activateDialog\(\(\)=>closeRef\.current,\(\)=>panelRef\.current\)/);
- assert.match(source("ui/modalInteraction.ts"),/if\(releaseLock\(\)&&previous\?\.isConnected\)previous\.focus\(\)/);
- assert.match(css,/backdrop-filter:blur/);
- assert.match(css,/overflow:auto/);
- assert.match(css,/@media\(max-width:620px\)/);
- assert.match(css,/prefers-reduced-motion:reduce/);
+test("guardrails view exposes only real read-only runtime and verification state",()=>{
+ const panel=source("ui/RuntimeGuardrailsSettings.tsx");
+ assert.match(panel,/tasks\.filter/);
+ assert.match(panel,/consentAccepted/);
+ assert.match(panel,/autoVerify\.enabled/);
+ assert.match(panel,/服务端核验/);
+ assert.match(panel,/onOpenTasks/);
+ assert.match(panel,/onOpenLogs/);
+ assert.doesNotMatch(panel,/monotonicClamp|sleepWakeCalibrate|atEndBackoff|data-heartbeat-toggle/);
 });
-test("About and Open Source is product-scoped; legal documents read inline through native app",()=>{
+test("About and Open Source remains product-scoped; legal documents read inline through native app",()=>{
  const about=source("ui/AboutOpenSourcePanel.tsx");
  const account=source("components/ZhidaoAccountTools.tsx");
  const css=source("ui/aboutOpenSource.css");
@@ -47,8 +47,15 @@ test("About and Open Source is product-scoped; legal documents read inline throu
  assert.match(about,/data-document-id=\{item.id\}/);
  assert.match(about,/querySelector<HTMLButtonElement>/);
  assert.match(about,/event.key==="Escape"/);
+ assert.match(about,/closest(?:<HTMLElement>)?\("\.main"\)/);
  assert.doesNotMatch(about,/sf-document-overlay/);
  assert.doesNotMatch(account,/view==="about"|sf-document-overlay|documentBusy/);
  assert.match(css,/@media\(max-width:460px\)/);
  assert.match(css,/focus-visible/);
+});
+test("developer website subview returns to the About category",()=>{
+ const developer=source("ui/DeveloperSitePanel.tsx"),app=source("App.tsx");
+ assert.match(developer,/onBack\?:\(\)=>void/);
+ assert.match(developer,/返回校序与关于/);
+ assert.match(app,/onBack=\{\(\)=>setSystemSettingsTab\("about"\)\}/);
 });

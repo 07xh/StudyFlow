@@ -4,6 +4,8 @@
 import {useCallback,useEffect,useRef,useState} from "react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
+import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
+import {SettingsDialog} from "../ui/SettingsDialog";
 import "./XuexitongHeartbeatPanel.css";
 
 export type HeartbeatTaskView={
@@ -45,8 +47,8 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
-export function XuexitongHeartbeatPanel({course,desktop}:{
-  course:Course;desktop:boolean;
+export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false}:{
+  course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;dark?:boolean;
 }){
   const [speed,setSpeed]=useState(1);
   const [jobs,setJobs]=useState(2);
@@ -202,12 +204,7 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
   const queue=currentStatus?.queue;
   const controls=currentStatus?.queue_controls;
 
-  return <section className="sf-platform-settings-view sf-xxt-runtime" aria-label="学习通本地心跳任务">
-    <p className="sf-hint">
-      本地计时不代表学习通已确认完成。运行章节数来自执行器实时状态，排队任务不会算作正在运行；启动前读取最新预设，仅主动修改的参数会同步保存。
-    </p>
-
-    <div className="sf-settings-row">
+  const parameterFields=(<div className="sf-settings-row sf-course-inline-fields">
       <label>速度
         <input type="number" min={0.25} max={2} step={0.25} value={speed}
           disabled={running||busy||!desktop}
@@ -231,7 +228,54 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
           onChange={event=>setInstant(event.target.checked)}/>
         首包申报整段完成
       </label>
-    </div>
+    </div>);
+
+  return <section className="sf-platform-settings-view sf-xxt-runtime" aria-label="学习通本地心跳任务">
+    <p className="sf-hint">
+      本地计时不代表学习通已确认完成。运行章节数来自执行器实时状态，排队任务不会算作正在运行；启动前读取最新预设，仅主动修改的参数会同步保存。
+    </p>
+
+    {onParametersClose?<SettingsDialog open={parametersOpen} dark={dark} drawer title="本课参数设置"
+      kicker={"学习通 · "+course.title} onClose={onParametersClose}
+      footer={<><span className="sf-course-settings-draft-note">当前修改用于下次启动</span><button type="button" className="primary" onClick={onParametersClose}>确定</button></>}>
+      <section className="sf-course-parameter-form sf-course-prototype-form" aria-label="学习通本课参数">
+        <div className="sf-course-setting-group">
+          <div className="sf-course-setting-row">
+            <div className="sf-course-setting-copy">
+              <label htmlFor="sf-course-speed">播放倍速</label>
+              <small>播放速度范围 0.25× 至 2.0×，步进 0.25</small>
+            </div>
+            <div className="sf-course-range-control">
+              <input id="sf-course-speed" className="sf-course-range" type="range"
+                min={0.25} max={2} step={0.25} value={speed} disabled={running||busy||!desktop}
+                onChange={event=>{speedEdited.current=true;setSpeed(Number(event.target.value));}}/>
+              <output htmlFor="sf-course-speed">{speed}×</output>
+            </div>
+          </div>
+          <div className="sf-course-setting-row is-stacked">
+            <div className="sf-course-setting-copy"><strong>独立章节并发</strong><small>本课并发设置（1–4 路）</small></div>
+            <div className="sf-course-setting-segment" role="group" aria-label="独立章节并发">
+              {[1,2,3,4].map(value=><button key={value} type="button" aria-pressed={jobs===value}
+                disabled={running||busy||!desktop} onClick={()=>{jobsEdited.current=true;setJobs(value);}}>{value} 路</button>)}
+            </div>
+          </div>
+          <div className="sf-course-setting-row is-stacked">
+            <div className="sf-course-setting-copy"><strong>任务类型范围</strong><small>选择媒体任务类型</small></div>
+            <div className="sf-course-setting-segment" role="group" aria-label="任务类型范围">
+              {([["all","视频 + 音频"],["Video","仅视频"],["Audio","仅音频"]] as const).map(([value,label])=>
+                <button key={value} type="button" aria-pressed={mediaType===value} disabled={running||busy||!desktop}
+                  onClick={()=>setMediaType(value)}>{label}</button>)}
+            </div>
+          </div>
+        </div>
+        <details className="sf-course-setting-advanced">
+          <summary>高级参数与播放器设置</summary>
+          <p className="sf-course-settings-draft-note">其他运行参数请在现有平台设置中核对。</p>
+        </details>
+      </section>
+    </SettingsDialog>:parametersOpen&&<section className="sf-course-inline-params" aria-label="本课参数">
+      {parameterFields}
+    </section>}
 
     <div className="sf-actions actions">
       <button type="button" className="primary" disabled={busy||!desktop||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>开始</button>
@@ -261,23 +305,23 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
     {tasks.length===0?<div className="sf-xxt-empty" role="status">暂无任务记录，开始后将在这里显示执行状态。</div>:
     <div className="sf-xxt-table-scroll" role="region" aria-label="学习通任务状态表" tabIndex={0}>
     <table className="sf-task-table" aria-label="心跳任务状态">
-      <thead><tr><th>任务与章节</th><th>运行状态</th><th>本地计时（非平台进度）</th><th>学习通返回状态</th><th>最近一次请求</th></tr></thead>
+      <thead><tr><th>任务与章节</th><th>运行状态</th><th>双轨进度（本机 / 平台）</th><th>学习通返回状态</th><th>最近一次请求</th></tr></thead>
       <tbody>
         {tasks.map(task=>{
           const percent=localPercent(task);
+          const serverPercent=task.server_confirmed?100:
+            task.duration>0&&Number.isFinite(task.server_play_time)&&task.server_play_time>0
+              ?Math.max(0,Math.min(100,Math.round(task.server_play_time/task.duration*100)))
+              :null;
           return <tr key={task.task_id}>
             <td><strong>{task.title||task.task_id}</strong><small className="sf-xxt-task-chapter">{task.chapter||"未知章节"}</small></td>
             <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}>{stateLabels[task.state]||task.state}</span></td>
             <td>
               <div className="sf-xxt-local-time">
-                <span>{formatDuration(task.playing_time)} / {task.duration>0?formatDuration(task.duration):"未知"}</span>
-                <span>{percent===null?"—":`${percent}%`}</span>
+                <span>本地计时（非平台进度） · 本机 {formatDuration(task.playing_time)} / {task.duration>0?formatDuration(task.duration):"未知"}</span>
               </div>
-              {percent!==null?<div className="sf-xxt-progress" role="progressbar"
-                aria-label={`本地计时：${task.title||task.task_id}`}
-                aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-                <span style={{width:`${percent}%`}}/>
-              </div>:<small className="sf-xxt-progress-unknown">时长未知，暂不显示进度</small>}
+              <DualTrackProgressBar sentPct={percent} confirmedPct={serverPercent}
+                metricLabel="学习通返回进度" tone={task.server_confirmed?"done":"default"}/>
               <small className="sf-xxt-task-chapter">本地记录 · 已发送 {task.sent_count} 次</small>
             </td>
             <td>

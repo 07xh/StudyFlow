@@ -22,3 +22,32 @@ test("four catalog panels share the resource heading and course-specific identit
  }
  assert.ok(workspace.includes('key={"chapters:"+course.course_id}'));
 });
+
+test("provider course detail surfaces use the 2.0.30 workspace frame",()=>{
+ const workspace=read("ui/workspace-2.0.30.css");
+ assert.match(workspace,/sf-platform-workspace-2030 \.sf-course-workspace \.sf-course-detail-topline/);
+ assert.match(workspace,/sf-platform-workspace-2030 \.sf-course-workspace \.sf-fold/);
+ assert.match(workspace,/sf-platform-workspace-2030 \.sf-course-player-heading/);
+ assert.match(workspace,/background:var\(--sf-surface-1\)/);
+});
+
+
+test("course action bar sticks to the workspace scroll viewport",()=>{
+ const workspace=read("ui/workspace-2.0.30.css");
+ assert.match(workspace,/\.sf-course-detail-topline\{\s*position:sticky;top:0;z-index:15;/);
+});
+
+test("course header belongs to a single ceramic workspace rather than an isolated card",()=>{
+ const workspace=read("ui/workspace-2.0.30.css");
+ assert.match(workspace,/\.sf-course-workspace\{\s*gap:14px;padding:20px;border:1px solid var\(--sf-border\)/);
+ assert.match(workspace,/\.sf-course-detail-topline\{[^}]*margin:-20px -20px 0;padding:14px 20px/);
+ assert.match(workspace,/\.sf-course-detail-topline\{[^}]*border:0;border-bottom:1px solid var\(--sf-border\)/);
+ assert.match(workspace,/\.sf-course-playback-stage\{[^}]*background:transparent;box-shadow:none/);
+});
+
+test("old card gradients and redundant direct-child toolbar rules are retired",()=>{
+ assert.doesNotMatch(css,/linear-gradient\(150deg,rgba\(57,65,73/);
+ assert.doesNotMatch(css,/\.sf-course-detail-topline>\.secondary/);
+ assert.match(css,/\.sf-v2-shell \.sf-floating-nav\{[^}]*background:var\(--sf-sidebar\)[^}]*backdrop-filter:none/);
+ assert.match(css,/\.sf-v2-shell \.sf-workspace-header\{[^}]*background:var\(--sf-topbar\)[^}]*backdrop-filter:none/);
+});

@@ -85,7 +85,7 @@ export function AboutOpenSourcePanel({desktop,onOpenDeveloper}:{
   },[viewer,documentQuery,activeMatch,matches]);
 
   function scrollTop(){
-    const container=root.current?.closest(".sf-global-settings-content");
+    const container=root.current?.closest<HTMLElement>(".main");
     if(container)container.scrollTop=0;
   }
   function switchSection(next:Section){

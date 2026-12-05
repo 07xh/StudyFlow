@@ -35,9 +35,9 @@ test("playback configuration belongs to the individual platform page",()=>{
 });
 
 test("course status is always based on real evidence",()=>{
-  const app=read("App.tsx");
+  const app=read("App.tsx"),home=read("ui/HomeViews.tsx");
   assert.match(app,/course\.progress_evidence==="server_verified"/);
-  assert.match(app,/courses\.length/);
+  assert.match(home,/courses\.length/);
   assert.match(app,/activeCourseProgress=activeMetric\?\.percent\?\?null/);
   assert.doesNotMatch(app,/62%|8 门|5 门|3 门|\*\*\*\*1234/);
 });

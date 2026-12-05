@@ -1,4 +1,4 @@
-/* Independent developer introduction inside the floating global settings UI. */
+/* Independent developer introduction inside the full-page system settings workspace. */
 .sf-developer-site{display:grid;gap:16px;min-width:0;margin:0}
 .sf-developer-site-hero{
   display:flex;flex-direction:column;align-items:flex-start;gap:11px;
@@ -35,3 +35,12 @@
   .sf-developer-site-link{width:100%}
 }
 @media(prefers-reduced-motion:reduce){.sf-developer-site-link{transition:none}}
+
+.sf-developer-site-back{
+  display:inline-flex;align-items:center;gap:7px;justify-self:start;
+  width:max-content;padding:7px 11px;border:1px solid var(--sf-border);
+  border-radius:9px;background:var(--sf-surface-1);color:var(--sf-ink-2);
+  font-size:13px;cursor:pointer;
+}
+.sf-developer-site-back:hover{background:var(--sf-surface-2);color:var(--sf-ink)}
+.sf-developer-site-back:focus-visible{outline:2px solid var(--sf-accent);outline-offset:3px}

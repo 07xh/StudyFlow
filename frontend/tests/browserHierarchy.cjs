@@ -17,47 +17,96 @@ const server=http.createServer((req,res)=>{
    await context.addInitScript(()=>localStorage.setItem('studyflow.appearance.v2','light'));
    const page=await context.newPage();page.on('pageerror',error=>failures.push(error.message));
    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
-   const titlebar=await page.locator('.sf-window-titlebar').boundingBox();
    const header=await page.locator('.sf-workspace-header').boundingBox(),rail=await page.locator('aside.sf-floating-nav').boundingBox();
-   assert.ok(titlebar&&header&&rail,'Custom titlebar, fixed status strip and navigation must render');
-   assert.ok(header.y>=titlebar.y+titlebar.height-1,'Platform status strip must begin below window controls');
-   assert.ok(rail.y>=header.y+header.height-1,'Navigation must begin below full-width header');
-   assert.equal(await page.getByRole('button',{name:'应用设置',exact:true}).count(),1,'Global settings must appear once in the titlebar');
-   assert.equal(await page.getByRole('button',{name:'关闭窗口'}).count(),1,'Custom window controls must render');
-   assert.equal(await page.getByRole('button',{name:'关闭窗口'}).isDisabled(),true,'Window buttons cannot invoke native commands in browser preview');
+   assert.ok(header&&rail,'Unified topbar and full-height navigation must render');
+   assert.ok(Math.abs(rail.y)<1&&Math.abs(rail.height-900)<2,'Sidebar must span the full application height');
+   assert.ok(Math.abs(header.y)<1&&Math.abs(header.height-52)<2,'The single workspace topbar must be 52px high');
+   assert.ok(header.x>=rail.x+rail.width-1,'Header must occupy the content column');
+   const pageTitle=page.locator('.sf-topbar-title');
+   assert.equal(await pageTitle.evaluate(element=>getComputedStyle(element).whiteSpace),'nowrap','Topbar page title cannot wrap into a clipped second line');
+   assert.equal(await pageTitle.evaluate(element=>element.scrollWidth<=element.clientWidth+1),true,'Topbar page title must remain clipped safely at supported window widths');
+   assert.equal(await page.locator('.sf-settings-button').count(),1,'System settings must have one navigation entry');
+   assert.equal(await page.getByRole('button',{name:/关闭窗口/}).count(),1,'Custom window controls must render');
+   assert.equal(await page.getByRole('button',{name:/关闭窗口/}).isDisabled(),true,'Window buttons cannot invoke native commands in browser preview');
    assert.equal(await page.getByRole('progressbar').count(),0,'Empty account cannot have percentage progress');
    assert.equal(await page.getByRole('button',{name:'课程中心',exact:true}).count(),0,'The global course center navigation is removed');
+   assert.equal(await page.locator('.sf-runtime-overview-stats .sf-stat-cell').count(),4,'Home overview exposes four runtime metrics');
+   assert.equal(await page.locator('.sf-platform-strip').count(),1,'Home overview uses the single-container platform strip');
+   assert.equal(await page.locator('.sf-platform-strip-cell').count(),4,'The platform strip exposes four independent platform actions');
+   assert.equal(await page.locator('.sf-platform-dock-card').count(),0,'The separated hero-card dock is not used on the overview');
+   assert.equal(await page.getByRole('heading',{name:'正在运行',exact:true}).count(),1,'The real runtime stage is present above platform actions');
+   assert.equal(await page.getByRole('heading',{name:'单平台直控',exact:true}).count(),1,'The four-platform strip is visible on the home page');
+   const stripColumns=await page.locator('.sf-platform-strip').evaluate(element=>getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length);
+   assert.equal(stripColumns,width>=1280?4:width>600?2:1,'The strip follows the prototype four / two / one-column breakpoints');
+   assert.equal(await page.locator('.sf-runtime-attention').count(),0,'Browser preview cannot invent desktop runtime alerts');
+   await page.mouse.move(0,0);
+   await page.screenshot({animations:'disabled',path:path.join(output,'home-overview-'+width+'.png'),fullPage:true});
+   await page.getByRole('button',{name:'收起侧边栏',exact:true}).first().click();
+   await page.waitForFunction(()=>{
+     const shell=document.querySelector('.sf-v2-shell');
+     const rail=document.querySelector('aside.sf-floating-nav');
+     return shell?.classList.contains('sf-sidebar-collapsed')&&Math.abs(rail.getBoundingClientRect().width-68)<2;
+   },null,{timeout:3000});
+   assert.equal(await page.evaluate(()=>localStorage.getItem('studyflow.nav.sidebar-collapsed')),'true');
+   assert.ok(Math.abs((await page.locator('aside.sf-sidebar-shell').boundingBox()).width-68)<2);
+   await page.getByRole('button',{name:'展开侧边栏',exact:true}).first().click();
+   await page.waitForFunction(()=>{
+     const shell=document.querySelector('.sf-desktop-2030');
+     const rail=document.querySelector('aside.sf-sidebar-shell');
+     return !shell?.classList.contains('sf-sidebar-collapsed')&&rail.getBoundingClientRect().width>68;
+   },null,{timeout:3000});
+   assert.equal(await page.evaluate(()=>localStorage.getItem('studyflow.nav.sidebar-collapsed')),'false');
+   await page.keyboard.press('Control+k');
+   await page.getByRole('dialog',{name:'快捷指令面板'}).waitFor();
+   await page.getByRole('combobox',{name:'搜索快捷指令'}).fill('雨课堂');
+   await page.keyboard.press('Enter');
+   await page.getByRole('dialog',{name:'快捷指令面板'}).waitFor({state:'detached'});
    await page.getByRole('button',{name:'雨课堂',exact:true}).click();
    assert.equal(await page.locator('.sf-platform-courses').count(),1,'The selected platform opens on its course list');
-   assert.equal(await page.getByRole('heading',{name:'课程列表',exact:true}).count(),1);
+   assert.equal(await page.getByRole('heading',{name:'雨课堂课程（0）',exact:true}).count(),1);
    assert.equal(await page.locator('.sf-filters,.sf-filter').count(),0,'The old global platform filter is removed');
    assert.equal(await page.locator('.sf-platform-card,.sf-platform-login,.sf-fold,.legacy-playback-panel').count(),0,
      'The full platform landing contains only the course library, not account or execution panels');
    const row=page.locator('.sf-platform-toolbar');
-   const actionLabels=['账号与连接','平台设置','同步课程列表'];
-   const boxes=await Promise.all(actionLabels.map(async label=>page.getByRole('button',{name:label,exact:true}).boundingBox()));
-   assert.ok(boxes.every(Boolean),'All platform actions must be visible');
-   assert.ok(boxes.every(box=>Math.abs(box.y-boxes[0].y)<1.5),'Three platform actions must stay in the same row');
-   assert.ok(boxes[0].x<boxes[1].x&&boxes[1].x<boxes[2].x,'Action order must be account / settings / sync');
-   assert.equal(await page.getByRole('button',{name:'打开课程列表',exact:true}).count(),0);
-   assert.equal(await row.evaluate(element=>getComputedStyle(element).flexWrap),'nowrap');
+   const accountButton=page.getByRole('button',{name:'账号与连接',exact:true});
+   const settingsButton=page.getByRole('button',{name:'平台设置',exact:true});
+   assert.equal(await accountButton.count(),1,'Disconnected platforms keep one account entry point');
+   assert.equal(await settingsButton.count(),1,'Platform settings remain available');
+   assert.equal(await page.getByRole('button',{name:'同步课程列表',exact:true}).count(),0,
+     'A disconnected platform must not expose an unusable sync action');
+   assert.ok((await accountButton.getAttribute('class')).includes('primary'),
+     'Account connection is the primary action while disconnected');
+   assert.ok((await settingsButton.getAttribute('class')).includes('secondary'),
+     'Platform settings remains a secondary action');
+   assert.equal(await page.getByRole('button',{name:'前往账号登录',exact:true}).count(),0,
+     'The account action is not duplicated inside the empty state');
+   assert.equal(await row.evaluate(element=>getComputedStyle(element).flexWrap),'wrap');
+   const toolbarBox=await row.boundingBox(),emptyBox=await page.locator('.sf-platform-empty-layout').boundingBox();
+   assert.ok(toolbarBox&&emptyBox,'The toolbar and empty state must both have visible geometry');
+   assert.ok(Math.abs(toolbarBox.x-emptyBox.x)<1.5&&Math.abs(toolbarBox.width-emptyBox.width)<1.5,
+     'The action toolbar aligns to the centered empty-state card');
+   assert.ok(toolbarBox.y<emptyBox.y,'Actions precede the empty-state content');
+   assert.equal(await page.locator('.sf-context-progress-strip').count(),0,
+     'A platform without selectable courses must not show an empty progress overview');
+   assert.equal(await page.locator('.sf-platform-split,.sf-platform-detail-stage').count(),0,
+     'A zero-course page must not retain an empty master/detail split');
+   assert.equal(await page.getByText('暂无真实课程数据',{exact:true}).count(),1);
    await page.getByRole('button',{name:'平台设置',exact:true}).click();
-   assert.equal(await page.getByRole('dialog',{name:'雨课堂 · 设置'}).count(),1,
-     'Platform settings open in a modal rather than replacing the course page');
-   assert.equal(await page.locator('.sf-platform-courses').count(),1,
-     'Course list stays mounted behind the modal');
-   assert.equal(await page.locator('.sf-platform-card').count(),0,
-     'Account management should not crowd the playback-parameter category');
-   assert.equal(await page.getByText('雨课堂默认参数',{exact:true}).count(),1,
-     'Original playback parameters are visible inside the parameter category');
+   const platformSettingsPage=page.locator('.sf-platform-settings-page');
+   await platformSettingsPage.waitFor({state:'visible'});
+   assert.equal(await page.locator('[aria-modal="true"]').count(),0,'Platform settings is a workspace route, not a modal');
+   assert.equal(await page.locator('.sf-platform-courses').count(),0,'Platform settings replaces the course workspace');
+   assert.equal(await page.getByRole('heading',{name:'雨课堂设置',exact:true}).count(),1);
+   await page.mouse.move(0,0);
+   await page.screenshot({animations:'disabled',path:path.join(output,'platform-settings-'+width+'.png'),fullPage:true});
    await page.getByRole('button',{name:'高级管理',exact:true}).click();
    assert.equal(await page.locator('.legacy-playback-panel').count(),0,
      'Advanced platform maintenance cannot mount a duplicate running player');
    assert.equal(await page.getByRole('button',{name:'打开学习任务',exact:true}).count(),1,
      'Task management is linked to the single shared task page');
    assert.equal(await page.getByRole('button',{name:'课堂范围与章节内容，展开'}).count(),1);
-   await page.getByRole('button',{name:'关闭设置面板'}).click();
-   assert.equal(await page.locator('.sf-platform-settings-view').count(),0);
+   await page.getByRole('button',{name:'返回雨课堂',exact:true}).click();
+   assert.equal(await page.locator('.sf-platform-settings-page').count(),0);
    assert.equal(await page.locator('.sf-platform-courses').count(),1,'Returning from settings must restore the platform course list');
 
    const beforeScroll=await page.locator('.sf-workspace-header').boundingBox();
@@ -70,7 +119,8 @@ const server=http.createServer((req,res)=>{
    await page.mouse.move(0,0);
    await page.screenshot({animations:'disabled',path:path.join(output,'yuketang-overview-'+width+'.png'),fullPage:true});
    await page.getByRole('button',{name:'账号与连接',exact:true}).click();
-   assert.equal(await page.getByRole('dialog',{name:'雨课堂 · 设置'}).count(),1);
+   await page.locator('.sf-platform-settings-page').waitFor({state:'visible'});
+   assert.equal(await page.locator('[aria-modal="true"]').count(),0);
    assert.equal(await page.locator('.sf-platform-login').getByLabel('Session ID',{exact:true}).count(),1);
    assert.equal(await page.locator('.sf-platform-login').getByLabel('课堂 ID',{exact:true}).count(),0);
    assert.equal(await page.locator('.sf-platform-login').getByText('读取章节视频',{exact:true}).count(),0);
@@ -84,23 +134,137 @@ const server=http.createServer((req,res)=>{
    await page.mouse.move(0,0);
    await page.screenshot({animations:'disabled',path:path.join(output,'yuketang-'+width+'.png'),fullPage:true});
    await page.keyboard.press('Escape');
-   assert.equal(await page.getByRole('dialog',{name:'雨课堂 · 设置'}).count(),0,
-     'Escape closes the second-level settings dialog');
+   assert.equal(await page.locator('.sf-platform-settings-page').count(),1,
+     'Escape does not dismiss a non-modal platform settings page');
+   await page.getByRole('button',{name:'返回雨课堂',exact:true}).click();
+   assert.equal(await page.locator('.sf-platform-settings-page').count(),0);
    await page.getByRole('button',{name:'学习任务',exact:true}).click();
    assert.equal(await page.locator('.sf-task-shortcuts,.sf-runtime-task').count(),0);
-   await page.getByRole('button',{name:'应用设置',exact:true}).click();
-   const global=page.getByRole('dialog',{name:'设置',exact:true});
-   await global.waitFor({state:'visible'});
-   assert.equal(await global.count(),1,'Global settings opens as a modal instead of changing main route');
-   await global.getByRole('group',{name:'主题模式'}).getByRole('button',{name:'深色',exact:true}).click();
-   assert.equal(await page.locator('.sf-global-settings-overlay.dark').count(),1,'Settings surface reflects the new dark theme');
-   assert.ok((await page.locator('.sf-shell.dark').count())>=2,'Workspace also adopts the dark theme');
+   await page.locator('.sf-settings-button').click();
+   const settingsPage=page.locator('.sf-system-settings-page');
+   await settingsPage.waitFor({state:'visible'});
+   assert.equal(await page.locator('[aria-modal="true"]').count(),0,'System settings is a route, not a modal');
+   assert.equal(await settingsPage.count(),1,'System settings replaces the active workspace');
+   assert.equal(await page.locator('.sf-platform-courses').count(),0,'The platform workspace is not left mounted behind settings');
+   const categories=page.getByRole('navigation',{name:'系统设置分类'});
+   assert.equal(await categories.getByRole('button').count(),4,'The prototype four-category settings hierarchy is present');
+   await categories.getByRole('button',{name:'外观与桌面',exact:true}).click();
+   const themeGroup=settingsPage.getByRole('group',{name:'主题模式'});
+   await themeGroup.getByRole('button',{name:'深色',exact:true}).click();
+   assert.equal(await page.locator('.sf-shell.dark').count(),1,'Theme selection updates the application shell immediately');
+   assert.equal(await page.locator('.sf-system-settings-page').count(),1,'Theme changes do not replace the settings route');
    await page.mouse.move(0,0);
    await page.screenshot({animations:'disabled',path:path.join(output,'settings-dark-'+width+'.png'),fullPage:true});
    await page.keyboard.press('Escape');
-   await global.waitFor({state:'detached'});
-   assert.equal(await page.locator('.sf-shell.dark').count(),1,'Workspace retains dark theme after closing settings');
+   assert.equal(await settingsPage.count(),1,'Escape does not close a non-modal system settings page');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+
+   // Page-by-page acceptance: all provider workspaces must share the same
+   // 2.0.30 frame and remain usable without inventing demo course data.
+   const providers=[
+     {label:'知到',key:'zhidao'},
+     {label:'雨课堂',key:'yuketang'},
+     {label:'学习通',key:'xuexitong'},
+     {label:'U校园',key:'ucampus'}
+   ];
+   for(const provider of providers){
+     await page.getByRole('button',{name:provider.label,exact:true}).click();
+     await page.locator('.sf-platform-workspace-2030').waitFor({state:'visible'});
+     assert.equal(await page.locator('.sf-platform-empty-layout').count(),1,
+       provider.label+' without courses must use the shared centered empty layout');
+     assert.equal(await page.locator('.sf-platform-split,.sf-platform-detail-stage').count(),0,
+       provider.label+' without courses must not render an empty master/detail split');
+     assert.equal(await page.locator('.sf-context-progress-strip').count(),0,
+       provider.label+' without selectable courses must not show an empty progress overview');
+     assert.equal(await page.getByText('暂无真实课程数据',{exact:true}).count(),1,
+       provider.label+' must explain the honest empty-data state');
+     assert.equal(await page.getByRole('button',{name:'同步课程列表',exact:true}).count(),0,
+       provider.label+' must not expose sync before login');
+     assert.equal(await page.getByRole('button',{name:'前往账号登录',exact:true}).count(),0,
+       provider.label+' must not duplicate the top-level account action');
+     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
+       provider.label+' workspace cannot overflow horizontally');
+     if(width===1280||width===720){
+       await page.mouse.move(0,0);
+       await page.screenshot({animations:'disabled',
+         path:path.join(output,'provider-'+provider.key+'-'+width+'.png'),fullPage:true});
+     }
+   }
+
+   await page.getByRole('button',{name:'学习记录',exact:true}).click();
+   await page.locator('.sf-system-records').waitFor({state:'visible'});
+   assert.equal(await page.getByRole('heading',{name:'执行与核验记录',exact:true}).count(),1,
+     'Execution records must open as a first-class workspace page');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
+     'Execution records cannot overflow horizontally');
+   if(width===1280||width===720){
+     await page.mouse.move(0,0);
+     await page.screenshot({animations:'disabled',
+       path:path.join(output,'execution-records-'+width+'.png'),fullPage:true});
+   }
+
+   await page.getByRole('button',{name:'日志中心',exact:true}).click();
+   await page.locator('.sf-system-records').waitFor({state:'visible'});
+   assert.equal(await page.getByRole('heading',{name:'本机操作记录',exact:true}).count(),1,
+     'Operation logs must open as a first-class workspace page');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
+     'Operation logs cannot overflow horizontally');
+   if(width===1280||width===720){
+     await page.mouse.move(0,0);
+     await page.screenshot({animations:'disabled',
+       path:path.join(output,'operation-logs-'+width+'.png'),fullPage:true});
+   }
+
+   await page.getByRole('button',{name:'题库中心',exact:true}).click();
+   await page.locator('.sf-qb-hub').waitFor({state:'visible'});
+   assert.equal(await page.getByText('题库中心仅在 Windows EXE 中可用。',{exact:true}).count(),1,
+     'Browser preview must state the real desktop-only boundary instead of showing fake token data');
+   assert.equal(await page.locator('[aria-modal="true"]').count(),0,
+     'Question bank landing must not open an unrelated settings modal');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
+     'Question bank landing cannot overflow horizontally');
+   if(width===1280||width===720){
+     await page.mouse.move(0,0);
+     await page.screenshot({animations:'disabled',
+       path:path.join(output,'question-bank-'+width+'.png'),fullPage:true});
+   }
+
+
+   // A clearly labeled local event fixture is injected only into this isolated
+   // Playwright context to exercise the destructive-confirmation visual state.
+   // It is not production data and never represents a platform progress value.
+   await page.evaluate(()=>{
+     localStorage.setItem("studyflow.activity.v1",JSON.stringify([{
+       id:"visual-acceptance-only",
+       at:"2026-12-05T12:00:00.000Z",
+       platform:"雨课堂",
+       action:"视觉验收示例",
+       result:"warning",
+       detail:"仅用于自动化视觉验收，不代表真实平台状态。"
+     }]));
+   });
+   await page.reload({waitUntil:'networkidle'});
+   await page.getByRole('button',{name:'日志中心',exact:true}).click();
+   assert.equal(await page.getByText('视觉验收示例',{exact:true}).count(),1,
+     'The isolated local event fixture must render as an operation record');
+   await page.getByRole('button',{name:'清空记录',exact:true}).click();
+   const clearDialog=page.getByRole('alertdialog',{name:'清空本机操作记录？'});
+   await clearDialog.waitFor({state:'visible'});
+   assert.equal(await clearDialog.getAttribute('aria-modal'),'true',
+     'Destructive confirmation must use a modal alert dialog');
+   await page.waitForFunction(()=>document.activeElement?.textContent?.trim()==='取消',
+     null,{timeout:3000});
+   assert.equal(await clearDialog.getByRole('button',{name:'清空记录',exact:true}).isDisabled(),false);
+   if(width===1280||width===720){
+     await page.mouse.move(0,0);
+     await page.screenshot({animations:'disabled',
+       path:path.join(output,'confirm-clear-logs-'+width+'.png'),fullPage:true});
+   }
+   await page.keyboard.press('Escape');
+   await clearDialog.waitFor({state:'detached'});
+   assert.equal(await page.locator('[aria-modal="true"]').count(),0,
+     'Escape closes the non-busy destructive confirmation and releases the modal lock');
+
    await context.close();
   }
   assert.deepEqual(failures,[]);console.log('Hierarchy browser smoke passed: 1280 / 960 / 720px at 125% scale.');
