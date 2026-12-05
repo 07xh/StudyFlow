@@ -138,3 +138,9 @@
 .sf-platform-settings-content .sf-platform-settings-view :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){
   border-color:var(--sf-border-strong);border-radius:10px;background:var(--sf-surface-control);color:var(--sf-ink)
 }
+
+/* Shared keyboard-focus contract for the remaining course-level dialogs. */
+.sf-shell :is(button,input,select,textarea):focus-visible{
+  outline:var(--sf-focus-width) solid var(--sf-accent);
+  outline-offset:var(--sf-focus-offset);
+}
