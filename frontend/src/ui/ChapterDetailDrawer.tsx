@@ -14,6 +14,7 @@ export interface ChapterDrawerItem {
   statusLabel:string;
   statusTone:"done"|"active"|"warn"|"neutral";
   verified:boolean;
+  evidenceLabel?:string;
   lastSyncAt?:string;
   detail?:string;
 }
@@ -77,7 +78,7 @@ export function ChapterDetailDrawer({item,onClose}:ChapterDetailDrawerProps){
         <span style={{padding:"5px 10px",borderRadius:999,
           color:item.verified?"var(--sf-ok)":"var(--sf-warn)",
           background:item.verified?"var(--sf-ok-soft)":"var(--sf-warn-soft)",fontSize:12}}>
-          {item.verified?"有服务器核验记录":"暂无新鲜服务器核验"}
+          {item.evidenceLabel??(item.verified?"有服务器核验记录":"暂无新鲜服务器核验")}
         </span>
       </div>
 
@@ -102,7 +103,7 @@ export function ChapterDetailDrawer({item,onClose}:ChapterDetailDrawerProps){
         <div className="sf-drawer-meta-row"><span>所属课程</span><strong>{item.courseTitle}</strong></div>
         <div className="sf-drawer-meta-row"><span>所属章节</span><strong>{item.group}</strong></div>
         <div className="sf-drawer-meta-row"><span>资源类型</span><strong>{item.kind}</strong></div>
-        <div className="sf-drawer-meta-row"><span>核验时间</span><strong>{item.lastSyncAt?new Date(item.lastSyncAt).toLocaleString():"暂无记录"}</strong></div>
+        <div className="sf-drawer-meta-row"><span>服务器记录时间</span><strong>{item.lastSyncAt?new Date(item.lastSyncAt).toLocaleString():"接口未提供时间"}</strong></div>
       </div>
 
       <footer style={{marginTop:"auto",paddingTop:14,borderTop:"1px solid var(--sf-border)",
