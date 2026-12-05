@@ -1418,6 +1418,7 @@ body { background:var(--sf-canvas); color:var(--sf-ink); }
 }
 @media(min-width:640px) {
   .sf-shell .sf-prototype-platform-dock { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .sf-shell .sf-prototype-platform-cell:nth-child(2n+1) { border-left:0; }
   .sf-shell .sf-prototype-platform-cell:nth-child(2n) { border-left:1px solid var(--sf-border); }
   .sf-shell .sf-prototype-platform-cell:nth-child(n+3) { border-top:1px solid var(--sf-border); }
 }
