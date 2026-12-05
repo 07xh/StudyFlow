@@ -16,7 +16,7 @@ test("platform sidebar has separate pages and platform-owned login components",(
   assert.match(app,/page==="platform-yuketang"&&renderPlatformDetail\("yuketang"\)/);
   assert.match(app,/onLogin=\{platform=>goPlatform\(platform,true\)\}/);
   const home=read("ui/HomeViews.tsx");
-  assert.match(home,/className="sf-prototype-platform-dock"/);
+  assert.match(home,/className="[^"]*sf-prototype-platform-dock/);
   assert.match(home,/connected\?\(\)=>onSync\(definition\.id\):\(\)=>onLogin\(definition\.id\)/,
     "The compact overview dock retains real sync and login actions");
   assert.match(card,/expanded&&<div className="sf-platform-expanded">[\s\S]*\{children\}/);
