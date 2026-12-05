@@ -28,11 +28,13 @@ test("selected course offers one parameter entry and hides duplicate ZHS entry",
   assert.match(course,/onCourseSettingsClose=\{\(\)=>setZhsCourseSettingsOpen\(false\)\}/);
   assert.match(runtime,/hideTrigger=\{detailMode\}/);
   assert.match(zhs,/!hideTrigger&&<button/);
-  assert.doesNotMatch(course,/>平台设置\s*<\/button>/);
+  assert.match(course,/sf-course-platform-settings-action/);
   assert.match(course,/\?"本课参数":"平台设置"\}\s*<\/button>/);
+  assert.match(course,/parametersOpen=\{zhsCourseSettingsOpen\}/);
+  assert.match(zhs,/hideTrigger\?InlineCourseSettings:SettingsDialog/);
 });
 
-test("controlled ZHS dialog opens from course toolbar and leaves runner settings mounted when closed",async()=>{
+test("controlled ZHS inline settings open from course toolbar and leave runner settings mounted when closed",async()=>{
   const previous=global.window;
   const storage=new Map();
   global.window={localStorage:{
@@ -73,23 +75,23 @@ test("controlled ZHS dialog opens from course toolbar and leaves runner settings
   });
   try{
     await act(async()=>{view=create(make(false));});
-    assert.equal(view.root.findAllByProps({id:"controlled-dialog"}).length,0);
+    assert.equal(view.root.findAllByProps({className:"sf-course-inline-params"}).length,0);
     assert.ok(ready.some(x=>x?.scope_mode==="all"),
       "course runner should receive stored options even while dialog is hidden");
     assert.doesNotMatch(textOf(view.root),/点击设置/);
     const before=reads.length;
     await act(async()=>view.update(make(true)));
-    assert.equal(view.root.findAllByProps({id:"controlled-dialog"}).length,1);
+    assert.equal(view.root.findAllByProps({className:"sf-course-inline-params"}).length,1);
     assert.ok(reads.length>before,"opening should re-read the persisted course settings");
     const buttons=view.root.findAllByType("button");
     const scope=buttons.find(n=>textOf(n)==="课程范围");
     assert.ok(scope);
     await act(async()=>scope.props.onClick());
     assert.match(textOf(view.root),/本次选择的资源类型/);
-    await act(async()=>view.root.findByProps({id:"close-dialog"}).props.onClick());
+    await act(async()=>buttons.find(n=>textOf(n)==="收起参数").props.onClick());
     assert.equal(closes,1);
     await act(async()=>view.update(make(false)));
-    assert.equal(view.root.findAllByProps({id:"controlled-dialog"}).length,0);
+    assert.equal(view.root.findAllByProps({className:"sf-course-inline-params"}).length,0);
     assert.ok(ready.at(-1)?.scope_mode==="all",
       "hiding the editor must not erase the validated runner settings");
   }finally{

@@ -46,8 +46,8 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
-export function XuexitongHeartbeatPanel({course,desktop}:{
-  course:Course;desktop:boolean;
+export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose}:{
+  course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;
 }){
   const [speed,setSpeed]=useState(1);
   const [jobs,setJobs]=useState(2);
@@ -208,7 +208,10 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
       本地计时不代表学习通已确认完成。运行章节数来自执行器实时状态，排队任务不会算作正在运行；启动前读取最新预设，仅主动修改的参数会同步保存。
     </p>
 
-    <div className="sf-settings-row">
+    {parametersOpen&&<section className="sf-course-inline-params" aria-label="本课参数">
+      <header className="sf-course-inline-params-heading"><strong>本课参数</strong>{onParametersClose&&<button type="button" className="sf-btn-ghost" onClick={onParametersClose}>收起参数</button>}</header>
+      <div className="sf-course-inline-params-body">
+    <div className="sf-settings-row sf-course-inline-fields">
       <label>速度
         <input type="number" min={0.25} max={2} step={0.25} value={speed}
           disabled={running||busy||!desktop}
@@ -233,6 +236,8 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
         首包申报整段完成
       </label>
     </div>
+      </div>
+    </section>}
 
     <div className="sf-actions actions">
       <button type="button" className="primary" disabled={busy||!desktop||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>开始</button>

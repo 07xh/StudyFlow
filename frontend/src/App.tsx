@@ -748,17 +748,19 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             <ListChecks size={15}/>全自动掌握度
           </button>}
           <button className="secondary sf-course-settings-action" type="button"
+            aria-expanded={course.platform==="zhidao"||course.platform==="xuexitong"?zhsCourseSettingsOpen:undefined}
             onClick={()=>{
               setCourseLogsOpen(false);
-              if(course.platform==="zhidao"){
+              if(course.platform==="zhidao"||course.platform==="xuexitong"){
                 setPlatformSettingsOpen(null);
                 setZhsCourseSettingsOpen(true);
               }else{
                 openPlatformSettings(course.platform,"parameters");
               }
             }}>
-            <SlidersHorizontal size={15}/>{course.platform==="zhidao"?"本课参数":"平台设置"}
+            <SlidersHorizontal size={15}/>{course.platform==="zhidao"||course.platform==="xuexitong"?"本课参数":"平台设置"}
           </button>
+          {(course.platform==="zhidao"||course.platform==="xuexitong")&&<button className="secondary sf-course-platform-settings-action" type="button" onClick={()=>openPlatformSettings(course.platform,"parameters")}>平台设置</button>}
           <button className="secondary sf-course-logs-action" type="button"
             onClick={()=>{setPlatformSettingsOpen(null);setCourseLogsOpen(true);}}>日志与诊断</button>
           {!catalogOnly&&<button className="secondary" onClick={()=>{setCourseLogsOpen(false);setPage("tasks");}}>运行任务</button>}
@@ -779,7 +781,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <UCampusProgressVerifyPanel course={course} desktop={desktop}/>
           <UCampusFabricatedPanel course={course} desktop={desktop}/>
         </>:course.platform==="xuexitong"?<>
-          <XuexitongHeartbeatPanel course={course} desktop={desktop}/>
+          <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen} onParametersClose={()=>setZhsCourseSettingsOpen(false)}/>
         </>:<>
           <div className="sf-course-scope-note" role="note">
             <span>当前课堂范围可能包含其他课程。</span>

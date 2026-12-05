@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from "react";
 import {RefreshCw,Save,SlidersHorizontal} from "lucide-react";
 import {SettingsDialog} from "../ui/SettingsDialog";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail} from "../bridge";
@@ -21,6 +21,19 @@ function safeItems(detail:ZhidaoCourseDetail|null,courseId:string):Item[]{
     return [{id,name:item.name,group:detail.course_type==="ai"?(item.theme||"其他知识点"):
       (item.chapter_name||"未分组章节"),completed:detail.course_type==="ai"?Boolean(item.fully_progressed):Boolean(item.server_completed)}];
   });
+}
+function InlineCourseSettings({open,title,onClose,navigation,children,footer}:{
+  open:boolean;dark:boolean;title:string;onClose:()=>void;navigation?:ReactNode;contentKey?:string;children:ReactNode;footer?:ReactNode;
+}){
+  if(!open)return null;
+  return <section className="sf-course-inline-params" aria-label="本课参数">
+    <header className="sf-course-inline-params-heading"><strong>{title}</strong>
+      <button type="button" className="sf-btn-ghost" onClick={onClose}>收起参数</button>
+    </header>
+    {navigation&&<div className="sf-course-inline-params-nav">{navigation}</div>}
+    <div className="sf-course-inline-params-body">{children}</div>
+    {footer&&<footer className="sf-course-inline-params-footer">{footer}</footer>}
+  </section>;
 }
 export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onReady,onEvent,settingsOpen,onSettingsClose,hideTrigger=false}:{
   desktop:boolean;dark?:boolean;courseId:string;courseType?:"ai"|"shared"|null;
@@ -222,6 +235,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
     return [...map.entries()];
   },[items]);
 
+  const SettingsSurface=hideTrigger?InlineCourseSettings:SettingsDialog;
   return <div className="sf-inline-settings">
     {!hideTrigger&&<button type="button" className="sf-inline-settings__toggle" aria-expanded={opened}
       onClick={openSettings}>
@@ -242,7 +256,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
       <button className="secondary" type="button" disabled={busy||!desktop}
         onClick={()=>void load()}><RefreshCw size={14}/>重试读取</button>
     </div>}
-    <SettingsDialog open={opened} dark={dark} title="当前课程 · ZHS 参数"
+    <SettingsSurface open={opened} dark={dark} title="本课参数"
       onClose={closeSettings}
       navigation={<nav className="sf-settings-menu" aria-label="课程参数分类">
         {([["parameters","运行参数"],["scope","课程范围"],["advanced","高级说明"]] as const).map(([id,label])=>
@@ -387,6 +401,6 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
       </div>
       {message&&<p className="legacy-state-note" role="status">{message}</p>}
       </section>
-    </SettingsDialog>
+    </SettingsSurface>
   </div>;
 }
