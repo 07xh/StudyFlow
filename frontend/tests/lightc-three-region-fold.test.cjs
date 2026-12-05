@@ -15,7 +15,8 @@ test("2.0.30 workspace header and persistent sidebar occupy separate columns",()
   const sidebar=shell.indexOf('<aside className="sf-sidebar-shell sf-sidebar-bg" aria-label="主导航">');
   const main=shell.indexOf('<main className="main" id="main-content">');
   assert.ok(header>=0&&sidebar>header&&main>sidebar);
-  assert.match(shell,/currentPlatform\?\?"全部平台"/);
+  assert.match(shell,/<small>\{currentPlatform\?"当前学习平台":"工作区"\}<\/small>/);
+  assert.match(shell,/<strong>\{currentPlatform\?\?"学序工作区"\}<\/strong>/);
   assert.match(shell,/currentCourseTitle\?metricLabel/);
   assert.match(shell,/platformOverview\?\.label/);
   assert.match(shell,/selectedCourseId/);
