@@ -67,6 +67,9 @@ test("2.0.30 frame preserves native window controls and fixed platform header",(
   assert.match(shell,/getCurrentWindow\(\)\.toggleMaximize\(\)/);
   assert.match(shell,/getCurrentWindow\(\)\.close\(\)/);
   assert.match(shell,/sf-workspace-empty-progress/);
+  assert.match(shell,/<small>\{currentPlatform\?"当前学习平台":"工作区"\}<\/small>/);
+  assert.match(shell,/<strong>\{currentPlatform\?\?"学序工作区"\}<\/strong>/,
+    "the top-left context must not repeat the all-platform page title");
   assert.match(css,/grid-template-rows:34px auto minmax\(0,1fr\)/);
   assert.match(css,/\.sf-workspace-header\{[^}]*grid-column:2;grid-row:2/s);
   assert.match(css,/\.main\{[^}]*grid-column:2;grid-row:3/s);
