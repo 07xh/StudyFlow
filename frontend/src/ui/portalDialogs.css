@@ -1,0 +1,170 @@
+/* StudyFlow 2.0.30 · Active portal surfaces.
+   Loaded after the legacy stylesheet and design tokens so portalled dialogs
+   receive the same light/dark palette as the in-shell workspace. */
+
+.qr-backdrop{
+  position:fixed;inset:0;z-index:10100;display:grid;place-items:center;
+  padding:18px;background:var(--sf-backdrop);
+  backdrop-filter:blur(12px) saturate(125%);
+  -webkit-backdrop-filter:blur(12px) saturate(125%);
+}
+.qr-backdrop .qr-dialog{
+  width:min(440px,100%);max-height:min(92vh,720px);overflow:auto;
+  margin:0;padding:22px;border:1px solid var(--sf-border-strong);border-radius:20px;
+  color:var(--sf-ink);background:var(--sf-pill-bg);
+  box-shadow:var(--sf-shadow-popover);
+}
+.qr-backdrop .qr-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.qr-backdrop .qr-header h3{margin:0;color:var(--sf-ink);font-size:16px;font-weight:720}
+.qr-backdrop .qr-header p,.qr-backdrop .qr-privacy{color:var(--sf-ink-2)}
+.qr-backdrop .qr-icon-button{
+  width:36px;height:36px;display:grid;place-items:center;flex:none;
+  border:1px solid var(--sf-border);border-radius:11px;color:var(--sf-ink-2);
+  background:var(--sf-surface-control);cursor:pointer;
+}
+.qr-backdrop .qr-icon-button:hover{
+  color:var(--sf-accent-text);background:var(--sf-accent-soft);border-color:var(--sf-accent);
+}
+.qr-backdrop .qr-icon-button:focus-visible,
+.qr-backdrop .qr-footer .secondary:focus-visible{
+  outline:var(--sf-focus-width) solid var(--sf-accent);outline-offset:var(--sf-focus-offset);
+}
+.qr-backdrop .qr-image-area{
+  display:grid;place-items:center;min-height:255px;margin:16px 0 8px;padding:16px;
+  border:1px solid var(--sf-border);border-radius:15px;background:var(--sf-surface-2);
+}
+.qr-backdrop .qr-image-area img{
+  display:block;width:min(100%,236px);max-height:340px;height:auto;
+  aspect-ratio:1;object-fit:contain;padding:9px;border-radius:10px;background:#fff;
+}
+.qr-backdrop .qr-placeholder{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;
+  min-height:220px;color:var(--sf-ink-2);font-size:12px;text-align:center;
+}
+.qr-backdrop .qr-placeholder svg{color:var(--sf-accent-text)}
+.qr-backdrop .qr-stage{
+  min-height:24px;margin:10px 0;color:var(--sf-ink);
+  font-size:12px;line-height:1.6;text-align:center;
+}
+.qr-backdrop .qr-error{
+  color:var(--sf-danger);font-size:11px;line-height:1.5;overflow-wrap:anywhere;
+}
+.qr-backdrop .qr-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
+.qr-backdrop .qr-footer .secondary{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:36px;padding:8px 14px;border:1px solid var(--sf-border-strong);
+  border-radius:999px;color:var(--sf-ink-2);background:var(--sf-surface-control);
+  font:inherit;font-size:12px;cursor:pointer;
+}
+.qr-backdrop .qr-footer .secondary:hover:not(:disabled){
+  color:var(--sf-ink);background:var(--sf-surface-hover);border-color:var(--sf-border-strong);
+}
+.qr-backdrop .qr-footer .secondary:disabled{opacity:.5;cursor:not-allowed}
+.qr-backdrop .qr-privacy{
+  margin:13px 0 0;padding-top:10px;border-top:1px solid var(--sf-border);
+  font-size:10px;line-height:1.5;
+}
+@media(max-width:500px){
+  .qr-backdrop{padding:10px}
+  .qr-backdrop .qr-dialog{padding:16px}
+  .qr-backdrop .qr-image-area{min-height:225px}
+}
+
+/* First-use disclosure is a real blocking dialog, not an application shell view. */
+.sf-consent-overlay{
+  position:fixed;inset:0;z-index:12000;display:grid;place-items:center;
+  padding:22px;background:var(--sf-backdrop);
+  backdrop-filter:blur(12px) saturate(125%);
+  -webkit-backdrop-filter:blur(12px) saturate(125%);
+}
+.sf-consent-dialog{
+  width:min(760px,100%);max-height:min(86vh,840px);display:flex;flex-direction:column;
+  overflow:hidden;box-sizing:border-box;border:1px solid var(--sf-border-strong);
+  border-radius:20px;color:var(--sf-ink);background:var(--sf-pill-bg);
+  box-shadow:var(--sf-shadow-popover);
+}
+.sf-consent-header{
+  display:flex;align-items:center;gap:13px;padding:18px 20px;
+  border-bottom:1px solid var(--sf-border);
+}
+.sf-consent-header>div{flex:1;min-width:0}
+.sf-consent-exit{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;flex:none;
+  min-height:34px;padding:7px 11px;border:1px solid var(--sf-border-strong);
+  border-radius:999px;color:var(--sf-ink-2);background:var(--sf-surface-control);
+  font:inherit;font-size:11px;cursor:pointer;
+}
+.sf-consent-exit:hover{
+  color:var(--sf-accent-text);background:var(--sf-accent-soft);border-color:var(--sf-accent);
+}
+.sf-consent-exit:focus-visible,.sf-consent-tabs button:focus-visible,
+.sf-consent-actions button:focus-visible{
+  outline:var(--sf-focus-width) solid var(--sf-accent);outline-offset:var(--sf-focus-offset);
+}
+.sf-consent-header>span{
+  width:42px;height:42px;display:grid;place-items:center;flex:none;
+  border-radius:13px;color:#fff;background:var(--sf-accent);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
+}
+.sf-consent-header h2{margin:0;color:var(--sf-ink);font-size:18px;line-height:1.35;font-weight:720}
+.sf-consent-header p{margin:4px 0 0;color:var(--sf-ink-2);font-size:12px;line-height:1.5}
+.sf-consent-tabs{display:flex;gap:8px;padding:12px 18px 0}
+.sf-consent-tabs button{
+  display:inline-flex;align-items:center;gap:7px;padding:8px 12px;
+  border:1px solid var(--sf-border);border-radius:999px;color:var(--sf-ink-2);
+  background:var(--sf-surface-control);font-size:12px;cursor:pointer;
+}
+.sf-consent-tabs button.active{
+  color:var(--sf-accent-text);background:var(--sf-accent-soft);border-color:var(--sf-border-strong);
+}
+.sf-consent-document{
+  overflow:auto;min-height:180px;max-height:50vh;padding:16px 20px;box-sizing:border-box;
+}
+.sf-consent-document h3{margin:0 0 9px;color:var(--sf-ink);font-size:14px;line-height:1.4}
+.sf-consent-document pre{
+  margin:0;color:var(--sf-ink);font:inherit;font-size:12px;line-height:1.7;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.sf-consent-confirmation{
+  margin:0;padding:12px 20px;border-top:1px solid var(--sf-border);
+  color:var(--sf-ink-2);font-size:12px;line-height:1.55;
+}
+.sf-consent-actions{
+  display:flex;align-items:center;justify-content:flex-end;gap:10px;
+  padding:14px 20px;border-top:1px solid var(--sf-border);background:var(--sf-surface-pane);
+}
+.sf-consent-actions button{
+  min-height:38px;padding:9px 16px;border:1px solid var(--sf-border-strong);
+  border-radius:999px;color:var(--sf-ink-2);background:var(--sf-surface-control);
+  font:inherit;font-size:12px;line-height:1.3;cursor:pointer;
+}
+.sf-consent-actions button.primary{
+  color:#fff;background:var(--sf-accent);border-color:transparent;
+}
+.sf-consent-actions button.primary:hover:not(:disabled){background:var(--sf-accent-hover)}
+.sf-consent-actions button:not(.primary):hover:not(:disabled){background:var(--sf-surface-hover)}
+.sf-consent-actions button:disabled{opacity:.5;cursor:not-allowed}
+.sf-consent-loading,.sf-consent-error{
+  padding:25px 20px;color:var(--sf-ink-2);font-size:13px;line-height:1.6;
+}
+.sf-consent-error p{margin:0 0 12px;color:var(--sf-ink)}
+.sf-consent-error .secondary{
+  min-height:36px;padding:8px 14px;border:1px solid var(--sf-border-strong);
+  border-radius:999px;color:var(--sf-ink-2);background:var(--sf-surface-control);
+}
+.sf-consent-message{margin:0 20px 10px;color:var(--sf-warn);font-size:12px}
+@media(max-width:540px){
+  .sf-consent-overlay{padding:10px}
+  .sf-consent-header{padding:14px}
+  .sf-consent-exit{min-height:32px;padding:6px 8px}
+  .sf-consent-tabs{padding:10px 14px 0}
+  .sf-consent-document{max-height:50vh;padding:12px 14px}
+  .sf-consent-confirmation{padding:11px 14px}
+  .sf-consent-actions{padding:12px 14px;gap:8px}
+  .sf-consent-actions button{flex:1 1 0}
+}
+@media(prefers-reduced-motion:reduce){
+  .qr-backdrop,.qr-backdrop .qr-dialog,.sf-consent-overlay,.sf-consent-dialog{
+    animation:none!important;transition:none!important;
+  }
+}
