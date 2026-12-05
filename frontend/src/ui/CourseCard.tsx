@@ -10,7 +10,7 @@ export function CourseCard({course,onInspect,yuketangSummary,selected=false,runn
   const metric=courseMetric(course,yuketangSummary);
   const verified=progress.percent!==null;
   const tone=running?"running":course.stale?"stale":verified&&progress.percent===100?"done":verified?"verified":"unknown";
-  const percentLabel=verified?(progress.percent===100?"100%":Math.round(progress.percent)+"%"):null;
+  const percentLabel=progress.percent===null?null:(progress.percent===100?"100%":Math.round(progress.percent)+"%");
   const statusLabel=running?"正在运行":verified?metric.label:progress.label;
   return <button type="button"
     className={"sf-row sf-master-course-row"+(selected?" is-selected":"")+(running?" is-running":"")}
