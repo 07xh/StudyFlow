@@ -89,7 +89,7 @@ const server=http.createServer((req,res)=>{
    await page.screenshot({path:path.join(output,'overview-'+width+'.png'),fullPage:false});
    await navigate('雨课堂');
    assert.equal(await page.locator('.sf-platform-courses').count(),1,'The selected platform opens on its course list');
-   assert.equal(await page.getByRole('heading',{name:'课程列表',exact:true}).count(),1);
+   assert.equal(await page.getByRole('heading',{name:/^雨课堂课程（\\d+）$/}).count(),1);
    assert.equal(await page.locator('.sf-filters,.sf-filter').count(),0,'The old global platform filter is removed');
    assert.equal(await page.locator('.sf-platform-card,.sf-platform-login,.sf-fold,.legacy-playback-panel').count(),0,
      'The full platform landing contains only the course library, not account or execution panels');
