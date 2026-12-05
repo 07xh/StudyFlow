@@ -4,7 +4,7 @@
   display:flex;align-items:center;justify-content:center;padding:18px;
   overflow:auto;background:rgba(8,14,19,.68)!important;backdrop-filter:blur(9px);
 }
-.app.sf-shell.sf-settings-overlay:not(.dark){background:rgba(20,32,27,.45)!important}
+.app.sf-shell.sf-settings-overlay:not(.dark){background:rgba(15,23,42,.40)!important}
 .sf-settings-modal{
   display:flex;flex-direction:column;width:min(800px,100%);max-height:min(88dvh,850px);
   min-height:0;margin:0;overflow:hidden;flex:0 1 auto;border:1px solid var(--line);border-radius:17px;

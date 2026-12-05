@@ -103,3 +103,167 @@ export function CourseChapterGroup({title,meta,expanded,onToggle,children}:Chapt
       id={detailId}>{children}</div>}
   </section>;
 }
+
+export type ChapterDrawerData={
+  id:string;
+  courseTitle:string;
+  platformLabel:string;
+  group:string;
+  title:string;
+  kind:string;
+  duration?:string;
+  localPct:number|null;
+  serverPct:number|null;
+  verified:boolean;
+  verifiedAt?:string|null;
+  note?:string;
+};
+
+export type ChapterDetailDrawerProps={
+  item:ChapterDrawerData|null;
+  onClose:()=>void;
+  onRecheck?:(chapterId:string)=>void;
+  recheckDisabled?:boolean;
+};
+
+export interface DualTrackProgressBarProps {
+  confirmedPct: number;
+  sentPct?: number;
+  verifiedAt?: string | null;
+  completedUnits?: number;
+  totalUnits?: number;
+  tone?: "default" | "done" | "warn";
+}
+
+/** 5px recessed dual-track bar separating server-confirmed vs local-reported progress. */
+export function DualTrackProgressBar({
+  confirmedPct,
+  sentPct,
+  verifiedAt,
+  completedUnits,
+  totalUnits,
+  tone = "default"
+}: DualTrackProgressBarProps) {
+  const confirmed = Math.max(0, Math.min(100, confirmedPct));
+  const sent = typeof sentPct === "number" ? Math.max(confirmed, Math.min(100, sentPct)) : confirmed;
+  const toneCls = tone === "done" ? "is-done" : tone === "warn" ? "is-warn" : "";
+
+  return <div className="sf-v2-dual-box">
+    <div style={{display:"flex",justifyContent:"space-between",fontSize:13,fontVariantNumeric:"tabular-nums",marginBottom:7}}>
+      <span style={{color:"var(--muted)"}}>
+        服务器已确认 <strong style={{color:"var(--text)"}}>{confirmed.toFixed(1)}%</strong>
+        {verifiedAt ? ` · ${verifiedAt}` : ""}
+      </span>
+      {typeof completedUnits === "number" && typeof totalUnits === "number" &&
+        <span style={{color:"var(--muted)"}}>{completedUnits}/{totalUnits} 节</span>}
+    </div>
+    <div className="sf-v2-track" role="progressbar" aria-label="服务器已核验进度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={confirmed}>
+      {sent > confirmed && <div className="sf-v2-track-sent" style={{width:`${sent}%`}} />}
+      <div className={`sf-v2-track-confirmed ${toneCls}`} style={{width:`${confirmed}%`}} />
+    </div>
+    {sent > confirmed &&
+      <div style={{marginTop:6,fontSize:12,color:"var(--muted)",fontVariantNumeric:"tabular-nums"}}>
+        本机已上报 {sent.toFixed(1)}% · 等待服务端核验
+      </div>}
+  </div>;
+}
+
+function clampDrawerPct(value:number):number{return Math.max(0,Math.min(100,value));}
+
+let drawerScrollLocks=0;
+let savedBodyOverflow="";
+
+/** 420px right slide-over chapter inspector drawer with Escape/Tab focus trap, ref-counted scroll lock, and honest unverified state. */
+export function ChapterDetailDrawer({item,onClose,onRecheck,recheckDisabled=false}:ChapterDetailDrawerProps){
+  const panelRef=useRef<HTMLDivElement|null>(null);
+  const closeBtnRef=useRef<HTMLButtonElement|null>(null);
+
+  useEffect(()=>{
+    if(!item||typeof document==="undefined")return;
+    const prev=document.activeElement as HTMLElement|null;
+    if(document.body?.style){
+      if(drawerScrollLocks===0)savedBodyOverflow=document.body.style.overflow;
+      drawerScrollLocks+=1;
+      document.body.style.overflow="hidden";
+    }
+    (closeBtnRef.current??panelRef.current)?.focus?.();
+    return ()=>{
+      if(document.body?.style&&drawerScrollLocks>0){
+        drawerScrollLocks-=1;
+        if(drawerScrollLocks===0)document.body.style.overflow=savedBodyOverflow;
+      }
+      prev?.focus?.();
+    };
+  },[Boolean(item)]);
+
+  if(!item)return null;
+
+  const handleKeyDown=(e:React.KeyboardEvent<HTMLDivElement>)=>{
+    if(e.key==="Escape"){e.stopPropagation();onClose();return;}
+    if(e.key==="Tab"&&panelRef.current&&typeof panelRef.current.querySelectorAll==="function"){
+      const focusable=Array.from(panelRef.current.querySelectorAll<HTMLElement>(
+        'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
+      ));
+      if(!focusable.length){e.preventDefault();panelRef.current.focus();return;}
+      const first=focusable[0],last=focusable[focusable.length-1];
+      if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+      else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+    }
+  };
+
+  return <div className="sf-v2-drawer-backdrop" role="dialog" aria-modal="true" aria-label="章节详情"
+    onClick={e=>{if(e.target===e.currentTarget)onClose();}}
+    onKeyDown={handleKeyDown}>
+    <div ref={panelRef} tabIndex={-1} className="sf-v2-drawer">
+      <div style={{display:"flex",flexDirection:"column",gap:14}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,paddingBottom:12,borderBottom:"1px solid var(--line)"}}>
+          <div style={{minWidth:0}}>
+            <div style={{fontSize:12,color:"var(--muted)"}}>{item.platformLabel} · {item.group}</div>
+            <h2 style={{fontSize:16,fontWeight:700,margin:"4px 0 0"}}>{item.title}</h2>
+          </div>
+          <button ref={closeBtnRef} type="button" className="sf-v2-icon-btn" onClick={onClose} aria-label="关闭章节详情">
+            <X size={16}/>
+          </button>
+        </div>
+        {item.serverPct!==null
+          ?<DualTrackProgressBar
+            confirmedPct={clampDrawerPct(item.serverPct)}
+            sentPct={item.localPct!==null?clampDrawerPct(item.localPct):undefined}
+            verifiedAt={item.verifiedAt}
+            tone={item.verified?"done":"default"}/>
+          :<div className="sf-v2-dual-box" style={{display:"flex",flexDirection:"column",gap:10,fontVariantNumeric:"tabular-nums"}}>
+            {item.localPct!==null&&<div>
+              <div style={{display:"flex",justifyContent:"space-between",fontSize:13,marginBottom:4}}>
+                <span style={{color:"var(--muted)"}}>本机上报进度</span>
+                <strong>{Math.round(clampDrawerPct(item.localPct))}%</strong>
+              </div>
+              <div className="sf-v2-track"><div className="sf-v2-track-confirmed" style={{width:clampDrawerPct(item.localPct)+"%"}}/></div>
+            </div>}
+            <div style={{display:"flex",justifyContent:"space-between",fontSize:13}}>
+              <span style={{color:"var(--muted)"}}>服务端确认进度</span>
+              <strong style={{color:"var(--muted)"}}>未核验</strong>
+            </div>
+          </div>}
+        <div className="sf-v2-dual-box" style={{padding:"4px 13px",fontSize:13}}>
+          <div style={{padding:"9px 0",display:"flex",justifyContent:"space-between",borderBottom:"1px solid var(--line)"}}>
+            <span style={{color:"var(--muted)"}}>所属课程</span><span>{item.courseTitle}</span>
+          </div>
+          <div style={{padding:"9px 0",display:"flex",justifyContent:"space-between",borderBottom:"1px solid var(--line)"}}>
+            <span style={{color:"var(--muted)"}}>类型与时长</span><span>{item.kind}{item.duration?" · "+item.duration:""}</span>
+          </div>
+          <div style={{padding:"9px 0",display:"flex",justifyContent:"space-between"}}>
+            <span style={{color:"var(--muted)"}}>核验状态</span>
+            <span style={{color:item.verified?"var(--success)":"var(--warning)"}}>
+              {item.verified?"已确认"+(item.verifiedAt?" ("+item.verifiedAt+")":""):"待服务端核验"}
+            </span>
+          </div>
+          {item.note&&<div style={{padding:"9px 0",borderTop:"1px solid var(--line)",fontSize:12,color:"var(--muted)",lineHeight:1.5}}>{item.note}</div>}
+        </div>
+      </div>
+      <div style={{paddingTop:14,borderTop:"1px solid var(--line)",display:"flex",justifyContent:"space-between",gap:8}}>
+        <button type="button" className="secondary" onClick={onClose}>关闭</button>
+        {onRecheck&&<button type="button" className="primary" disabled={recheckDisabled} onClick={()=>onRecheck(item.id)}>复核本节</button>}
+      </div>
+    </div>
+  </div>;
+}

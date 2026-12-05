@@ -45,7 +45,7 @@ test("platform settings open separately without duplicating the main workspace c
   assert.match(landingBlock,/selected\?renderCourseWorkspace\(selected\):renderCourses\(platform\)/);
 });
 
-test("LightC frame puts global settings beside real window buttons and keeps platform row fixed",()=>{
+test("2.0.30 frame keeps real window buttons in unified topbar and single global settings in sidebar",()=>{
   const shell=source("ui/AppShell.tsx");
   const css=source("ui/foundation.css");
   const windowConfig=JSON.parse(fs.readFileSync(path.join(__dirname,"..","..","src-tauri","tauri.conf.json"),"utf8"));
@@ -55,13 +55,13 @@ test("LightC frame puts global settings beside real window buttons and keeps pla
     assert.ok(capabilities.permissions.includes(permission));
   assert.match(shell,/data-tauri-drag-region/);
   assert.match(shell,/sf-window-titlebar-actions/);
-  assert.equal((shell.match(/sf-settings-button/g)||[]).length,1,"Global settings must not repeat in second row");
+  assert.equal((shell.match(/sf-settings-button/g)||[]).length,1,"Global settings must appear exactly once");
   assert.match(shell,/getCurrentWindow\(\)\.minimize\(\)/);
   assert.match(shell,/getCurrentWindow\(\)\.toggleMaximize\(\)/);
   assert.match(shell,/getCurrentWindow\(\)\.close\(\)/);
-  assert.match(shell,/sf-workspace-empty-progress/);
-  assert.match(css,/grid-template-rows:34px auto minmax\(0,1fr\)/);
-  assert.match(css,/\.sf-shell \.sf-workspace-header\{[\s\S]*?grid-column:1\/-1;grid-row:2/);
-  assert.match(css,/\.sf-shell \.main\{[\s\S]*?grid-column:2;grid-row:3/);
+  assert.match(shell,/sf-context-progress-strip/);
+  assert.match(css,/grid-template-rows:52px minmax\(0,1fr\)/);
+  assert.match(css,/\.sf-v2-shell \.sf-workspace-header\{[\s\S]*?grid-column:2;grid-row:1/);
+  assert.match(css,/\.sf-v2-shell \.main\{[\s\S]*?grid-column:2;grid-row:2/);
   assert.match(css,/overflow-y:auto;overscroll-behavior:contain/);
 });

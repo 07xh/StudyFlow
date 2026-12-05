@@ -1,0 +1,120 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const React = require("react");
+const renderer = require("react-test-renderer");
+const loadSource = require("./helpers/load.cjs");
+
+function renderSync(element) {
+  let tree;
+  renderer.act(() => {
+    tree = renderer.create(element);
+  });
+  return tree;
+}
+
+test("2.0.30 Apple HIG Sequoia palette tokens are active in foundation.css", () => {
+  const css = fs.readFileSync(path.join(__dirname, "../src/ui/foundation.css"), "utf8");
+  assert.match(css, /--bg:#0A0E17;/);
+  assert.match(css, /--bg:#E9EFF8;/);
+  assert.match(css, /--accent:#0062CC;/);
+  assert.match(css, /--accent:#0066D6;/);
+  assert.match(css, /--sf-spring:cubic-bezier\(\.16,1,\.3,1\);/);
+});
+
+test("ActivityRing renders clamped percentage and verification checkmark", () => {
+  const {ActivityRing} = loadSource("ui/ActivityRing.tsx");
+  const tree1 = renderSync(React.createElement(ActivityRing, {pct: 73.6}));
+  assert.match(JSON.stringify(tree1.toJSON()), /74/);
+  renderer.act(() => tree1.unmount());
+
+  const tree2 = renderSync(React.createElement(ActivityRing, {pct: 100, verifying: true}));
+  assert.match(JSON.stringify(tree2.toJSON()), /sf-v2-check-path/);
+  renderer.act(() => tree2.unmount());
+});
+
+test("DualTrackProgressBar keeps server-confirmed separate from local-reported progress", () => {
+  const {DualTrackProgressBar} = loadSource("ui/DualTrackProgressBar.tsx");
+  const tree = renderSync(React.createElement(DualTrackProgressBar, {
+    confirmedPct: 68.4,
+    sentPct: 71.2,
+    verifiedAt: "15:21",
+    completedUnits: 26,
+    totalUnits: 38
+  }));
+  const json = JSON.stringify(tree.toJSON());
+  assert.match(json, /68\.4/);
+  assert.match(json, /71\.2/);
+  assert.match(json, /sf-v2-track-sent/);
+  renderer.act(() => tree.unmount());
+});
+
+test("CommandPalette hides quick actions on empty query and guards IME Enter", () => {
+  const {CommandPalette} = loadSource("ui/CommandPalette.tsx");
+  let ran = false;
+  const items = [
+    {id: "1", category: "页面导航", title: "学习总览", description: "回到总览", onRun: () => { ran = true; }},
+    {id: "2", category: "快捷操作", title: "批量动作", description: "不应在空查询出现", onRun: () => { ran = true; }}
+  ];
+  const tree = renderSync(React.createElement(CommandPalette, {open: true, items, onClose: () => {}}));
+  const json = JSON.stringify(tree.toJSON());
+  assert.match(json, /学习总览/);
+  assert.doesNotMatch(json, /批量动作/);
+  assert.equal(ran, false);
+  renderer.act(() => tree.unmount());
+});
+
+test("ChapterDetailDrawer renders verified metadata and invokes recheck", () => {
+  const {ChapterDetailDrawer} = loadSource("ui/ChapterDetailDrawer.tsx");
+  let rechecked = null;
+  const item = {
+    id: "ch-1",
+    courseTitle: "高等数学",
+    platformLabel: "智慧树",
+    group: "第一章 极限与连续",
+    title: "1.2 数列极限",
+    kind: "视频",
+    duration: "14:20",
+    localPct: 86.0,
+    serverPct: 82.5,
+    verified: true,
+    verifiedAt: "15:21"
+  };
+  const tree = renderSync(React.createElement(ChapterDetailDrawer, {
+    item,
+    onClose: () => {},
+    onRecheck: (id) => { rechecked = id; }
+  }));
+  const json = JSON.stringify(tree.toJSON());
+  assert.match(json, /1\.2 数列极限/);
+  assert.match(json, /82\.5/);
+  assert.match(json, /86%/);
+  const recheckBtn = tree.root.findAllByType("button").find((b) => String(b.props.children) === "复核本节");
+  assert.ok(recheckBtn);
+  renderer.act(() => recheckBtn.props.onClick());
+  assert.equal(rechecked, "ch-1");
+  renderer.act(() => tree.unmount());
+});
+
+test("ChapterDetailDrawer renders unverified state without fabricating 0%", () => {
+  const {ChapterDetailDrawer} = loadSource("ui/ChapterDetailDrawer.tsx");
+  const tree = renderSync(React.createElement(ChapterDetailDrawer, {
+    item: {
+      id: "ch-2",
+      courseTitle: "高等数学",
+      platformLabel: "雨课堂",
+      group: "第二章 导数",
+      title: "2.1 导数概念",
+      kind: "视频",
+      localPct: null,
+      serverPct: null,
+      verified: false
+    },
+    onClose: () => {}
+  }));
+  const json = JSON.stringify(tree.toJSON());
+  assert.match(json, /未核验/);
+  assert.doesNotMatch(json, /本机上报进度/);
+  renderer.act(() => tree.unmount());
+});

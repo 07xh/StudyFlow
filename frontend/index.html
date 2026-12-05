@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-  <meta name="theme-color" content="#101722"/>
+  <meta name="theme-color" content="#0A0E17"/>
   <title>学序 StudyFlow</title>
   <!-- External bootstrap script is allowed by the Tauri CSP (script-src 'self'). -->
   <script src="/studyflow-startup.js"></script>
   <style>
     html, body { min-height: 100%; }
-    body { margin: 0; background: #101722; }
-    html[data-studyflow-startup-theme="light"] body { background: #f5f8fc; }
+    body { margin: 0; background: #0A0E17; }
+    html[data-studyflow-startup-theme="light"] body { background: #E9EFF8; }
     #studyflow-startup {
-      --sf-splash-bg: #101722;
-      --sf-splash-bg-alt: #142134;
+      --sf-splash-bg: #0A0E17;
+      --sf-splash-bg-alt: #11192B;
       --sf-splash-ink: #f4f7fc;
       --sf-splash-muted: rgba(225, 234, 250, .65);
       --sf-splash-border: rgba(255, 255, 255, .15);
-      --sf-splash-orb-a: rgba(49, 145, 230, .23);
-      --sf-splash-orb-b: rgba(65, 195, 168, .16);
+      --sf-splash-orb-a: rgba(10, 132, 255, .22);
+      --sf-splash-orb-b: rgba(94, 92, 230, .15);
       position: fixed; inset: 0; z-index: 2147483000;
       display: grid; place-items: center; overflow: hidden;
       box-sizing: border-box; isolation: isolate; padding: 32px;
@@ -28,13 +28,13 @@
       opacity: 1; transition: opacity 180ms ease;
     }
     html[data-studyflow-startup-theme="light"] #studyflow-startup {
-      --sf-splash-bg: #f5f8fc;
-      --sf-splash-bg-alt: #eaf3fa;
+      --sf-splash-bg: #E9EFF8;
+      --sf-splash-bg-alt: #F3F7FF;
       --sf-splash-ink: #203044;
       --sf-splash-muted: rgba(38, 61, 82, .64);
       --sf-splash-border: rgba(32, 70, 108, .13);
-      --sf-splash-orb-a: rgba(55, 139, 227, .16);
-      --sf-splash-orb-b: rgba(26, 174, 146, .12);
+      --sf-splash-orb-a: rgba(0, 122, 255, .14);
+      --sf-splash-orb-b: rgba(99, 102, 241, .10);
     }
     #studyflow-startup.sf-startup--leaving { opacity: 0; pointer-events: none; }
     #studyflow-startup .sf-startup__orb {
@@ -57,7 +57,7 @@
     #studyflow-startup .sf-startup__mark {
       width: 88px; height: 88px; display: grid; place-items: center;
       border-radius: 25px; border: 1px solid var(--sf-splash-border);
-      background: linear-gradient(140deg, rgba(106, 173, 242, .19), rgba(80, 204, 179, .10));
+      background: linear-gradient(140deg, rgba(10, 132, 255, .22), rgba(94, 92, 230, .12));
       box-shadow: 0 18px 50px rgba(14, 77, 139, .14), inset 0 1px rgba(255,255,255,.12);
       animation: sf-startup-enter 410ms cubic-bezier(.22,1,.36,1) both;
     }

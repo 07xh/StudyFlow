@@ -2,7 +2,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {RefreshCw} from "lucide-react";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail,type ZhidaoProgressSnapshot} from "../bridge";
 import type {Course} from "../types";
-import {CourseChapterGroup,CourseRecordToolbar} from "../ui/CourseRecordViews";
+import {ChapterDetailDrawer,CourseChapterGroup,CourseRecordToolbar,type ChapterDrawerData} from "../ui/CourseRecordViews";
 
 type Props={course:Course;desktop:boolean;onCoursesUpdated?:(courses:Course[])=>void;
   /** App-scoped monitor already refreshes this course; do not duplicate a slow server read. */
@@ -49,6 +49,8 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
   const [search,setSearch]=useState("");
   const [chapterFilter,setChapterFilter]=useState("");
   const [expanded,setExpanded]=useState<Record<string,boolean>>({});
+  const [drawerItem,setDrawerItem]=useState<ChapterDrawerData|null>(null);
+  useEffect(()=>{setDrawerItem(null);},[course.course_id]);
   useEffect(()=>{
     setStatusFilter("all");setSearch("");setChapterFilter("");setExpanded({});
   },[course.course_id]);
@@ -195,7 +197,34 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
             const status=lessonStatus(item,kind);
             const validPercent=typeof item.progress_percent==="number"&&Number.isFinite(item.progress_percent);
             const percent=validPercent?Math.max(0,Math.min(100,item.progress_percent!)):null;
-            return <article className="sf-zd-detail-item sf-record-item" key={index}>
+            const openDrawer=()=>setDrawerItem({
+              id:String(index),
+              courseTitle:course.title,
+              platformLabel:"智慧树",
+              group:chapter,
+              title:item.name,
+              kind:kind==="ai"?"知识点":"视频",
+              duration:kind==="ai"?undefined:seconds(item.duration_seconds),
+              localPct:null,
+              serverPct:percent!==null?percent:(status==="completed"?100:null),
+              verified:status!=="unverified",
+              verifiedAt:currentDetail?.verified_at??null,
+              note:currentDetail?.stale?"当前展示为历史缓存记录，建议刷新以核验最新服务端状态。":undefined
+            });
+            return <article className="sf-zd-detail-item sf-record-item sf-v2-record-interactive" key={index} tabIndex={0}
+              onClick={openDrawer}
+              onKeyDown={(e)=>{
+                if(e.key==="Enter"||e.key===" "){e.preventDefault();openDrawer();return;}
+                if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+                  const list=e.currentTarget.closest(".sf-record-chapters");
+                  if(!list)return;
+                  const rows=Array.from(list.querySelectorAll<HTMLElement>(".sf-record-item"));
+                  const pos=rows.indexOf(e.currentTarget);
+                  if(pos<0)return;
+                  const next=rows[e.key==="ArrowDown"?pos+1:pos-1];
+                  if(next){e.preventDefault();next.focus();}
+                }
+              }}>
               <div className="sf-zd-detail-item-head">
                 <strong>{item.name}</strong>
                 <span className={"sf-record-status is-"+status}>
@@ -224,5 +253,6 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
       智慧课程知识点的满进度与课程总体进度是不同指标；共享课按服务端视频记录显示。
       未核验不等于未完成，历史缓存不等于当前服务器核验，不提交学习记录。
     </p></details>
+    <ChapterDetailDrawer item={drawerItem} onClose={()=>setDrawerItem(null)}/>
   </section>;
 }

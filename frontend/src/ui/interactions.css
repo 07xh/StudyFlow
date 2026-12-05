@@ -2,13 +2,13 @@
 .sf-dialog-overlay{
   position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;
   padding:18px;background:rgba(7,12,14,.68);backdrop-filter:blur(8px);
-  --modal-bg:#252d33;--modal-fg:#edf3f2;--modal-muted:#a7b2b6;
-  --modal-line:rgba(255,255,255,.1);--modal-soft:#20272d;
+  --modal-bg:#161C28;--modal-fg:#F5F7FA;--modal-muted:#8C99AE;
+  --modal-line:rgba(255,255,255,.09);--modal-soft:#111622;
   animation:sf-dim-in .16s ease both;
 }
 .sf-dialog-overlay[data-theme="light"]{
-  --modal-bg:#fff;--modal-fg:#1e2b26;--modal-muted:#6e7d75;
-  --modal-line:rgba(28,58,43,.13);--modal-soft:#f3f7f4;
+  --modal-bg:#ffffff;--modal-fg:#111827;--modal-muted:#526071;
+  --modal-line:rgba(15,23,42,.09);--modal-soft:#F4F8FE;
 }
 .sf-dialog{
   width:min(440px,100%);max-height:min(680px,calc(100dvh - 36px));overflow:auto;
@@ -21,7 +21,7 @@
 .sf-dialog-heading{border-bottom:1px solid var(--modal-line)}
 .sf-dialog-symbol{
   width:36px;height:36px;display:grid;place-items:center;flex:none;
-  border-radius:11px;color:#50e5a4;background:rgba(19,217,146,.13);
+  border-radius:11px;color:#5AC8FA;background:rgba(10,132,255,.16);
 }
 .sf-dialog-symbol.danger{color:#e7b66d;background:rgba(231,182,109,.13)}
 .sf-dialog-heading h2{flex:1;margin:0;color:var(--modal-fg);font-size:15px;line-height:1.4}
@@ -45,14 +45,14 @@
   color:var(--modal-fg);background:var(--modal-bg);font-size:11px;font-weight:650;cursor:pointer;
 }
 .sf-dialog-actions .sf-dialog-confirm{
-  border-color:rgba(19,217,146,.4);color:#08291b;background:#43e6a2;
+  border-color:rgba(90,200,250,.32);color:#ffffff;background:#0066D6;
 }
 .sf-dialog-actions .sf-dialog-confirm.danger{border-color:#d96a61;color:#fff;background:#c95757}
 .sf-dialog-actions button:disabled,
 .sf-dialog-close:disabled{opacity:.5;cursor:not-allowed}
 .sf-dialog-actions button:focus-visible,
 .sf-dialog-close:focus-visible{
-  outline:2px solid #37df9a;outline-offset:2px;
+  outline:2px solid #0066D6;outline-offset:2px;
 }
 .sf-notice-banner{
   position:fixed;top:22px;right:24px;z-index:900;

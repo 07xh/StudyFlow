@@ -4,7 +4,7 @@ import {friendlyBridgeError,request,type YuketangCourseProgress,
   type YuketangVideoProgress} from "../bridge";
 import type {Course} from "../types";
 import type {YuketangVideoSummary} from "../presentation";
-import {CourseChapterGroup,CourseRecordToolbar} from "../ui/CourseRecordViews";
+import {ChapterDetailDrawer,CourseChapterGroup,CourseRecordToolbar} from "../ui/CourseRecordViews";
 
 type Props={course:Course;desktop:boolean;connected:boolean;scopeDirty:boolean};
 type LoadState="idle"|"loading"|"ready"|"blocked"|"error";
@@ -277,6 +277,8 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
     blocked?{...emptySnapshot(),state:"blocked" as LoadState,message:blocked}:cached;
   const [filter,setFilter]=useState<ProgressFilter>("all");
   const [expanded,setExpanded]=useState<Record<string,boolean>>({});
+  const [drawerVideo,setDrawerVideo]=useState<YuketangVideoProgress|null>(null);
+  useEffect(()=>{setDrawerVideo(null);},[course.course_id]);
   const [search,setSearch]=useState("");
   const [chapterFilter,setChapterFilter]=useState("");
   const [checkingVideo,setCheckingVideo]=useState<string|null>(null);
@@ -400,7 +402,20 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
             return <CourseChapterGroup key={chapter} title={chapter}
               meta={`${allItems.length} 节 · ${count} 核验 · ${done} 完成`}
               expanded={isExpanded} onToggle={()=>setExpanded(previous=>({...previous,[chapter]:!isExpanded}))}>
-              {items.map(video=><article className="sf-zd-detail-item sf-record-item" key={video.id}>
+              {items.map(video=><article className="sf-zd-detail-item sf-record-item sf-v2-record-interactive" key={video.id} tabIndex={0}
+                onClick={()=>setDrawerVideo(video)}
+                onKeyDown={(e)=>{
+                  if(e.key==="Enter"||e.key===" "){e.preventDefault();setDrawerVideo(video);return;}
+                  if(e.key==="ArrowDown"||e.key==="ArrowUp"){
+                    const list=e.currentTarget.closest(".sf-record-chapters");
+                    if(!list)return;
+                    const rows=Array.from(list.querySelectorAll<HTMLElement>(".sf-record-item"));
+                    const pos=rows.indexOf(e.currentTarget);
+                    if(pos<0)return;
+                    const next=rows[e.key==="ArrowDown"?pos+1:pos-1];
+                    if(next){e.preventDefault();next.focus();}
+                  }
+                }}>
                 <div className="sf-zd-detail-item-head">
                   <strong>{video.name}</strong>
                   <span className={"sf-record-status is-"+(video.progress_percent===null?"unverified":
@@ -427,7 +442,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
                 {video.server_completed!==true&&checkedAt!==null&&nextOffset===null&&
                   <button type="button" className="secondary sf-ykt-single-recheck"
                     disabled={!desktop||!connected||scopeDirty||state==="loading"||checkingVideo!==null}
-                    onClick={()=>void recheckVideo(video)}>
+                    onClick={(e)=>{e?.stopPropagation?.();void recheckVideo(video);}}>
                     <RefreshCw size={13}/>{checkingVideo===video.id?"复核中…":"只复核此节"}
                   </button>}
                 {video.progress_percent!==null&&
@@ -451,5 +466,28 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
       <p className="sf-muted">首次进入或手动刷新时逐批核验全课（每批最多 {PAGE_SIZE} 节）；播放中仅按唯一名称定位的视频进行单节服务器只读复核，结束后有限补查，也可手动复核某一节。完成状态优先使用服务器明确返回的完成标志；观看率可能不是 100%，但不影响已确认完成的归类。统计只包括真实服务端记录。
         未核验不等于 0%，本地播放位置和任务日志不等于服务器学习进度。</p>
     </details>
+    <ChapterDetailDrawer
+      item={drawerVideo?{
+        id:drawerVideo.id,
+        courseTitle:course.title,
+        platformLabel:"雨课堂",
+        group:drawerVideo.chapter||"课程视频",
+        title:drawerVideo.name,
+        kind:"视频",
+        duration:drawerVideo.duration_seconds!==null?duration(drawerVideo.duration_seconds):undefined,
+        localPct:null,
+        serverPct:drawerVideo.progress_percent,
+        verified:drawerVideo.progress_percent!==null,
+        verifiedAt:checkedAt!==null?new Date(checkedAt).toLocaleTimeString():null,
+        note:drawerVideo.server_completed&&drawerVideo.progress_percent!==null&&drawerVideo.progress_percent<100
+          ?"服务器已确认完成（原始观看率与完成标志口径不同）。"
+          :reachedServerVideoEnd(drawerVideo)?"播放位置已到末尾，可点击下方「复核本节」只复核此节。":undefined
+      }:null}
+      onClose={()=>setDrawerVideo(null)}
+      onRecheck={drawerVideo&&drawerVideo.server_completed!==true&&checkedAt!==null&&nextOffset===null
+        ?()=>{const target=drawerVideo;setDrawerVideo(null);void recheckVideo(target);}
+        :undefined}
+      recheckDisabled={!desktop||!connected||scopeDirty||state==="loading"||checkingVideo!==null}
+    />
   </section>;
 }

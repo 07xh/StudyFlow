@@ -2,6 +2,7 @@ import {BookOpen,ChevronRight} from "lucide-react";
 import type {Course} from "../types";
 import {presentCourse,courseMetric,type YuketangVideoSummary} from "../presentation";
 import {platformInfo} from "./registry";
+import {ActivityRing} from "./ActivityRing";
 
 /** Progress is never displayed without server_verified evidence and timestamp. */
 export function CourseCard({course,onInspect,yuketangSummary}:{course:Course;onInspect:(item:Course)=>void;yuketangSummary?:YuketangVideoSummary}){
@@ -12,6 +13,7 @@ export function CourseCard({course,onInspect,yuketangSummary}:{course:Course;onI
     <div className="sf-course-head">
       <div className={"sf-course-icon sf-provider-"+(definition?.color??"neutral")}><BookOpen size={19}/></div>
       <span className="course-provider">{definition?.name??course.platform}</span>
+      {progress.percent!==null&&<ActivityRing pct={progress.percent} size={34}/>}
     </div>
     <strong title={course.title}>{course.title}</strong>
     <small>{course.course_type==="ai"?"智慧课程":course.course_type==="shared"?"共享课程":"课程"}</small>
