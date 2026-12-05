@@ -21,7 +21,8 @@ const server=http.createServer((req,res)=>{
    },theme);
    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
-   await page.getByRole('button',{name:'知到',exact:true}).click();
+   if(width<1024)await page.getByRole('button',{name:'打开菜单',exact:true}).click();
+   await page.locator('#sidebar').getByRole('button',{name:'知到',exact:true}).click();
    const trigger=page.getByRole('button',{name:'平台设置',exact:true});await trigger.click();
    await page.getByRole('button',{name:'高级管理',exact:true}).click();
    const dialog=page.getByRole('dialog',{name:'知到 · 设置'});
@@ -46,7 +47,8 @@ const server=http.createServer((req,res)=>{
    await page.screenshot({path:path.join(output,'settings-'+theme+'-'+width+'.png')});
    await page.keyboard.press('Escape');
    assert.equal(await dialog.count(),0);await trigger.waitFor();assert.equal(await trigger.evaluate(e=>e===document.activeElement),true,'Escape restores focus to the opener');
-   const settingsButton=page.getByRole('button',{name:'应用设置',exact:true});
+   if(width<1024)await page.getByRole('button',{name:'打开菜单',exact:true}).click();
+   const settingsButton=page.locator('#sidebar').getByRole('button',{name:'应用设置',exact:true});
    await settingsButton.click();
    const global=page.getByRole('dialog',{name:'设置',exact:true});
    await global.waitFor({state:'visible'});
@@ -65,7 +67,8 @@ const server=http.createServer((req,res)=>{
    await page.screenshot({path:path.join(output,'settings-global-'+theme+'-'+width+'.png')});
    await page.keyboard.press('Escape');
    await global.waitFor({state:'detached'});
-   assert.equal(await settingsButton.evaluate(e=>e===document.activeElement),true,'Settings restores focus to the opener');
+   if(width>=1024)assert.equal(await settingsButton.evaluate(e=>e===document.activeElement),true,'Settings restores focus to the opener');
+   else assert.equal(await page.getByRole('button',{name:'打开菜单',exact:true}).evaluate(e=>e===document.activeElement),true,'Settings restores focus to the mobile menu trigger');
    assert.equal(await page.locator('.sf-platform-courses').count(),1,'Closing settings preserves platform content');
    await context.close();
   }
