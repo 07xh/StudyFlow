@@ -15,7 +15,7 @@ export function OverviewStats({tasks,courses,verifiedCourseCount,desktop,loading
   const running=tasks.filter(task=>task.state==="running"&&!task.unavailable);
   const runningCourseKeys=new Set(running.filter(task=>task.courseId)
     .map(task=>task.platform+":"+task.courseId));
-  const attention=tasks.filter(task=>task.unavailable||(task.state==="exited"&&task.exitCode!==0));
+  const attention=tasks.filter(task=>task.unavailable||(task.state==="exited"&&typeof task.exitCode==="number"&&task.exitCode!==0));
   const available=desktop&&!loading;
   const runningValue=running.length===0?"0":runningCourseKeys.size?String(runningCourseKeys.size):"—";
   const cards=[
@@ -57,7 +57,7 @@ type RuntimeAttentionProps={
 };
 export function RuntimeAttention({tasks,courses,desktop,loading,inspectCourse}:RuntimeAttentionProps){
   if(!desktop||loading)return null;
-  const attention=tasks.filter(task=>task.unavailable||(task.state==="exited"&&task.exitCode!==0));
+  const attention=tasks.filter(task=>task.unavailable||(task.state==="exited"&&typeof task.exitCode==="number"&&task.exitCode!==0));
   if(!attention.length)return null;
   return <section className="sf-overview-alert" aria-label="待处理运行异常">
     {attention.map(task=>{
@@ -88,7 +88,7 @@ type RecentCoursesProps={
 export function RecentCourses({courses,tasks,yuketangSummaries,onOpenPlatforms,inspectCourse}:RecentCoursesProps){
   const activeKeys=new Set(tasks.filter(task=>task.state==="running"&&!task.unavailable&&task.courseId)
     .map(task=>task.platform+":"+task.courseId));
-  const attentionKeys=new Set(tasks.filter(task=>task.unavailable||(task.state==="exited"&&task.exitCode!==0))
+  const attentionKeys=new Set(tasks.filter(task=>task.unavailable||(task.state==="exited"&&typeof task.exitCode==="number"&&task.exitCode!==0))
     .map(task=>task.courseId?task.platform+":"+task.courseId:""));
   const resting=courses.filter(course=>
     !activeKeys.has(course.platform+":"+course.course_id)&&
