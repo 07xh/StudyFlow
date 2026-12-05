@@ -70,3 +70,9 @@
 .sf-shell .sf-xxt-task-item:last-child{border-bottom:0}
 .sf-shell .sf-xxt-task-item:hover{background:var(--sf-surface-hover)}
 .sf-shell .sf-xxt-task-item .sf-chapter-detail-link{font-size:14px;line-height:1.45}
+
+/* Shared keyboard-focus contract for platform connection controls. */
+.sf-shell :is(button,input,select,textarea):focus-visible{
+  outline:var(--sf-focus-width) solid var(--sf-accent);
+  outline-offset:var(--sf-focus-offset);
+}
