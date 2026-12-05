@@ -97,7 +97,7 @@ test("prototype sidebar is collapsible on desktop and uses a drawer on narrow wi
  assert.doesNotMatch(shell,/sf-floating-nav|sf-workspace-header/);
 });
 
-test("course details use one foldable workspace and show total progress only in the header",()=>{
+test("course details use prototype surfaces and show total progress only in the header",()=>{
  const app=source("App.tsx");
  const lesson=source("components/ZhidaoCourseDetailPanel.tsx");
  const server=source("components/ZhidaoProgressPanel.tsx");
@@ -107,7 +107,7 @@ test("course details use one foldable workspace and show total progress only in 
  const css=source("ui/foundation.css");
  assert.match(app,/renderCourseWorkspace/);
  assert.doesNotMatch(app,/sf-course-total-progress/);
- assert.match(app,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
+ assert.match(app,/<section className="sf-course-playback-stage mt-4 pt-3 border-t sf-divider" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
  assert.match(app,/headerTitle=\{workspaceCourse\?"课程详情":undefined\}/);
  assert.match(app,/courseProgress=\{activeCourseProgress\}/);
  assert.match(app,/activeSelectedCourse/);
