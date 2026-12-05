@@ -108,6 +108,6 @@ const server=http.createServer((req,res)=>{
    assert.equal(await settingsPage.count(),1,'Escape does not close a non-modal settings page');
    await context.close();
   }
-  assert.deepEqual(errors,[]);console.log('System settings route and platform settings dialog passed: light/dark at 1280, 960 and 720px (125% scale).');
+  assert.deepEqual(errors,[]);console.log('System settings and platform settings routes passed: light/dark at 1280, 960 and 720px (125% scale).');
  }finally{await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

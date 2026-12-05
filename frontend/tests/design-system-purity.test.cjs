@@ -112,11 +112,18 @@ function collectSourceFiles(directory){
 test("active frontend source has no LightC runtime, package, or asset reference",()=>{
   const sourceRoot=path.join(__dirname,"..","src");
   const sourceFiles=collectSourceFiles(sourceRoot);
+  const publicRoot=path.join(__dirname,"..","public");
+  const publicFiles=fs.existsSync(publicRoot)?collectSourceFiles(publicRoot):[];
+  const entryHtml=path.join(__dirname,"..","index.html");
   assert.ok(sourceFiles.length>0,"frontend source files must be scanned");
-  for(const file of sourceFiles){
+  for(const file of [...sourceFiles,...publicFiles]){
     const source=fs.readFileSync(file,"utf8");
     assert.doesNotMatch(source,/\bLightC(?:-UI)?\b|@lightc\//i,
-      path.relative(sourceRoot,file)+" must remain independent of LightC");
+      path.relative(path.join(__dirname,".."),file)+" must remain independent of LightC");
+  }
+  if(fs.existsSync(entryHtml)){
+    assert.doesNotMatch(fs.readFileSync(entryHtml,"utf8"),/\bLightC(?:-UI)?\b|@lightc\//i,
+      "the frontend HTML entry must not load LightC");
   }
   const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,"..","package.json"),"utf8"));
   assert.doesNotMatch(JSON.stringify(manifest),/lightc/i,
