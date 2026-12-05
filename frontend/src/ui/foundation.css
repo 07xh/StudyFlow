@@ -17,11 +17,11 @@
   --warning:var(--sf-warn);
   --warning-bg:var(--sf-warn-soft);
   --soft-shadow:var(--sf-shadow-card);
-  --sf-icon-control-size:34px;
-  --sf-control-height:38px;
-  --sf-control-radius:11px;
-  --sf-filter-height:36px;
-  --sf-filter-radius:10px;
+  --sf-icon-control-size:32px;
+  --sf-control-height:35px;
+  --sf-control-radius:10px;
+  --sf-filter-height:34px;
+  --sf-filter-radius:9px;
   --sf-focus-width:2px;
   --sf-focus-offset:2px;
 }
@@ -35,7 +35,33 @@
   transition:background .2s,color .2s;
 }
 .app.sf-shell.dark{color-scheme:dark}
-.app.sf-shell:not(.dark){color-scheme:light}
+.app.sf-shell:not(.dark){
+  --bg:var(--sf-canvas);
+  --panel:var(--sf-surface-1);
+  --panel-raised:var(--sf-surface-pane);
+  --text:var(--sf-ink);
+  --muted:var(--sf-ink-2);
+  --line:var(--sf-border);
+  --side:var(--sf-sidebar);
+  --accent:var(--sf-accent);
+  --accent-strong:var(--sf-accent-hover);
+  --accent-text:var(--sf-accent-text);
+  --soft-accent:var(--sf-accent-soft);
+  --subtle:var(--sf-surface-2);
+  --success:var(--sf-ok);
+  --success-bg:var(--sf-ok-soft);
+  --warning:var(--sf-warn);
+  --warning-bg:var(--sf-warn-soft);
+  --soft-shadow:var(--sf-shadow-card);
+  --sf-icon-control-size:32px;
+  --sf-control-height:35px;
+  --sf-control-radius:10px;
+  --sf-filter-height:34px;
+  --sf-filter-radius:9px;
+  --sf-focus-width:2px;
+  --sf-focus-offset:2px;
+  color-scheme:light;
+}
 .sf-shell,.sf-shell *{box-sizing:border-box}
 .sf-shell button,.sf-shell input,.sf-shell select{font:inherit}
 .sf-shell .nav{
