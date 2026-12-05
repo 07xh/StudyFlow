@@ -20,11 +20,11 @@ const workspaceNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
   {id:"records",label:"执行记录",icon:History},
   {id:"logs",label:"操作日志",icon:Activity}
 ];
-const platformNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
-  {id:"platform-zhidao",label:"智慧树",icon:GraduationCap},
-  {id:"platform-yuketang",label:"雨课堂",icon:BookOpen},
-  {id:"platform-xuexitong",label:"学习通",icon:BookOpen},
-  {id:"platform-ucampus",label:"U校园",icon:Globe}
+const platformNavigation:{id:Page;label:string;icon:LucideIcon;glyph:string;badgeBg:string}[]=[
+  {id:"platform-zhidao",label:"智慧树",icon:GraduationCap,glyph:"知",badgeBg:"linear-gradient(180deg,#1E8FFF 0%,#007AFF 100%)"},
+  {id:"platform-yuketang",label:"雨课堂",icon:BookOpen,glyph:"雨",badgeBg:"linear-gradient(180deg,#6E6CE8 0%,#5856D6 100%)"},
+  {id:"platform-xuexitong",label:"学习通",icon:BookOpen,glyph:"学",badgeBg:"linear-gradient(180deg,#34C759 0%,#24A148 100%)"},
+  {id:"platform-ucampus",label:"U校园",icon:Globe,glyph:"U",badgeBg:"linear-gradient(180deg,#8E95A2 0%,#6B7280 100%)"}
 ];
 const titles:Record<Page,string>={
   home:"学习总览",tasks:"学习任务",platforms:"学习平台",
@@ -123,14 +123,16 @@ export function AppShell({
   const isPlatformPage=page.startsWith("platform-");
   const progressValue=currentCourseTitle?courseProgress:platformOverview?.percent;
 
-  const renderItem=(item:{id:Page;label:string;icon:LucideIcon},nested=false)=>{
+  const renderItem=(item:{id:Page;label:string;icon:LucideIcon;glyph?:string;badgeBg?:string},nested=false)=>{
     const Icon=item.icon,active=page===item.id;
     const badge=platformBadges?.[item.id];
     return <button key={item.id} type="button" title={item.label} aria-label={item.label}
       className={["nav",active?"active":"",nested?"sf-subnav-item":""].filter(Boolean).join(" ")}
       aria-current={active?"page":undefined}
       onClick={()=>onNavigate(item.id)}>
-      <Icon size={nested?16:18}/>
+      {item.glyph
+        ?<span className="sf-v2-nav-app-badge" style={{background:item.badgeBg}} aria-hidden="true">{item.glyph}</span>
+        :<Icon size={nested?16:17}/>}
       <span className="nav-label">{item.label}</span>
       {badge&&<span className={"sf-sidebar-badge is-"+badge.tone}>{badge.label}</span>}
       {active&&!badge&&<span className="sf-floating-nav__active-dot" aria-hidden="true"/>}
@@ -140,10 +142,10 @@ export function AppShell({
   return <div className={["app","sf-shell","sf-v2-shell",dark?"dark":"",compact?"sf-compact":"",sidebarCollapsed?"sf-nav-collapsed":""].filter(Boolean).join(" ")}>
     <aside className="sf-floating-nav" aria-label="主导航">
       <div className="sf-sidebar-brand" data-tauri-drag-region aria-label="窗口标题栏">
-        <span className="sf-sidebar-brand-mark" aria-hidden="true"><Layers3 size={17}/></span>
+        <span className="sf-sidebar-brand-mark" aria-hidden="true">学</span>
         <div className="sf-sidebar-brand-copy" data-tauri-drag-region>
           <strong data-tauri-drag-region>学序</strong>
-          <small data-tauri-drag-region>StudyFlow</small>
+          <small data-tauri-drag-region>StudyFlow 2.0</small>
         </div>
       </div>
 
