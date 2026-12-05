@@ -650,58 +650,140 @@ body { background:var(--sf-canvas); color:var(--sf-ink); }
    These rules intentionally target the real React components and data views.
    ========================================================================= */
 
-/* Overview: evidence-based metrics, live process state, platform controls. */
+/* Overview: 2.0.30 stat strip, attention, active tasks, platform strip and course roster. */
 .sf-shell .sf-home-dashboard {
   display:grid;
-  gap:18px;
+  gap:16px;
   min-width:0;
 }
-.sf-shell .sf-home-dashboard .sf-metrics-grid {
-  margin:0;
-  gap:12px;
-}
-.sf-shell .sf-home-dashboard .sf-metric-card {
-  min-height:94px;
-  padding:15px 16px;
+.sf-shell .sf-overview-stat-strip {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:1px;
+  overflow:hidden;
   border:1px solid var(--sf-border);
-  border-radius:15px;
-  background:var(--sf-surface-1);
+  border-radius:16px;
+  background:var(--sf-border);
   box-shadow:var(--sf-shadow-card);
 }
-.sf-shell .sf-home-dashboard .sf-metric-icon {
-  width:40px;height:40px;border-radius:12px;
-  color:var(--sf-accent-text);background:var(--sf-accent-soft);
+.sf-shell .sf-overview-stat-cell {
+  display:flex;
+  align-items:center;
+  gap:13px;
+  min-width:0;
+  min-height:100px;
+  padding:16px 18px;
+  border:0;
+  border-radius:0;
+  background:var(--sf-surface-1);
+  color:var(--sf-ink);
+  text-align:left;
+  transition:background-color 140ms var(--sf-ease);
 }
-.sf-shell .sf-home-dashboard .sf-metric-icon.play,
-.sf-shell .sf-home-dashboard .sf-metric-icon.done {
-  color:var(--sf-ok);background:var(--sf-ok-soft);
+.sf-shell button.sf-overview-stat-cell { cursor:pointer; }
+.sf-shell button.sf-overview-stat-cell:hover { background:var(--sf-surface-hover); }
+.sf-shell .sf-overview-stat-cell.is-unavailable { cursor:default; }
+.sf-shell .sf-overview-stat-icon {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  width:38px;height:38px;
+  border-radius:11px;
+  color:var(--sf-accent-text);
+  background:var(--sf-accent-soft);
 }
-.sf-shell .sf-home-dashboard .sf-metric-icon.progress {
-  color:var(--sf-warn);background:var(--sf-warn-soft);
+.sf-shell .sf-overview-stat-icon.attention {
+  color:var(--sf-warn);
+  background:var(--sf-warn-soft);
 }
-.sf-shell .sf-home-dashboard .sf-metric-card small {
-  color:var(--sf-ink-2);font-size:11px;
+.sf-shell .sf-overview-stat-icon.queue {
+  color:var(--sf-ink-2);
+  background:var(--sf-surface-2);
 }
-.sf-shell .sf-home-dashboard .sf-metric-card strong {
-  color:var(--sf-ink);font-size:25px;letter-spacing:-.45px;
+.sf-shell .sf-overview-stat-icon.courses {
+  color:var(--sf-ok);
+  background:var(--sf-ok-soft);
 }
-.sf-shell .sf-home-dashboard-grid {
+.sf-shell .sf-overview-stat-copy {
   display:grid;
-  grid-template-columns:minmax(0,1fr) minmax(290px,340px);
-  align-items:start;
-  gap:18px;
+  gap:3px;
   min-width:0;
 }
-.sf-shell .sf-home-main-column {
+.sf-shell .sf-overview-stat-copy small {
+  color:var(--sf-ink-2);
+  font-size:11px;
+  line-height:1.35;
+}
+.sf-shell .sf-overview-stat-copy strong {
+  color:var(--sf-ink);
+  font-size:24px;
+  font-weight:720;
+  letter-spacing:-.45px;
+  line-height:1.2;
+  font-variant-numeric:tabular-nums;
+}
+.sf-shell .sf-overview-stat-copy strong em {
+  margin-left:4px;
+  color:var(--sf-ink-2);
+  font-size:10px;
+  font-style:normal;
+  font-weight:500;
+  letter-spacing:0;
+}
+.sf-shell .sf-overview-stat-detail {
+  overflow:hidden;
+  color:var(--sf-ink-2);
+  font-size:10px;
+  line-height:1.45;
+  text-overflow:ellipsis;
+}
+.sf-shell .sf-overview-alert {
   display:grid;
-  align-content:start;
-  gap:18px;
+  gap:8px;
   min-width:0;
 }
-.sf-shell .sf-home-platform-column { min-width:0; }
+.sf-shell .sf-overview-alert-row {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  min-width:0;
+  padding:12px 15px;
+  border:1px solid var(--sf-warn-border);
+  border-radius:13px;
+  background:var(--sf-warn-soft);
+}
+.sf-shell .sf-overview-alert-icon {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  width:30px;height:30px;
+  border-radius:9px;
+  color:var(--sf-warn);
+  background:var(--sf-surface-1);
+}
+.sf-shell .sf-overview-alert-copy {
+  display:grid;
+  gap:2px;
+  flex:1;
+  min-width:0;
+}
+.sf-shell .sf-overview-alert-copy strong {
+  overflow:hidden;
+  color:var(--sf-ink);
+  font-size:12px;
+  font-weight:650;
+  text-overflow:ellipsis;
+}
+.sf-shell .sf-overview-alert-copy span {
+  color:var(--sf-ink-2);
+  font-size:10px;
+  line-height:1.5;
+}
 .sf-shell .sf-home-runtime-panel,
-.sf-shell .sf-home-main-column .sf-recent-section,
-.sf-shell .sf-home-platform-column .sf-platform-section {
+.sf-shell .sf-home-dashboard .sf-recent-section,
+.sf-shell .sf-home-platform-strip>.sf-platform-section {
   min-width:0;
   margin:0;
   padding:17px;
@@ -711,108 +793,167 @@ body { background:var(--sf-canvas); color:var(--sf-ink); }
   box-shadow:var(--sf-shadow-card);
 }
 .sf-shell .sf-home-runtime-panel .section-head,
-.sf-shell .sf-home-platform-column .sf-platform-section>.section-head {
+.sf-shell .sf-home-platform-strip .sf-platform-section>.section-head,
+.sf-shell .sf-home-dashboard .sf-recent-section>.section-head {
   align-items:center;
   margin:0 0 13px;
 }
 .sf-shell .sf-home-runtime-panel .section-head h3,
-.sf-shell .sf-home-platform-column .sf-platform-section>.section-head h3,
-.sf-shell .sf-home-main-column .sf-recent-section>.section-head h3 {
-  margin:0;color:var(--sf-ink);font-size:14px;font-weight:720;letter-spacing:-.15px;
+.sf-shell .sf-home-platform-strip .sf-platform-section>.section-head h3,
+.sf-shell .sf-home-dashboard .sf-recent-section>.section-head h3 {
+  margin:0;
+  color:var(--sf-ink);
+  font-size:14px;
+  font-weight:720;
+  letter-spacing:-.15px;
 }
 .sf-shell .sf-home-runtime-panel .section-head p {
-  margin:4px 0 0;color:var(--sf-ink-2);font-size:10px;line-height:1.5;
+  margin:4px 0 0;
+  color:var(--sf-ink-2);
+  font-size:10px;
+  line-height:1.5;
 }
 .sf-shell .sf-home-live-label {
-  display:inline-flex;align-items:center;gap:7px;flex:none;
-  padding:5px 9px;border:1px solid var(--sf-border);border-radius:999px;
-  color:var(--sf-ink-2);background:var(--sf-surface-pane);font-size:10px;
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  flex:none;
+  padding:5px 9px;
+  border:1px solid var(--sf-border);
+  border-radius:999px;
+  color:var(--sf-ink-2);
+  background:var(--sf-surface-pane);
+  font-size:10px;
 }
 .sf-shell .sf-home-live-label>span {
-  width:6px;height:6px;border-radius:50%;background:var(--sf-ok);
+  width:6px;height:6px;
+  border-radius:50%;
+  background:var(--sf-ok);
   box-shadow:0 0 0 3px var(--sf-ok-soft);
 }
 .sf-shell .sf-home-runtime-panel .sf-runtime-list { display:grid;gap:9px; }
 .sf-shell .sf-home-runtime-panel .sf-runtime-task {
-  margin:0;padding:12px 13px;border:1px solid var(--sf-border);
-  border-radius:12px;background:var(--sf-surface-pane);
+  margin:0;
+  padding:12px 13px;
+  border:1px solid var(--sf-border);
+  border-radius:12px;
+  background:var(--sf-surface-pane);
 }
 .sf-shell .sf-home-runtime-panel .sf-runtime-task .section-head { margin:0 0 6px; }
 .sf-shell .sf-home-runtime-panel .sf-runtime-task h4 {
-  margin:0;color:var(--sf-ink);font-size:12px;font-weight:650;
+  margin:0;
+  color:var(--sf-ink);
+  font-size:12px;
+  font-weight:650;
 }
 .sf-shell .sf-home-runtime-panel .sf-runtime-task>strong {
-  display:block;color:var(--sf-ink-2);font-size:11px;font-weight:550;line-height:1.5;
+  display:block;
+  color:var(--sf-ink-2);
+  font-size:11px;
+  font-weight:550;
+  line-height:1.5;
 }
 .sf-shell .sf-home-runtime-panel .sf-runtime-list>p {
-  margin:0;padding:12px 13px;border-radius:11px;
-  color:var(--sf-ink-2);background:var(--sf-surface-pane);font-size:11px;line-height:1.6;
+  margin:0;
+  padding:12px 13px;
+  border-radius:11px;
+  color:var(--sf-ink-2);
+  background:var(--sf-surface-pane);
+  font-size:11px;
+  line-height:1.6;
 }
-.sf-shell .sf-home-platform-column .sf-platform-section { padding:17px; }
-.sf-shell .sf-home-platform-column .sf-platform-grid {
-  display:grid;grid-template-columns:minmax(0,1fr);gap:9px;
+.sf-shell .sf-home-platform-strip { min-width:0; }
+.sf-shell .sf-home-platform-strip .sf-platform-section { padding:17px; }
+.sf-shell .sf-home-platform-strip .sf-platform-grid {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:stretch;
+  gap:10px;
 }
-.sf-shell .sf-home-platform-column .sf-platform-card {
-  padding:12px;border:1px solid var(--sf-border);border-radius:13px;
-  background:var(--sf-surface-pane);box-shadow:none;
+.sf-shell .sf-home-platform-strip .sf-platform-card {
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:142px;
+  padding:13px;
+  border:1px solid var(--sf-border);
+  border-radius:13px;
+  background:var(--sf-surface-pane);
+  box-shadow:none;
 }
-.sf-shell .sf-home-platform-column .sf-platform-card-head {
-  display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
+.sf-shell .sf-home-platform-strip .sf-platform-card-head {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:11px;
+  height:100%;
 }
-.sf-shell .sf-home-platform-column .sf-platform-identity { gap:9px; }
-.sf-shell .sf-home-platform-column .platform-logo {
-  width:34px;height:34px;border-radius:10px;
+.sf-shell .sf-home-platform-strip .sf-platform-identity { gap:9px; }
+.sf-shell .sf-home-platform-strip .platform-logo {
+  width:34px;height:34px;
+  border-radius:10px;
 }
-.sf-shell .sf-home-platform-column .sf-platform-title-line h3 { font-size:13px; }
-.sf-shell .sf-home-platform-column .sf-platform-status { padding:3px 7px;font-size:9px; }
-.sf-shell .sf-home-platform-column .sf-platform-actions {
-  justify-content:flex-start;gap:6px;flex-wrap:wrap;
+.sf-shell .sf-home-platform-strip .sf-platform-title-line h3 { font-size:13px; }
+.sf-shell .sf-home-platform-strip .sf-platform-status { padding:3px 7px;font-size:9px; }
+.sf-shell .sf-home-platform-strip .sf-platform-actions {
+  justify-content:flex-start;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+  margin-top:auto;
 }
-.sf-shell .sf-home-platform-column .sf-platform-actions button {
-  min-height:31px;padding:6px 9px;font-size:10px;
+.sf-shell .sf-home-platform-strip .sf-platform-actions button {
+  min-height:31px;
+  padding:6px 9px;
+  font-size:10px;
 }
-.sf-shell .sf-home-platform-column .sf-platform-expanded {
-  margin-top:11px;padding-top:11px;border-top:1px solid var(--sf-border);
+.sf-shell .sf-home-platform-strip .sf-platform-expanded {
+  margin-top:11px;
+  padding-top:11px;
+  border-top:1px solid var(--sf-border);
 }
-.sf-shell .sf-home-main-column .sf-recent-section .section-head {
-  align-items:flex-start;margin:0 0 12px;
+.sf-shell .sf-home-dashboard .sf-recent-section>.section-head {
+  align-items:flex-start;
 }
-.sf-shell .sf-home-main-column .sf-recent-section .section-head p {
-  margin:4px 0 0;color:var(--sf-ink-2);font-size:10px;
-}
-.sf-shell .sf-home-main-column .sf-recent-list {
-  border:1px solid var(--sf-border);border-radius:13px;
+.sf-shell .sf-home-dashboard .sf-recent-list {
+  max-height:540px;
+  overflow-y:auto;
+  border:1px solid var(--sf-border);
+  border-radius:13px;
   background:var(--sf-surface-pane);
 }
-.sf-shell .sf-home-main-column .sf-recent-row { padding:13px 14px; }
-.sf-shell .sf-home-main-column .sf-recent-thumb {
-  width:42px;height:42px;border-radius:11px;
-  color:var(--sf-accent-text);background:var(--sf-accent-soft);
+.sf-shell .sf-home-dashboard .sf-recent-row { padding:12px 14px; }
+.sf-shell .sf-home-dashboard .sf-recent-thumb {
+  width:42px;height:42px;
+  border-radius:11px;
+  color:var(--sf-accent-text);
+  background:var(--sf-accent-soft);
 }
-.sf-shell .sf-home-main-column .sf-recent-title-line strong { font-size:12px; }
-.sf-shell .sf-home-main-column .sf-recent-progress-label { font-size:10px; }
-.sf-shell .sf-home-main-column .sf-recent-track { background:var(--sf-track-bg); }
-.sf-shell .sf-home-main-column .sf-recent-track>span { background:var(--sf-accent); }
+.sf-shell .sf-home-dashboard .sf-recent-title-line strong { font-size:12px; }
+.sf-shell .sf-home-dashboard .sf-recent-progress-label { font-size:10px; }
+.sf-shell .sf-home-dashboard .sf-recent-track { background:var(--sf-track-bg); }
+.sf-shell .sf-home-dashboard .sf-recent-track>span { background:var(--sf-accent); }
 @media(max-width:1120px) {
-  .sf-shell .sf-home-dashboard-grid { grid-template-columns:minmax(0,1fr); }
-  .sf-shell .sf-home-platform-column .sf-platform-grid {
+  .sf-shell .sf-home-platform-strip .sf-platform-grid {
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
 }
 @media(max-width:680px) {
   .sf-shell .sf-home-dashboard { gap:13px; }
-  .sf-shell .sf-home-dashboard .sf-metrics-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:8px; }
-  .sf-shell .sf-home-dashboard .sf-metric-card { min-height:82px;padding:11px;gap:9px; }
-  .sf-shell .sf-home-dashboard .sf-metric-icon { width:34px;height:34px; }
-  .sf-shell .sf-home-dashboard .sf-metric-card strong { font-size:21px; }
-  .sf-shell .sf-home-dashboard-grid { gap:13px; }
-  .sf-shell .sf-home-platform-column .sf-platform-grid { grid-template-columns:minmax(0,1fr); }
+  .sf-shell .sf-overview-stat-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .sf-shell .sf-overview-stat-cell { min-height:82px;padding:11px;gap:9px; }
+  .sf-shell .sf-overview-stat-icon { width:34px;height:34px; }
+  .sf-shell .sf-overview-stat-copy strong { font-size:21px; }
+  .sf-shell .sf-home-platform-strip .sf-platform-grid { grid-template-columns:minmax(0,1fr); }
   .sf-shell .sf-home-runtime-panel,
-  .sf-shell .sf-home-main-column .sf-recent-section,
-  .sf-shell .sf-home-platform-column .sf-platform-section { padding:13px; }
+  .sf-shell .sf-home-dashboard .sf-recent-section,
+  .sf-shell .sf-home-platform-strip>.sf-platform-section { padding:13px; }
 }
 
-/* Platform pages: persistent 276px master list + independent detail workspace. */
+/* =========================================================================
+   Platform pages: persistent 276px master list + independent detail workspace.
+   ========================================================================= */
+
 .sf-shell .sf-platform-master-detail {
   display:grid;
   grid-template-columns:minmax(245px,276px) minmax(0,1fr);
