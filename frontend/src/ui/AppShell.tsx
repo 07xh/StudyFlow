@@ -177,7 +177,7 @@ export function AppShell({
         </div>
       </div>
       <div className="sf-workspace-progress" aria-label={currentCourseTitle?"当前课程进度":"平台进度概览"}>
-        {page.startsWith("platform-")?<div className="sf-workspace-progress-layout">
+        {(page==="platform-zhidao"||page==="platform-yuketang"||page==="platform-xuexitong"||page==="platform-ucampus")?<div className="sf-workspace-progress-layout">
           <div className="sf-workspace-progress-summary">
             <div className="sf-workspace-progress-head">
               <div className="sf-workspace-progress-course">
