@@ -133,6 +133,7 @@ async function openCourse(page){
     assert.equal(await page.locator('.sf-course-master-pane').isVisible(),true,'Desktop keeps the course list beside the detail workspace');
     assert.equal(await page.locator('.sf-course-back').isVisible(),false,'Desktop does not duplicate the persistent course list with a back button');
    }
+   await page.locator('main').evaluate(element=>{element.scrollTop=0;});
    await page.screenshot({path:path.join(output,'course-detail-light-'+width+'.png'),fullPage:false});
    if(width===1280){
     await page.getByRole('button',{name:/课程列表/}).count().then(count=>assert.equal(count,0));
@@ -148,6 +149,7 @@ async function openCourse(page){
   await installFixture(darkContext);
   const darkPage=await darkContext.newPage();darkPage.on('pageerror',error=>failures.push(error.message));
   await openCourse(darkPage);
+  await darkPage.locator('main').evaluate(element=>{element.scrollTop=0;});
   await darkPage.screenshot({path:path.join(output,'course-detail-dark-1280.png'),fullPage:false});
   assert.deepEqual(failures,[],'Light and dark course workspaces must not emit browser runtime errors');
   await darkContext.close();
