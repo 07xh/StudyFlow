@@ -748,19 +748,19 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             <ListChecks size={15}/>全自动掌握度
           </button>}
           <button className="secondary sf-course-settings-action" type="button"
-            aria-expanded={course.platform==="zhidao"||course.platform==="xuexitong"?zhsCourseSettingsOpen:undefined}
+            aria-expanded={course.platform!=="yuketang"?zhsCourseSettingsOpen:undefined}
             onClick={()=>{
               setCourseLogsOpen(false);
-              if(course.platform==="zhidao"||course.platform==="xuexitong"){
+              if(course.platform!=="yuketang"){
                 setPlatformSettingsOpen(null);
                 setZhsCourseSettingsOpen(true);
               }else{
                 openPlatformSettings(course.platform,"parameters");
               }
             }}>
-            <SlidersHorizontal size={15}/>{course.platform==="zhidao"||course.platform==="xuexitong"?"本课参数":"平台设置"}
+            <SlidersHorizontal size={15}/>{course.platform==="ucampus"?"本课监控":course.platform==="yuketang"?"平台设置":"本课参数"}
           </button>
-          {(course.platform==="zhidao"||course.platform==="xuexitong")&&<button className="secondary sf-course-platform-settings-action" type="button" onClick={()=>openPlatformSettings(course.platform,"parameters")}>平台设置</button>}
+          {course.platform!=="yuketang"&&<button className="secondary sf-course-platform-settings-action" type="button" onClick={()=>openPlatformSettings(course.platform,"parameters")}>平台设置</button>}
           <button className="secondary sf-course-logs-action" type="button"
             onClick={()=>{setPlatformSettingsOpen(null);setCourseLogsOpen(true);}}>日志与诊断</button>
           {!catalogOnly&&<button className="secondary" onClick={()=>{setCourseLogsOpen(false);setPage("tasks");}}>运行任务</button>}
@@ -841,6 +841,28 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             connected={platforms.yuketang.status==="connected"} scopeDirty={scopeDirty}/>
         </CollapsibleSection>
       </>}
+      {course.platform==="ucampus"&&<SettingsDialog open={zhsCourseSettingsOpen} dark={dark} drawer
+        title="本课监控" kicker={"U校园 · "+course.title} onClose={()=>setZhsCourseSettingsOpen(false)}
+        footer={<><span className="sf-course-settings-draft-note">仅显示只读监控信息</span>
+          <button type="button" className="primary" onClick={()=>setZhsCourseSettingsOpen(false)}>完成</button></>}>
+        <div className="sf-course-prototype-form">
+          <section className="sf-course-setting-group" aria-label="当前课程监控信息">
+            <div className="sf-course-setting-row">
+              <div className="sf-course-setting-copy"><strong>只读监控模式</strong><small>课程进度以服务器返回为准</small></div>
+              <span className="sf-course-readonly-status">仅读取状态</span>
+            </div>
+            <div className="sf-course-setting-row">
+              <div className="sf-course-setting-copy"><strong>平台连接状态</strong><small>当前会话状态</small></div>
+              <span className="sf-course-readonly-status">{({connected:"已连接",connecting:"连接中",not_connected:"未连接",error:"连接异常"} as const)[platforms.ucampus.status]}</span>
+            </div>
+            <div className="sf-course-setting-row">
+              <div className="sf-course-setting-copy"><strong>服务器确认进度</strong><small>未核验或过期记录不显示为已确认</small></div>
+              <span className="sf-course-readonly-value">{!course.stale&&course.progress_evidence==="server_verified"&&typeof course.progress_percent==="number"&&Number.isFinite(course.progress_percent)?course.progress_percent+"%":"待核验"}</span>
+            </div>
+          </section>
+          <p className="sf-course-settings-draft-note">详细单元状态及核验结果可在课程工作台查看。</p>
+        </div>
+      </SettingsDialog>}
       {course.platform==="zhidao"&&<SettingsDialog
         wide
         open={masteryDialogCourseKey===course.course_id} dark={dark}

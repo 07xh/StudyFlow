@@ -24,12 +24,12 @@ test("selected course offers one parameter entry and hides duplicate ZHS entry",
   assert.ok(start>0&&end>start);
   const course=app.slice(start,end);
   assert.equal((course.match(/className="secondary sf-course-settings-action"/g)||[]).length,1);
-  assert.match(course,/if\(course\.platform==="zhidao"\|\|course\.platform==="xuexitong"\)/);
+  assert.match(course,/if\(course\.platform!=="yuketang"\)/);
   assert.match(course,/onCourseSettingsClose=\{\(\)=>setZhsCourseSettingsOpen\(false\)\}/);
   assert.match(runtime,/hideTrigger=\{detailMode\}/);
   assert.match(zhs,/!hideTrigger&&<button/);
   assert.match(course,/sf-course-platform-settings-action/);
-  assert.match(course,/\?"本课参数":"平台设置"\}\s*<\/button>/);
+  assert.match(course,/course\.platform==="ucampus"\?"本课监控":course\.platform==="yuketang"\?"平台设置":"本课参数"/);
   assert.match(course,/parametersOpen=\{zhsCourseSettingsOpen\}/);
   assert.match(zhs,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课参数设置" drawer/);
 });
@@ -142,4 +142,14 @@ test("course drawer playback preference uses native accessible range and prototy
  assert.match(source,/className="sf-course-setting-segment" role="group"/);
  assert.match(css,/\.sf-course-setting-segment\{[^}]*gap:2px;padding:2\.5px/);
  assert.match(css,/\.sf-course-range::-webkit-slider-thumb\{[^}]*width:17px;height:17px/);
+});
+
+test("UCampus course drawer displays evidence without adding editable or fabricated options",()=>{
+ const app=fs.readFileSync(path.join(root,"App.tsx"),"utf8");
+ const block=app.slice(app.indexOf('{course.platform==="ucampus"&&<SettingsDialog'),app.indexOf('{course.platform==="zhidao"&&<SettingsDialog'));
+ assert.match(block,/title="本课监控"/);
+ assert.match(block,/仅显示只读监控信息/);
+ assert.match(block,/course\.progress_evidence==="server_verified"/);
+ assert.match(block,/!course\.stale/);
+ assert.doesNotMatch(block,/<(?:input|select|textarea)\b|operation:|保存参数|恢复默认/);
 });
