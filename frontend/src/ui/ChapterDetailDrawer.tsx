@@ -43,6 +43,8 @@ export function ChapterDetailDrawer({item,onClose}:ChapterDetailDrawerProps){
   function onBackdrop(event:MouseEvent<HTMLDivElement>){
     if(event.target===event.currentTarget)onClose();
   }
+  const percent=item.verified&&typeof item.percent==="number"&&Number.isFinite(item.percent)
+    ?Math.max(0,Math.min(100,item.percent)):null;
   const toneColor=item.statusTone==="done"?"var(--sf-ok)"
     :item.statusTone==="active"?"var(--sf-accent)"
     :item.statusTone==="warn"?"var(--sf-warn)":"var(--sf-ink-2)";
@@ -86,13 +88,13 @@ export function ChapterDetailDrawer({item,onClose}:ChapterDetailDrawerProps){
         <div style={{display:"flex",justifyContent:"space-between",gap:12,alignItems:"baseline"}}>
           <span style={{fontSize:13,color:"var(--sf-ink-2)"}}>服务器进度</span>
           <strong style={{fontSize:19,color:"var(--sf-ink)",fontVariantNumeric:"tabular-nums"}}>
-            {item.percent===null?"暂无可确认数值":item.percent.toFixed(1)+"%"}
+            {percent===null?"暂无可确认数值":percent.toFixed(1)+"%"}
           </strong>
         </div>
-        {item.percent!==null&&<div className="sf-track" role="progressbar"
+        {percent!==null&&<div className="sf-track" role="progressbar"
           aria-label="服务器进度" aria-valuemin={0} aria-valuemax={100}
-          aria-valuenow={Math.max(0,Math.min(100,item.percent))}>
-          <div className="sf-track-confirmed" style={{width:Math.max(0,Math.min(100,item.percent))+"%"}}/>
+          aria-valuenow={percent}>
+          <div className="sf-track-confirmed" style={{width:percent+"%"}}/>
         </div>}
         <p style={{margin:0,fontSize:12,lineHeight:1.6,color:"var(--sf-ink-2)"}}>
           {item.detail??"此面板只展示平台返回的章节记录，不根据本机播放状态推算完成进度。"}
