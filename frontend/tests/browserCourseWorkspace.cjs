@@ -121,7 +121,7 @@ async function openCourse(page){
    const page=await context.newPage();page.on('pageerror',error=>failures.push(error.message));
    await openCourse(page);
    assert.equal(await page.getByRole('heading',{name:courseTitle,exact:true}).count(),1,'The selected course title appears once in its detail hero');
-   assert.equal(await page.locator('.sf-course-master-detail.has-selection').count(),1);
+   assert.equal(await page.locator('.sf-platform-master-detail.has-selection').count(),1);
    if(width<=720){
     assert.equal(await page.locator('.sf-course-master-pane').isVisible(),false,'The mobile master pane hides after selecting a course');
     assert.equal(await page.getByRole('button',{name:/课程列表/}).isVisible(),true,'Mobile detail keeps an explicit return-to-list action');
