@@ -2,6 +2,7 @@ import {useEffect,useRef,useState,type ReactNode,type KeyboardEvent} from "react
 import {createPortal} from "react-dom";
 import {Search,AlertTriangle,LayoutDashboard,BookOpen,Settings,Activity,Database,X} from "lucide-react";
 import {titles,providers,evidenceLabel,type Page,type RecordItem} from "./model";
+import {activateDialog,trapDialogTab} from "../ui/modalInteraction";
 
 // Original HTML modal wrappers and 560px/400px dimensions. Only preview-local actions.
 function Modal({label,command=false,wide=false,children,onClose,onKeys}:{label:string;command?:boolean;wide?:boolean;children:ReactNode;onClose:()=>void;onKeys?:(e:KeyboardEvent<HTMLDivElement>)=>void}){
@@ -9,19 +10,18 @@ function Modal({label,command=false,wide=false,children,onClose,onKeys}:{label:s
  const callback=useRef(onClose);callback.current=onClose;
  const [open,setOpen]=useState(false);
  useEffect(()=>{
-  const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
-  const overflow=document.body.style.overflow;document.body.style.overflow="hidden";
-  const frame=requestAnimationFrame(()=>{setOpen(true);panel.current?.querySelector<HTMLElement>("[data-initial-focus]")?.focus();});
-  return()=>{cancelAnimationFrame(frame);document.body.style.overflow=overflow;previous?.focus();};
+  const release=activateDialog(()=>panel.current?.querySelector<HTMLElement>("[data-initial-focus]")??null,()=>panel.current);
+  const frame=requestAnimationFrame(()=>setOpen(true));
+  return()=>{cancelAnimationFrame(frame);release();};
  },[]);
  return createPortal(<div className={"sf-modal-overlay fixed inset-0 z-50 flex justify-center px-4 "+(command?"items-start pt-[11vh]":"items-center")+(open?" is-open":"")} role="dialog" aria-modal="true" aria-label={label}
  onMouseDown={e=>{if(e.target===e.currentTarget)callback.current();}} onKeyDown={e=>{
   if(e.nativeEvent.isComposing||e.keyCode===229)return;
   if(e.key==="Escape"){e.preventDefault();e.stopPropagation();callback.current();return;}
-  if(e.key==="Tab"){const els=panel.current?.querySelectorAll<HTMLElement>("input:not([disabled]),button:not([disabled])");if(els?.length){const first=els[0],last=els[els.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}
+  trapDialogTab(e,panel.current);
   onKeys?.(e);
  }}>
- <div ref={panel} className={"sf-modal-dialog w-full rounded-2xl overflow-hidden "+(command?"max-w-[560px]":wide?"max-w-[460px] p-5":"max-w-[400px] p-5")}>{children}</div></div>,document.body);
+ <div ref={panel} tabIndex={-1} className={"sf-modal-dialog w-full rounded-2xl overflow-hidden "+(command?"max-w-[560px]":wide?"max-w-[460px] p-5":"max-w-[400px] p-5")}>{children}</div></div>,document.body);
 }
 export function ConfirmPreview({onClose,onConfirm}:{onClose:()=>void;onConfirm:()=>void}){
  return <Modal label="操作确认" onClose={onClose}><div className="flex items-start gap-3.5"><span className="sf-icon-sq sf-icon-sq-lg sf-sq-orange"><AlertTriangle size={20}/></span><div className="min-w-0 flex-1"><h2 className="text-[16px] font-bold sf-ink">切换为空态？</h2><p className="sf-meta mt-1 leading-relaxed">仅隐藏本页的视觉测试样例，不影响正式课程记录或账号。</p></div></div><div className="mt-5 flex items-center justify-end gap-2"><button type="button" data-initial-focus className="sf-btn-ghost px-4 py-1.5 rounded-full text-[13px]" onClick={onClose}>取消</button><button type="button" className="sf-btn-primary px-4 py-1.5 rounded-full text-[13px]" onClick={onConfirm}>确认切换</button></div></Modal>;

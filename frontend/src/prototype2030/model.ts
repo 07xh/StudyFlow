@@ -4,6 +4,7 @@ export type Page="overview"|Provider|"qbank"|"engine"|"settings";
 export type ThemeMode="light"|"dark"|"system";
 export type Lesson={id:string;title:string;group:string;kind:string;duration:string;status:"read"|"unknown";percent:number|null;evidence?:"sample"|"server_verified"|"platform_flag"|"unknown";serverCompleted?:boolean|null;verifiedAt?:string};
 export type RecordItem={id:string;platform:Provider;title:string;percent:number|null;lessons:Lesson[];evidence?:"sample"|"server_verified"|"unknown";metricLabel?:string;metricDetail?:string;lessonsAvailable?:boolean;verifiedAt?:string};
+export type RuntimeSlot={id:string;runner:string;platform:Provider;courseId:string|null;courseTitle?:string;state:string;percent:number|null;evidence?:RecordItem["evidence"]};
 export const titles:Record<Page,string>={overview:"总览与并发",xuexitong:"学习通",zhidao:"知到",yuketang:"雨课堂",ucampus:"U校园（只读）",qbank:"题库中心",engine:"运行与诊断",settings:"系统设置"};
 export function percentLabel(pct:number|null){
  return pct!==null&&Number.isFinite(pct)&&pct>=0&&pct<=100?(pct===100?"100":(Math.floor(pct*10)/10).toFixed(1))+"%":"—";

@@ -8,3 +8,8 @@ export const fixtures:RecordItem[]=[
  {id:"sample-3",platform:"yuketang",evidence:"sample",title:"高等数学（视觉测试）",percent:null,lessons:[chapter("1","函数与极限","第一章 函数",null)]},
  {id:"sample-4",platform:"ucampus",evidence:"sample",title:"大学英语（视觉测试）",percent:null,lessons:[chapter("1","Unit 1 · Reading","Unit 1",null)]}
 ];
+
+export const fixtureRuntimeSlots=[
+ {id:"zhs",runner:"知到 ZHS 原版",platform:"zhidao",courseId:"sample-2",courseTitle:"大学计算机基础（视觉测试）",state:"running",percent:75,evidence:"sample"},
+ {id:"yuketang",runner:"雨课堂批量任务",platform:"yuketang",courseId:"sample-3",courseTitle:"高等数学（视觉测试）",state:"idle",percent:null,evidence:"unknown"}
+] as const;

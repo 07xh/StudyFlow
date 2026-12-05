@@ -2,14 +2,15 @@ import {useEffect,useRef,useState,type ReactNode} from "react";
 import {BookOpen,Check,ChevronDown,ChevronRight,Palette,PanelLeft,DownloadCloud,Info,ShieldCheck,X,RefreshCw} from "lucide-react";
 import {providers,percentLabel,evidenceLabel,recordProgressLabel,lessonEvidenceLabel,type Lesson,type RecordItem,type ThemeMode,type TaskDetail} from "./model";
 import {ProgressSurface} from "./progress";
+import {activateDialog,trapDialogTab} from "../ui/modalInteraction";
 
 /** JSX translation of the uploaded prototype's inset course row.
  * Source: renderCourseRow (2127–2177); selection and read-only display only. */
-export function CourseRow({course,selected=false,showPlatform=false,onSelect}:{course:RecordItem;selected?:boolean;showPlatform?:boolean;onSelect:()=>void}){
- return <button type="button" aria-pressed={selected} className={"sf-row px-3 py-2.5 cursor-pointer w-full text-left "+(selected?"is-selected":"")} onClick={onSelect}>
+export function CourseRow({course,selected=false,showPlatform=false,running=false,onSelect}:{course:RecordItem;selected?:boolean;showPlatform?:boolean;running?:boolean;onSelect:()=>void}){
+ return <button type="button" data-course-row="" aria-keyshortcuts="ArrowUp ArrowDown Enter" aria-pressed={selected} aria-label={course.title+(running?"，正在运行":"")+"，"+evidenceLabel(course)+"，"+percentLabel(course.percent)} className={"sf-row sf-course-row px-3 py-2.5 cursor-pointer w-full text-left "+(selected?"is-selected ":"")+(running?"is-running":"")} onClick={onSelect}>
   <span className="flex items-center justify-between gap-2.5">
    <span className="min-w-0 flex-1">
-    <span className="flex items-baseline gap-1.5"><span className="text-left text-[15px] leading-snug font-medium sf-ink-2 line-clamp-2">{course.title}</span>{showPlatform&&<span className="text-[13px] sf-ink-3 flex-shrink-0">· {providers.find(p=>p.id===course.platform)?.name}</span>}</span>
+    <span className="flex items-baseline gap-1.5"><span className="text-left text-[15px] leading-snug font-medium sf-ink-2 line-clamp-2">{course.title}</span>{running&&<span className="sf-status-pill sf-running-pill">运行中</span>}{showPlatform&&<span className="text-[13px] sf-ink-3 flex-shrink-0">· {providers.find(p=>p.id===course.platform)?.name}</span>}</span>
     <span className="sf-meta mt-0.5 tabular-nums flex items-center gap-1.5"><span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{background:"var(--sf-ink-3)"}}/><span>{evidenceLabel(course)}</span><span className="sf-ink-3">· {percentLabel(course.percent)}</span></span>
    </span><ChevronRight size={14} className="sf-ink-3 flex-shrink-0"/>
   </span>
@@ -45,14 +46,9 @@ export function CourseDetail({course,onLesson,chapterState,onRefresh}:{course:Re
 export function LessonDrawer({course,lesson,onClose,taskDetails,taskState}:{course:RecordItem;lesson:Lesson;onClose:()=>void;taskDetails?:TaskDetail[];taskState?:{status:"loading"|"error"|"ready";message?:string}}){
  const closeRef=useRef<HTMLButtonElement>(null),panelRef=useRef<HTMLDivElement>(null);
  const callback=useRef(onClose);callback.current=onClose;
- useEffect(()=>{
-  const previous=document.activeElement instanceof HTMLElement?document.activeElement:null;
-  const overflow=document.body.style.overflow;document.body.style.overflow="hidden";
-  const frame=requestAnimationFrame(()=>closeRef.current?.focus());
-  return()=>{cancelAnimationFrame(frame);document.body.style.overflow=overflow;previous?.focus();};
- },[]);
- return <div className="sf-drawer-overlay is-open fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="章节详情" onClick={e=>{if(e.target===e.currentTarget)onClose();}} onKeyDown={e=>{if(e.nativeEvent.isComposing)return;if(e.key==="Escape"){e.stopPropagation();callback.current();}if(e.key==="Tab"){const els=panelRef.current?.querySelectorAll<HTMLButtonElement>("button:not([disabled])");if(!els?.length)return;const first=els[0],last=els[els.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}}}>
-  <div ref={panelRef} className="sf-drawer-panel w-full max-w-[420px] h-full overflow-y-auto p-5 flex flex-col justify-between">
+ useEffect(()=>activateDialog(()=>closeRef.current,()=>panelRef.current),[]);
+ return <div className="sf-drawer-overlay is-open fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="章节详情" onClick={e=>{if(e.target===e.currentTarget)onClose();}} onKeyDown={e=>{if(e.nativeEvent.isComposing||e.keyCode===229)return;if(e.key==="Escape"){e.preventDefault();e.stopPropagation();callback.current();return;}trapDialogTab(e,panelRef.current);}}>
+  <div ref={panelRef} tabIndex={-1} className="sf-drawer-panel w-full max-w-[420px] h-full overflow-y-auto p-5 flex flex-col justify-between">
    <div style={{display:"flex",flexDirection:"column",gap:16}}><div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,paddingBottom:14,borderBottom:"1px solid var(--sf-border)"}}><div className="min-w-0"><div className="sf-meta">{providers.find(p=>p.id===course.platform)?.name} · {lesson.group}</div><h2 className="sf-h2 mt-1">{lesson.title}</h2></div><button ref={closeRef} type="button" className="sf-toolbar-icon w-7 h-7 flex items-center justify-center" onClick={onClose} aria-label="关闭"><X size={16}/></button></div>
    <ProgressSurface pct={lesson.percent} label={course.evidence==="sample"?"样例记录进度":"平台记录进度"}/>
    <div className="sf-t2 px-3.5 py-1 sf-inset-list">{[["所属课程",course.title],["资源类型与时长",lesson.kind+" · "+lesson.duration],["核验状态",lessonEvidenceLabel(lesson)],["核验时间",lesson.verifiedAt??"未知"]].map(([label,value])=><div className="flex justify-between gap-3 py-3 text-[13px]" key={label}><span className="sf-ink-2">{label}</span><span className="sf-ink text-right">{value}</span></div>)}</div></div>
