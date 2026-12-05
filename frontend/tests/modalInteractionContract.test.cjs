@@ -51,7 +51,9 @@ test("draft changes require explicit discard and saving blocks settings navigati
  const panel=read("components/XuexitongPanels.tsx");
  assert.match(app,/if\(settingsDraft.saving\)return/);
  assert.match(app,/if\(settingsDraft.dirty\)\{pendingSettingsNavigation.current=action/);
- assert.match(app,/onClose=\{closePlatformSettings\}/);
+ assert.match(app,/className="secondary sf-platform-settings-back" onClick=\{closePlatformSettings\}/);
+ assert.match(app,/function closePlatformSettings\(\)[\s\S]*guardSettingsNavigation\(\(\)=>/);
+ assert.match(app,/page==="platform-settings"&&platformSettingsOpen&&renderPlatformSettingsPage/);
  assert.match(app,/onDraftChange=\{setSettingsDraft\}/);
  assert.match(app,/onConfirm=\{\(\)=>resolveSettingsDiscard\(true\)\}/);
  assert.match(app,/onCancel=\{\(\)=>resolveSettingsDiscard\(false\)\}/);
