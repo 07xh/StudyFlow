@@ -23,7 +23,7 @@ test("new dashboard keeps platform-owned login and task panels",()=>{
  const landing=app.slice(app.indexOf('const renderPlatformDetail='),app.indexOf('async function configureFromPanel'));
  assert.match(settings,/<PlatformCard/);
  assert.doesNotMatch(landing,/<PlatformCard|<YuketangContentPanel|<RuntimeTaskList/);
- assert.match(landing,/renderCourses\(platform\)/);
+ assert.match(landing,/renderCourses\(platform,selected\?\.course_id\?\?""\)/);
  assert.match(app,/platformLoginExpanded/);
  assert.match(app,/Record<Platform,boolean>/);
  assert.match(app,/expanded=\{platformLoginExpanded\[platform\]\}/);
