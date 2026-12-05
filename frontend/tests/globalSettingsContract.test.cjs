@@ -46,7 +46,7 @@ test("About and Open Source remains product-scoped; legal documents read inline 
  assert.match(about,/data-document-id=\{item.id\}/);
  assert.match(about,/querySelector<HTMLButtonElement>/);
  assert.match(about,/event.key==="Escape"/);
- assert.match(about,/closest\("\.main"\)/);
+ assert.match(about,/closest(?:<HTMLElement>)?\("\.main"\)/);
  assert.doesNotMatch(about,/sf-document-overlay/);
  assert.doesNotMatch(account,/view==="about"|sf-document-overlay|documentBusy/);
  assert.match(css,/@media\(max-width:460px\)/);
