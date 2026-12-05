@@ -35,17 +35,17 @@ export function CourseRecordToolbar({
     if(searchOpen)closeSearch();
     else setSearchOpen(true);
   };
-  return <div className="sf-record-toolbar" aria-label="章节学习记录筛选">
-    <div className="sf-record-toolbar-main">
-      <div className="sf-ykt-progress-filters sf-record-status-tabs" role="group" aria-label="筛选学习状态">
+  return <div className="sf-preview-record-toolbar" aria-label="章节学习记录筛选">
+    <div className="sf-preview-record-toolbar-main">
+      <div className="sf-preview-segment sf-segment" role="group" aria-label="筛选学习状态">
         {filters.map(option=><button key={option.id} type="button"
-          className={activeFilter===option.id?"active":""}
+          className={"sf-segment-btn"+(activeFilter===option.id?" is-active":"")}
           aria-pressed={activeFilter===option.id}
           onClick={()=>onFilter(option.id)}>
           {option.label}<span>{option.count}</span>
         </button>)}
       </div>
-      <div className="sf-record-toolbar-actions">
+      <div className="sf-preview-record-actions">
         <label className="sf-record-chapter-select">
           <span className="sf-visually-hidden">章节筛选</span>
           <select aria-label="章节筛选" value={chapter} onChange={event=>onChapter(event.target.value)}>
@@ -90,16 +90,16 @@ type ChapterGroupProps={
 /** Same chapter accordion across providers, retaining provider-specific lesson rows. */
 export function CourseChapterGroup({title,meta,expanded,onToggle,children}:ChapterGroupProps){
   const detailId=useId();
-  return <section className="sf-ykt-chapter-group sf-record-chapter">
-    <button type="button" className="sf-ykt-chapter-toggle"
+  return <section className="sf-preview-chapter-group">
+    <button type="button" className="sf-preview-chapter-toggle"
       aria-expanded={expanded} aria-controls={detailId} onClick={onToggle}>
-      <span className="sf-ykt-chapter-name">
+      <span className="sf-preview-chapter-name">
         {expanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}
         <strong>{title}</strong>
       </span>
-      <span className="sf-ykt-chapter-stats">{meta}</span>
+      <span className="sf-preview-chapter-stats">{meta}</span>
     </button>
-    {expanded&&<div className="sf-zd-detail-list sf-zd-detail-list-expanded sf-record-chapter-rows"
+    {expanded&&<div className="sf-zd-detail-list sf-zd-detail-list-expanded sf-record-chapter-rows sf-preview-chapter-rows"
       id={detailId}>{children}</div>}
   </section>;
 }

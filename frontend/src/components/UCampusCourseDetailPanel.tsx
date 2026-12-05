@@ -59,7 +59,7 @@ export function UCampusCourseDetailPanel({course,desktop}:{course:Course;desktop
      (t.title||"").toLowerCase().includes(normalizedSearch)||
      labelType(t.type).toLowerCase().includes(normalizedSearch)));
 
-  return <section aria-label="U校园真实单元与任务" className="sf-xxt-catalog">
+  return <section aria-label="U校园真实单元与任务" className="sf-xxt-catalog sf-preview-chapters">
     <div className="section-head sf-xxt-heading">
       <div>
         <h3>单元与任务</h3>

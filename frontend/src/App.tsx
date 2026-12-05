@@ -699,8 +699,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         ?mergeZhidaoEvidence(previous.zhidao.courses,list):list}}));
     const scope="course:"+course.platform+":"+course.course_id+":";
     const catalogOnly=course.platform==="xuexitong"||course.platform==="ucampus";
-    return <section className="sf-course-workspace" aria-label={course.title+" · 课程工作台"}>
-      <div className="sf-course-detail-topline">
+    return <section className="sf-course-workspace sf-preview-detail" aria-label={course.title+" · 课程工作台"}>
+      <div className="sf-course-detail-topline sf-preview-detail-heading">
         <div className="sf-course-context">
           <button className="secondary sf-course-back" type="button" onClick={()=>enterCourses(course.platform)}><ArrowLeft size={15}/>课程列表</button>
           <h2 title={course.title}>{course.title}</h2>
@@ -728,7 +728,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           {!catalogOnly&&<button className="secondary" onClick={()=>{setCourseLogsOpen(false);setPage("tasks");}}>运行任务</button>}
         </div>
       </div>
-      <section className="sf-course-playback-stage" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
+      <section className="sf-course-playback-stage sf-preview-detail-card" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
         <div className="sf-course-player-heading">
           <h3>{catalogOnly?"任务模块状态":"播放控制"}</h3>
           <span className="sf-visually-hidden">{catalogOnly?"本机执行记录与服务端核验分开展示":"运行状态与课程进度分别显示，互不替代"}</span>

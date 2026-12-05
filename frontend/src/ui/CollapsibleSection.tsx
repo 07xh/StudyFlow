@@ -61,14 +61,14 @@ export function CollapsibleSection({id,title,children,defaultExpanded=true,expan
     });
   }
 
-  return <section className="sf-fold">
-    <button type="button" className="sf-fold-toggle" onClick={toggle}
+  return <section className="sf-preview-fold sf-t1">
+    <button type="button" className="sf-preview-fold-toggle" onClick={toggle}
       aria-expanded={expanded} aria-controls={controlsId}
       aria-label={title+(expanded?"，收起":"，展开")}>
       <strong>{title}</strong>
-      <ChevronDown size={17} className={expanded?"":"sf-fold-chevron-closed"}/>
+      <ChevronDown size={17} className={expanded?"sf-preview-chevron is-rotated":"sf-preview-chevron"}/>
     </button>
-    <div className="sf-fold-body" id={controlsId} hidden={!expanded}>
+    <div className="sf-preview-fold-body" id={controlsId} hidden={!expanded}>
       {lazy&&!everExpanded?null:children}
     </div>
   </section>;

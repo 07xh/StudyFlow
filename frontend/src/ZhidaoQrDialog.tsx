@@ -91,8 +91,8 @@ export default function ZhidaoQrDialog({dark,onClose,onVerified}:Props){
   };
   const image=state.image_png_base64;
   const showImage=(state.stage==="ready"||state.stage==="requesting")&&Boolean(image);
-  return createPortal(<div className="qr-backdrop" data-theme={dark?"dark":"light"} role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)void cancel();}}>
-    <section className="qr-dialog" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+  return createPortal(<div className="qr-backdrop sf-preview-theme sf-preview-qr-overlay" data-theme={dark?"dark":"light"} role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)void cancel();}}>
+    <section className="qr-dialog sf-preview-qr-dialog" role="dialog" aria-modal="true" aria-labelledby="qr-title">
       <div className="qr-header"><h3 id="qr-title">知到扫码登录</h3>
         <button className="qr-icon-button" aria-label="关闭扫码窗口" onClick={()=>void cancel()}><X size={19}/></button>
       </div>

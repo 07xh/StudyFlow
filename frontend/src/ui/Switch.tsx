@@ -6,10 +6,10 @@ type Props=Omit<InputHTMLAttributes<HTMLInputElement>,"type"|"onChange">&{
 
 /** StudyFlow switch built on the native checkbox control. */
 export function Switch({className="",onChange,...inputProps}:Props){
-  const classes=["sf-switch",className].filter(Boolean).join(" ");
+  const classes=["sf-preview-switch",className].filter(Boolean).join(" ");
   return <span className={classes}>
     <input {...inputProps} type="checkbox" role="switch"
       onChange={event=>onChange?.(event.currentTarget.checked,event)}/>
-    <span aria-hidden="true" className="sf-switch-thumb"/>
+    <span aria-hidden="true" className="sf-preview-switch-knob"/>
   </span>;
 }

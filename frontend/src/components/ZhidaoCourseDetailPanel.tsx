@@ -154,7 +154,7 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
   };
   const evidence=currentDetail?.stale?"历史缓存":currentDetail?.verified?"服务端记录":"未核验";
   const completeLabel=currentDetail?.verified&&!currentDetail.stale?"服务端已完成":"记录已完成";
-  return <section className="course-v2-detail sf-zhidao-course-detail sf-unified-records"
+  return <section className="course-v2-detail sf-zhidao-course-detail sf-unified-records sf-preview-chapters"
     aria-label="课程章节进度">
     <div className="sf-zd-detail-heading">
       <div>

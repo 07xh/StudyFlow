@@ -204,7 +204,7 @@ export function XuexitongCourseDetailPanel({course,desktop}:{
     return ()=>{live=false;};
   },[desktop,course.course_id,expanded,revision]);
 
-  return <section aria-label="学习通章节与任务点" className="sf-xxt-catalog">
+  return <section aria-label="学习通章节与任务点" className="sf-xxt-catalog sf-preview-chapters">
     <div className="section-head sf-xxt-heading">
       <div>
         <h3>章节与任务点</h3>

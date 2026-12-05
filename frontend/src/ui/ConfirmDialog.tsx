@@ -50,11 +50,11 @@ export function ConfirmDialog({
   }
 
   return createPortal(
-    <div className="sf-dialog-overlay" data-theme={dark?"dark":"light"}
+    <div className="sf-dialog-overlay sf-preview-theme sf-preview-confirm-overlay" data-theme={dark?"dark":"light"}
       onMouseDown={onBackdrop}>
       <section ref={dialogRef} role={danger?"alertdialog":"dialog"} aria-modal="true"
         aria-labelledby={titleId} aria-describedby={detailId}
-        className="sf-dialog" tabIndex={-1} onKeyDown={onKeyboard}>
+        className="sf-dialog sf-preview-confirm-dialog" tabIndex={-1} onKeyDown={onKeyboard}>
         <div className="sf-dialog-heading">
           <span className={danger?"sf-dialog-symbol danger":"sf-dialog-symbol"}>
             {danger?<AlertTriangle size={21}/>:<ShieldCheck size={21}/>}

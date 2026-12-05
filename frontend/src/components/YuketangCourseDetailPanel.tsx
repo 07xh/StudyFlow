@@ -349,7 +349,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
     setExpanded(Object.fromEntries(chapters.map(([name])=>[name,open])));
   };
 
-  return <section className="sf-ykt-course-chapters course-v2-detail sf-zhidao-course-detail sf-unified-records"
+  return <section className="sf-ykt-course-chapters course-v2-detail sf-zhidao-course-detail sf-unified-records sf-preview-chapters"
     aria-label="雨课堂章节学习进度">
     <div className="sf-zd-detail-heading">
       <div>

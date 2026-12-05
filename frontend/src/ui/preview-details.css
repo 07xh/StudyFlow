@@ -1,0 +1,34 @@
+/* Native preview primitives, bound to existing course record state. */
+.sf-preview-shell .sf-segment{
+      position: relative;
+      background: var(--sf-segment-bg);
+      border: 1px solid var(--sf-border);
+      border-radius: 10px;
+      padding: 2.5px;
+      display: inline-flex;
+      gap: 2px;
+    }
+.sf-preview-shell .sf-segment-btn{ position: relative; z-index: 1; padding: 4px 12px; border-radius: 7.5px; font-size: 13px; font-weight: 500; color: var(--sf-ink-2); white-space: nowrap; transition: color 150ms var(--sf-ease); }
+.sf-preview-shell .sf-segment-btn.is-active{ color: var(--sf-ink); font-weight: 600; }
+.sf-preview-shell .sf-segment-btn:not(.is-active):hover{ color: var(--sf-ink); }
+
+.sf-preview-shell .sf-preview-detail{min-width:0;display:grid;gap:14px}
+.sf-preview-shell .sf-preview-detail-heading{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0}
+.sf-preview-shell .sf-preview-detail-heading h2{font-size:19px;font-weight:650;color:var(--sf-ink);overflow-wrap:anywhere}
+.sf-preview-shell .sf-preview-detail-card,.sf-preview-shell .sf-preview-fold{border:1px solid var(--sf-border);border-radius:14px;background:var(--sf-surface-1);box-shadow:var(--sf-shadow-card);min-width:0;padding:14px}
+.sf-preview-shell .sf-preview-fold-toggle,.sf-preview-shell .sf-preview-chapter-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:8px 0;border:0;background:transparent;color:var(--sf-ink);font-size:14px;font-weight:600;text-align:left;cursor:pointer}
+.sf-preview-shell .sf-preview-chevron{transition:transform 220ms var(--sf-ease)}.sf-preview-shell .sf-preview-chevron.is-rotated{transform:rotate(180deg)}
+.sf-preview-shell .sf-preview-fold-body{padding-top:12px}.sf-preview-shell .sf-preview-fold-body[hidden]{display:none!important}
+.sf-preview-shell .sf-preview-chapters{background:transparent;box-shadow:none;border:0;padding:0;color:var(--sf-ink);min-width:0}
+.sf-preview-shell .sf-preview-record-toolbar{margin:10px 0;display:grid;gap:8px}
+.sf-preview-shell .sf-preview-record-toolbar-main,.sf-preview-shell .sf-preview-record-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sf-preview-shell .sf-preview-segment{display:inline-flex;flex-wrap:wrap;gap:3px;padding:3px}
+.sf-preview-shell .sf-preview-segment .sf-segment-btn{border:0;background:transparent;cursor:pointer}.sf-preview-shell .sf-preview-segment .sf-segment-btn.is-active{background:var(--sf-segment-pill);box-shadow:0 1px 3px #0001}.sf-preview-shell .sf-segment-btn span{margin-left:5px;color:var(--sf-ink-3)}
+.sf-preview-shell .sf-preview-chapter-group{border:1px solid var(--sf-border);border-radius:11px;background:var(--sf-surface-pane);padding:8px 12px;margin:8px 0}
+.sf-preview-shell .sf-preview-chapter-name{display:flex;gap:7px;align-items:center;min-width:0}.sf-preview-shell .sf-preview-chapter-stats{color:var(--sf-ink-3);font-size:12px;font-weight:400}
+.sf-preview-shell .sf-preview-chapter-rows{border-top:1px solid var(--sf-border);padding-top:8px}
+.sf-preview-shell .sf-preview-chapters :is(.sf-xxt-chapter,.sf-xxt-task-item,.sf-zd-detail-item,.sf-record-chapter-rows>*){border-color:var(--sf-border);background:var(--sf-surface-2);border-radius:10px;box-shadow:none}
+.sf-preview-shell .sf-preview-activity{padding:16px}.sf-preview-shell .sf-preview-activity-toolbar{display:flex;align-items:end;flex-wrap:wrap;gap:10px;padding:12px 0}.sf-preview-shell .sf-preview-activity-toolbar label{display:grid;gap:5px;font-size:12px;color:var(--sf-ink-2)}.sf-preview-shell .sf-preview-activity-toolbar input,.sf-preview-shell .sf-preview-activity-toolbar select{padding:7px 10px;min-height:34px}.sf-preview-shell .sf-preview-activity-search{flex:1;min-width:160px}
+.sf-preview-shell .sf-preview-activity-list{display:grid;gap:5px}.sf-preview-shell .sf-preview-activity-row{display:flex;align-items:start;gap:12px;padding:12px;min-width:0}.sf-preview-shell .sf-preview-activity-row>div{flex:1;min-width:0}.sf-preview-shell .sf-preview-activity-row strong{font-size:14px}.sf-preview-shell .sf-preview-activity-row :is(time,span,p){font-size:12px;color:var(--sf-ink-2);overflow-wrap:anywhere}.sf-preview-shell .sf-preview-activity-row time{white-space:nowrap}.sf-preview-shell .sf-preview-activity-row p{margin:5px 0}
+@media(max-width:850px){.sf-preview-shell .sf-preview-activity-row{flex-wrap:wrap}.sf-preview-shell .sf-preview-activity-row>div{flex-basis:65%}}
+@media(prefers-reduced-motion:reduce){.sf-preview-shell .sf-preview-chevron{transition:none}}

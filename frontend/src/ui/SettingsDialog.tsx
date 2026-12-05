@@ -25,9 +25,9 @@ export function SettingsDialog({open,dark,title,onClose,children,kicker="设置"
     trapDialogTab(event,panel.current);
   }
   return createPortal(
-    <div className={"app sf-shell sf-settings-overlay"+(dark?" dark":"")}
+    <div className={"app sf-shell sf-settings-overlay sf-preview-theme sf-preview-settings-overlay"+(dark?" dark":"")}
       data-theme={dark?"dark":"light"}>
-      <section className={"sf-settings-modal"+(compact?" sf-settings-modal--compact":"")+(wide?" sf-settings-modal--wide":"")} ref={panel} role="dialog" aria-modal="true"
+      <section className={"sf-settings-modal sf-preview-settings-dialog"+(compact?" sf-settings-modal--compact":"")+(wide?" sf-settings-modal--wide":"")} ref={panel} role="dialog" aria-modal="true"
         aria-labelledby={titleId} tabIndex={-1} onKeyDown={handleKeys}>
         <header className="sf-settings-modal-heading">
           <div><span className="sf-settings-modal-kicker">{kicker}</span><h2 id={titleId}>{title}</h2></div>

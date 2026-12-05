@@ -130,16 +130,16 @@ export function GlobalSettingsModal({open,dark,activeTab,onTabChange,onClose,chi
   }
   if(!mounted&&!open)return null;
   return createPortal(
-    <div className={"app sf-shell sf-global-settings-overlay"+(dark?" dark":"")}
+    <div className={"app sf-shell sf-global-settings-overlay sf-preview-theme sf-preview-settings-overlay"+(dark?" dark":"")}
       data-state={entered&&open?"open":"closed"} data-theme={dark?"dark":"light"}>
-      <section className={"sf-global-settings-modal"+(resizing?" sf-global-settings-resizing":"")}
+      <section className={"sf-global-settings-modal sf-preview-global-dialog"+(resizing?" sf-global-settings-resizing":"")}
         ref={panelRef} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onKeyDown={keydown}>
-        <aside className="sf-global-settings-nav" style={{width:shownWidth}}>
+        <aside className="sf-global-settings-nav sf-preview-settings-nav" style={{width:shownWidth}}>
           <div className="sf-global-settings-brand"><h2 id={titleId}>设置</h2></div>
           <nav aria-label="设置分类">
             {groups.map(group=><button key={group.id} type="button"
               aria-current={activeTab===group.id?"page":undefined}
-              className={activeTab===group.id?"active":""}
+              className={"sf-nav-btn"+(activeTab===group.id?" is-active":"")}
               onClick={()=>onTabChange(group.id)}>
               <group.icon size={17}/><span>{group.label}</span>
             </button>)}
