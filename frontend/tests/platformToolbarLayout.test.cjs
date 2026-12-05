@@ -27,7 +27,7 @@ test("platform settings open separately without duplicating the main workspace c
   assert.doesNotMatch(app,/<SettingsDialog open=\{platformSettingsOpen===platform\}/,
     "platform-level settings must not render as a dialog");
   assert.match(app,/page==="platform-settings"&&platformSettingsOpen&&renderPlatformSettingsPage\(platformSettingsOpen\)/);
-  assert.match(app,/className="sf-platform-settings-page"/);
+  assert.match(app,/className="sf-system-settings-page sf-platform-settings-page"/);
   assert.match(app,/id="platform:zhidao:defaults"/);
   assert.match(app,/id="platform:zhidao:progress"/);
   assert.match(app,/id="platform:zhidao:data"/);
