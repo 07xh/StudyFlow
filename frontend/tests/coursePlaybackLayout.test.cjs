@@ -8,7 +8,7 @@ test("course detail opens on playback controls without a fold gate",()=>{
   const app=read("App.tsx");
   const part=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
   assert.match(part,/aria-label=\{course\.title\+" · 课程工作台"\}/);
-  assert.match(part,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
+  assert.match(part,/<section className="sf-course-playback-stage mt-4 pt-3 border-t sf-divider" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
   assert.doesNotMatch(part,/id=\{scope\+"runtime"\}/,"running player must not be hidden behind a fold");
   assert.match(part,/view="player"[^>]*detailMode/,"Rain Classroom platform options should not repeat in the course player");
   assert.match(part,/title="课程章节与资源" defaultExpanded=\{true\}/);
