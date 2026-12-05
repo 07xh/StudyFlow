@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import { activateDialog, trapDialogTab } from "./modalInteraction";
+import "./command-palette.css";
 
 export interface CommandEntry {
   id: string;
@@ -21,6 +22,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, items, onC
   const [focusIdx, setFocusIdx] = useState(0);
   const inputRef = useRef<HTMLInputElement | null>(null);
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const listId = useId();
 
   useEffect(() => {
     if (!open) return;
@@ -57,39 +59,40 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, items, onC
   };
 
   return (
-    <div className="sf-command-overlay" role="dialog" aria-modal="true" aria-label="快捷指令面板" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={handleKeyDown}>
-      <div ref={dialogRef} tabIndex={-1} className="sf-command-dialog" style={{ maxWidth: 560, overflow: "hidden", alignSelf: "flex-start", marginTop: "11vh" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid var(--sf-border)" }}>
-          <Search size={16} style={{ color: "var(--sf-ink-3)" }} />
-          <input ref={inputRef} aria-label="搜索快捷指令" value={query} onChange={(e) => { setQuery(e.target.value); setFocusIdx(0); }} placeholder="搜索当前平台课程、功能或界面偏好…" style={{ flex: 1, minWidth: 0, background: "transparent", border: "none", outline: "none", fontSize: 14, color: "var(--sf-ink)" }} />
-          <button type="button" onClick={onClose} className="sf-toolbar-icon" style={{ padding: "2px 8px", fontSize: 12 }}>Esc</button>
+    <div className="sf-command-overlay" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }} onKeyDown={handleKeyDown}>
+      <div ref={dialogRef} tabIndex={-1} className="sf-command-dialog" role="dialog"
+        aria-modal="true" aria-label="快捷指令面板">
+        <div className="sf-command-search">
+          <Search size={16} aria-hidden="true"/>
+          <input ref={inputRef} aria-label="搜索快捷指令" aria-controls={listId}
+            aria-activedescendant={filtered[focusIdx] ? listId+"-option-"+focusIdx : undefined}
+            aria-expanded="true" value={query}
+            onChange={(e) => { setQuery(e.target.value); setFocusIdx(0); }}
+            placeholder="搜索当前平台课程、功能或界面偏好…"/>
+          <button type="button" onClick={onClose} className="sf-command-escape" aria-label="关闭快捷指令面板">Esc</button>
         </div>
-        <div style={{ maxHeight: 340, overflowY: "auto", padding: 8 }}>
+        <div id={listId} className="sf-command-results" role="listbox" aria-label="快捷指令结果">
           {filtered.length === 0 ? (
-            <div style={{ padding: "28px 16px", textAlign: "center", fontSize: 13, color: "var(--sf-ink-3)" }}>没有匹配「{query}」的结果</div>
+            <div className="sf-command-empty" role="status">没有匹配「{query}」的结果</div>
           ) : (
             filtered.map((item, idx) => (
-              <button
-                key={item.id}
-                type="button"
-                data-command-active={idx === focusIdx}
-                onMouseEnter={() => setFocusIdx(idx)}
-                onFocus={() => setFocusIdx(idx)}
-                onClick={() => { onClose(); item.onRun(); }}
-                style={{
-                  width: "100%", textAlign: "left", padding: "9px 12px", borderRadius: 11, border: "none", cursor: "pointer",
-                  display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12,
-                  background: idx === focusIdx ? "var(--sf-accent-soft)" : "transparent"
-                }}
-              >
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 500, color: "var(--sf-ink)" }}>{item.title}</div>
-                  <div style={{ fontSize: 12, color: "var(--sf-ink-2)" }}>{item.description}</div>
-                </div>
-                <span style={{ fontSize: 12, color: "var(--sf-ink-3)", flexShrink: 0 }}>{item.category}</span>
+              <button key={item.id} id={listId+"-option-"+idx} type="button" role="option"
+                aria-selected={idx === focusIdx} data-command-active={idx === focusIdx}
+                className={"sf-command-option"+(idx===focusIdx?" is-active":"")}
+                onMouseEnter={() => setFocusIdx(idx)} onFocus={() => setFocusIdx(idx)}
+                onClick={() => { onClose(); item.onRun(); }}>
+                <span className="sf-command-option-copy">
+                  <strong>{item.title}</strong>
+                  <small>{item.description}</small>
+                </span>
+                <span className="sf-command-category">{item.category}</span>
               </button>
             ))
           )}
+        </div>
+        <div className="sf-command-footer">
+          <span>↑↓ 选择 · Enter 执行 · Esc 关闭</span>
+          <span>快捷键：1–8 切页 · [ 收缩栏</span>
         </div>
       </div>
     </div>
