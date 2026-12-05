@@ -96,7 +96,7 @@ test("platform login is available first and worker status stays distinct from co
   assert.doesNotMatch(settings,/<RuntimeTaskList/,"Platform settings must not mount a second task manager");
   assert.match(settings,/打开学习任务/);
   assert.doesNotMatch(detail,/<PlatformCard|<RuntimeTaskList|<YuketangContentPanel/);
-  assert.match(detail, /renderCourses\(platform\)/);
+  assert.match(detail, /renderCourses\(platform,selected\?\.course_id\?\?""\)/);
   assert.match(playback,/sf-live-progress-summary/);
   assert.match(playback,/workerSlots\.map/);
   assert.doesNotMatch(playback,/sf-live-course-progress/);
