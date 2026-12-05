@@ -44,6 +44,14 @@ test("platform and confirmation dialogs share focus handling; system settings is
  const systemSettings=read("ui/SystemSettingsView.tsx");
  assert.match(systemSettings,/aria-label="系统设置分类"/);
  assert.doesNotMatch(systemSettings,/aria-modal|createPortal|activateDialog|trapDialogTab/);
+ const app=read("App.tsx");
+ const platformSettings=app.slice(app.indexOf("const renderPlatformSettingsPage="),app.indexOf("// Platform settings are a dedicated workspace route"));
+ assert.match(platformSettings,/className="sf-system-settings-page sf-platform-settings-page"/);
+ assert.doesNotMatch(platformSettings,/aria-modal|createPortal/);
+ assert.doesNotMatch(app,/GlobalSettingsModal/);
+ assert.equal(fs.existsSync(path.join(__dirname,"../src/ui/GlobalSettingsModal.tsx")),false);
+ assert.equal(fs.existsSync(path.join(__dirname,"../src/ui/globalSettings.css")),false);
+
 });
 
 test("draft changes require explicit discard and saving blocks settings navigation",()=>{

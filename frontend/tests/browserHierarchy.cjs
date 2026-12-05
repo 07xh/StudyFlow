@@ -207,6 +207,42 @@ const server=http.createServer((req,res)=>{
        path:path.join(output,'question-bank-'+width+'.png'),fullPage:true});
    }
 
+
+   // A clearly labeled local event fixture is injected only into this isolated
+   // Playwright context to exercise the destructive-confirmation visual state.
+   // It is not production data and never represents a platform progress value.
+   await page.evaluate(()=>{
+     localStorage.setItem("studyflow.activity.v1",JSON.stringify([{
+       id:"visual-acceptance-only",
+       at:"2026-12-05T12:00:00.000Z",
+       platform:"雨课堂",
+       action:"视觉验收示例",
+       result:"warning",
+       detail:"仅用于自动化视觉验收，不代表真实平台状态。"
+     }]));
+   });
+   await page.reload({waitUntil:'networkidle'});
+   await page.getByRole('button',{name:'日志中心',exact:true}).click();
+   assert.equal(await page.getByText('视觉验收示例',{exact:true}).count(),1,
+     'The isolated local event fixture must render as an operation record');
+   await page.getByRole('button',{name:'清空记录',exact:true}).click();
+   const clearDialog=page.getByRole('alertdialog',{name:'清空本机操作记录？'});
+   await clearDialog.waitFor({state:'visible'});
+   assert.equal(await clearDialog.getAttribute('aria-modal'),'true',
+     'Destructive confirmation must use a modal alert dialog');
+   await page.waitForFunction(()=>document.activeElement?.textContent?.trim()==='取消',
+     null,{timeout:3000});
+   assert.equal(await clearDialog.getByRole('button',{name:'清空记录',exact:true}).isDisabled(),false);
+   if(width===1280||width===720){
+     await page.mouse.move(0,0);
+     await page.screenshot({animations:'disabled',
+       path:path.join(output,'confirm-clear-logs-'+width+'.png'),fullPage:true});
+   }
+   await page.keyboard.press('Escape');
+   await clearDialog.waitFor({state:'detached'});
+   assert.equal(await page.locator('[aria-modal="true"]').count(),0,
+     'Escape closes the non-busy destructive confirmation and releases the modal lock');
+
    await context.close();
   }
   assert.deepEqual(failures,[]);console.log('Hierarchy browser smoke passed: 1280 / 960 / 720px at 125% scale.');

@@ -44,6 +44,13 @@ test("the LightC mint accent is fully replaced by semantic 2.0.30 tokens",()=>{
   assert.match(foundation,/\.sf-consent-header>span\{[^}]*background:var\(--sf-accent\)/s);
 });
 
+test("obsolete global settings modal and stylesheet stay removed",()=>{
+  const app=read("App.tsx");
+  assert.doesNotMatch(app,/GlobalSettingsModal/);
+  assert.equal(fs.existsSync(path.join(__dirname,"..","src","ui","GlobalSettingsModal.tsx")),false);
+  assert.equal(fs.existsSync(path.join(__dirname,"..","src","ui","globalSettings.css")),false);
+});
+
 test("global stylesheet is a reset, not a second visual system",()=>{
   const style=read("style.css");
   assert.doesNotMatch(style,/^\.app\s*\{/m);

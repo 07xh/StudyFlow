@@ -14,7 +14,7 @@ The supplied HTML prototype and UI Kit are the visual reference. The ZIP contain
 | Provider workspace and read-only chapter drawer | PlatformCourseList.tsx, CourseCard.tsx, ChapterDetailDrawer.tsx, workspace-2.0.30.css |
 | Rings and verified progress presentation | ActivityRing.tsx, DualTrackProgressBar.tsx |
 | Modal and keyboard interactions | ConfirmDialog.tsx, CommandPalette.tsx, modalInteraction.ts, interactions.css |
-| System settings page and real runtime guardrails | SystemSettingsView.tsx, RuntimeGuardrailsSettings.tsx, systemSettings.css |
+| System settings page and real runtime guardrails | SystemSettingsView.tsx, RuntimeGuardrailsSettings.tsx, systemSettings.css |\n| Platform account, parameters and advanced management route | App.tsx, PlatformCard.tsx, platform-specific settings panels |
 | Appearance, updates, about and developer subview | AppearanceSettings.tsx, ThemeModeSelector.tsx, UpdatePanel.tsx, AboutOpenSourcePanel.tsx, DeveloperSitePanel.tsx, system-surfaces-2.0.30.css |
 | Local event records and diagnostics | ActivityViews.tsx |
 | Source-management appearance only | components/QuestionBank.css |
@@ -33,7 +33,7 @@ The supplied HTML prototype and UI Kit are the visual reference. The ZIP contain
 - Reduce full-window blur; keep local modal material.
 - Keep real provider-specific progress metrics distinct, including unknown and stale data.
 - Retain the existing source settings structure and event-record categories instead of inventing the prototype's balances, simulated runner states or actions.
-- The system settings page follows the prototype's four-category, in-workspace hierarchy. The separate platform account/parameter dialogs remain modal.
+- The system settings page follows the prototype's four-category, in-workspace hierarchy. Platform settings also use a dedicated workspace route with account, parameters and advanced sections; neither route is a modal. Focused source-management editors and destructive confirmations remain modal.
 - The prototype's heartbeat/guardrail toggles are demo controls, not verified production settings. The corresponding page shows only actual consent, runtime monitor and server-verification state; it does not add simulated heartbeat controls or restore the removed Zhidao official-player heartbeat.
 - The question-bank token manager remains its own sidebar destination rather than being mixed into system settings.
 - No feature additions or provider protocol changes in this visual acceptance phase.
