@@ -8,7 +8,7 @@ const read=relative=>fs.readFileSync(path.join(root,relative),"utf8");
 test("the integrated profile is opt-in and the standard app entry stays unchanged",()=>{
  const app=read("App.tsx");
  const entry=fs.readFileSync(path.join(__dirname,"../src/prototype2030/productionEntry.tsx"),"utf8");
- const main=fs.readFileSync(path.join(__dirname,"../main.tsx"),"utf8");
+ const main=fs.readFileSync(path.join(__dirname,"../src/main.tsx"),"utf8");
  const config=JSON.parse(fs.readFileSync(path.join(__dirname,"../../src-tauri/tauri.prototype-2030.conf.json"),"utf8"));
  assert.ok(app.includes('uiMode="legacy"'));
  assert.ok(entry.includes('<App uiMode="prototype2030"/>'));
