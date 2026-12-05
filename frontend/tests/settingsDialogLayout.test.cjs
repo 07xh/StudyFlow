@@ -2,17 +2,14 @@ const test=require("node:test"),assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const source=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 
-test("platform settings overlay preserves selected course workspace",()=>{
-  const app=source("App.tsx"),dialog=source("ui/SettingsDialog.tsx");
-  assert.match(app,/\{renderCourses\(platform\)\}/);
-  assert.match(app,/selected\?renderCourseWorkspace\(selected\):/);
-  assert.match(app,/<SettingsDialog open=\{platformSettingsOpen===platform\}/);
+test("platform settings use a dedicated workspace route, not a modal",()=>{
+  const app=source("App.tsx"),shell=source("ui/AppShell.tsx");
+  assert.match(app,/page==="platform-settings"&&platformSettingsOpen&&renderPlatformSettingsPage/);
+  assert.match(app,/className="sf-platform-settings-page"/);
+  assert.doesNotMatch(app,/<SettingsDialog open=\{platformSettingsOpen===platform\}/);
+  assert.match(app,/function closePlatformSettings\(\)[\s\S]*setPage\("platform-"\+platform as Page\)/);
   for(const name of ["account","parameters","advanced"])assert.match(app,new RegExp('platformSettingsSection==="'+name+'"'));
-  assert.match(dialog,/createPortal\(/);
-  assert.match(dialog,/aria-modal="true"/);
-  assert.match(dialog,/event.key==="Escape"/);
-  assert.match(dialog,/activateDialog\(\(\)=>closeButton\.current,\(\)=>panel\.current\)/);
-  assert.match(source("ui/modalInteraction.ts"),/if\(releaseLock\(\)&&previous\?\.isConnected\)previous\.focus\(\)/);
+  assert.match(shell,/"platform-settings"/);
 });
 test("course and platform parameter controls open a shared dialog without unmounting the runner",()=>{
   const zhs=source("components/ZhsTaskSettingsPanel.tsx");
