@@ -204,11 +204,14 @@
   cursor:pointer;transition:transform .15s,background .15s,border-color .15s,box-shadow .15s;
 }
 .sf-shell .primary{
-  color:#08291b;background:linear-gradient(135deg,#54efae,#0dce85);
-  border:1px solid rgba(52,239,170,.48);
-  box-shadow:var(--sf-shadow-card);
+  color:#fff;background:var(--sf-accent);
+  border:1px solid transparent;
+  box-shadow:var(--sf-specular);
 }
-.sf-shell .primary:hover:not(:disabled){transform:translateY(-1px);filter:brightness(1.04);box-shadow:var(--sf-shadow-stage)}
+.sf-shell .primary:hover:not(:disabled){
+  transform:translateY(-1px);background:var(--sf-accent-hover);
+  box-shadow:var(--sf-shadow-stage);
+}
 .sf-shell .secondary{
   color:var(--text);background:rgba(255,255,255,.035);
   border:1px solid var(--line);box-shadow:none;
@@ -257,11 +260,10 @@
   line-height:1.2;font-variant-numeric:tabular-nums;
 }
 .sf-shell .sf-progress{
-  height:8px;margin-top:8px;overflow:hidden;border-radius:20px;background:rgba(255,255,255,.09);
+  height:8px;margin-top:8px;overflow:hidden;border-radius:20px;background:var(--sf-track-bg);
 }
-.sf-shell:not(.dark) .sf-progress{background:rgba(30,70,48,.1)}
 .sf-shell .sf-progress>div{
-  height:100%;border-radius:20px;background:linear-gradient(90deg,#0ecb83,#58edb0);
+  height:100%;border-radius:20px;background:var(--sf-accent);
 }
 .sf-shell .sf-course-details{align-self:flex-start;margin-top:3px}
 .sf-shell .sf-search-toolbar{
@@ -1400,13 +1402,13 @@
   margin-top:11px;
   overflow:hidden;
   border-radius:999px;
-  background:rgba(147,164,157,.18);
+  background:var(--sf-track-bg);
 }
 .sf-shell .sf-workspace-progress-track>span{
   display:block;
   height:100%;
   border-radius:inherit;
-  background:linear-gradient(90deg,#0ecb83,#58edb0);
+  background:var(--sf-accent);
   transition:width .25s ease;
 }
 .sf-shell .sf-floating-nav{
