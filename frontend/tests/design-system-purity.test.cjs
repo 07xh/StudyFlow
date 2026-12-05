@@ -86,6 +86,6 @@ test("no retired LightC palette or runtime dependency remains in the frontend",(
 test("unused pre-2.0.30 overview selectors are removed",()=>{
   const style=read("style.css");
   const foundation=read("ui/foundation.css");
-  assert.doesNotMatch(style,/\.course-grid\\b|\.course-card\\b|\.course-provider\\b/);
-  assert.doesNotMatch(foundation,/\.sf-shell \.metrics\\b|\.sf-shell \.metric\\b|\.sf-shell \.course-grid\\b|\.sf-shell \.course-card\\b|\.sf-shell \.course-provider\\b/);
+  assert.doesNotMatch(style,/\.course-grid\b|\.course-card\b|\.course-provider\b/);
+  assert.doesNotMatch(foundation,/\.sf-shell \.metrics\b|\.sf-shell \.metric\b|\.sf-shell \.course-grid\b|\.sf-shell \.course-card\b|\.sf-shell \.course-provider\b|\.sf-shell\.sf-compact \.course-card\b/);
 });
