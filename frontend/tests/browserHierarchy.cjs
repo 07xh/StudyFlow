@@ -45,7 +45,15 @@ const server=http.createServer((req,res)=>{
    assert.equal(await queueCard.locator('strong').innerText(),'—','Unsupported queue counts are not fabricated as zero');
    assert.match(await queueCard.innerText(),/未提供完整队列状态/);
    assert.equal(await page.locator('.sf-home-runtime-panel').count(),1,'The dashboard exposes the active task stage');
-   assert.equal(await page.locator('.sf-home-dashboard > .sf-home-platform-strip .sf-platform-card').count(),4,'All four platform cards sit in the platform strip');
+   assert.equal(await page.locator('.sf-home-dashboard > .sf-home-platform-strip .sf-platform-card').count(),0,'The overview does not use four oversized platform hero cards');
+   assert.equal(await page.locator('.sf-prototype-platform-dock').count(),1,'The overview uses the prototype compact platform dock');
+   assert.equal(await page.locator('.sf-prototype-platform-cell').count(),4,'The compact dock contains all four platform controls');
+   assert.equal(await page.getByRole('heading',{name:'单平台直控',exact:true}).count(),1,'The platform section keeps the prototype heading');
+   const dockColumns=await page.locator('.sf-prototype-platform-dock').evaluate(element=>
+    getComputedStyle(element).gridTemplateColumns.split(' ').length);
+   assert.equal(dockColumns,width>1120?4:width>680?2:1,'Platform dock follows the prototype responsive columns');
+   assert.equal(await page.locator('.sf-home-runtime-panel.sf-t1').count(),0,'The running stage is not wrapped in an extra oversized card');
+   assert.equal(await page.locator('.sf-home-live-label').count(),0,'The old live-status badge is not added to the prototype stage');
    assert.equal(await page.locator('.sf-home-dashboard > .sf-recent-section').count(),1,'The dashboard keeps the complete synchronized course roster');
    assert.equal(await page.getByRole('heading',{name:/排队与其余课程/}).count(),1,'The overview groups courses outside the running and attention stages');
    assert.equal(await page.locator('.sf-home-dashboard-grid').count(),0,'The prototype is not rearranged into a two-column summary/sidebar dashboard');
