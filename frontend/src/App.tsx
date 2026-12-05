@@ -929,19 +929,20 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             onOpenResting={()=>document.getElementById("sf-resting-courses")?.scrollIntoView({behavior:"smooth",block:"start"})}/>
           <RuntimeAttention tasks={runtime.tasks} courses={courses} desktop={desktop}
             loading={runtime.loading} inspectCourse={inspectCourse} onOpenTasks={()=>setPage("tasks")}/>
-          <section className="sf-home-runtime-panel">
-            <div className="section-head">
-              <div><h3>正在运行</h3></div>
-              <div className="sf-home-runtime-controls">
+          <section className="sf-home-runtime-panel sf-prototype-chrome mb-6" aria-label="正在运行">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 className="sf-h2">正在运行</h2>
+              <div className="flex items-center gap-2">
                 <div className="sf-segment" role="group" aria-label="运行任务显示方式">
                   <button type="button" className={"sf-segment-btn"+(runtimeLayout==="cards"?" is-active":"")}
                     aria-pressed={runtimeLayout==="cards"} onClick={()=>setRuntimeLayout("cards")}>槽位卡片</button>
                   <button type="button" className={"sf-segment-btn"+(runtimeLayout==="list"?" is-active":"")}
                     aria-pressed={runtimeLayout==="list"} onClick={()=>setRuntimeLayout("list")}>紧凑列表</button>
                 </div>
-                <button className="secondary sf-home-runtime-refresh" type="button"
-                  disabled={!desktop||runtime.loading} onClick={()=>void runtime.refresh()}>
-                  <RefreshCw size={14}/>{runtime.loading?"刷新中…":"刷新状态"}
+                <button type="button" className="sf-toolbar-icon w-8 h-8 flex items-center justify-center"
+                  title="刷新运行状态" aria-label="刷新运行状态" disabled={!desktop||runtime.loading}
+                  onClick={()=>void runtime.refresh()}>
+                  <RefreshCw size={15}/>
                 </button>
               </div>
             </div>
