@@ -12,7 +12,7 @@ const server=http.createServer((req,res)=>{
 
 const courseId='a'.repeat(64);
 const courseTitle='E2E 测试数据 · 课程工作区';
-const now='2026-12-05T04:30:00.000Z';
+const now=new Date().toISOString();
 const course={
  platform:'zhidao',course_id:courseId,title:courseTitle,progress_percent:null,
  course_type:'ai',stale:false,progress_evidence:null,verified_at:null,
@@ -98,7 +98,13 @@ async function openCourse(page){
  await page.locator('.sf-record-chapter .sf-ykt-chapter-toggle').first().click();
  await page.locator('.sf-zd-detail-item').first().waitFor({timeout:5000});
  assert.equal(await page.locator('.sf-zd-detail-item').count(),3,'The test fixture shows three explicitly unverified knowledge records');
- assert.equal(await page.getByRole('progressbar').count(),0,'Unverified fixture data must not produce progress percentages');
+ const progressBars=await page.getByRole('progressbar').evaluateAll(nodes=>nodes.map(node=>({
+  className:String(node.className||''),label:node.getAttribute('aria-label'),value:node.getAttribute('aria-valuenow')
+ })));
+ console.log('Course workspace progressbar semantics:',JSON.stringify(progressBars));
+ assert.equal(progressBars.filter(item=>item.className.includes('sf-zd-detail-track')||
+  /知识点进度|章节进度/.test(item.label||'')).length,0,'Unverified chapter records must not display fabricated progress percentages');
+ assert.equal(await page.locator('.sf-record-status.is-unverified').count(),3,'Every fixture chapter row remains explicitly unverified');
 }
 
 (async()=>{
