@@ -6,14 +6,14 @@ import "./globalSettings.css";
 
 export type GlobalSettingsTab="general"|"questionbank"|"updates"|"about"|"developer";
 const groups=[
-  {id:"general" as const,label:"通用设置",icon:Palette},
-  {id:"questionbank" as const,label:"题库中心",icon:BookOpen},
-  {id:"updates" as const,label:"版本与更新",icon:RefreshCw},
-  {id:"about" as const,label:"关于与开源",icon:Info},
-  {id:"developer" as const,label:"开发者网站",icon:Globe2}
+  {id:"general" as const,label:"通用设置",icon:Palette,color:"blue"},
+  {id:"questionbank" as const,label:"题库中心",icon:BookOpen,color:"green"},
+  {id:"updates" as const,label:"版本与更新",icon:RefreshCw,color:"indigo"},
+  {id:"about" as const,label:"关于与开源",icon:Info,color:"gray"},
+  {id:"developer" as const,label:"开发者网站",icon:Globe2,color:"teal"}
 ];
 const WIDTH_KEY="studyflow.settings.nav-width.v1";
-const MIN_WIDTH=150,MAX_WIDTH=340,DEFAULT_WIDTH=208;
+const MIN_WIDTH=180,MAX_WIDTH=340,DEFAULT_WIDTH=236;
 
 function savedNavWidth(){
   try{
@@ -141,7 +141,10 @@ export function GlobalSettingsModal({open,dark,activeTab,onTabChange,onClose,chi
               aria-current={activeTab===group.id?"page":undefined}
               className={activeTab===group.id?"active":""}
               onClick={()=>onTabChange(group.id)}>
-              <group.icon size={17}/><span>{group.label}</span>
+              <span className={"sf-settings-nav-icon sf-sq-"+group.color} aria-hidden="true">
+                <group.icon size={15}/>
+              </span>
+              <span>{group.label}</span>
             </button>)}
           </nav>
           <div role="separator" tabIndex={0} aria-orientation="vertical"
