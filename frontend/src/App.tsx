@@ -652,8 +652,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <span className="sf-course-empty-icon"><BookOpen size={24}/></span>
           <h2>选择一门课程</h2>
           <p>从左侧课程列表选择课程，查看真实章节、学习记录和运行状态。</p>
-          {state.courses.length===0&&<button type="button" className="secondary"
-            onClick={()=>openPlatformSettings(platform,"account")}>账号与连接</button>}
+
         </div>}
       </section>
       <SettingsDialog open={platformSettingsOpen===platform} dark={dark}
