@@ -658,7 +658,7 @@ body { background:var(--sf-canvas); color:var(--sf-ink); }
 }
 .sf-shell .sf-overview-stat-strip {
   display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:1px;
   overflow:hidden;
   border:1px solid var(--sf-border);
@@ -930,6 +930,9 @@ body { background:var(--sf-canvas); color:var(--sf-ink); }
 .sf-shell .sf-home-dashboard .sf-recent-progress-label { font-size:10px; }
 .sf-shell .sf-home-dashboard .sf-recent-track { background:var(--sf-track-bg); }
 .sf-shell .sf-home-dashboard .sf-recent-track>span { background:var(--sf-accent); }
+@media(min-width:1024px) {
+  .sf-shell .sf-overview-stat-strip { grid-template-columns:repeat(4,minmax(0,1fr)); }
+}
 @media(max-width:1120px) {
   .sf-shell .sf-home-platform-strip .sf-platform-grid {
     grid-template-columns:repeat(2,minmax(0,1fr));
