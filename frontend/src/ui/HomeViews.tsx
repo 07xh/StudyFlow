@@ -1,28 +1,80 @@
-import {BookOpen,CheckCircle2,ChevronRight,CircleGauge,GraduationCap,ListChecks,RefreshCw} from "lucide-react";
+import {Activity,AlertTriangle,BookOpen,ChevronRight,GraduationCap,ListChecks,PauseCircle,RefreshCw} from "lucide-react";
 import type {Course,Platform,PlatformState} from "../types";
+import type {RuntimeTask} from "../runtimeTasks";
+import {runnerNames} from "../runtimeTasks";
 import {PlatformCard} from "./PlatformCard";
 import {platformRegistry} from "./registry";
 import {presentCourse,courseMetric,platformNames,type YuketangVideoSummary} from "../presentation";
 import {EmptyState} from "./EmptyState";
 
-type MetricsProps={courseCount:number;learningCount:number;completedCount:number;unverifiedCount:number};
-export function CourseMetrics({courseCount,learningCount,completedCount,unverifiedCount}:MetricsProps){
-  return <section className="sf-metrics-grid" aria-label="学习统计">
-    <article className="sf-metric-card">
-      <span className="sf-metric-icon"><BookOpen size={21}/></span>
-      <div><small>全部课程</small><strong>{courseCount}<em>门</em></strong></div>
-    </article>
-    <article className="sf-metric-card">
-      <span className="sf-metric-icon play"><ListChecks size={21}/></span>
-      <div><small>部分内容已完成</small><strong>{learningCount}<em>门</em></strong>
-</div>
-    </article>
-    <article className="sf-metric-card">
-      <span className="sf-metric-icon done"><CheckCircle2 size={21}/></span>
-      <div><small>内容全部完成</small><strong>{completedCount}<em>门</em></strong>
-</div>
-    </article>
-    <article className="sf-metric-card"><span className="sf-metric-icon progress"><CircleGauge size={21}/></span><div><small>待核验课程</small><strong>{unverifiedCount}<em>门</em></strong></div></article>
+type OverviewStatsProps={
+  tasks:RuntimeTask[];courses:Course[];desktop:boolean;loading:boolean;
+  onOpenTasks:()=>void;onOpenCourses:()=>void;
+};
+export function OverviewStats({tasks,courses,desktop,loading,onOpenTasks,onOpenCourses}:OverviewStatsProps){
+  const running=tasks.filter(task=>task.state==="running"&&!task.unavailable);
+  const attention=tasks.filter(task=>task.unavailable||(task.state==="exited"&&task.exitCode!==0));
+  const available=desktop&&!loading;
+  const cards=[
+    {key:"running",label:"运行中",value:available?String(running.length):"—",unit:"个任务",
+      detail:!desktop?"请在 Windows 桌面版查看真实状态":loading?"正在读取执行器状态":
+        running.length?("已确认 "+running.length+" 个执行器正在运行"):"未发现正在运行的已接入任务",
+      icon:Activity,tone:"running",action:onOpenTasks,disabled:false},
+    {key:"attention",label:"待处理异常",value:available?String(attention.length):"—",unit:"项",
+      detail:!desktop?"需要桌面端实时状态":loading?"正在核对任务状态":
+        attention.length?"运行状态不可读或进程异常退出":"未发现已接入执行器异常",
+      icon:AlertTriangle,tone:"attention",action:onOpenTasks,disabled:false},
+    {key:"queue",label:"排队与暂停",value:"—",unit:"",
+      detail:"当前运行接口未提供队列状态，不推测数量",
+      icon:PauseCircle,tone:"queue",action:undefined,disabled:true},
+    {key:"courses",label:"全部课程",value:String(courses.length),unit:"门",
+      detail:"来自已同步的平台课程目录",
+      icon:BookOpen,tone:"courses",action:onOpenCourses,disabled:false}
+  ];
+  return <section className="sf-overview-stat-strip" aria-label="运行与课程总览">
+    {cards.map(card=>{
+      const Icon=card.icon;
+      const content=<>
+        <span className={"sf-overview-stat-icon "+card.tone}><Icon size={20}/></span>
+        <span className="sf-overview-stat-copy">
+          <small>{card.label}</small>
+          <strong>{card.value}<em>{card.unit}</em></strong>
+          <span className="sf-overview-stat-detail">{card.detail}</span>
+        </span>
+      </>;
+      return card.action
+        ?<button className="sf-overview-stat-cell" type="button" key={card.key}
+          aria-label={card.label+" "+card.value+"，查看相关页面"} onClick={card.action}>{content}</button>
+        :<article className="sf-overview-stat-cell is-unavailable" key={card.key}
+          aria-label={card.label+"状态尚未接入"}>{content}</article>;
+    })}
+  </section>;
+}
+
+type RuntimeAttentionProps={
+  tasks:RuntimeTask[];courses:Course[];desktop:boolean;loading:boolean;
+  inspectCourse:(course:Course)=>void;
+};
+export function RuntimeAttention({tasks,courses,desktop,loading,inspectCourse}:RuntimeAttentionProps){
+  if(!desktop||loading)return null;
+  const attention=tasks.filter(task=>task.unavailable||(task.state==="exited"&&task.exitCode!==0));
+  if(!attention.length)return null;
+  return <section className="sf-overview-alert" aria-label="待处理运行异常">
+    {attention.map(task=>{
+      const course=task.courseId?courses.find(item=>item.platform===task.platform&&item.course_id===task.courseId&&!item.stale):undefined;
+      const title=course?.title??runnerNames[task.runner];
+      const detail=task.unavailable
+        ?"运行状态暂时无法读取；旧状态不作为实时依据，请刷新核对。"
+        :"进程异常退出；请查看操作记录，并重新核验平台进度。";
+      return <article className="sf-overview-alert-row" key={task.runner}>
+        <span className="sf-overview-alert-icon"><AlertTriangle size={16}/></span>
+        <div className="sf-overview-alert-copy">
+          <strong>{title}</strong>
+          <span>{task.unavailable?"状态待核实":"进程异常退出"} · {detail}</span>
+        </div>
+        {course&&<button className="secondary" type="button" onClick={()=>inspectCourse(course)}>查看课程</button>}
+      </article>;
+    })}
   </section>;
 }
 
