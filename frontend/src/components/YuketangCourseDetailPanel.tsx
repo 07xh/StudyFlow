@@ -5,6 +5,7 @@ import {friendlyBridgeError,request,type YuketangCourseProgress,
 import type {Course} from "../types";
 import type {YuketangVideoSummary} from "../presentation";
 import {CourseChapterGroup,CourseRecordToolbar} from "../ui/CourseRecordViews";
+import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
 
 type Props={course:Course;desktop:boolean;connected:boolean;scopeDirty:boolean};
 type LoadState="idle"|"loading"|"ready"|"blocked"|"error";
@@ -277,6 +278,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
     blocked?{...emptySnapshot(),state:"blocked" as LoadState,message:blocked}:cached;
   const [filter,setFilter]=useState<ProgressFilter>("all");
   const [expanded,setExpanded]=useState<Record<string,boolean>>({});
+  const [drawerItem,setDrawerItem]=useState<ChapterDrawerItem|null>(null);
   const [search,setSearch]=useState("");
   const [chapterFilter,setChapterFilter]=useState("");
   const [checkingVideo,setCheckingVideo]=useState<string|null>(null);
@@ -287,7 +289,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
     void verifyYuketangCourse(course.course_id,{desktop,connected,scopeDirty});
   },[course.course_id,desktop,connected,scopeDirty]);
   useEffect(()=>{
-    setFilter("all");setExpanded({});setSearch("");setChapterFilter("");
+    setFilter("all");setExpanded({});setSearch("");setChapterFilter("");setDrawerItem(null);
     setCheckingVideo(null);setSingleCheckMessage("");
   },[course.course_id]);
   const refresh=()=>void verifyYuketangCourse(
@@ -347,6 +349,21 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
   const visibleCount=visibleChapters.reduce((n,[,items])=>n+items.length,0);
   const toggleAll=(open:boolean)=>{
     setExpanded(Object.fromEntries(chapters.map(([name])=>[name,open])));
+  };
+  const openVideoDetails=(video:YuketangVideoProgress)=>{
+    setDrawerItem({
+      id:course.course_id+":"+video.id,courseTitle:course.title,platformLabel:"雨课堂",
+      group:video.chapter||"其他内容",title:video.name,kind:"视频",
+      duration:video.duration_seconds===null?"—":duration(video.duration_seconds),
+      percent:video.progress_percent,
+      statusLabel:video.server_completed===true?"已确认完成"
+        :video.progress_percent!==null?"已核验，尚未完成":"未核验",
+      statusTone:video.server_completed===true?"done":video.progress_percent!==null?"active":"neutral",
+      verified:video.verified_at!==null,lastSyncAt:video.verified_at??undefined,
+      detail:video.last_point_seconds!==null
+        ?"最后位置 "+duration(video.last_point_seconds)+" / 总时长 "+duration(video.duration_seconds)
+        :"平台未返回可确认的最后播放位置"
+    });
   };
 
   return <section className="sf-ykt-course-chapters course-v2-detail sf-zhidao-course-detail sf-unified-records"
@@ -421,6 +438,8 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
                   {video.duration_seconds!==null&&
                     " / 总时长 "+duration(video.duration_seconds)}
                 </small>
+                <button type="button" className="secondary sf-record-detail-trigger"
+                  onClick={()=>openVideoDetails(video)}>查看详情</button>
                 {reachedServerVideoEnd(video)&&<small className="sf-muted">
                   播放位置已到末尾，但平台仍未确认完成；可只复核这一节。
                 </small>}
@@ -451,5 +470,6 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
       <p className="sf-muted">首次进入或手动刷新时逐批核验全课（每批最多 {PAGE_SIZE} 节）；播放中仅按唯一名称定位的视频进行单节服务器只读复核，结束后有限补查，也可手动复核某一节。完成状态优先使用服务器明确返回的完成标志；观看率可能不是 100%，但不影响已确认完成的归类。统计只包括真实服务端记录。
         未核验不等于 0%，本地播放位置和任务日志不等于服务器学习进度。</p>
     </details>
+    <ChapterDetailDrawer item={drawerItem} onClose={()=>setDrawerItem(null)}/>
   </section>;
 }
