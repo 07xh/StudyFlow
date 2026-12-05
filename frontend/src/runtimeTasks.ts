@@ -1,10 +1,30 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
-import {getLegacyStatus,stopLegacy,type LegacyTaskState} from './legacyPlayback';
+import {getLegacyStatus,stopLegacy,type LegacyTaskState,type ZhsQueueSnapshot,type YuketangLiveProgress} from './legacyPlayback';
 import {discardTaskRecovery,readTaskRecovery} from './taskRecovery';
 type LegacyPlatform = 'zhidao' | 'yuketang';
 import type {Runner} from './activity';
-export type RuntimeTask={runner:Runner;platform:LegacyPlatform;state:LegacyTaskState;courseId:string|null;runId:string|null;exitCode:number|null;unavailable?:boolean};
+export type ObservedSlot={id:string;name:string;kind:"video"|"resource";state:"running"|"preparing"|"paused"|"queued"};
+export type ObservedSlots={items:ObservedSlot[];capacity:number|null};
+export type RuntimeTask={runner:Runner;platform:LegacyPlatform;state:LegacyTaskState;courseId:string|null;runId:string|null;exitCode:number|null;unavailable?:boolean;slots?:ObservedSlots};
+export function observeZhsSlots(queue:ZhsQueueSnapshot|null|undefined):ObservedSlots|undefined{
+ if(!queue||queue.stale||!Array.isArray(queue.tasks))return undefined;
+ return {capacity:Number.isInteger(queue.concurrency)&&queue.concurrency>0?queue.concurrency:null,
+  items:queue.tasks.filter(task=>!task.stale&&(task.state==="running"||task.state==="queued")).map(task=>({
+   id:task.task_id,name:task.name||task.chapter_name||"未命名资源",kind:task.kind==="video"?"video":"resource",
+   state:task.state==="queued"?"queued":task.playback_phase==="paused"?"paused":task.playback_phase==="playing"?"running":"preparing"
+  }))};
+}
+export function observeYuketangSlots(snapshot:YuketangLiveProgress):ObservedSlots|undefined{
+ if(!snapshot.available||!Array.isArray(snapshot.worker_slots)||!Array.isArray(snapshot.video_tasks))return undefined;
+ const slots=snapshot.worker_slots;
+ const videos=new Map(snapshot.video_tasks.map(video=>[video.video_index,video]));
+ return {capacity:slots.length||null,items:slots.filter(slot=>slot.video_index!==null&&(slot.state==="preparing"||slot.state==="watching")).flatMap(slot=>{
+  const video=videos.get(slot.video_index!);
+  if(!video||video.state!==slot.state)return [];
+  return [{id:String(slot.slot)+":"+String(slot.video_index),name:video.name||"未命名视频",kind:"video" as const,state:slot.state==="watching"?"running" as const:"preparing" as const}];
+ })};
+}
 export const runnerNames:Record<Runner,string>={official:'知到官方播放器',zhs:'知到 ZHS 原版',yuketang:'雨课堂批量任务'};
 // One slow platform must not block live status from the others.
 const runtimeRunners:Runner[]=['official','zhs','yuketang'];
@@ -14,7 +34,7 @@ function sameRuntimeTask(left:RuntimeTask,right:RuntimeTask):boolean{
  return left.runner===right.runner && left.platform===right.platform &&
    left.state===right.state && left.courseId===right.courseId &&
    left.runId===right.runId && left.exitCode===right.exitCode &&
-   Boolean(left.unavailable)===Boolean(right.unavailable);
+   Boolean(left.unavailable)===Boolean(right.unavailable) && JSON.stringify(left.slots)===JSON.stringify(right.slots);
 }
 function upsertRuntimeTask(previous:RuntimeTask[], next:RuntimeTask):RuntimeTask[]{
  const current=previous.find(task=>task.runner===next.runner);
@@ -70,7 +90,8 @@ export function useRuntimeTasks(desktop:boolean){
     }
     const next:RuntimeTask='courseKey' in value
       ?{runner,platform,state:value.state,courseId:value.courseKey,runId:value.runId,exitCode:value.exitCode}
-      :{runner,platform,state:value.state,courseId:value.course_id,runId:value.run_id??null,exitCode:value.exit_code};
+      :{runner,platform,state:value.state,courseId:value.course_id,runId:value.run_id??null,exitCode:value.exit_code,
+        ...(runner==="zhs"&&value.state==="running"&&value.run_id&&value.zhs_queue?{slots:observeZhsSlots(value.zhs_queue)}:{})};
     publish(next);
    }catch{
     if(generation!==revision.current)return;

@@ -166,3 +166,21 @@ test("compact platform overview uses the unified four-cell strip and preserves r
   assert.deepEqual(loggedIn,["zhidao"]);
  }finally{if(view)act(()=>view.unmount());}
 });
+
+test("active cards group same-course runners and disclose observed resource states without inventing progress",()=>{
+ const tasks=[
+  {runner:"official",platform:"zhidao",state:"running",courseId:"verified-partial",runId:"a",exitCode:null},
+  {runner:"zhs",platform:"zhidao",state:"running",courseId:"verified-partial",runId:"b",exitCode:null,slots:{capacity:2,items:[{id:"one",name:"真实资源",kind:"video",state:"running"}]}}
+ ];
+ let view;
+ try{
+  act(()=>{view=create(React.createElement(ActiveRuntimeOverview,{tasks,courses:records,yuketangSummaries:{},desktop:true,loading:false,inspectCourse:()=>{},onOpenTasks:()=>{}}));});
+  assert.equal(view.root.findAllByType("article").length,1);
+  assert.equal(view.root.findAllByProps({role:"progressbar"}).length,1);
+  assert.match(JSON.stringify(view.toJSON()),/真实资源/);
+  assert.match(JSON.stringify(view.toJSON()),/当前无可确认的细粒度资源状态/);
+  const collapse=buttons(view).find(b=>b.props.children==="收起槽位");
+  act(()=>collapse.props.onClick());
+  assert.doesNotMatch(JSON.stringify(view.toJSON()),/真实资源/);
+ }finally{if(view)act(()=>view.unmount());}
+});

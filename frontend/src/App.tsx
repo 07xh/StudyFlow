@@ -1,5 +1,5 @@
 import {cleanContext,courseEvents,storedActivity,type ActivityFilter,type ActivityEntry,type EventContext,type EventResult} from "./activity";
-import {useRuntimeTasks} from "./runtimeTasks";
+import {useRuntimeTasks,observeYuketangSlots,type ObservedSlots} from "./runtimeTasks";
 import {TaskRecoveryPanel} from "./taskRecovery";
 import {getYuketangLiveProgress} from "./legacyPlayback";
 import {yuketangScopeIssues} from "./yuketangScopeValidation";
@@ -184,6 +184,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const yuketangRun=runtime.tasks.find(task=>task.runner==="yuketang"&&!task.unavailable);
   const yuketangRunId=yuketangRun?.runId??"";
   const yuketangRunState=yuketangRun?.state??"idle";
+  const [yuketangObservedSlots,setYuketangObservedSlots]=useState<{runId:string;slots:ObservedSlots}|null>(null);
   const yuketangCourseId=platforms.yuketang.courses.find(course=>!course.stale)?.course_id??"";
   const playbackObservations=useRef({
     runId:"",seen:new Map<string,{at:number;signature:string;finalChecks:number}>()
@@ -207,7 +208,13 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       inFlight=true;
       try{
         const snapshot=await getYuketangLiveProgress(yuketangRunId);
-        if(!live||!snapshot.available||!Array.isArray(snapshot.video_tasks))return;
+        if(!live)return;
+        const slots=observeYuketangSlots(snapshot);
+        setYuketangObservedSlots(previous=>{
+          if(!slots||yuketangRunState!=="running")return null;
+          return previous?.runId===yuketangRunId&&JSON.stringify(previous.slots)===JSON.stringify(slots)?previous:{runId:yuketangRunId,slots};
+        });
+        if(!snapshot.available||!Array.isArray(snapshot.video_tasks))return;
         const now=Date.now();
         for(const video of snapshot.video_tasks){
           if(!video||!video.name||!Number.isInteger(video.video_index)||
@@ -229,6 +236,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           },final);
         }
       }catch{
+        if(live)setYuketangObservedSlots(null);
         // No progress update is displayed without a successful server query.
       }finally{inFlight=false;}
     };
@@ -925,6 +933,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         <RuntimeAttention tasks={runtime.tasks} courses={courses} desktop={desktop&&consentAccepted}
           loading={runtime.loading} inspectCourse={inspectCourse} onOpenTasks={()=>setPage("tasks")}/>
         <ActiveRuntimeOverview tasks={runtime.tasks} courses={courses} yuketangSummaries={yuketangSummaries}
+          yuketangSlots={desktop&&consentAccepted&&platforms.yuketang.status==="connected"&&!scopeDirty&&yuketangRunState==="running"&&yuketangObservedSlots?.runId===yuketangRunId?yuketangObservedSlots.slots:undefined}
           desktop={desktop&&consentAccepted} loading={runtime.loading}
           inspectCourse={inspectCourse} onOpenTasks={()=>setPage("tasks")}/>
         {renderPlatforms(true)}

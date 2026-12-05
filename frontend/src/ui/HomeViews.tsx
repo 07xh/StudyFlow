@@ -3,7 +3,7 @@ import {useState} from "react";
 import {ActivityRing} from "./ActivityRing";
 import "./overview-2.0.30.css";
 import type {Course,Platform,PlatformState} from "../types";
-import type {RuntimeTask} from "../runtimeTasks";
+import type {RuntimeTask,ObservedSlots} from "../runtimeTasks";
 import {runnerNames} from "../runtimeTasks";
 import {PlatformCard} from "./PlatformCard";
 import {platformRegistry} from "./registry";
@@ -96,12 +96,19 @@ export function RuntimeAttention({tasks,courses,desktop,loading,inspectCourse,on
 
 
 type ActiveRuntimeOverviewProps={
-  tasks:RuntimeTask[];courses:Course[];yuketangSummaries:Record<string,YuketangVideoSummary>;
+  tasks:RuntimeTask[];courses:Course[];yuketangSummaries:Record<string,YuketangVideoSummary>;yuketangSlots?:ObservedSlots;
   desktop:boolean;loading:boolean;inspectCourse:(course:Course)=>void;onOpenTasks:()=>void;
 };
-export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,desktop,loading,inspectCourse,onOpenTasks}:ActiveRuntimeOverviewProps){
+export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,yuketangSlots,desktop,loading,inspectCourse,onOpenTasks}:ActiveRuntimeOverviewProps){
   const [layout,setLayout]=useState<"cards"|"list">("cards");
-  const active=tasks.filter(task=>task.state==="running"&&!task.unavailable);
+  const [collapsed,setCollapsed]=useState<Record<string,boolean>>({});
+  const active=desktop?tasks.filter(task=>task.state==="running"&&!task.unavailable):[];
+  const grouped=new Map<string,RuntimeTask[]>();
+  for(const task of active){
+    const key=task.courseId?task.platform+":"+task.courseId:"runner:"+task.runner;
+    grouped.set(key,[...(grouped.get(key)??[]),task]);
+  }
+  const effectiveLayout=grouped.size>5?"list":layout;
   const complete=desktop&&!loading&&tasks.length===3&&tasks.every(task=>!task.unavailable);
   const emptyMessage=!desktop
     ?"浏览器预览不模拟桌面执行器；请在 Windows 桌面版查看真实运行状态。"
@@ -118,8 +125,8 @@ export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,desktop,l
     <div className="section-head">
       <h3>正在运行</h3>
       <div className="sf-overview-segment" role="group" aria-label="运行任务展示方式">
-        <button type="button" aria-pressed={layout==="cards"} disabled={active.length===0} onClick={()=>setLayout("cards")}><LayoutGrid size={14}/>卡片</button>
-        <button type="button" aria-pressed={layout==="list"} disabled={active.length===0} onClick={()=>setLayout("list")}><List size={14}/>紧凑列表</button>
+        <button type="button" aria-pressed={effectiveLayout==="cards"} disabled={active.length===0||grouped.size>5} onClick={()=>setLayout("cards")}><LayoutGrid size={14}/>槽位卡片</button>
+        <button type="button" aria-pressed={effectiveLayout==="list"} disabled={active.length===0} onClick={()=>setLayout("list")}><List size={14}/>紧凑列表</button>
       </div>
     </div>
     {active.length===0
@@ -127,8 +134,9 @@ export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,desktop,l
         <span>{emptyMessage}</span>
         <button type="button" className="sf-btn-ghost sf-active-runtime-action" onClick={onOpenTasks}>查看学习任务</button>
       </div>
-      :<div className={"sf-active-runtime-grid"+(layout==="list"?" is-list":"")}>
-        {active.map(task=>{
+      :<div className={"sf-active-runtime-grid"+(effectiveLayout==="list"?" is-list":"")}>
+        {Array.from(grouped.entries()).map(([key,group])=>{
+          const task=group[0];
           const candidate=task.courseId
             ?courses.find(item=>item.platform===task.platform&&item.course_id===task.courseId)
             :undefined;
@@ -140,12 +148,15 @@ export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,desktop,l
           const percentLabel=percent===100?"100%":percent!==null?(Math.floor(percent*10)/10).toFixed(1)+"%":"";
           const definition=platformRegistry.find(item=>item.id===task.platform);
           const title=course?.title??(candidate?.stale?"课程记录已过期":"所属课程未在当前会话中确认");
-          return <article className="sf-active-runtime-card sf-t1-stage" key={task.runner}>
+          const slotGroups=group.map(runner=>({runner,slots:runner.runner==="yuketang"?yuketangSlots:runner.slots}));
+          const isCollapsed=Boolean(collapsed[key]);
+          const slotLabels={running:"运行中",preparing:"准备中",paused:"已暂停",queued:"排队中"};
+          return <article className="sf-active-runtime-card sf-t1-stage" key={key}>
             <div className="sf-active-runtime-top">
               <div className="sf-active-runtime-ident">
                 <span className={"sf-app-badge sf-strip-badge "+task.platform} aria-hidden="true">{definition?.mark??platformNames[task.platform].slice(0,1)}</span>
                 <div>
-                  <small>{platformNames[task.platform]} · {runnerNames[task.runner]}</small>
+                  <small>{platformNames[task.platform]} · {group.map(runner=>runnerNames[runner.runner]).join(" / ")}</small>
                   <strong title={title}>{title}</strong>
                 </div>
               </div>
@@ -162,6 +173,20 @@ export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,desktop,l
                 </>
                 :<p>{course?presentation?.detail:candidate?.stale?"历史课程记录仅供参考；请重新同步核验。":"当前未能确认课程归属；不显示课程进度。"}</p>}
             </div>
+            <div className="sf-runtime-slot-summary">
+              <span>已报告资源状态 · {slotGroups.every(item=>item.slots!==undefined)?slotGroups.reduce((sum,item)=>sum+(item.slots?.items.length??0),0)+" 项":"部分未知"}</span>
+              <button type="button" className="sf-btn-ghost" aria-expanded={!isCollapsed} onClick={()=>setCollapsed(previous=>({...previous,[key]:!previous[key]}))}>{isCollapsed?"展开槽位":"收起槽位"}</button>
+            </div>
+            {!isCollapsed&&<div className="sf-runtime-slot-list">
+              {slotGroups.map(({runner,slots})=><div className="sf-runtime-slot-group" key={runner.runner}>
+                <small>{runnerNames[runner.runner]}{slots?.capacity!=null?" · 容量 "+slots.capacity:""}</small>
+                {!slots?<p>当前无可确认的细粒度资源状态</p>:slots.items.length===0?<p>当前快照没有报告活动或排队资源</p>:slots.items.map(slot=><div className="sf-slot-row sf-runtime-slot-row" key={slot.id}>
+                  <span className="sf-runtime-slot-indicator" data-state={slot.state} aria-hidden="true"/>
+                  <span className="sf-runtime-slot-name" title={slot.name}>{slot.name}</span>
+                  <small>{slot.kind==="video"?"视频":"资源"} · {slotLabels[slot.state]}</small>
+                </div>)}
+              </div>)}
+            </div>}
             <div className="sf-active-runtime-actions">
               {course&&<button type="button" className="sf-btn-ghost sf-active-runtime-action" onClick={()=>inspectCourse(course)}>查看课程</button>}
               <button type="button" className="sf-btn-ghost sf-active-runtime-action" onClick={onOpenTasks}>查看任务</button>
