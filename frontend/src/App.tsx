@@ -82,7 +82,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [page,setPage]=useState<Page>("home");
   const [overviewFilter,setOverviewFilter]=useState<OverviewFilter>("all");
   const [systemSettingsTab,setSystemSettingsTab]=useState<SystemSettingsTab>("appearance");
-  function openGlobalSettings(tab:SystemSettingsTab="appearance"){
+  function openSystemSettings(tab:SystemSettingsTab="appearance"){
     setSystemSettingsTab(tab);
     setPlatformSettingsOpen(null);
     setZhsCourseSettingsOpen(false);
@@ -861,7 +861,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;
 
   return <>
-    <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openGlobalSettings()} onOpenQuestionBank={()=>setPage("questionbank")} onNavigate={next=>{
+    <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenQuestionBank={()=>setPage("questionbank")} onNavigate={next=>{
       if(next==="platform-zhidao"){goPlatform("zhidao");return;}
       if(next==="platform-yuketang"){goPlatform("yuketang");return;}
       if(next==="platform-xuexitong"){goPlatform("xuexitong");return;}
@@ -917,7 +917,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     <StudyFlowConsentGate desktop={desktop} dark={dark} onAccepted={()=>setConsentAccepted(true)} onResolved={onStartupReady}/>
     <ReleaseNotesDialog state={releaseChangelog.dialog} dark={dark} onClose={releaseChangelog.close}
       onRetry={releaseChangelog.retry}
-      onOpenUpdates={()=>{releaseChangelog.close();openGlobalSettings("updates");}}/>
+      onOpenUpdates={()=>{releaseChangelog.close();openSystemSettings("updates");}}/>
     {qrOpen&&<ZhidaoQrDialog dark={dark} onClose={()=>setQrOpen(false)}
       onVerified={()=>{setQrOpen(false);
         invalidatePlatform("zhidao");

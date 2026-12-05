@@ -666,7 +666,7 @@
   min-height:calc(100vh - 24px);
   padding:20px clamp(18px,2.4vw,34px) 26px;
 }
-.sf-shell .sf-settings-button[aria-expanded="true"]{
+.sf-shell .sf-settings-button.is-active{
   color:var(--accent-text);
   border-color:rgba(19,217,146,.28);
   background:var(--soft-accent);

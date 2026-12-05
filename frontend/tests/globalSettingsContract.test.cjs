@@ -12,10 +12,11 @@ test("system settings is a dedicated 2.0.30 workspace route, not a floating moda
  assert.match(app,/systemSettingsTab==="updates"/);
  assert.match(app,/systemSettingsTab==="about"/);
  assert.match(app,/systemSettingsTab==="developer"/);
- assert.match(app,/onOpenUpdates=\{\(\)=>\{releaseChangelog.close\(\);openGlobalSettings\("updates"\);\}\}/);
- assert.doesNotMatch(app,/GlobalSettingsModal|globalSettingsOpen|globalSettingsTab/);
+ assert.match(app,/onOpenUpdates=\{\(\)=>\{releaseChangelog.close\(\);openSystemSettings\("updates"\);\}\}/);
+ assert.doesNotMatch(app,/GlobalSettingsModal|globalSettingsOpen|globalSettingsTab|openGlobalSettings/);
  assert.match(shell,/settings:"系统设置"/);
  assert.match(shell,/aria-label="系统设置"/);
+ assert.match(shell,/sf-settings-button.*is-active/);
  assert.doesNotMatch(shell,/aria-haspopup="dialog"/);
  for(const label of ["外观与桌面","心跳与护栏","版本与更新","校序与关于"])assert.ok(view.includes(label));
  assert.match(view,/aria-label="系统设置分类"/);
