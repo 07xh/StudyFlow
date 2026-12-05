@@ -24,3 +24,16 @@ test("read-only dual track omits unverified or unavailable local progress",()=>{
   assert.match(JSON.stringify(view.toJSON()),/暂无已核验百分比/);
  }finally{if(view)act(()=>view.unmount());}
 });
+
+test("a 100% value awaiting verification never renders the completion check",()=>{
+ const {ActivityRing}=load("ui/ActivityRing.tsx");
+ let view;
+ try{
+  act(()=>{view=create(React.createElement(ActivityRing,{pct:100,verifying:true}));});
+  assert.equal(view.root.findByProps({role:"img"}).props["aria-label"],"待核验 · 100%");
+  assert.equal(view.root.findAllByProps({className:"sf-check-path"}).length,0);
+  assert.equal(view.root.findAllByProps({stroke:"var(--sf-warn)"}).length,1);
+  act(()=>view.update(React.createElement(ActivityRing,{pct:100,verifying:false})));
+  assert.equal(view.root.findAllByProps({className:"sf-check-path"}).length,1);
+ }finally{if(view)act(()=>view.unmount());}
+});
