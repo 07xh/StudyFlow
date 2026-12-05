@@ -45,7 +45,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.evaluate(()=>localStorage.getItem('studyflow.nav.sidebar-collapsed')),'false');
    await page.keyboard.press('Control+k');
    await page.getByRole('dialog',{name:'快捷指令面板'}).waitFor();
-   await page.getByRole('textbox',{name:'搜索快捷指令'}).fill('雨课堂');
+   await page.getByRole('combobox',{name:'搜索快捷指令'}).fill('雨课堂');
    await page.keyboard.press('Enter');
    await page.getByRole('dialog',{name:'快捷指令面板'}).waitFor({state:'detached'});
    await page.getByRole('button',{name:'雨课堂',exact:true}).click();
