@@ -611,14 +611,12 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const selected=activeSelectedCourse?.platform===platform?activeSelectedCourse:null;
     const state=platforms[platform];
     const connectionLabel=state.status==="connected"?"已连接":state.status==="connecting"?"连接中":state.status==="error"?"连接异常":"未连接";
-    return <div className={"sf-platform-workspace sf-platform-master-detail"+(selected?" has-selection":"")}>
-      <aside className="sf-master-pane sf-course-master-pane" aria-label={platformNames[platform]+"课程导航"}>
-        <div className="sf-course-master-pane-head">
-          <div>
-            <span className="sf-course-master-eyebrow">{platformNames[platform]} · 学习空间</span>
-            <strong>课程工作区</strong>
-          </div>
-          <span className="sf-course-master-count">{state.courses.length}</span>
+    return <div className="sf-prototype-chrome">
+      <div className={"sf-platform-workspace sf-platform-master-detail"+(selected?" has-selection":"")}>
+      <aside id="platform-master-pane" className="sf-master-pane p-3.5 sf-course-master-pane" aria-label={platformNames[platform]+"课程导航"}>
+        <div className="flex items-center justify-between pb-3 border-b sf-divider">
+          <h2 className="sf-h2">{platformNames[platform]}课程（{state.courses.length}）</h2>
+          <span className="sf-meta">全部课程</span>
         </div>
         {renderCourses(platform,selected?.course_id??"")}
         <footer className="sf-course-master-footer">
@@ -644,7 +642,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           </div>
         </footer>
       </aside>
-      <section className="sf-course-detail-stage" aria-label={selected?selected.title+"课程详情":"课程详情"}>
+      <section id="detail-stage" className="sf-course-detail-stage min-w-0 space-y-4" aria-label={selected?selected.title+"课程详情":"课程详情"}>
         {selected?renderCourseWorkspace(selected):<div className="sf-course-empty-stage">
           <span className="sf-course-empty-icon"><BookOpen size={24}/></span>
           <h2>选择一门课程</h2>
@@ -663,6 +661,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         </div>}>
         {platformSettingsOpen===platform&&renderPlatformSettings(platform)}
       </SettingsDialog>
+      </div>
     </div>;
   };
 
