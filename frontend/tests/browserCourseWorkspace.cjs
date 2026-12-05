@@ -55,6 +55,10 @@ async function installFixture(context){
       ];break;
      case 'courses.list':
       data=request.platform==='zhidao'?[course]:[];break;
+     case 'zhidao.zhs.settings.get':
+      data={speed:1.5,speed_cap:2,limit_minutes:0,learn_optional:false,
+       max_videos:0,stop_on_error:false,concurrency:2,parallel_mode:'chapters',
+       completion_threshold:null};break;
      case 'zhidao.course.detail':
       data=detail;break;
      case 'zhidao.progress.verify':
@@ -129,7 +133,7 @@ async function openCourse(page){
     assert.equal(await page.locator('.sf-course-master-pane').isVisible(),true,'Desktop keeps the course list beside the detail workspace');
     assert.equal(await page.locator('.sf-course-back').isVisible(),false,'Desktop does not duplicate the persistent course list with a back button');
    }
-   await page.screenshot({path:path.join(output,'course-detail-light-'+width+'.png'),fullPage:true});
+   await page.screenshot({path:path.join(output,'course-detail-light-'+width+'.png'),fullPage:false});
    if(width===1280){
     await page.getByRole('button',{name:/课程列表/}).count().then(count=>assert.equal(count,0));
    }
@@ -144,7 +148,7 @@ async function openCourse(page){
   await installFixture(darkContext);
   const darkPage=await darkContext.newPage();darkPage.on('pageerror',error=>failures.push(error.message));
   await openCourse(darkPage);
-  await darkPage.screenshot({path:path.join(output,'course-detail-dark-1280.png'),fullPage:true});
+  await darkPage.screenshot({path:path.join(output,'course-detail-dark-1280.png'),fullPage:false});
   assert.deepEqual(failures,[],'Light and dark course workspaces must not emit browser runtime errors');
   await darkContext.close();
  }finally{await browser.close();server.close();}
