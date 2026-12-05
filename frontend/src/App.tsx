@@ -612,21 +612,50 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const renderPlatformDetail=(platform:Platform)=>{
     if(!platformInfo(platform))return null;
     const selected=activeSelectedCourse?.platform===platform?activeSelectedCourse:null;
-    return <div className="sf-platform-workspace">
-      {!selected&&<div className="sf-platform-toolbar actions" role="group" aria-label="平台操作">
-        <button type="button" className="secondary" onClick={()=>{
-          setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));
-          openPlatformSettings(platform,"account");
-        }}>账号与连接</button>
-        <button type="button" className="secondary sf-platform-settings-action"
-          onClick={()=>openPlatformSettings(platform,"parameters")}>
-          <SlidersHorizontal size={15}/>平台设置
-        </button>
-        <button type="button" className="secondary"
-          disabled={!desktop||Boolean(busy)||syncFeedback[platform].phase==="syncing"||platforms[platform].status!=="connected"}
-          onClick={()=>void sync(platform,true)}>{syncFeedback[platform].phase==="syncing"?"课程同步中…":"同步课程列表"}</button>
-      </div>}
-      {selected?renderCourseWorkspace(selected):renderCourses(platform)}
+    const state=platforms[platform];
+    const connectionLabel=state.status==="connected"?"已连接":state.status==="connecting"?"连接中":state.status==="error"?"连接异常":"未连接";
+    return <div className={"sf-platform-workspace sf-platform-master-detail"+(selected?" has-selection":"")}>
+      <aside className="sf-master-pane sf-course-master-pane" aria-label={platformNames[platform]+"课程导航"}>
+        <div className="sf-course-master-pane-head">
+          <div>
+            <span className="sf-course-master-eyebrow">{platformNames[platform]} · 学习空间</span>
+            <strong>课程工作区</strong>
+          </div>
+          <span className="sf-course-master-count">{state.courses.length}</span>
+        </div>
+        {renderCourses(platform,selected?.course_id??"")}
+        <footer className="sf-course-master-footer">
+          <div className={"sf-course-master-connection "+(state.status==="connected"?"is-connected":state.status==="error"?"is-error":"")}>
+            <span aria-hidden="true"/>
+            <span>{connectionLabel}</span>
+            <small>{state.status==="connected"?"真实登录状态已确认":state.message&&state.message!=="等待检测真实登录状态"?state.message:"等待平台连接检测"}</small>
+          </div>
+          <div className="sf-course-master-actions" role="group" aria-label="平台操作">
+            <button type="button" className="secondary" onClick={()=>{
+              setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));
+              openPlatformSettings(platform,"account");
+            }}>账号与连接</button>
+            <button type="button" className="secondary sf-platform-settings-action"
+              onClick={()=>openPlatformSettings(platform,"parameters")}>
+              <SlidersHorizontal size={14}/>平台设置
+            </button>
+            <button type="button" className="secondary"
+              disabled={!desktop||Boolean(busy)||syncFeedback[platform].phase==="syncing"||state.status!=="connected"}
+              onClick={()=>void sync(platform,true)}>
+              {syncFeedback[platform].phase==="syncing"?"同步中…":"同步课程"}
+            </button>
+          </div>
+        </footer>
+      </aside>
+      <section className="sf-course-detail-stage" aria-label={selected?selected.title+"课程详情":"课程详情"}>
+        {selected?renderCourseWorkspace(selected):<div className="sf-course-empty-stage">
+          <span className="sf-course-empty-icon"><BookOpen size={24}/></span>
+          <h2>选择一门课程</h2>
+          <p>从左侧课程列表选择课程，查看真实章节、学习记录和运行状态。</p>
+          {state.courses.length===0&&<button type="button" className="secondary"
+            onClick={()=>openPlatformSettings(platform,"account")}>账号与连接</button>}
+        </div>}
+      </section>
       <SettingsDialog open={platformSettingsOpen===platform} dark={dark}
         navigation={renderSettingsNavigation(platform)} contentKey={platformSettingsSection}
         title={platformNames[platform]+" · 设置"} onClose={closePlatformSettings}
@@ -697,12 +726,16 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const scope="course:"+course.platform+":"+course.course_id+":";
     const catalogOnly=course.platform==="xuexitong"||course.platform==="ucampus";
     return <section className="sf-course-workspace" aria-label={course.title+" · 课程工作台"}>
-      <div className="sf-course-detail-topline">
-        <div className="sf-course-context">
-          <button className="secondary sf-course-back" type="button" onClick={()=>enterCourses(course.platform)}><ArrowLeft size={15}/>课程列表</button>
-          <h2 title={course.title}>{course.title}</h2>
-        </div>
-        <div className="sf-course-top-actions">
+      <section className="sf-course-hero-card" aria-label={course.title+"课程概览"}>
+        <div className="sf-course-detail-topline">
+          <div className="sf-course-context">
+            <button className="secondary sf-course-back" type="button" onClick={()=>enterCourses(course.platform)}><ArrowLeft size={15}/>课程列表</button>
+            <div className="sf-course-context-copy">
+              <span className="sf-course-platform-eyebrow">{platformNames[course.platform]} · 课程工作区</span>
+              <h2 title={course.title}>{course.title}</h2>
+            </div>
+          </div>
+          <div className="sf-course-top-actions">
           {course.platform==="zhidao"&&<button
             className="secondary sf-course-mastery-action" type="button"
             onClick={()=>setMasteryDialogCourseKey(course.course_id)}>
@@ -723,8 +756,17 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <button className="secondary sf-course-logs-action" type="button"
             onClick={()=>{setPlatformSettingsOpen(null);setCourseLogsOpen(true);}}>日志与诊断</button>
           {!catalogOnly&&<button className="secondary" onClick={()=>{setCourseLogsOpen(false);setPage("tasks");}}>运行任务</button>}
+          </div>
         </div>
-      </div>
+        <div className="sf-course-hero-meta">
+          <span className="sf-course-platform-pill">{platformNames[course.platform]}</span>
+          <span className={"sf-course-evidence-pill"+(course.stale?" is-stale":"")}>
+            {course.stale?"历史缓存":courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined).evidenceLabel}
+          </span>
+          {course.platform==="zhidao"&&course.course_type&&
+            <span className="sf-course-type-pill">{course.course_type==="ai"?"智慧课程":"共享课程"}</span>}
+        </div>
+      </section>
       <section className="sf-course-playback-stage" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
         <div className="sf-course-player-heading">
           <h3>{catalogOnly?"任务模块状态":"播放控制"}</h3>
@@ -838,8 +880,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const activeCourseProgress=activeMetric?.percent??null;
   const platformOverview=headerPlatform?platformProgressOverview(platforms[headerPlatform].courses,yuketangSummaries):null;
 
-  const renderCourses=(platform:Platform)=> <PlatformCourseList platform={platform} state={platforms[platform]}
-    query={courseQueries[platform]} feedback={syncFeedback[platform]} yuketangSummaries={yuketangSummaries}
+  const renderCourses=(platform:Platform,selectedCourseId="")=> <PlatformCourseList platform={platform} state={platforms[platform]}
+    query={courseQueries[platform]} selectedCourseId={selectedCourseId}
+    feedback={syncFeedback[platform]} yuketangSummaries={yuketangSummaries}
     onQueryChange={value=>setCourseQueries(previous=>({...previous,[platform]:value}))}
     inspectCourse={inspectCourse} onLogin={()=>{
       setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));
