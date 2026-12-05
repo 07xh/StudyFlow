@@ -59,3 +59,9 @@
  .sf-platform-settings-nav .sf-settings-menu{display:flex;width:max-content;min-width:100%;gap:4px}
  .sf-platform-settings-nav .sf-settings-menu button{width:auto;flex:0 0 auto;white-space:nowrap}
 }
+
+/* Shared keyboard-focus contract for standalone system and platform settings. */
+.sf-system-settings-page :is(button,input,select,textarea):focus-visible{
+  outline:var(--sf-focus-width) solid var(--sf-accent);
+  outline-offset:var(--sf-focus-offset);
+}
