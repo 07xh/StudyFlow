@@ -42,7 +42,8 @@ test("platform settings open separately without duplicating the main workspace c
   assert.match(settingsBlock,/打开学习任务/);
   assert.match(settingsBlock,/id="platform:yuketang:content"/);
   assert.doesNotMatch(landingBlock,/<PlatformCard|<YuketangContentPanel|<RuntimeTaskList|<YuketangTaskArea/);
-  assert.match(landingBlock,/selected\?renderCourseWorkspace\(selected\):renderCourses\(platform\)/);
+  assert.match(landingBlock,/renderCourses\(platform,selected\?\.course_id\?\?""\)/);
+  assert.match(landingBlock,/selected\?renderCourseWorkspace\(selected\):<div className="sf-course-empty-stage">/);
 });
 
 test("LightC frame puts global settings beside real window buttons and keeps platform row fixed",()=>{
