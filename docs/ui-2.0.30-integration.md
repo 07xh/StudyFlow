@@ -14,7 +14,8 @@ The supplied HTML prototype and UI Kit are the visual reference. The ZIP contain
 | Provider workspace and read-only chapter drawer | PlatformCourseList.tsx, CourseCard.tsx, ChapterDetailDrawer.tsx, workspace-2.0.30.css |
 | Rings and verified progress presentation | ActivityRing.tsx, DualTrackProgressBar.tsx |
 | Modal and keyboard interactions | ConfirmDialog.tsx, CommandPalette.tsx, modalInteraction.ts, interactions.css |
-| System settings page and real runtime guardrails | SystemSettingsView.tsx, RuntimeGuardrailsSettings.tsx, systemSettings.css |\n| Platform account, parameters and advanced management route | App.tsx, PlatformCard.tsx, platform-specific settings panels |
+| System settings page and real runtime guardrails | SystemSettingsView.tsx, RuntimeGuardrailsSettings.tsx, systemSettings.css |
+| Platform account, parameters and advanced management route | App.tsx, PlatformCard.tsx, platform-specific settings panels |
 | Appearance, updates, about and developer subview | AppearanceSettings.tsx, ThemeModeSelector.tsx, UpdatePanel.tsx, AboutOpenSourcePanel.tsx, DeveloperSitePanel.tsx, system-surfaces-2.0.30.css |
 | Local event records and diagnostics | ActivityViews.tsx |
 | Source-management appearance only | components/QuestionBank.css |
