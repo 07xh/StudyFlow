@@ -85,8 +85,12 @@ test("course rows show only server-verified percentages and preserve stale evide
   act(()=>{view=create(React.createElement(CourseCard,{course:verified,onInspect:item=>{inspected=item.course_id;}}));});
   const output=plain(view.toJSON());
   assert.match(output,/平台记录进度/);
-  assert.match(output,/83%/);
-  assert.doesNotMatch(output,/83\.0%/);
+  assert.match(output,/83\.0%/);
+  assert.doesNotMatch(output,/100%/);
+  act(()=>view.update(React.createElement(CourseCard,{course:course("almost","zhidao",{
+   progress_percent:99.96,progress_evidence:"server_verified",verified_at:"2026-12-05T10:00:00Z"
+  }),onInspect:()=>{}})));
+  assert.match(plain(view.toJSON()),/99\.9%/,"near-complete progress must never round up to a false 100%");
   act(()=>view.root.findByType("button").props.onClick());
   assert.equal(inspected,"verified");
   act(()=>view.update(React.createElement(CourseCard,{course:course("cached","zhidao",{

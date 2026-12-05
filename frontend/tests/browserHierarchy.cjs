@@ -79,6 +79,16 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('button',{name:'平台设置',exact:true}).click();
    assert.equal(await page.getByRole('dialog',{name:'雨课堂 · 设置'}).count(),1,
      'Platform settings open in a modal rather than replacing the course page');
+   const settingsModal=page.locator('.sf-settings-modal');
+   const settingsModalBox=await settingsModal.boundingBox();
+   assert.ok(settingsModalBox&&settingsModalBox.width<=Math.min(800,width-36)+1,
+     'The second-level settings modal respects its 800px desktop cap and viewport gutters');
+   assert.equal(await page.locator('.sf-settings-overlay').evaluate(element=>getComputedStyle(element).backdropFilter),'none',
+     'Backdrop stays crisp; material blur belongs to the modal surface');
+   assert.match(await settingsModal.evaluate(element=>getComputedStyle(element).backdropFilter),/blur\\(14px\\)/,
+     'The settings panel uses the 2.0.30 ceramic material');
+   await page.mouse.move(0,0);
+   await page.screenshot({animations:'disabled',path:path.join(output,'platform-settings-'+width+'.png')});
    assert.equal(await page.locator('.sf-platform-courses').count(),1,
      'Course list stays mounted behind the modal');
    assert.equal(await page.locator('.sf-platform-card').count(),0,

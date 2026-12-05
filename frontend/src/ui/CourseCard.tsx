@@ -10,7 +10,7 @@ export function CourseCard({course,onInspect,yuketangSummary,selected=false,runn
   const metric=courseMetric(course,yuketangSummary);
   const verified=progress.percent!==null;
   const tone=running?"running":course.stale?"stale":verified&&progress.percent===100?"done":verified?"verified":"unknown";
-  const percentLabel=progress.percent===null?null:(progress.percent===100?"100%":Math.round(progress.percent)+"%");
+  const percentLabel=progress.percent===null?null:(progress.percent===100?"100%":(Math.floor(progress.percent*10)/10).toFixed(1)+"%");
   const courseTypeLabel=course.course_type==="ai"?"智慧课程":course.course_type==="shared"?"共享课程":null;
   const statusLabel=running?"正在运行":verified?metric.label:progress.label;
   return <button type="button"
