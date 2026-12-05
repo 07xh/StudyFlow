@@ -75,9 +75,9 @@ test("shared dialog focus falls back to the panel and restores the opener",()=>{
 
 test("second-level settings modal uses 2.0.30 surfaces without changing focus lifecycle",()=>{
  const css=read("ui/settingsDialog.css");
- assert.match(css,/background:var\\(--sf-backdrop\\)!important/);
+ assert.match(css,/background:var\(--sf-backdrop\)!important/);
  assert.match(css,/backdrop-filter:none/);
- assert.match(css,/backdrop-filter:blur\\(14px\\) saturate\\(150%\\)/);
- assert.match(css,/var\\(--sf-segment-bg\\)/);
- assert.match(css,/var\\(--sf-border-strong\\)/);
+ assert.match(css,/backdrop-filter:blur\(14px\) saturate\(150%\)/);
+ assert.match(css,/var\(--sf-segment-bg\)/);
+ assert.match(css,/var\(--sf-border-strong\)/);
 });
