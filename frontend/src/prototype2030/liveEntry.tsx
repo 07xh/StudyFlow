@@ -6,6 +6,7 @@ import {fetchStatuses,fetchCoursesFromDesktop,friendlyBridgeError,isDesktop,requ
 import type {Platform} from "../types";
 import {platformNames} from "../presentation";
 import {Workspace} from "./Workspace";
+import {PlatformConnections} from "./PlatformConnections";
 import {adaptReadOnlyDirectory,type DirectoryPlatform,type DirectorySnapshot} from "./directoryAdapter";
 import type {ChapterDirectory} from "./chapterAdapter";
 import {loadCourseChapterDirectory,loadPlatformDirectory,loadLessonTaskDetails,type ReadOnlyRequest,type ReadOnlySource} from "./readOnlySource";
@@ -94,6 +95,6 @@ function LiveReadOnlyWorkspace(){
   void loadSelectedCourse(item);
  },[desktop,consentAccepted,loadSelectedCourse]);
  const snapshot=useMemo(()=>({...adaptReadOnlyDirectory(platforms,chapters),courseErrors,chapterStates}),[platforms,chapters,courseErrors,chapterStates]);
- return <><Workspace snapshot={snapshot} onRefresh={desktop&&consentAccepted?refresh:undefined} refreshing={refreshing} connectionNotice={notice} lastRefreshLabel={lastRefresh?"最近读取："+new Date(lastRefresh).toLocaleTimeString():""} onCourseSelected={loadSelectedCourse} lessonDetails={lessonDetails} lessonDetailStates={lessonDetailStates} onLessonSelected={loadSelectedLesson} onRefreshCourse={refreshSelectedCourse}/><StudyFlowConsentGate desktop={desktop} dark={false} onAccepted={()=>setConsentAccepted(true)}/></>;
+ return <><Workspace snapshot={snapshot} onRefresh={desktop&&consentAccepted?refresh:undefined} refreshing={refreshing} connectionNotice={notice} lastRefreshLabel={lastRefresh?"最近读取："+new Date(lastRefresh).toLocaleTimeString():""} onCourseSelected={loadSelectedCourse} lessonDetails={lessonDetails} lessonDetailStates={lessonDetailStates} onLessonSelected={loadSelectedLesson} onRefreshCourse={refreshSelectedCourse} renderConnectionPanel={platform=><PlatformConnections platform={platform} desktop={desktop&&consentAccepted} dark={document.documentElement.dataset.theme==="dark"} status={snapshot.platformStatus[platform]} onChanged={()=>{void refresh();}}/>}/><StudyFlowConsentGate desktop={desktop} dark={false} onAccepted={()=>setConsentAccepted(true)}/></>;
 }
 createRoot(document.getElementById("root")!).render(<React.StrictMode><LiveReadOnlyWorkspace/></React.StrictMode>);

@@ -127,6 +127,16 @@ const assert=require("node:assert/strict");
   await live.getByText(/真实课程数据接入仅支持 Windows 桌面版/).waitFor();
   await live.getByRole("button",{name:"查看测试样例",exact:true}).waitFor({state:"detached"});
   await live.screenshot({path:"prototype-captures/live-entry-no-desktop.png",fullPage:true});
+  for(const [name,key] of [["学习通","xuexitong"],["知到","zhidao"],["雨课堂","yuketang"],["U校园","ucampus"]]){
+   await live.locator("#sidebar").getByRole("button",{name,exact:true}).click();
+   await live.getByRole("button",{name:"账号与连接",exact:true}).click();
+   await live.getByRole("region",{name:name+"账号与连接"}).waitFor();
+   if(key==="xuexitong")assert.equal(await live.getByLabel("学习通 Cookie").isDisabled(),true);
+   if(key==="ucampus")assert.equal(await live.getByLabel("平台版本").isDisabled(),true);
+   if(key==="yuketang")assert.equal(await live.getByLabel("Session ID").isDisabled(),true);
+   if(key==="zhidao")assert.equal(await live.getByRole("button",{name:/学序内扫码登录/}).isDisabled(),true);
+   await live.screenshot({path:"prototype-captures/connections-"+key+".png",fullPage:true});
+  }
   await live.close();
  }finally{await browser?.close();server.kill();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,0 +1,99 @@
+.app.sf-shell.sf-connections-shell{
+ display:block;min-height:0;width:100%;gap:0;padding:0;margin:0;
+ color:var(--text);background:transparent;box-shadow:none;border:0;border-radius:0;
+}
+.sf-connections-shell .sf-connection-summary{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;
+ padding:14px 15px;margin:0 0 14px;border:1px solid var(--line);
+ border-radius:13px;background:var(--panel-raised);
+}
+.sf-connections-shell .sf-connection-brand{display:flex;align-items:center;gap:11px;min-width:0}
+.sf-connections-shell .sf-connection-symbol{
+ width:36px;height:36px;display:grid;place-items:center;flex:none;
+ border-radius:10px;color:var(--accent-text);background:var(--soft-accent)
+}
+.sf-connections-shell .sf-connection-brand h3{margin:0;color:var(--text);font-size:14px;font-weight:700}
+.sf-connections-shell .sf-connection-brand p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.5}
+.sf-connections-shell .sf-connection-summary>.sf-platform-status{flex:none}
+.sf-connections-shell .sf-connection-browser-note,.sf-connections-shell .sf-connection-notice{
+ margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;
+ color:var(--muted);background:var(--panel);font-size:12px;line-height:1.6;overflow-wrap:anywhere
+}
+.sf-connections-shell .sf-connection-scope{
+ margin-top:13px;border:1px solid var(--line);border-radius:12px;overflow:hidden;
+ background:var(--panel)
+}
+.sf-connections-shell .sf-connection-scope-toggle{
+ width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+ padding:12px 14px;border:0;background:transparent;color:var(--text);
+ font-size:12px;font-weight:680;cursor:pointer
+}
+.sf-connections-shell .sf-connection-scope-toggle span{display:flex;align-items:center;gap:8px}
+.sf-connections-shell .sf-connection-scope-toggle svg{color:var(--accent-text)}
+.sf-connections-shell .sf-connection-scope>.settings-card{
+ border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;
+ box-shadow:none;padding:14px
+}
+.sf-connections-shell .sf-connection-advanced{
+ margin-top:13px;padding:12px 14px;border:1px solid var(--line);
+ border-radius:12px;background:var(--panel)
+}
+.sf-connections-shell .sf-connection-advanced>summary{
+ color:var(--text);font-size:12px;font-weight:680;cursor:pointer
+}
+.sf-connections-shell .sf-connection-advanced[open]>summary{margin-bottom:12px}
+.sf-connections-shell .sf-connection-confirm{
+ display:grid;gap:9px;margin-top:13px;padding:14px;border:1px solid var(--warning);
+ border-radius:12px;background:var(--warning-bg);color:var(--text)
+}
+.sf-connections-shell .sf-connection-confirm strong{font-size:13px}
+.sf-connections-shell .sf-connection-confirm p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+.sf-connections-shell .sf-connection-confirm .actions{display:flex;gap:8px;justify-content:flex-end}
+.sf-connections-shell .sf-connection-confirm .actions button{margin:0}
+.sf-connections-shell .sf-ucampus-login{gap:14px;min-width:0}
+.sf-connections-shell .sf-ucampus-official-login{
+ display:grid;gap:9px;min-width:0;padding:14px;border:1px solid var(--line);
+ border-radius:12px;background:var(--panel-raised)
+}
+.sf-connections-shell .sf-ucampus-official-login>strong{font-size:13px;line-height:1.5}
+.sf-connections-shell .sf-ucampus-official-login p{margin:0;line-height:1.6;overflow-wrap:anywhere}
+.sf-connections-shell .sf-ucampus-official-login .actions{gap:8px}
+.sf-connections-shell .sf-ucampus-official-link{
+ display:inline-flex;align-items:center;justify-content:center;min-height:36px;max-width:100%;
+ padding:9px 13px;border:1px solid var(--line);border-radius:10px;
+ background:var(--soft-accent);color:var(--accent-text);
+ font-size:12px;font-weight:650;text-decoration:none;overflow-wrap:anywhere
+}
+.sf-connections-shell .sf-ucampus-official-link:hover{border-color:var(--accent)}
+.sf-connections-shell .sf-ucampus-login>details{
+ display:block;min-width:0;padding:12px 14px;border:1px solid var(--line);
+ border-radius:12px;background:var(--panel-raised)
+}
+.sf-connections-shell .sf-ucampus-login>details>summary{
+ cursor:pointer;color:var(--text);font-size:12px;font-weight:650;line-height:1.5
+}
+.sf-connections-shell .sf-ucampus-login>details[open]>summary{margin-bottom:12px}
+.sf-connections-shell .sf-ucampus-login>details>.sf-muted{margin:0 0 12px;line-height:1.6}
+.sf-connections-shell .sf-ucampus-login>details>label{
+ display:block;max-width:100%;margin:12px 0 6px;color:var(--text);
+ font-size:12px;line-height:1.5;overflow-wrap:anywhere
+}
+.sf-connections-shell .sf-ucampus-login input,.sf-connections-shell .sf-ucampus-login select{
+ display:block;width:100%;min-width:0;max-width:100%;min-height:38px;padding:9px 11px;
+ border:1px solid var(--line);border-radius:9px;background:var(--panel);
+ color:var(--text);font-size:12px
+}
+.sf-connections-shell .sf-ucampus-login>details>.actions{margin-top:12px}
+.sf-connections-shell .sf-ucampus-password-login .sf-platform-settings-view{gap:10px}
+.sf-connections-shell .sf-ucampus-login>p[role="status"]{margin:0;line-height:1.6;overflow-wrap:anywhere}
+.sf-connections-shell .sf-ucampus-session-warning{
+ margin:0;padding:8px 11px;border-left:3px solid var(--warning);
+ color:var(--text);font-size:12px;line-height:1.6;overflow-wrap:anywhere
+}
+@media(max-width:650px){
+ .sf-connections-shell .sf-connection-summary{align-items:flex-start;flex-direction:column}
+ .sf-connections-shell .sf-ucampus-official-login,.sf-connections-shell .sf-ucampus-login>details{padding:11px}
+ .sf-connections-shell .sf-ucampus-official-login .actions{align-items:stretch;flex-direction:column}
+ .sf-connections-shell .sf-ucampus-official-link{width:100%}
+ .sf-connections-shell .sf-connection-confirm .actions{flex-direction:column}
+}

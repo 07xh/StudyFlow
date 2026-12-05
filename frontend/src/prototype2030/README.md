@@ -47,3 +47,6 @@ Course cards now retain the original `courseMetric` explanatory detail, includin
 
 ## Phase 14
 The live Tauri entry now reuses the original StudyFlow first-use consent gate. Platform status, course lists, chapters and tasks are not requested until the existing terms/privacy check reports accepted and the user has accepted if required. Only the consent-specific CSS block is carried into the isolated prototype; the legacy shell stylesheet is not imported. Browser-only mode remains disconnected and does not invoke Tauri.
+
+## Phase 15
+The live Tauri course workspace now exposes an opt-in per-platform account/connection panel. It composes the existing Zhidao QR/Cookie/account tools, Yuketang session and scope components, Xuexitong session/settings components, and UCampus login panel. The connection UI is mounted only after the first-use consent gate is accepted. It does not add a new authentication protocol or write-to-study operation; browser preview controls remain disabled. Yuketang credential/scope/clear operations retain the existing Bridge operation names and local credential-storage behavior.

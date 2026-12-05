@@ -78,3 +78,20 @@ test("live entry gates every bridge read behind the existing first-use consent",
  assert.match(source,/if\(!consentAccepted\)return/);
  assert.match(source,/onAccepted=\{\(\)=>setConsentAccepted\(true\)\}/);
 });
+
+test("the live connection surface reuses all four existing platform login components",()=>{
+ const fs=require("node:fs"),path=require("node:path");
+ const root=path.join(__dirname,"../src/prototype2030");
+ const source=fs.readFileSync(path.join(root,"PlatformConnections.tsx"),"utf8");
+ for(const name of ["ZhidaoLoginPanel","ZhidaoAccountTools","ZhidaoQrDialog","YuketangLoginPanel","YuketangContentPanel","XuexitongLoginPanel","XuexitongSettingsPanel","UCampusLoginPanel"])assert.ok(source.includes(name),name);
+ for(const operation of ["yuketang.scope.get","yuketang.configure","yuketang.scope.save","yuketang.clear","videos.list"])assert.ok(source.includes(operation),operation);
+ assert.doesNotMatch(source,/operation:\s*["'](?:xuexitong\\.heartbeat|ucampus\\.fabricated|zhidao\\.mastery)/);
+});
+test("platform connection UI is opt-in per platform and stays behind the live consent gate",()=>{
+ const fs=require("node:fs"),path=require("node:path");
+ const root=path.join(__dirname,"../src/prototype2030");
+ const workspace=fs.readFileSync(path.join(root,"Workspace.tsx"),"utf8");
+ const live=fs.readFileSync(path.join(root,"liveEntry.tsx"),"utf8");
+ assert.match(workspace,/connectionsOpen/);assert.match(workspace,/renderConnectionPanel\?\.\(provider\.id\)/);
+ assert.match(live,/desktop=\{desktop&&consentAccepted\}/);
+});
