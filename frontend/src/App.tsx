@@ -294,8 +294,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     if(!selectedSessionCourse(courses,selectedCourse))setSelectedCourse(null);
   },[courses,selectedCourse]);
 
-
-
   const verifiedCourses=useMemo(()=>courses.filter(course=>
     !course.stale&&(course.platform==="yuketang"
       ?courseMetric(course,yuketangSummaries[course.course_id]).percent!==null
@@ -939,7 +937,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
               onRefresh={runtime.refresh} onInspect={inspectCourse}/>
           </section>
           <div className="sf-home-platform-strip">{renderPlatforms()}</div>
-          <RecentCourses courses={courses} yuketangSummaries={yuketangSummaries}
+          <RecentCourses courses={courses} tasks={runtime.tasks} yuketangSummaries={yuketangSummaries}
             onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/>
         </div>
       </>}
