@@ -27,7 +27,7 @@ function ThemePreview({mode}:{mode:ThemeMode}){
         <div className="sf-theme-preview-half is-dark">
           <span className="sf-theme-preview-sidebar"/>
           <span className="sf-theme-preview-bar"/>
-          <span className="sf-theme-preview-card"/>
+          <span className="sf-theme-preview-surface"/>
         </div>
       </div>
       :<>
