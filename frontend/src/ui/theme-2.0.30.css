@@ -1386,3 +1386,30 @@ body { background:var(--sf-canvas); color:var(--sf-ink); }
 }
 .sf-shell .sf-master-course-row { font-size:inherit; }
 .sf-shell .sf-theme-preview-card { font-size:inherit; }
+
+/* Reuse the UI kit dual-track component for the real Rain Classroom log snapshot. */
+.sf-shell .sf-ykt-live-dual-item { grid-column:span 2; }
+.sf-shell .sf-dual-progress {
+  display:grid;
+  gap:8px;
+  min-width:0;
+}
+.sf-shell .sf-dual-progress-heading {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:6px 12px;
+  font-size:11px;
+  font-variant-numeric:tabular-nums;
+}
+.sf-shell .sf-dual-progress-heading>span { color:var(--sf-ink-2); }
+.sf-shell .sf-dual-progress-heading strong { color:var(--sf-ink);font-weight:650; }
+.sf-shell .sf-dual-progress-note {
+  color:var(--sf-ink-2);
+  font-size:10px;
+  line-height:1.5;
+}
+@media(max-width:850px) {
+  .sf-shell .sf-ykt-live-dual-item { grid-column:auto; }
+}
