@@ -51,7 +51,7 @@ test("runtime shows real active and queued counts without equating local time to
     assert.match(json,/排队中/);
     const bars=view.root.findAll(node=>node.props.role==="img"&&String(node.props["aria-label"]??"").includes("本机进度"));
     assert.equal(bars.length,2);
-    assert.match(bars[0].props["aria-label"],/40\\.0%/);
+    assert.match(bars[0].props["aria-label"],/40\.0%/);
     assert.match(bars[1].props["aria-label"],/100%/);
     const check=view.root.findAllByType("input").find(item=>item.props.type==="checkbox");
     assert.equal(check.props.checked,false,"instant-complete opt-in must default unchecked");
