@@ -95,7 +95,7 @@ function collectSourceFiles(directory){
   return fs.readdirSync(directory,{withFileTypes:true}).flatMap(entry=>{
     const target=path.join(directory,entry.name);
     if(entry.isDirectory())return collectSourceFiles(target);
-    return entry.isFile()&&/\\.(?:ts|tsx|js|jsx|css|svg|html)$/i.test(entry.name)?[target]:[];
+    return entry.isFile()&&/\.(?:ts|tsx|js|jsx|css|svg|html)$/i.test(entry.name)?[target]:[];
   });
 }
 
@@ -105,7 +105,7 @@ test("active frontend source has no LightC runtime, package, or asset reference"
   assert.ok(sourceFiles.length>0,"frontend source files must be scanned");
   for(const file of sourceFiles){
     const source=fs.readFileSync(file,"utf8");
-    assert.doesNotMatch(source,/\\bLightC(?:-UI)?\\b|@lightc\\//i,
+    assert.doesNotMatch(source,/\bLightC(?:-UI)?\b|@lightc\//i,
       path.relative(sourceRoot,file)+" must remain independent of LightC");
   }
   const manifest=JSON.parse(fs.readFileSync(path.join(__dirname,"..","package.json"),"utf8"));
