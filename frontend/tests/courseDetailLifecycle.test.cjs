@@ -6,20 +6,12 @@ const ts=require('typescript');
 const React=require('react');
 const {create,act}=require('react-test-renderer');
 
-function sharedViews(){
- const source=fs.readFileSync(path.join(__dirname,'../src/ui/CourseRecordViews.tsx'),'utf8');
- const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText;
- const mod={exports:{}};
- new Function('module','exports','require',code)(mod,mod.exports,require);
- return mod.exports;
-}
+const load=require("./helpers/load.cjs");
 
 function component(request){
- const source=fs.readFileSync(path.join(__dirname,'../src/components/ZhidaoCourseDetailPanel.tsx'),'utf8');
- const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText;
- const mod={exports:{}};
- new Function('module','exports','require',code)(mod,mod.exports,name=>name==='../bridge'?{request,friendlyBridgeError:()=> 'failed'}:name==='../ui/CourseRecordViews'?sharedViews():require(name));
- return mod.exports.ZhidaoCourseDetailPanel;
+  return load("components/ZhidaoCourseDetailPanel.tsx",{
+    "../bridge":{request,friendlyBridgeError:()=> "failed"}
+  }).ZhidaoCourseDetailPanel;
 }
 const course={platform:'zhidao',course_id:'a'.repeat(64),title:'course',course_type:'ai',verified_at:new Date().toISOString()};
 const detail=name=>({course_key:course.course_id,course_type:'ai',verified:true,stale:false,done:0,total:1,verified_at:new Date().toISOString(),items:[{name,progress_percent:50}]});
