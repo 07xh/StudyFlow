@@ -59,7 +59,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await platformSettingsPage.locator('.sf-system-settings-heading').innerText(),'账号与连接','Category navigation updates the page content');
    await navigation.getByRole('button',{name:'高级管理',exact:true}).click();
    assert.equal(await platformSettingsPage.locator('.sf-system-settings-heading').innerText(),'高级管理');
-   const note=platformSettingsPage.locator('.sf-zd-progress-note');
+   const note=platformSettingsPage.getByText('课程缓存与官方网页会话分别清理，不影响官方服务器记录。',{exact:true});
    assert.equal(await note.count(),1,'The local data maintenance note remains visible');
    const noteColor=await note.evaluate(element=>getComputedStyle(element).color);
    const shellColor=await page.locator('.sf-v2-shell').evaluate(element=>getComputedStyle(element).color);
