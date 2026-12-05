@@ -93,6 +93,6 @@
 .sf-dock-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:32px;padding:6px 10px;background:var(--sf-surface-2);color:var(--sf-ink-2);border:1px solid transparent;border-radius:9px;font-size:12px;font-weight:550;transition:background-color 140ms var(--sf-ease),color 140ms var(--sf-ease),border-color 140ms var(--sf-ease)}
 .sf-dock-btn:hover:not(:disabled){background:var(--sf-accent-soft);color:var(--sf-accent-text);border-color:color-mix(in srgb,var(--sf-accent) 22%,transparent)}
 .sf-dock-btn:disabled{opacity:.55;cursor:not-allowed}
-@media(max-width:1350px){.sf-platform-dock{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1279px){.sf-platform-dock{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.sf-platform-dock{grid-template-columns:minmax(0,1fr)}.sf-runtime-overview-stats .sf-stat-cell{padding:12px}.sf-runtime-attention-item{align-items:flex-start;flex-direction:column}.sf-runtime-attention-actions{width:100%;justify-content:flex-end}}
 @media(prefers-reduced-motion:reduce){.sf-dock-btn{transition:none}}
