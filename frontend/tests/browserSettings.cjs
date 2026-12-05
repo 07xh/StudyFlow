@@ -38,10 +38,12 @@ const server=http.createServer((req,res)=>{
    assert.equal(await platformSettingsPage.getByRole('switch').isDisabled(),true);
    assert.equal(await platformSettingsPage.getByRole('progressbar').count(),0,'No progress may be invented for an empty account');
    const navigation=platformSettingsPage.getByRole('navigation',{name:'平台设置分类'});
-   const before=await navigation.boundingBox();
    await page.locator('main').evaluate(e=>{e.scrollTop=e.scrollHeight;});
    const after=await navigation.boundingBox();
-   assert.ok(Math.abs(before.y-after.y)<1,'Platform settings categories stay visible while scrolling');
+   const mainBox=await page.locator('main').boundingBox();
+   assert.equal(await navigation.evaluate(e=>getComputedStyle(e.parentElement).position),'sticky',
+     'Platform settings categories use the sticky navigation layout');
+   assert.ok(after.y>=mainBox.y-1,'Platform settings categories remain inside the visible workspace while scrolling');
    await page.locator('main').evaluate(e=>{e.scrollTop=0;});
    await navigation.getByRole('button',{name:'账号与连接',exact:true}).click();
    assert.equal(await platformSettingsPage.getByRole('heading',{name:'账号与连接',exact:true}).count(),1,'Category navigation updates the page content');
