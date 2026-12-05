@@ -939,7 +939,6 @@ body { background:var(--sf-canvas); color:var(--sf-ink); }
   .sf-shell .sf-home-dashboard { gap:13px; }
   .sf-shell .sf-overview-stat-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .sf-shell .sf-overview-stat-cell { min-height:82px;padding:11px;gap:9px; }
-  .sf-shell .sf-overview-stat-icon { width:34px;height:34px; }
   .sf-shell .sf-overview-stat-copy strong { font-size:21px; }
   .sf-shell .sf-home-platform-strip .sf-platform-grid { grid-template-columns:minmax(0,1fr); }
   .sf-shell .sf-home-runtime-panel,
