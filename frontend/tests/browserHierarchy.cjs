@@ -59,6 +59,9 @@ const server=http.createServer((req,res)=>{
    assert.equal(await queueCard.locator('.sf-stat-num').innerText(),'—','Unsupported queue counts are not fabricated as zero');
    assert.match(await queueCard.getAttribute('title'),/未提供完整队列状态/);
    assert.equal(await page.locator('.sf-home-runtime-panel').count(),1,'The dashboard exposes the active task stage');
+   assert.equal(await page.locator('.sf-home-runtime-panel > .flex h2').count(),1,'The running stage uses the prototype section heading');
+   assert.equal(await page.locator('.sf-home-runtime-panel .sf-segment').count(),1,'The running stage uses the original segmented view selector');
+   assert.equal(await page.locator('.sf-home-runtime-panel .sf-t1-stage,.sf-home-runtime-panel .sf-t1.sf-inset-list,.sf-home-runtime-panel .sf-t1.p-8').count()>=1,true,'The running stage uses prototype surface primitives');
    const cardsMode=page.getByRole('button',{name:'槽位卡片',exact:true});
    const listMode=page.getByRole('button',{name:'紧凑列表',exact:true});
    assert.equal(await cardsMode.count(),1,'The running stage exposes the prototype cards view');
@@ -79,6 +82,8 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-home-runtime-panel.sf-t1').count(),0,'The running stage is not wrapped in an extra oversized card');
    assert.equal(await page.locator('.sf-home-live-label').count(),0,'The old live-status badge is not added to the prototype stage');
    assert.equal(await page.locator('.sf-home-dashboard > .sf-recent-section').count(),1,'The dashboard keeps the complete synchronized course roster');
+   assert.equal(await page.locator('#sf-resting-courses.sf-t1').count(),1,'The remaining-course group uses the original inset surface');
+   assert.equal(await page.locator('#sf-resting-courses > .border-b.sf-divider h2').count(),1,'The remaining-course section uses the original heading hierarchy');
    assert.equal(await page.getByRole('heading',{name:/排队与其余课程/}).count(),1,'The overview groups courses outside the running and attention stages');
    assert.equal(await page.locator('.sf-home-dashboard-grid').count(),0,'The prototype is not rearranged into a two-column summary/sidebar dashboard');
    await page.screenshot({path:path.join(output,'overview-'+width+'.png'),fullPage:false});
