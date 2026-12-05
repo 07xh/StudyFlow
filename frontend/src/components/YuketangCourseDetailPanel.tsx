@@ -4,7 +4,7 @@ import {friendlyBridgeError,request,type YuketangCourseProgress,
   type YuketangVideoProgress} from "../bridge";
 import type {Course} from "../types";
 import type {YuketangVideoSummary} from "../presentation";
-import {CourseChapterGroup,CourseRecordToolbar} from "../ui/CourseRecordViews";
+import {CourseChapterGroup,CourseRecordToolbar,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
 import {ChapterDetailDrawer} from "../ui/ChapterDetailDrawer";
 
 type Props={course:Course;desktop:boolean;connected:boolean;scopeDirty:boolean;dark?:boolean};
@@ -336,7 +336,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
   // Search/chapter/status filters operate only on authentic fetched records.
   const visibleChapters=useMemo(()=>{
     const term=search.trim().toLocaleLowerCase();
-    return chapters.filter(([chapter])=>!chapterFilter||chapterFilter===chapter)
+    const filtered=chapters.filter(([chapter])=>!chapterFilter||chapterFilter===chapter)
       .map(([chapter,items])=>[chapter,items.filter(video=>
         (filter==="all"||
           (filter==="unknown"&&video.progress_percent===null)||
@@ -345,6 +345,12 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
         (!term||video.name.toLocaleLowerCase().includes(term)||chapter.toLocaleLowerCase().includes(term))
       )] as [string,YuketangVideoProgress[]])
       .filter(([,items])=>items.length>0);
+    return filter==="all"||filter==="pending"
+      ?prioritizeIncompleteGroups(filtered,chapter=>{
+        const all=chapters.find(([name])=>name===chapter)?.[1]??[];
+        return all.length>0&&all.every(video=>video.server_completed===true);
+      })
+      :filtered;
   },[chapters,filter,search,chapterFilter]);
   const visibleCount=visibleChapters.reduce((n,[,items])=>n+items.length,0);
   const toggleAll=(open:boolean)=>{
@@ -395,11 +401,12 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
         ?<p className="sf-muted">当前课堂没有可识别的视频章节，或课程尚未发布视频。</p>
         :visibleChapters.length===0
           ?<p className="sf-muted">当前已读取的视频没有符合筛选条件的记录。可切换筛选，或继续核验后续视频。</p>
-          :visibleChapters.map(([chapter,items],index)=>{
+          :visibleChapters.map(([chapter,items])=>{
             const allItems=chapters.find(([name])=>name===chapter)?.[1]??items;
             const count=allItems.filter(item=>item.progress_percent!==null).length;
             const done=allItems.filter(item=>item.server_completed===true).length;
-            const isExpanded=expanded[chapter]??index===0;
+            const allDone=allItems.length>0&&allItems.every(item=>item.server_completed===true);
+            const isExpanded=expanded[chapter]??shouldExpandChapterGroup(filter,Boolean(search.trim()),allDone);
             return <CourseChapterGroup key={chapter} title={chapter}
               meta={`${allItems.length} 节 · ${count} 核验 · ${done} 完成`}
               expanded={isExpanded} onToggle={()=>setExpanded(previous=>({...previous,[chapter]:!isExpanded}))}>

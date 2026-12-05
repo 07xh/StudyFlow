@@ -45,11 +45,12 @@ test("Rain Classroom per-lesson server progress groups chapters and never invent
   assert.match(output,/第二章/);
   assert.match(output,/视频12/);
   assert.match(output,/42.5%/);
-  const secondChapter=view.root.findAllByType("button").find(button=>
-    String(button.props.className||"").includes("sf-ykt-chapter-toggle")&&button.props["aria-expanded"]===false);
-  assert.ok(secondChapter);
-  await act(async()=>{secondChapter.props.onClick();});
-  assert.match(JSON.stringify(view.toJSON()),/服务器未返回可确认的进度/);
+  const chapterGroups=view.root.findAllByType("button").filter(button=>
+    String(button.props.className||"").includes("sf-ykt-chapter-toggle"));
+  assert.equal(chapterGroups.length,2);
+  assert.ok(chapterGroups.every(button=>button.props["aria-expanded"]===true),
+    "incomplete and unknown groups are expanded in the default view");
+  assert.match(output,/服务器未返回可确认的进度/);
   assert.match(output,/已确认完成/);
   assert.doesNotMatch(output,/0.0%/);
   assert.equal(seen.length,1);
@@ -97,10 +98,12 @@ test("progress batches automatically verify all lessons without another click",a
   let view;
   await act(async()=>{view=create(React.createElement(Panel,props));});
   assert.deepEqual(seen,[0,8]);
-  const secondChapter=view.root.findAllByType("button").find(button=>
-    String(button.props.className||"").includes("sf-ykt-chapter-toggle")&&button.props["aria-expanded"]===false);
-  assert.ok(secondChapter);
-  await act(async()=>{secondChapter.props.onClick();});
+  const chapterGroups=view.root.findAllByType("button").filter(button=>
+    String(button.props.className||"").includes("sf-ykt-chapter-toggle"));
+  const groupFor=name=>chapterGroups.find(button=>button.findByType("strong").props.children===name);
+  assert.equal(groupFor("第一章").props["aria-expanded"],false,"fully completed groups collapse by default");
+  assert.equal(groupFor("第二章").props["aria-expanded"],true,"groups with pending or unknown records stay open");
+  await act(async()=>{groupFor("第一章").props.onClick();});
   const out=JSON.stringify(view.toJSON());
   assert.match(out,/视频10/);
   assert.match(out,/60.0%/);
@@ -125,19 +128,23 @@ test("later batch failure retains verified evidence and resumes at failed offset
   let out=JSON.stringify(view.toJSON());
   assert.deepEqual(seen,[0,8]);
   assert.match(out,/部分视频已读取并保留真实服务器记录/);
-  assert.match(out,/视频1/);
+  assert.doesNotMatch(out,/视频1/,"completed groups are collapsed until explicitly opened");
   assert.doesNotMatch(out,/视频9/);
+  const completedGroup=view.root.findAllByType("button").find(button=>
+    String(button.props.className||"").includes("sf-ykt-chapter-toggle")&&
+    button.findByType("strong").props.children==="第一章");
+  assert.ok(completedGroup);
+  await act(async()=>{completedGroup.props.onClick();});
+  out=JSON.stringify(view.toJSON());
+  assert.match(out,/视频1/);
   const retry=view.root.findAllByType("button").find(button=>
     String(button.props.children).includes("继续核验剩余视频"));
   assert.ok(retry);
   failing=false;
   await act(async()=>{retry.props.onClick();});
   assert.deepEqual(seen,[0,8,8]);
-  const secondChapter=view.root.findAllByType("button").find(button=>
-    String(button.props.className||"").includes("sf-ykt-chapter-toggle")&&button.props["aria-expanded"]===false);
-  await act(async()=>{secondChapter.props.onClick();});
   out=JSON.stringify(view.toJSON());
-  assert.match(out,/视频9/);
+  assert.match(out,/视频9/,"the newly verified pending group is expanded by default");
   assert.doesNotMatch(out,/继续核验剩余视频/);
   act(()=>view.unmount());
 });

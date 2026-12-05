@@ -2,7 +2,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {RefreshCw} from "lucide-react";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail,type ZhidaoProgressSnapshot} from "../bridge";
 import type {Course} from "../types";
-import {CourseChapterGroup,CourseRecordToolbar} from "../ui/CourseRecordViews";
+import {CourseChapterGroup,CourseRecordToolbar,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
 import {ChapterDetailDrawer} from "../ui/ChapterDetailDrawer";
 
 type Props={course:Course;desktop:boolean;onCoursesUpdated?:(courses:Course[])=>void;
@@ -125,13 +125,25 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
   }),[items,kind,statusFilter,chapterFilter,search]);
   const groups=useMemo(()=>{
     const result=new Map<string,typeof filteredItems>();
+    const allByGroup=new Map<string,Lesson[]>();
+    for(const item of items){
+      const name=groupName(item);
+      if(!allByGroup.has(name))allByGroup.set(name,[]);
+      allByGroup.get(name)!.push(item);
+    }
     for(const record of filteredItems){
       const name=groupName(record.item);
       if(!result.has(name))result.set(name,[]);
       result.get(name)!.push(record);
     }
-    return [...result.entries()];
-  },[filteredItems]);
+    const entries=[...result.entries()];
+    return statusFilter==="all"||statusFilter==="incomplete"
+      ?prioritizeIncompleteGroups(entries,name=>{
+        const all=allByGroup.get(name)??[];
+        return all.length>0&&all.every(item=>lessonStatus(item,kind)==="completed");
+      })
+      :entries;
+  },[filteredItems,items,kind,statusFilter]);
   const counts=useMemo(()=>{
     const result={all:items.length,incomplete:0,completed:0,unverified:0};
     for(const item of items)result[lessonStatus(item,kind)]++;
@@ -189,8 +201,8 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
         const all=allGroups.get(chapter)??records.map(({item})=>item);
         const completed=all.filter(item=>lessonStatus(item,kind)==="completed").length;
         const verified=all.filter(item=>lessonStatus(item,kind)!=="unverified").length;
-        // Every chapter starts collapsed; explicit user toggles override this default.
-        const open=expanded[chapter]??false;
+        const allDone=all.length>0&&all.every(item=>lessonStatus(item,kind)==="completed");
+        const open=expanded[chapter]??shouldExpandChapterGroup(statusFilter,Boolean(search.trim()),allDone);
         return <CourseChapterGroup key={chapter} title={chapter}
           meta={`${all.length} 项 · ${verified} 核验 · ${completed} 完成`}
           expanded={open}

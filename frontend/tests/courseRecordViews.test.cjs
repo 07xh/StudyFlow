@@ -14,9 +14,29 @@ function loadToolbar(){
     }).outputText;
   const mod={exports:{}};
   new Function("module","exports","require",code)(mod,mod.exports,require);
-  return mod.exports.CourseRecordToolbar;
+  return mod.exports;
 }
-const Toolbar=loadToolbar();
+const views=loadToolbar();
+const Toolbar=views.CourseRecordToolbar;
+
+test("chapter groups follow the 2.0.30 default expansion and priority rules",()=>{
+  const {shouldExpandChapterGroup,prioritizeIncompleteGroups}=views;
+  assert.equal(shouldExpandChapterGroup("all",false,false),true,"unfinished groups stay open");
+  assert.equal(shouldExpandChapterGroup("all",false,true),false,"fully completed groups collapse in the default view");
+  assert.equal(shouldExpandChapterGroup("all",true,true),true,"search results stay visible");
+  assert.equal(shouldExpandChapterGroup("done",false,true),true,"an explicit status filter stays visible");
+  const groups=[["已完成",[]],["第二章",[]],["第一章",[]]];
+  const ordered=prioritizeIncompleteGroups(groups,name=>name==="已完成");
+  assert.deepEqual(ordered.map(([name])=>name),["第二章","第一章","已完成"]);
+});
+test("Zhidao and Rain Classroom both use the shared chapter presentation policy",()=>{
+  for(const file of ["ZhidaoCourseDetailPanel.tsx","YuketangCourseDetailPanel.tsx"]){
+    const source=fs.readFileSync(path.join(__dirname,"../src/components",file),"utf8");
+    assert.match(source,/shouldExpandChapterGroup/);
+    assert.match(source,/prioritizeIncompleteGroups/);
+  }
+});
+
 const defaults={
   filters:[{id:"all",label:"全部",count:2},{id:"done",label:"已完成",count:1}],
   activeFilter:"all",onFilter:()=>{},chapters:["第一章"],chapter:"",onChapter:()=>{},

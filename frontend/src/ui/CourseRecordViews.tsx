@@ -3,6 +3,22 @@ import type {ReactNode} from "react";
 import {ChevronDown,ChevronRight,Search,X} from "lucide-react";
 
 export type RecordFilterOption={id:string;label:string;count:number};
+
+/** Match the prototype: active groups first, fully completed groups last. */
+export function prioritizeIncompleteGroups<T>(
+  groups:Array<[string,T[]]>,
+  isComplete:(groupName:string)=>boolean
+):Array<[string,T[]]>{
+  return groups.map((group,index)=>({group,index,complete:isComplete(group[0])}))
+    .sort((a,b)=>Number(a.complete)-Number(b.complete)||a.index-b.index)
+    .map(item=>item.group);
+}
+
+/** In the unfiltered view, collapse only fully completed groups by default. */
+export function shouldExpandChapterGroup(filter:string,hasSearch:boolean,allDone:boolean):boolean{
+  return !(filter==="all"&&!hasSearch&&allDone);
+}
+
 type RecordToolbarProps={
   filters:RecordFilterOption[];
   activeFilter:string;
