@@ -35,7 +35,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.getByRole('button',{name:'课程中心',exact:true}).count(),0,'The global course center navigation is removed');
    assert.equal(await page.locator('.sf-home-dashboard').count(),1,'The home page renders the 2.0.30 overview');
    assert.equal(await page.locator('.sf-overview-stat-cell').count(),4,'The overview keeps four prototype-aligned metric cells');
-   const statLabels=await page.locator('.sf-overview-stat-copy small').allTextContents();
+   const statLabels=(await page.locator('.sf-overview-stat-copy small').allTextContents()).map(label=>label.trim());
    assert.deepEqual(statLabels,['运行中','待处理异常','排队与暂停','全部课程'],'Metric order follows the approved prototype');
    const queueCard=page.locator('.sf-overview-stat-cell.is-unavailable');
    assert.equal(await queueCard.locator('strong').innerText(),'—','Unsupported queue counts are not fabricated as zero');
