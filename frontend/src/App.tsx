@@ -931,7 +931,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             loading={runtime.loading} inspectCourse={inspectCourse}/>
           <section className="sf-home-runtime-panel">
             <div className="section-head">
-              <div><h3>正在运行</h3><p>仅显示已确认运行的真实执行器；异常状态单独提示</p></div>
+              <div><h3>正在运行</h3></div>
               <div className="sf-home-runtime-controls">
                 <div className="sf-segment" role="group" aria-label="运行任务显示方式">
                   <button type="button" className={"sf-segment-btn"+(runtimeLayout==="cards"?" is-active":"")}
