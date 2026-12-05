@@ -53,7 +53,8 @@ import {useAppearance} from "./ui/useAppearance";
 import {AppearanceSettings} from "./ui/AppearanceSettings";
 import {ConfirmDialog} from "./ui/ConfirmDialog";
 import {SettingsDialog} from "./ui/SettingsDialog";
-import {GlobalSettingsModal,type GlobalSettingsTab} from "./ui/GlobalSettingsModal";
+import {SystemSettingsView,type SystemSettingsTab} from "./ui/SystemSettingsView";
+import {RuntimeGuardrailsSettings} from "./ui/RuntimeGuardrailsSettings";
 import {DeveloperSitePanel} from "./ui/DeveloperSitePanel";
 import {AboutOpenSourcePanel} from "./ui/AboutOpenSourcePanel";
 
@@ -80,11 +81,12 @@ function readActivity():ActivityEntry[]{
 export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [page,setPage]=useState<Page>("home");
   const [overviewFilter,setOverviewFilter]=useState<OverviewFilter>("all");
-  const [globalSettingsOpen,setGlobalSettingsOpen]=useState(false);
-  const [globalSettingsTab,setGlobalSettingsTab]=useState<GlobalSettingsTab>("general");
-  function openGlobalSettings(tab:GlobalSettingsTab="general"){
-    setGlobalSettingsTab(tab);
-    setGlobalSettingsOpen(true);
+  const [systemSettingsTab,setSystemSettingsTab]=useState<SystemSettingsTab>("appearance");
+  function openGlobalSettings(tab:SystemSettingsTab="appearance"){
+    setSystemSettingsTab(tab);
+    setPlatformSettingsOpen(null);
+    setZhsCourseSettingsOpen(false);
+    setPage("settings");
   }
   const {dark,mode,setMode,toggleTheme}=useAppearance();
   const sidebarState=useState(readSidebarCollapsed);
@@ -859,7 +861,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;
 
   return <>
-    <AppShell sidebarState={sidebarState} page={page} settingsOpen={globalSettingsOpen} onOpenSettings={()=>openGlobalSettings()} onOpenQuestionBank={()=>openGlobalSettings("questionbank")} onNavigate={next=>{
+    <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openGlobalSettings()} onOpenQuestionBank={()=>setPage("questionbank")} onNavigate={next=>{
       if(next==="platform-zhidao"){goPlatform("zhidao");return;}
       if(next==="platform-yuketang"){goPlatform("yuketang");return;}
       if(next==="platform-xuexitong"){goPlatform("xuexitong");return;}
@@ -900,17 +902,18 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       {page==="platform-ucampus"&&renderPlatformDetail("ucampus")}
       {page==="records"&&<ExecutionRecordsView activity={activity} courses={courses} filter={recordFilter} onFilterChange={setRecordFilter} inspectCourse={inspectCourse}/>}
       {page==="logs"&&<OperationLogsView activity={activity} courses={courses} filter={logFilter} onFilterChange={setLogFilter} inspectCourse={inspectCourse} onClear={()=>setClearLogsOpen(true)}/>}
+      {page==="questionbank"&&<QuestionBankSettingsPanel desktop={desktop&&consentAccepted} dark={dark}/>}
+      {page==="settings"&&<SystemSettingsView activeTab={systemSettingsTab} onTabChange={setSystemSettingsTab}>
+        {systemSettingsTab==="appearance"&&<AppearanceSettings mode={mode} onModeChange={setMode} compactCards={compactCards} onCompactChange={setCompactCards} sidebarCollapsed={sidebarState[0]} onSidebarChange={sidebarState[1]}/>}
+        {systemSettingsTab==="guardrails"&&<RuntimeGuardrailsSettings desktop={desktop} consentAccepted={consentAccepted}
+          tasks={runtime.tasks} loading={runtime.loading} courses={courses} autoVerify={autoVerify}
+          onOpenTasks={()=>setPage("tasks")} onOpenLogs={()=>setPage("logs")}/>}
+        {systemSettingsTab==="updates"&&<UpdatePanel desktop={desktop&&consentAccepted}
+          visible={true} embedded onDownloaded={setNotice} onOpenChangelog={releaseChangelog.openHistory}/>}
+        {systemSettingsTab==="about"&&<AboutOpenSourcePanel desktop={desktop} onOpenDeveloper={()=>setSystemSettingsTab("developer")}/>}
+        {systemSettingsTab==="developer"&&<DeveloperSitePanel desktop={desktop} onBack={()=>setSystemSettingsTab("about")}/>}
+      </SystemSettingsView>}
     </AppShell>
-    <GlobalSettingsModal open={globalSettingsOpen} dark={dark}
-      activeTab={globalSettingsTab} onTabChange={setGlobalSettingsTab} onClose={()=>setGlobalSettingsOpen(false)}>
-      {globalSettingsTab==="questionbank"&&<QuestionBankSettingsPanel desktop={desktop&&consentAccepted} dark={dark}/>}
-      {globalSettingsTab==="general"&&<AppearanceSettings mode={mode} onModeChange={setMode} compactCards={compactCards} onCompactChange={setCompactCards} sidebarCollapsed={sidebarState[0]} onSidebarChange={sidebarState[1]}/>}
-      <UpdatePanel desktop={desktop&&consentAccepted}
-        visible={globalSettingsOpen&&globalSettingsTab==="updates"} embedded
-        onDownloaded={setNotice} onOpenChangelog={releaseChangelog.openHistory}/>
-      {globalSettingsTab==="about"&&<AboutOpenSourcePanel desktop={desktop} onOpenDeveloper={()=>setGlobalSettingsTab("developer")}/>}
-      {globalSettingsTab==="developer"&&<DeveloperSitePanel desktop={desktop}/>} 
-    </GlobalSettingsModal>
     <StudyFlowConsentGate desktop={desktop} dark={dark} onAccepted={()=>setConsentAccepted(true)} onResolved={onStartupReady}/>
     <ReleaseNotesDialog state={releaseChangelog.dialog} dark={dark} onClose={releaseChangelog.close}
       onRetry={releaseChangelog.retry}

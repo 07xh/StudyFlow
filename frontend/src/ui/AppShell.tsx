@@ -16,7 +16,7 @@ import "./foundation.css";
 import "./desktop-2.0.30.css";
 
 export type Page="home"|"tasks"|"platforms"|"platform-zhidao"|
-  "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs";
+  "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs"|"questionbank"|"settings";
 const workspaceNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
   {id:"home",label:"学习总览",icon:LayoutDashboard},
   {id:"tasks",label:"学习任务",icon:ListChecks},
@@ -33,7 +33,7 @@ const platformNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
 const titles:Record<Page,string>={
   home:"学习总览",tasks:"学习任务",platforms:"学习平台",
   "platform-zhidao":"知到","platform-yuketang":"雨课堂","platform-xuexitong":"学习通","platform-ucampus":"U校园",
-  records:"学习记录",logs:"日志中心"
+  records:"学习记录",logs:"日志中心",questionbank:"题库中心",settings:"系统设置"
 };
 
 export function readSidebarCollapsed():boolean{
@@ -50,7 +50,7 @@ const platformStyle:Partial<Record<Page,{glyph:string;bg:string;fg:string}>>={
 interface Props {
   onOpenQuestionBank?:()=>void;
   sidebarState?:[boolean,Dispatch<SetStateAction<boolean>>];
-  page:Page;onNavigate:(next:Page)=>void;settingsOpen:boolean;onOpenSettings:()=>void;dark:boolean;onThemeToggle:()=>void;
+  page:Page;onNavigate:(next:Page)=>void;onOpenSettings:()=>void;dark:boolean;onThemeToggle:()=>void;
   onRefresh:()=>void;refreshBusy?:boolean;refreshing?:boolean;desktop:boolean;notice:string;onDismissNotice:()=>void;
   compact:boolean;children:ReactNode;
   headerTitle?:string;
@@ -61,21 +61,21 @@ interface Props {
   metricLabel?:string;courseEvidence?:string;courseVerifiedAt?:string|null;currentPlatformStatus?:ConnectionStatus;
 }
 export function AppShell({
-  page,onNavigate,settingsOpen,onOpenSettings,onOpenQuestionBank,sidebarState,dark,onThemeToggle,onRefresh,refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
+  page,onNavigate,onOpenSettings,onOpenQuestionBank,sidebarState,dark,onThemeToggle,onRefresh,refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
 }:Props){
   const localSidebarState=useState(readSidebarCollapsed);
   const [sidebarCollapsed,setSidebarCollapsed]=sidebarState??localSidebarState;
   const [commandOpen,setCommandOpen]=useState(false);
   useEffect(()=>{
     function openCommand(event:KeyboardEvent){
-      if(event.isComposing||event.defaultPrevented||settingsOpen||document.querySelector('[aria-modal="true"]'))return;
+      if(event.isComposing||event.defaultPrevented||document.querySelector('[aria-modal="true"]'))return;
       if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"){
         event.preventDefault();setCommandOpen(true);
       }
     }
     window.addEventListener?.("keydown",openCommand);
     return()=>window.removeEventListener?.("keydown",openCommand);
-  },[settingsOpen]);
+  },[]);
   const commands:CommandEntry[]=[
     ...workspaceNavigation.concat(platformNavigation).map(item=>({id:item.id,category:"功能页面" as const,title:titles[item.id],description:"打开 "+item.label,onRun:()=>onNavigate(item.id)})),
     ...(onOpenQuestionBank?[{id:"questionbank",category:"功能页面" as const,title:"题库中心",description:"打开已有题库管理界面",onRun:onOpenQuestionBank}]:[]),
@@ -91,14 +91,14 @@ export function AppShell({
   useEffect(()=>{
     function toggleSidebar(event:KeyboardEvent){
       const target=event.target;
-      if(event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||settingsOpen||commandOpen)return;
+      if(event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey||commandOpen)return;
       if(target instanceof HTMLElement&&(target.isContentEditable||target.closest("input,textarea,select,[role=textbox]")))return;
       if(document.querySelector('[aria-modal="true"]'))return;
       if(event.key==="["){event.preventDefault();setSidebarCollapsed(value=>!value);}
     }
     window.addEventListener?.("keydown",toggleSidebar);
     return()=>window.removeEventListener?.("keydown",toggleSidebar);
-  },[settingsOpen,commandOpen,setSidebarCollapsed]);
+  },[commandOpen,setSidebarCollapsed]);
   // Reuse the prototype's flat, grouped navigation and platform badges.
   // Existing page IDs and navigation callbacks remain the integration contract.
   const renderItem=(item:{id:Page;label:string;icon:LucideIcon})=>{
@@ -119,8 +119,8 @@ export function AppShell({
         <span data-tauri-drag-region>学序 · StudyFlow</span>
       </div>
       <div className="sf-window-titlebar-actions">
-        <button className="sf-window-control sf-settings-button" type="button"
-          title="应用设置（外观、更新与关于）" aria-label="应用设置" aria-haspopup="dialog" aria-expanded={settingsOpen}
+        <button className={"sf-window-control sf-settings-button"+(page==="settings"?" is-active":"")} type="button"
+          title="系统设置" aria-label="系统设置" aria-current={page==="settings"?"page":undefined}
           onClick={onOpenSettings}><Settings size={15}/></button>
         <span className="sf-window-control-separator" aria-hidden="true"/>
         <button className="sf-window-control" type="button" disabled={!desktop}
@@ -213,9 +213,9 @@ export function AppShell({
       </nav>
       <nav className="sf-sidebar-group" aria-label="工具与系统">
         <div className="sf-sidebar-caption">工具与系统</div>
-        {onOpenQuestionBank&&<button type="button" className="sf-nav-btn" title="题库中心" aria-label="题库中心" onClick={onOpenQuestionBank}><BookOpen size={16}/><span className="sf-nav-label">题库中心</span></button>}
+        {onOpenQuestionBank&&<button type="button" className={"sf-nav-btn"+(page==="questionbank"?" is-active":"")} title="题库中心" aria-label="题库中心" aria-current={page==="questionbank"?"page":undefined} onClick={onOpenQuestionBank}><BookOpen size={16}/><span className="sf-nav-label">题库中心</span></button>}
         {workspaceNavigation.slice(3).map(renderItem)}
-        <button type="button" className={"sf-nav-btn"+(settingsOpen?" is-active":"")} title="系统设置" aria-label="系统设置" aria-haspopup="dialog" onClick={onOpenSettings}>
+        <button type="button" className={"sf-nav-btn"+(page==="settings"?" is-active":"")} title="系统设置" aria-label="系统设置" aria-current={page==="settings"?"page":undefined} onClick={onOpenSettings}>
           <Settings size={16}/><span className="sf-nav-label">系统设置</span>
         </button>
       </nav>

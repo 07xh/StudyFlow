@@ -1,14 +1,15 @@
 import {useState} from "react";
 import {invoke} from "@tauri-apps/api/core";
-import {ArrowUpRight,ExternalLink,Globe2} from "lucide-react";
+import {ArrowLeft,ArrowUpRight,ExternalLink,Globe2} from "lucide-react";
 import "./developerSite.css";
 
 const AUTHOR_SITE_URL="https://0701000.xyz/";
 
 /** In-app introduction and a single external entry, not an embedded website. */
-export function DeveloperSitePanel({desktop}:{desktop:boolean}){
+export function DeveloperSitePanel({desktop,onBack}:{desktop:boolean;onBack?:()=>void}){
   const [error,setError]=useState("");
   return <section className="sf-developer-site" aria-label="开发者网站介绍">
+    {onBack&&<button type="button" className="sf-developer-site-back" onClick={onBack}><ArrowLeft size={15}/>返回校序与关于</button>}
     <div className="sf-developer-site-hero">
       <div className="sf-developer-site-icon" aria-hidden="true"><Globe2 size={25}/></div>
       <span className="sf-developer-site-overline">STUDYFLOW · 开发者</span>
