@@ -359,7 +359,8 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty}:
       statusLabel:video.server_completed===true?"已确认完成"
         :video.progress_percent!==null?"已核验，尚未完成":"未核验",
       statusTone:video.server_completed===true?"done":video.progress_percent!==null?"active":"neutral",
-      verified:video.verified_at!==null,lastSyncAt:video.verified_at??undefined,
+      verified:video.verified_at!==null,evidenceLabel:video.verified_at?"雨课堂服务器记录":"未核验",
+      lastSyncAt:video.verified_at??undefined,
       detail:video.last_point_seconds!==null
         ?"最后位置 "+duration(video.last_point_seconds)+" / 总时长 "+duration(video.duration_seconds)
         :"平台未返回可确认的最后播放位置"
