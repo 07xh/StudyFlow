@@ -38,12 +38,22 @@ const server=http.createServer((req,res)=>{
    assert.equal(await platformSettingsPage.getByRole('switch').isDisabled(),true);
    assert.equal(await platformSettingsPage.getByRole('progressbar').count(),0,'No progress may be invented for an empty account');
    const navigation=platformSettingsPage.getByRole('navigation',{name:'平台设置分类'});
-   await page.locator('main').evaluate(e=>{e.scrollTop=e.scrollHeight;});
-   const after=await navigation.boundingBox();
-   const mainBox=await page.locator('main').boundingBox();
-   assert.equal(await navigation.evaluate(e=>getComputedStyle(e.parentElement).position),'sticky',
-     'Platform settings categories use the sticky navigation layout');
-   assert.ok(after.y>=mainBox.y-1,'Platform settings categories remain inside the visible workspace while scrolling');
+   const navLayout=await navigation.evaluate(e=>{
+     const style=getComputedStyle(e.parentElement);
+     return {position:style.position,display:style.display,overflowX:style.overflowX};
+   });
+   if(width<=760){
+     assert.equal(navLayout.position,'static','Narrow settings pages use the compact non-sticky category rail');
+     assert.equal(navLayout.display,'flex','Narrow settings categories remain in one horizontal row');
+     assert.equal(navLayout.overflowX,'auto','Narrow settings categories can scroll horizontally');
+   }else{
+     await page.locator('main').evaluate(e=>{e.scrollTop=e.scrollHeight;});
+     const after=await navigation.boundingBox();
+     const mainBox=await page.locator('main').boundingBox();
+     assert.equal(navLayout.position,'sticky','Desktop settings categories use sticky navigation');
+     assert.ok(after.y>=mainBox.y-1,'Platform settings categories remain inside the visible workspace while scrolling');
+     await page.locator('main').evaluate(e=>{e.scrollTop=0;});
+   }
    await page.locator('main').evaluate(e=>{e.scrollTop=0;});
    await navigation.getByRole('button',{name:'账号与连接',exact:true}).click();
    assert.equal(await platformSettingsPage.locator('.sf-system-settings-heading').innerText(),'账号与连接','Category navigation updates the page content');
