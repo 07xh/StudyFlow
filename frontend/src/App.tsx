@@ -924,7 +924,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         <div className="sf-home-dashboard">
           <OverviewStats tasks={runtime.tasks} courses={courses} verifiedCourseCount={verifiedCourses.length} desktop={desktop}
             loading={runtime.loading} onOpenTasks={()=>setPage("tasks")}
-            onOpenCourses={()=>setPage("platforms")}/>
+            onOpenCourses={()=>setPage("platforms")}
+            onOpenResting={()=>document.getElementById("sf-resting-courses")?.scrollIntoView({behavior:"smooth",block:"start"})}/>
           <RuntimeAttention tasks={runtime.tasks} courses={courses} desktop={desktop}
             loading={runtime.loading} inspectCourse={inspectCourse}/>
           <section className="sf-home-runtime-panel sf-t1">
