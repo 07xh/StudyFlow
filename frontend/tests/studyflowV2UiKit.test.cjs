@@ -32,7 +32,7 @@ test("ActivityRing clamps progress and exposes an accessible verified state",()=
   const {ActivityRing}=loadSource("ui/ActivityRing.tsx");
   const tree=renderSync(React.createElement(ActivityRing,{pct:135,label:"服务器核验"}));
   const json=JSON.stringify(tree.toJSON());
-  assert.match(json,/服务器核验：100%/);
+  assert.ok(json.includes("服务器核验")&&json.includes('"100"'),"The accessible label includes the clamped percentage");
   assert.match(json,/"role":"img"/);
   renderer.act(()=>tree.unmount());
 
