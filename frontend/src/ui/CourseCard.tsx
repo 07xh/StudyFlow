@@ -1,4 +1,5 @@
 import {BookOpen,ChevronRight} from "lucide-react";
+import {ActivityRing} from "./ActivityRing";
 import type {Course} from "../types";
 import {presentCourse,courseMetric,type YuketangVideoSummary} from "../presentation";
 import {platformInfo} from "./registry";
@@ -11,7 +12,11 @@ export function CourseCard({course,onInspect,yuketangSummary}:{course:Course;onI
   return <article className="course-card sf-course-card">
     <div className="sf-course-head">
       <div className={"sf-course-icon sf-provider-"+(definition?.color??"neutral")}><BookOpen size={19}/></div>
-      <span className="course-provider">{definition?.name??course.platform}</span>
+      <div className="sf-course-head-meta">
+        {progress.percent!==null&&<ActivityRing pct={progress.percent}
+          verifying={progress.percent===100} size={36} label={metric.label}/>}
+        <span className="course-provider">{definition?.name??course.platform}</span>
+      </div>
     </div>
     <strong title={course.title}>{course.title}</strong>
     <small>{course.course_type==="ai"?"智慧课程":course.course_type==="shared"?"共享课程":"课程"}</small>
