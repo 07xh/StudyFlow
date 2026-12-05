@@ -2,8 +2,8 @@ import type {ConnectionStatus} from "../types";
 import type {PlatformProgressOverview} from "../presentation";
 import {useEffect,useState,type ReactNode} from "react";
 import {
-  Activity,BookOpen,ChevronDown,History,
-  LayoutDashboard,Layers3,ListChecks,Moon,Minus,Maximize2,X,
+  Activity,BookOpen,History,
+  LayoutDashboard,Layers3,ListChecks,Moon,Minus,Maximize2,X,Menu,PanelLeftClose,
   RefreshCw,Search,Settings,Sun
 } from "lucide-react";
 import type {LucideIcon} from "lucide-react";
@@ -12,6 +12,7 @@ import {NoticeBanner} from "./NoticeBanner";
 import {PageSurface} from "./PageSurface";
 import {CommandPalette,type CommandEntry} from "./CommandPalette";
 import "./foundation.css";
+import "./prototype-shell.css";
 
 export type Page="home"|"tasks"|"platforms"|"platform-zhidao"|
   "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs";
@@ -40,9 +41,9 @@ const titles:Record<Page,string>={
   records:"学习记录",logs:"日志中心"
 };
 
-function readPlatformExpanded():boolean{
-  try{return window.localStorage.getItem("studyflow.nav.platform-expanded")!=="false";}
-  catch{return true;}
+function readSidebarCollapsed():boolean{
+  try{return window.localStorage.getItem("studyflow.prototype.sidebar-collapsed")==="true";}
+  catch{return false;}
 }
 
 interface Props {
@@ -59,60 +60,38 @@ interface Props {
 export function AppShell({
   page,onNavigate,settingsOpen,onOpenSettings,dark,onThemeToggle,onRefresh,refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
 }:Props){
-  const [platformExpanded,setPlatformExpanded]=useState(readPlatformExpanded);
+  const [collapsed,setCollapsed]=useState(readSidebarCollapsed);
+  const [mobileOpen,setMobileOpen]=useState(false);
   const [commandPaletteOpen,setCommandPaletteOpen]=useState(false);
 
   useEffect(()=>{
-    try{window.localStorage.setItem("studyflow.nav.platform-expanded",String(platformExpanded));}
-    catch{/* The current navigation state remains available for this session. */}
-  },[platformExpanded]);
+    try{window.localStorage.setItem("studyflow.prototype.sidebar-collapsed",String(collapsed));}
+    catch{/* Keep current session preference. */}
+  },[collapsed]);
   useEffect(()=>{
     const handleShortcut=(event:KeyboardEvent)=>{
       if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==="k"&&!event.isComposing){
-        event.preventDefault();
-        setCommandPaletteOpen(true);
+        event.preventDefault();setCommandPaletteOpen(true);
       }
+      if(event.key==="Escape")setMobileOpen(false);
     };
     window.addEventListener("keydown",handleShortcut);
     return ()=>window.removeEventListener("keydown",handleShortcut);
   },[]);
-  const platformActive=page==="platforms"||page==="platform-zhidao"||page==="platform-yuketang"||page==="platform-xuexitong"||page==="platform-ucampus";
-  const renderItem=(item:{id:Page;label:string;icon:LucideIcon},nested=false)=>
+  const navigate=(next:Page)=>{setMobileOpen(false);onNavigate(next);};
+  const renderItem=(item:{id:Page;label:string;icon:LucideIcon})=>
     <button key={item.id} type="button" title={item.label} aria-label={item.label}
       aria-current={page===item.id?"page":undefined}
-      className={["nav",page===item.id?"active":"",nested?"sf-nav-child":""].filter(Boolean).join(" ")}
-      onClick={()=>onNavigate(item.id)}>
-      {nested&&platformMarks[item.id]
-        ?<span className="sf-nav-platform-mark" style={{background:platformMarks[item.id]!.background}} aria-hidden="true">{platformMarks[item.id]!.label}</span>
-        :<item.icon size={nested?16:18}/>}
-      <span className="nav-label">{item.label}</span>
-      {page===item.id&&<span className="sf-floating-nav__active-dot" aria-hidden="true"/>}
+      className={"sf-nav-btn w-full flex items-center py-2 text-[14px] "+
+        (collapsed?"justify-center px-0":"justify-between px-2.5")+(page===item.id?" is-active":"")}
+      onClick={()=>navigate(item.id)}>
+      <span className="flex items-center gap-2.5 min-w-0">
+        {platformMarks[item.id]
+          ?<span className="sf-app-badge" style={{background:platformMarks[item.id]!.background,color:"#fff"}} aria-hidden="true">{platformMarks[item.id]!.label}</span>
+          :<item.icon size={16} className="flex-shrink-0"/>}
+        {!collapsed&&<span className="truncate">{item.label}</span>}
+      </span>
     </button>;
-  const renderItems=(items:typeof workspaceNavigation)=><nav className="sf-floating-nav__nav" aria-label="主导航">
-    {items.map(item=>item.id==="platforms"
-      ?<div className="sf-platform-nav" key={item.id}>
-        <div className="sf-platform-nav-parent">
-          <button type="button" title="学习平台" aria-label="学习平台"
-            className={["nav",platformActive?"active":""].filter(Boolean).join(" ")}
-            aria-current={page==="platforms"?"page":undefined}
-            onClick={()=>{setPlatformExpanded(true);onNavigate("platforms");}}>
-            <Layers3 size={18}/><span className="nav-label">学习平台</span>
-            {page==="platforms"&&<span className="sf-floating-nav__active-dot" aria-hidden="true"/>}
-          </button>
-          <button type="button" className="sf-nav-expand"
-            aria-label={platformExpanded?"收起学习平台":"展开学习平台"}
-            aria-expanded={platformExpanded} title={platformExpanded?"收起":"展开"}
-            onClick={()=>setPlatformExpanded(current=>!current)}>
-            <ChevronDown size={15} className={platformExpanded?"":"sf-chevron-closed"}/>
-          </button>
-        </div>
-        {platformExpanded&&<div className="sf-subnav" role="group" aria-label="平台二级页面">
-          {platformNavigation.map(child=>renderItem(child,true))}
-        </div>}
-      </div>
-      :renderItem(item))}
-  </nav>;
-
   const commandItems:CommandEntry[]=[
     {id:"page-home",category:"功能页面",title:"总览与并发",description:"查看课程与平台概览",onRun:()=>onNavigate("home")},
     {id:"page-tasks",category:"功能页面",title:"学习任务",description:"查看当前运行与排队任务",onRun:()=>onNavigate("tasks")},
@@ -130,100 +109,95 @@ export function AppShell({
     {id:"settings",category:"界面偏好",title:"打开设置",description:"外观、题库、更新与关于",onRun:onOpenSettings},
     {id:"refresh",category:"批量操作",title:"检测平台连接",description:"重新读取各平台真实登录状态",onRun:onRefresh}
   ];
-  return <div data-theme={dark?"dark":"light"} className={["app","sf-shell",dark?"dark":"",compact?"sf-compact":""].filter(Boolean).join(" ")}>
-    <div className="sf-window-titlebar" data-tauri-drag-region aria-label="窗口标题栏">
-      <div className="sf-window-titlebar-brand" data-tauri-drag-region>
-        <Layers3 size={15} aria-hidden="true"/>
-        <span data-tauri-drag-region>学序 · StudyFlow</span>
-      </div>
-      <div className="sf-window-titlebar-actions">
-        <button className="sf-window-control sf-settings-button" type="button"
-          title="应用设置（外观、更新与关于）" aria-label="应用设置" aria-haspopup="dialog" aria-expanded={settingsOpen}
-          onClick={onOpenSettings}><Settings size={15}/></button>
-        <span className="sf-window-control-separator" aria-hidden="true"/>
-        <button className="sf-window-control" type="button" disabled={!desktop}
-          title="最小化" aria-label="最小化窗口"
-          onClick={()=>{if(desktop)void getCurrentWindow().minimize();}}><Minus size={15}/></button>
-        <button className="sf-window-control" type="button" disabled={!desktop}
-          title="最大化或还原" aria-label="最大化或还原窗口"
-          onClick={()=>{if(desktop)void getCurrentWindow().toggleMaximize();}}><Maximize2 size={14}/></button>
-        <button className="sf-window-control sf-window-close" type="button" disabled={!desktop}
-          title="收起到系统托盘（后台继续运行；从托盘选择完全退出）" aria-label="关闭窗口（收起到系统托盘）"
-          onClick={()=>{if(desktop)void getCurrentWindow().close();}}><X size={17}/></button>
-      </div>
-    </div>
-    <header className="sf-header sf-workspace-header">
-      <div className="sf-workspace-platform" aria-label="当前学习平台">
-        <span className="sf-workspace-platform-icon" aria-hidden="true"><Layers3 size={21}/></span>
-        <div className="sf-workspace-platform-copy">
-          <small>当前学习平台</small>
-          <strong>{currentPlatform??"全部平台"}</strong>
-          {currentPlatform&&<small className={currentPlatformStatus==="connected"?"sf-connection-confirmed":"sf-connection-pending"}>{currentPlatformStatus==="connected"?"已连接":currentPlatformStatus==="error"?"连接异常":currentPlatformStatus==="connecting"?"连接中":"未连接"}</small>}
+  const progress=currentCourseTitle?courseProgress:platformOverview?.percent;
+  return <div data-theme={dark?"dark":"light"} className={["app","sf-shell","sf-prototype-root",dark?"dark":"",compact?"sf-compact":""].filter(Boolean).join(" ")}>
+    {desktop&&<div className="sf-prototype-nativebar" data-tauri-drag-region aria-label="窗口标题栏">
+      <span data-tauri-drag-region style={{marginRight:"auto",paddingLeft:8,color:"var(--sf-ink-3)",fontSize:12}}>学序 · StudyFlow</span>
+      <button type="button" title="最小化" aria-label="最小化窗口" onClick={()=>void getCurrentWindow().minimize()}><Minus size={15}/></button>
+      <button type="button" title="最大化或还原" aria-label="最大化或还原窗口" onClick={()=>void getCurrentWindow().toggleMaximize()}><Maximize2 size={14}/></button>
+      <button type="button" title="收起到系统托盘" aria-label="关闭窗口（收起到系统托盘）" onClick={()=>void getCurrentWindow().close()}><X size={17}/></button>
+    </div>}
+    <div id="app-shell" className="min-h-screen flex flex-col lg:flex-row">
+      <header className="sf-prototype-chrome lg:hidden flex items-center justify-between px-4 py-3 sf-sidebar-bg border-b sf-divider">
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-[9px] bg-[#007AFF] flex items-center justify-center text-white font-bold text-sm">学</div>
+          <span className="font-semibold text-[15px] tracking-tight sf-ink">学序 StudyFlow</span>
         </div>
-      </div>
-      <div className="sf-workspace-progress" aria-label={currentCourseTitle?"当前课程进度":"平台进度概览"}>
-        {page.startsWith("platform-")?<div className="sf-workspace-progress-layout">
-          <div className="sf-workspace-progress-summary">
-            <div className="sf-workspace-progress-head">
-              <div className="sf-workspace-progress-course">
-                <small>{currentCourseTitle?metricLabel??"当前课程进度":platformOverview?.label??"平台课程进度概览"}</small>
-                <strong title={currentCourseTitle??currentPlatform??""}>{currentCourseTitle??"全部课程"}</strong>
-              </div>
-              <strong className="sf-workspace-progress-value">
-                {(currentCourseTitle?courseProgress:platformOverview?.percent)==null
-                  ?"—":(currentCourseTitle?courseProgress!:platformOverview!.percent!).toFixed(1)+"%"}
-              </strong>
+        <div className="flex items-center gap-1.5">
+          <button type="button" className="p-2 rounded-lg sf-ink-2 hover:bg-slate-500/10" aria-label="快捷搜索" onClick={()=>setCommandPaletteOpen(true)}><Search size={20}/></button>
+          <button type="button" className="p-2 rounded-lg sf-ink-2 hover:bg-slate-500/10" aria-label="打开菜单" aria-expanded={mobileOpen} onClick={()=>setMobileOpen(true)}><Menu size={20}/></button>
+        </div>
+      </header>
+      {mobileOpen&&<button type="button" className="sf-prototype-mobile-backdrop" aria-label="关闭菜单背景" onClick={()=>setMobileOpen(false)}/>}
+      <aside id="sidebar" className={"sf-prototype-chrome sf-sidebar-shell sf-sidebar-bg border-r sf-divider flex flex-col justify-between p-3"+(collapsed?" is-collapsed":"")+(mobileOpen?" is-mobile-open":"")}>
+        <div id="sidebar-top-content" className="space-y-4">
+          <div className={"flex items-center pt-0.5 "+(collapsed?"justify-center":"justify-between px-1.5")}>
+            {collapsed?<button type="button" title="展开侧边栏" aria-label="展开侧边栏" className="w-9 h-9 rounded-[10px] bg-[#007AFF] text-white flex items-center justify-center font-bold text-sm shadow-sm" onClick={()=>setCollapsed(false)}>学</button>
+              :<>
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-[9px] bg-[#007AFF] flex items-center justify-center text-white font-bold text-sm shadow-sm">学</div>
+                  <div><div className="text-[15px] font-bold tracking-tight sf-ink leading-tight">学序</div><div className="text-[13px] sf-ink-3 leading-tight">StudyFlow 2.0</div></div>
+                </div>
+                <button type="button" aria-label="收起侧边栏" className="hidden lg:flex p-1.5 rounded-lg sf-ink-3" onClick={()=>setCollapsed(true)}><PanelLeftClose size={16}/></button>
+                <button type="button" aria-label="关闭菜单" className="lg:hidden p-1.5 rounded-lg sf-ink-3" onClick={()=>setMobileOpen(false)}><X size={16}/></button>
+              </>}
+          </div>
+          <nav className="space-y-0.5" aria-label="主导航">{workspaceNavigation.filter(item=>item.id==="home").map(renderItem)}</nav>
+          <div>
+            {collapsed?<div className="border-t sf-divider my-2"/>:<div className="px-2.5 mb-1.5 text-[13px] font-medium sf-ink-3">学习平台</div>}
+            <nav className="space-y-1" aria-label="学习平台">
+              {platformNavigation.map(renderItem)}
+              {workspaceNavigation.filter(item=>item.id==="platforms").map(renderItem)}
+            </nav>
+          </div>
+          <div>
+            {collapsed?<div className="border-t sf-divider my-2"/>:<div className="px-2.5 mb-1.5 text-[13px] font-medium sf-ink-3">工具与系统</div>}
+            <nav className="space-y-0.5" aria-label="工具与系统">
+              {workspaceNavigation.filter(item=>item.id==="tasks"||item.id==="records"||item.id==="logs").map(renderItem)}
+              <button type="button" title="系统设置" aria-label="应用设置" aria-haspopup="dialog" aria-expanded={settingsOpen}
+                className={"sf-nav-btn w-full flex items-center py-2 text-[14px] "+(collapsed?"justify-center px-0":"px-2.5 gap-2.5")}
+                onClick={()=>{setMobileOpen(false);onOpenSettings();}}><Settings size={16}/>{!collapsed&&"系统设置"}</button>
+            </nav>
+          </div>
+        </div>
+        <div id="sidebar-bottom-content" className="mt-4">
+          <button type="button" className={"sf-t1 w-full flex items-center "+(collapsed?"justify-center py-2":"justify-between px-3 py-2.5")} onClick={()=>navigate("logs")} title="查看本地运行与诊断">
+            <Activity size={16}/>{!collapsed&&<span className="text-[13px] font-medium sf-ink">运行与诊断</span>}
+          </button>
+        </div>
+      </aside>
+      <main id="main-content" className="flex-1 min-w-0 flex flex-col pb-6">
+        <header className="sf-prototype-chrome sf-prototype-topbar sf-topbar-bg px-4 sm:px-7 py-3 border-b sf-divider">
+          <div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3 min-w-0">
+              <h1 id="page-title" className="sf-h1 truncate">{headerTitle??titles[page]}</h1>
+              {currentPlatform&&<span className="sf-meta sf-prototype-meta">{currentPlatformStatus==="connected"?"已连接":currentPlatformStatus==="error"?"连接异常":currentPlatformStatus==="connecting"?"连接中":"未连接"}</span>}
             </div>
-            {(currentCourseTitle?courseProgress:platformOverview?.percent)!=null&&
-              <div className="sf-workspace-progress-track" role="progressbar"
-                aria-label={currentCourseTitle?metricLabel??"当前课程进度":platformOverview?.label??"平台课程进度"}
-                aria-valuemin={0} aria-valuemax={100}
-                aria-valuenow={(currentCourseTitle?courseProgress:platformOverview?.percent)??0}>
-                <span style={{width:((currentCourseTitle?courseProgress:platformOverview?.percent)??0)+"%"}}/>
-              </div>}
-            <div className="sf-header-evidence">
-              <span>{currentCourseTitle?courseEvidence??"待核验":platformOverview?.detail??"暂无课程进度数据"}</span>
-              {currentCourseTitle&&<time>{courseVerifiedAt&&Number.isFinite(Date.parse(courseVerifiedAt))
-                ?new Date(courseVerifiedAt).toLocaleString():"暂无核验时间"}</time>}
+            <div className="flex items-center gap-2">
+              <button type="button" className="hidden sm:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full sf-btn-ghost text-[13px] min-w-[175px] justify-between" aria-label="打开快捷指令" aria-haspopup="dialog" onClick={()=>setCommandPaletteOpen(true)}>
+                <span className="flex items-center gap-2"><Search size={14} className="opacity-60"/><span>聚焦搜索课程或命令…</span></span><kbd className="sf-kbd">Ctrl K</kbd>
+              </button>
+              <button type="button" className="sf-toolbar-icon w-8 h-8 flex items-center justify-center" aria-label={dark?"切换浅色主题":"切换深色主题"} onClick={onThemeToggle}>{dark?<Sun size={16}/>:<Moon size={16}/>}</button>
+              <button type="button" className="sf-toolbar-icon w-8 h-8 flex items-center justify-center" aria-label={refreshing?"正在检测平台连接":"检测平台连接"} aria-busy={refreshing} disabled={!desktop||refreshBusy} onClick={onRefresh}><RefreshCw size={16}/></button>
             </div>
           </div>
-          <label className="sf-header-course-picker">选择课程
-            <select aria-label="选择课程或全部课程" value={selectedCourseId}
-              disabled={!courseOptions.length} onChange={event=>onCourseSelect?.(event.target.value)}>
+          {page.startsWith("platform-")&&<div className="max-w-[1320px] mx-auto flex flex-wrap items-center justify-between gap-3 mt-2">
+            <div className="sf-meta sf-prototype-meta" aria-label={currentCourseTitle?"当前课程进度":"平台进度概览"}>
+              {currentCourseTitle??platformOverview?.label??"全部课程"} · {progress==null?"—":progress.toFixed(1)+"%"}
+              {currentCourseTitle&&<> · {metricLabel??"进度"} · {courseEvidence??"待核验"}{courseVerifiedAt&&Number.isFinite(Date.parse(courseVerifiedAt))?" · "+new Date(courseVerifiedAt).toLocaleString():""}</>}
+            </div>
+            <label className="sf-meta">选择课程 <select aria-label="选择课程或全部课程" value={selectedCourseId} disabled={!courseOptions.length} onChange={event=>onCourseSelect?.(event.target.value)}>
               <option value="">{courseOptions.length?"全部课程":"请先同步课程"}</option>
               {courseOptions.map(course=><option key={course.id} value={course.id}>{course.title}</option>)}
-            </select>
-          </label>
-        </div>:<div className="sf-workspace-empty-progress">
-          <div><small>当前页面</small><strong>{titles[page]}</strong></div>
-        </div>}
-      </div>
-      <div className="sf-header-actions">
-        <span className="sf-mode">
-          {desktop?"Windows 桌面":"浏览器预览"}
-        </span>
-        <button className="theme-button sf-command-trigger" type="button"
-          title="快捷指令（Ctrl+K）" aria-label="打开快捷指令" aria-haspopup="dialog"
-          onClick={()=>setCommandPaletteOpen(true)}><Search size={17}/></button>
-        <button className="theme-button" type="button" title={refreshing?"正在检测平台连接":"检测平台连接"}
-          aria-label={refreshing?"正在检测平台连接":"检测平台连接"} aria-busy={refreshing} disabled={!desktop||refreshBusy} onClick={onRefresh}>
-          <RefreshCw size={17}/>
-        </button>
-        <button className="theme-button" type="button"
-          aria-label={dark?"切换浅色主题":"切换深色主题"}
-          onClick={onThemeToggle}>{dark?<Sun size={18}/>:<Moon size={18}/>}</button>
-      </div>
-    </header>
-    <aside className="sf-floating-nav" aria-label="主导航">
-      <div className="sf-floating-nav__heading">功能菜单</div>
-      {renderItems(workspaceNavigation)}
-    </aside>
-    <main className="main" id="main-content">
-      <div className="sf-page-heading sf-sr-only"><h1>{headerTitle??titles[page]}</h1></div>
-      <NoticeBanner message={notice} onDismiss={onDismissNotice}/>
-      <PageSurface page={page}>{children}</PageSurface>
-    </main>
-    <CommandPalette open={commandPaletteOpen} items={commandItems}
-      onClose={()=>setCommandPaletteOpen(false)}/>
+            </select></label>
+          </div>}
+        </header>
+        <div id="view-root">
+          <NoticeBanner message={notice} onDismiss={onDismissNotice}/>
+          <PageSurface page={page}>{children}</PageSurface>
+        </div>
+      </main>
+    </div>
+    <CommandPalette open={commandPaletteOpen} items={commandItems} onClose={()=>setCommandPaletteOpen(false)}/>
   </div>;
 }
