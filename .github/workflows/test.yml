@@ -72,7 +72,7 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/studyflow-browser-tools/node_modules
         run: node tests/browserSettings.cjs
-      - name: Upload empty-account UI captures
+      - name: Upload UI visual regression captures
         if: always()
         uses: actions/upload-artifact@v4
         with:
