@@ -83,7 +83,7 @@ test("the live connection surface reuses all four existing platform login compon
  const fs=require("node:fs"),path=require("node:path");
  const root=path.join(__dirname,"../src/prototype2030");
  const source=fs.readFileSync(path.join(root,"PlatformConnections.tsx"),"utf8");
- for(const name of ["ZhidaoLoginPanel","ZhidaoAccountTools","ZhidaoQrDialog","YuketangLoginPanel","YuketangContentPanel","XuexitongLoginPanel","XuexitongSettingsPanel","UCampusLoginPanel"])assert.ok(source.includes(name),name);
+ for(const name of ["ZhidaoLoginPanel","ZhidaoAccountTools","ZhidaoQrDialog","YuketangLoginPanel","YuketangContentPanel","XuexitongLoginPanel","XuexitongSettingsPanel","UCampusLoginPanel","ConfirmDialog"])assert.ok(source.includes(name),name);
  for(const operation of ["yuketang.scope.get","yuketang.configure","yuketang.scope.save","yuketang.clear","videos.list"])assert.ok(source.includes(operation),operation);
  assert.doesNotMatch(source,/operation:\s*["'](?:xuexitong\\.heartbeat|ucampus\\.fabricated|zhidao\\.mastery)/);
 });

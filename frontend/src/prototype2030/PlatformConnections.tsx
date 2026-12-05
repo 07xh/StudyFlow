@@ -11,6 +11,7 @@ import {YuketangLoginPanel} from "../components/YuketangLoginPanel";
 import {YuketangContentPanel} from "../components/YuketangContentPanel";
 import {XuexitongLoginPanel,XuexitongSettingsPanel} from "../components/XuexitongPanels";
 import {UCampusLoginPanel} from "../components/UCampusLoginPanel";
+import {ConfirmDialog} from "../ui/ConfirmDialog";
 import "../ui/foundation.css";
 import "./connections.css";
 
@@ -136,12 +137,12 @@ export function PlatformConnections({platform,desktop,dark,status,onChanged}:Pro
      hasSession={hasSession} hasSign={hasSign} onChange={updateConfiguration}
      onSave={()=>void saveYuketangScope()} onShowVideos={()=>void showYuketangVideos()}/>}
    </section>
-   {clearConfirm&&<section className="sf-connection-confirm" role="alertdialog" aria-label="清除雨课堂凭据确认">
-    <strong>清除学序保存的雨课堂凭据？</strong>
-    <p>需要重新配置会话才能继续读取课程；不会删除原版雨课堂文件或课程记录。</p>
-    <div className="actions"><button type="button" className="secondary" disabled={busyNow} onClick={()=>setClearConfirm(false)}>保留登录</button>
-     <button type="button" className="primary" disabled={busyNow} onClick={()=>void clearYuketang()}>{busy==="clear"?"清除中…":"确认清除"}</button></div>
-   </section>}
+   <ConfirmDialog open={clearConfirm} dark={dark} danger busy={busy==="clear"}
+    title="清除学序保存的雨课堂凭据？"
+    description="此操作将清除学序在 Windows 凭据管理器中保存的雨课堂登录会话。"
+    warning="需要重新配置会话才能继续读取课程；不会删除原版雨课堂文件或课程记录。"
+    confirmLabel="确认清除" cancelLabel="保留登录"
+    onConfirm={()=>void clearYuketang()} onCancel={()=>setClearConfirm(false)}/>
   </>}
   {platform==="xuexitong"&&<>
    <XuexitongLoginPanel desktop={desktop} onConnected={()=>{setNotice("学习通会话状态已更新，正在重新检测课程。");onChanged();}}/>
