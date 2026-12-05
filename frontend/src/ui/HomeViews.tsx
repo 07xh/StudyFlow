@@ -1,4 +1,4 @@
-import {Activity,AlertTriangle,BookOpen,ChevronRight,GraduationCap,PauseCircle,RefreshCw} from "lucide-react";
+import {AlertTriangle,ChevronRight,GraduationCap,RefreshCw} from "lucide-react";
 import type {Course,Platform,PlatformState} from "../types";
 import type {RuntimeTask} from "../runtimeTasks";
 import {runnerNames} from "../runtimeTasks";
@@ -19,29 +19,25 @@ export function OverviewStats({tasks,courses,verifiedCourseCount,desktop,loading
     {key:"running",label:"运行中",value:available?String(running.length):"—",unit:"个任务",
       detail:!desktop?"请在 Windows 桌面版查看真实状态":loading?"正在读取执行器状态":
         running.length?("已确认 "+running.length+" 个执行器正在运行"):"未发现正在运行的已接入任务",
-      icon:Activity,tone:"running",action:onOpenTasks,disabled:false},
+      tone:"running",dot:true,action:onOpenTasks},
     {key:"attention",label:"待处理异常",value:available?String(attention.length):"—",unit:"项",
       detail:!desktop?"需要桌面端实时状态":loading?"正在核对任务状态":
         attention.length?"运行状态不可读或进程异常退出":"未发现已接入执行器异常",
-      icon:AlertTriangle,tone:"attention",action:onOpenTasks,disabled:false},
+      tone:attention.length?"attention":"ok",dot:true,action:onOpenTasks},
     {key:"queue",label:"排队与暂停",value:"—",unit:"",
       detail:"当前运行接口未提供队列状态，不推测数量",
-      icon:PauseCircle,tone:"queue",action:undefined,disabled:true},
+      tone:"queue",dot:false,action:undefined},
     {key:"courses",label:"全部课程",value:String(courses.length),unit:"门",
       detail:courses.length===0?"同步后自动显示核验状态":verifiedCourseCount===courses.length?"全部课程均有服务器核验记录":("已核验 "+verifiedCourseCount+" 门 · 其余待核验"),
-      icon:BookOpen,tone:"courses",action:onOpenCourses,disabled:false}
+      tone:"courses",dot:false,action:onOpenCourses}
   ];
   return <section className="sf-overview-stat-strip" aria-label="运行与课程总览">
     {cards.map(card=>{
-      const Icon=card.icon;
-      const content=<>
-        <span className={"sf-overview-stat-icon "+card.tone}><Icon size={20}/></span>
-        <span className="sf-overview-stat-copy">
-          <small>{card.label}</small>
-          <strong>{card.value}<em>{card.unit}</em></strong>
-          <span className="sf-overview-stat-detail">{card.detail}</span>
-        </span>
-      </>;
+      const content=<span className="sf-overview-stat-copy">
+        <small>{card.dot&&<span className={"sf-overview-stat-dot "+card.tone}/>} {card.label}</small>
+        <strong className={card.tone}>{card.value}<em>{card.unit}</em></strong>
+        <span className="sf-overview-stat-detail">{card.detail}</span>
+      </span>;
       return card.action
         ?<button className="sf-overview-stat-cell" type="button" key={card.key}
           aria-label={card.label+" "+card.value+"，查看相关页面"} onClick={card.action}>{content}</button>
