@@ -48,6 +48,6 @@ test("course header belongs to a single ceramic workspace rather than an isolate
 test("old card gradients and redundant direct-child toolbar rules are retired",()=>{
  assert.doesNotMatch(css,/linear-gradient\(150deg,rgba\(57,65,73/);
  assert.doesNotMatch(css,/\.sf-course-detail-topline>\.secondary/);
- assert.match(css,/\.sf-v2-shell \.sf-floating-nav\{[^}]*blur\(24px\) saturate\(175%\)/);
- assert.match(css,/\.sf-v2-shell \.sf-workspace-header\{[^}]*blur\(18px\) saturate\(165%\)/);
+ assert.match(css,/\.sf-v2-shell \.sf-floating-nav\{[^}]*background:var\(--sf-sidebar\)[^}]*backdrop-filter:none/);
+ assert.match(css,/\.sf-v2-shell \.sf-workspace-header\{[^}]*background:var\(--sf-topbar\)[^}]*backdrop-filter:none/);
 });

@@ -55,7 +55,7 @@ test("retired WPF palette does not override the active desktop shell", () => {
   assert.match(shell, /sf-nav-btn/);
   assert.match(foundation, /\.sf-v2-shell \.sf-floating-nav \.nav/);
   assert.match(foundation, /\.app\.sf-shell,\.app\.sf-shell\.dark\s*\{[^}]*--subtle:var\(--sf-surface-2\)/);
-  assert.match(foundation, /\.app\.sf-shell:not\(\.dark\)\s*\{[^}]*--subtle:var\(--sf-surface-2\)/);
+  assert.doesNotMatch(foundation, /\.app\.sf-shell:not\(\.dark\)\s*\{[^}]*--subtle:/, "light mode inherits the semantic alias from the shared shell");
   assert.match(style, /\.legacy-run-state\s*\{/);
   assert.doesNotMatch(foundation, /--subtle-text:/);
 });
