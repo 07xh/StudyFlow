@@ -185,7 +185,7 @@ export function PlatformOverview({compact=false,platforms,desktop,busy,syncing,o
       <button className="secondary sf-refresh" type="button" disabled={!desktop||busy}
         onClick={onRefresh}><RefreshCw size={15}/>检测连接</button>
     </div>
-    {compact?<div className="sf-platform-dock">
+    {compact?<div className="sf-t1 sf-platform-strip">
       {(["xuexitong","zhidao","yuketang","ucampus"] as Platform[]).map(id=>{
         const definition=platformRegistry.find(item=>item.id===id);
         if(!definition)return null;
@@ -194,21 +194,21 @@ export function PlatformOverview({compact=false,platforms,desktop,busy,syncing,o
         const status=connected?"已连接":state.status==="connecting"?"连接中":state.status==="error"?"连接异常":"未连接";
         const action=connected?()=>onSync(id):()=>onLogin(id);
         const Icon=connected?(id==="ucampus"?Activity:RefreshCw):LogIn;
-        return <article className="sf-platform-dock-card" key={id}>
-          <button type="button" className="sf-platform-dock-main" onClick={()=>onEnterCourses(id)}>
+        const actionLabel=syncing[id]?"同步中…":connected?(id==="ucampus"?"复测":"同步"):"登录";
+        return <div className="sf-platform-strip-cell" key={id}>
+          <button type="button" className="sf-platform-strip-link" onClick={()=>onEnterCourses(id)}>
             <span className={"sf-app-badge sf-strip-badge "+id} aria-hidden="true">{definition.mark}</span>
             <span className="sf-platform-dock-copy">
               <strong>{definition.name}</strong>
               <small>{status} · {state.courses.length} 门课程</small>
             </span>
-            <ChevronRight size={15} aria-hidden="true"/>
           </button>
-          <button type="button" className="sf-dock-btn" disabled={connected&&(!desktop||busy||syncing[id])}
+          <button type="button" className="sf-btn-ghost sf-strip-account" disabled={connected&&(!desktop||busy||syncing[id])}
             onClick={action}>
             <Icon size={13} aria-hidden="true"/>
-            <span>{syncing[id]?"同步中…":connected?(id==="ucampus"?"刷新目录":"同步课程"):"登录"}</span>
+            <span>{actionLabel}</span>
           </button>
-        </article>;
+        </div>;
       })}
     </div>:<div className="platform-grid sf-platform-grid sf-overview-platform-grid">
       {platformRegistry.map(definition=><PlatformCard key={definition.id}

@@ -29,10 +29,12 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.getByRole('progressbar').count(),0,'Empty account cannot have percentage progress');
    assert.equal(await page.getByRole('button',{name:'课程中心',exact:true}).count(),0,'The global course center navigation is removed');
    assert.equal(await page.locator('.sf-runtime-overview-stats .sf-stat-cell').count(),4,'Home overview exposes four runtime metrics');
-   assert.equal(await page.locator('.sf-platform-dock-card').count(),4,'Home overview exposes four platform actions');
-   assert.equal(await page.getByRole('heading',{name:'单平台直控',exact:true}).count(),1,'The four-platform dock is visible on the home page');
-   const dockColumns=await page.locator('.sf-platform-dock').evaluate(element=>getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length);
-   assert.equal(dockColumns,width>=1280?4:2,'The dock follows the prototype 4-column desktop breakpoint');
+   assert.equal(await page.locator('.sf-platform-strip').count(),1,'Home overview uses the single-container platform strip');
+   assert.equal(await page.locator('.sf-platform-strip-cell').count(),4,'The platform strip exposes four independent platform actions');
+   assert.equal(await page.locator('.sf-platform-dock-card').count(),0,'The separated hero-card dock is not used on the overview');
+   assert.equal(await page.getByRole('heading',{name:'单平台直控',exact:true}).count(),1,'The four-platform strip is visible on the home page');
+   const stripColumns=await page.locator('.sf-platform-strip').evaluate(element=>getComputedStyle(element).gridTemplateColumns.trim().split(/\s+/).length);
+   assert.equal(stripColumns,width>1350?4:width>600?2:1,'The strip follows the prototype four / two / one-column breakpoints');
    assert.equal(await page.locator('.sf-runtime-attention').count(),0,'Browser preview cannot invent desktop runtime alerts');
    await page.mouse.move(0,0);
    await page.screenshot({animations:'disabled',path:path.join(output,'home-overview-'+width+'.png'),fullPage:true});
