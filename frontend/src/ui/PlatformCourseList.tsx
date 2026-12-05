@@ -75,9 +75,10 @@ export function PlatformCourseList({
         {platformCourses.length>0
           ?"没有匹配的课程"
           :state.status==="connected"
-            ?feedback.phase==="syncing"?"正在读取课程，请稍候。"
-            :feedback.phase==="failed"?"读取失败："+feedback.error+"；请点击「同步课程」重试。"
-            :"已自动尝试读取课程；如课程尚未出现，请点击「同步课程」重试。"}
+            ?(feedback.phase==="syncing"?"正在读取课程，请稍候。"
+              :feedback.phase==="failed"?"读取失败："+feedback.error+"；请点击「同步课程」重试。"
+              :"已自动尝试读取课程；如课程尚未出现，请点击「同步课程」重试。")
+            :"请先登录当前平台，登录通过后会自动同步真实课程。"}
         {platformCourses.length===0&&state.status!=="connected"&&
           <div className="mt-3"><button className="sf-btn-ghost px-3 py-1.5 rounded-full text-[13px]" type="button" onClick={onLogin}>前往账号登录</button></div>}
       </div>}
