@@ -225,6 +225,7 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
                   statusLabel:currentDetail?.stale?"历史缓存":status==="completed"?"已完成":status==="incomplete"?"未完成":"未核验",
                   statusTone:currentDetail?.stale?"warn":status==="completed"?"done":status==="incomplete"?"active":"neutral",
                   verified:Boolean(currentDetail?.verified&&!currentDetail.stale),
+                  evidenceLabel:currentDetail?.stale?"历史缓存":currentDetail?.verified?"知到服务器记录":"未核验",
                   lastSyncAt:currentDetail?.verified_at??undefined,
                   detail:kind==="ai"?(item.theme||"智慧课程知识点记录")
                     :"已记录 "+seconds(item.studied_seconds)+" / 总时长 "+seconds(item.duration_seconds)
