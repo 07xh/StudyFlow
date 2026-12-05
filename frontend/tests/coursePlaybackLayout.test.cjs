@@ -23,10 +23,15 @@ test("platform-wide Rain Classroom executor is not presented as a selected-cours
   assert.match(part,/openPlatformSettings\(course\.platform,"parameters"\)/);
 });
 
-test("platform management toolbar is hidden only while viewing a selected course",()=>{
+test("platform course navigation persists beside the selected course workspace",()=>{
   const app=read("App.tsx");
-  const css=read("ui/foundation.css");
-  assert.match(app,/!selected&&<div className="sf-platform-toolbar actions"/);
-  assert.match(css,/\.sf-shell \.sf-course-playback-stage\{/);
-  assert.match(css,/\.sf-shell \.sf-course-playback-stage \.legacy-playback-panel\{/);
+  const css=read("ui/theme-2.0.30.css");
+  assert.match(app,/sf-platform-master-detail/);
+  assert.match(app,/renderCourses\(platform,selected\?\.course_id\?\?""\)/);
+  assert.match(app,/sf-course-detail-stage/);
+  assert.match(app,/selected\?renderCourseWorkspace\(selected\):<div className="sf-course-empty-stage">/);
+  assert.match(app,/className="sf-course-master-actions" role="group" aria-label="平台操作"/);
+  assert.match(css,/\.sf-platform-master-detail/);
+  assert.match(css,/\.sf-course-master-actions/);
+  assert.match(css,/\.sf-course-detail-stage/);
 });
