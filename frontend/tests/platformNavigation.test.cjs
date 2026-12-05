@@ -4,13 +4,13 @@ const fs=require("node:fs");
 const path=require("node:path");
 const source=p=>fs.readFileSync(path.join(__dirname,"..","src",p),"utf8");
 
-test("new graphite shell keeps dedicated sidebar pages",()=>{
+test("prototype shell keeps dedicated sidebar pages",()=>{
  const shell=source("ui/AppShell.tsx");
  assert.match(shell,/platformNavigation/);
  assert.match(shell,/"platform-zhidao"/);
  assert.match(shell,/"platform-yuketang"/);
- assert.match(shell,/sf-subnav/);
- assert.match(shell,/setPlatformExpanded/);
+ assert.match(shell,/platformNavigation.map\(renderItem\)/);
+ assert.match(shell,/setCollapsed/);
  assert.doesNotMatch(shell,/id:"courses",label:"课程中心"/);
 });
 
@@ -83,18 +83,18 @@ test("first-run consent uses native bundled resources and blocks the desktop unt
 });
 
 
-test("LightC-style left rail is compact, permanent, and keeps settings in the header",()=>{
+test("prototype sidebar is collapsible on desktop and uses a drawer on narrow windows",()=>{
  const shell=source("ui/AppShell.tsx");
- const css=source("ui/foundation.css");
- assert.match(shell,/<aside className="sf-floating-nav" aria-label="主导航">/);
- assert.match(shell,/sf-settings-button/);
- assert.match(shell,/setPlatformExpanded/);
- assert.match(css,/grid-template-columns:clamp\(172px,16vw,202px\) minmax\(0,1fr\)/);
- assert.match(css,/grid-template-columns:144px minmax\(0,1fr\)/);
- assert.match(css,/position:sticky/);
- assert.match(css,/\.sf-shell \.sf-floating-nav \.nav/);
- assert.doesNotMatch(shell,/PanelLeft|handleTriggerClick|onPointerEnter/);
- assert.doesNotMatch(css,/sf-floating-nav__trigger|sf-floating-nav__panel/);
+ const css=source("ui/prototype-shell.css");
+ assert.match(shell,/<aside id="sidebar"/);
+ assert.match(shell,/aria-label="应用设置"/);
+ assert.match(shell,/setCollapsed/);
+ assert.match(shell,/setMobileOpen/);
+ assert.match(shell,/studyflow\.prototype\.sidebar-collapsed/);
+ assert.match(css,/\.sf-sidebar-shell\s*\{\s*width:\s*248px/);
+ assert.match(css,/\.sf-sidebar-shell\.is-collapsed\s*\{\s*width:\s*68px/);
+ assert.match(css,/\.sf-sidebar-bg/);
+ assert.doesNotMatch(shell,/sf-floating-nav|sf-workspace-header/);
 });
 
 test("course details use one foldable workspace and show total progress only in the header",()=>{
