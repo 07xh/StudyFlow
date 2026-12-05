@@ -13,12 +13,16 @@ type OverviewStatsProps={
 };
 export function OverviewStats({tasks,courses,verifiedCourseCount,desktop,loading,onOpenTasks,onOpenCourses}:OverviewStatsProps){
   const running=tasks.filter(task=>task.state==="running"&&!task.unavailable);
+  const runningCourseKeys=new Set(running.filter(task=>task.courseId)
+    .map(task=>task.platform+":"+task.courseId));
   const attention=tasks.filter(task=>task.unavailable||(task.state==="exited"&&task.exitCode!==0));
   const available=desktop&&!loading;
+  const runningValue=running.length===0?"0":runningCourseKeys.size?String(runningCourseKeys.size):"—";
   const cards=[
-    {key:"running",label:"运行中",value:available?String(running.length):"—",unit:"个任务",
+    {key:"running",label:"运行中",value:available?runningValue:"—",unit:"课",
       detail:!desktop?"请在 Windows 桌面版查看真实状态":loading?"正在读取执行器状态":
-        running.length?("已确认 "+running.length+" 个执行器正在运行"):"未发现正在运行的已接入任务",
+        running.length===0?"未发现正在运行的已接入任务":
+        runningCourseKeys.size?("已确认 "+running.length+" 个执行器运行 · "+runningCourseKeys.size+" 门课程"):"执行器正在运行，但课程归属尚未核实",
       tone:"running",dot:true,action:onOpenTasks},
     {key:"attention",label:"待处理异常",value:available?String(attention.length):"—",unit:"项",
       detail:!desktop?"需要桌面端实时状态":loading?"正在核对任务状态":
