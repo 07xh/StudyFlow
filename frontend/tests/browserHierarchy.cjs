@@ -23,7 +23,7 @@ const server=http.createServer((req,res)=>{
    assert.ok(header.y>=titlebar.y+titlebar.height-1,'Platform status strip must begin below window controls');
    assert.ok(Math.abs(rail.y-header.y)<1,'Sidebar and header begin on the same row');
    assert.ok(header.x>=rail.x+rail.width-1,'Header must occupy the content column');
-   assert.equal(await page.getByRole('button',{name:'系统设置',exact:true}).count(),1,'Global settings must appear once in the titlebar');
+   assert.equal(await page.getByRole('button',{name:'系统设置',exact:true}).count(),1,'System settings must appear once in the titlebar');
    assert.equal(await page.getByRole('button',{name:/关闭窗口/}).count(),1,'Custom window controls must render');
    assert.equal(await page.getByRole('button',{name:/关闭窗口/}).isDisabled(),true,'Window buttons cannot invoke native commands in browser preview');
    assert.equal(await page.getByRole('progressbar').count(),0,'Empty account cannot have percentage progress');
