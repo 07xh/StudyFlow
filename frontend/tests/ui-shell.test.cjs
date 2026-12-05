@@ -191,10 +191,13 @@ test("sidebar follows the prototype hierarchy while retaining every destination"
   const tools=shell.slice(toolsStart);
   assert.match(main,/renderItem\(workspaceNavigation\[0\]\)/);
   assert.doesNotMatch(main,/workspaceNavigation\[1\]|workspaceNavigation\[2\]/);
+  assert.match(platforms,/renderItem\(workspaceNavigation\[2\]\)/);
   assert.match(platforms,/platformNavigation\[2\].*platformNavigation\[0\].*platformNavigation\[1\].*platformNavigation\[3\]/s);
-  assert.doesNotMatch(platforms,/workspaceNavigation\[2\]/);
+  assert.equal((platforms.match(/renderItem\(workspaceNavigation\[2\]\)/g)||[]).length,1,
+    "the all-platform landing is a single item inside the platform group");
   assert.match(tools,/renderItem\(workspaceNavigation\[1\]\)/);
-  assert.match(tools,/renderItem\(workspaceNavigation\[2\]\)/);
+  assert.doesNotMatch(tools,/workspaceNavigation\[2\]/,
+    "the all-platform landing must not be repeated in tools and system");
   assert.equal((shell.match(/renderItem\(workspaceNavigation\[1\]\)/g)||[]).length,1);
   for(const page of ["home","tasks","platforms","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus","records","logs","questionbank","settings"])
     assert.ok(shell.includes('id:"'+page+'"')||page==="questionbank");
