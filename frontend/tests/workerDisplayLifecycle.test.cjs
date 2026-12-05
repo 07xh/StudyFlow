@@ -21,6 +21,7 @@ async function renderStatus(state,progress){
    if(name==='./ZhsTaskSettingsPanel')return {ZhsTaskSettingsPanel:()=>null};
   if(name==='./ZhsQueuePanel')return {ZhsQueuePanel:()=>null};
   if(name==='../bridge')return {request:async()=>({}),friendlyBridgeError:String};
+  if(name==='../ui/DualTrackProgressBar')return require('./helpers/load.cjs')('ui/DualTrackProgressBar.tsx');
   if(name==='lucide-react')return new Proxy({},{get:()=>()=>null});
   return require(name);
  });
