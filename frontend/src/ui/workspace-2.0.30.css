@@ -119,3 +119,18 @@
   .sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-chapter-head{padding:11px 12px}
   .sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-task-panel{padding:9px 12px 12px}
 }
+
+/* Course directory grouping: only confirmed runtime tasks receive the active treatment. */
+.sf-master-course-groups{display:grid;gap:12px;max-height:540px;overflow-y:auto;overscroll-behavior:contain}
+.sf-master-course-groups .sf-master-course-list{max-height:none;overflow:visible}
+.sf-master-course-group{display:grid;gap:5px;min-width:0}
+.sf-master-course-group-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 4px}
+.sf-master-course-group-head strong{font-size:12px;font-weight:650;color:var(--sf-ink)}
+.sf-master-course-group-head small{font-size:10px;color:var(--sf-ink-3);text-align:right}
+.sf-master-course-group-empty{padding:8px 9px;color:var(--sf-ink-3);font-size:11px}
+.sf-master-course-row.is-running{border-left:3px solid var(--sf-accent);background:var(--sf-accent-soft);box-shadow:inset 3px 0 0 var(--sf-accent)}
+.sf-master-course-row.is-running:hover{background:var(--sf-accent-soft)}
+.sf-master-course-copy strong{display:flex;align-items:center;gap:7px}
+.sf-course-run-dot{width:7px;height:7px;flex:none;border-radius:50%;background:var(--sf-accent);box-shadow:0 0 0 3px var(--sf-accent-soft),0 0 9px color-mix(in srgb,var(--sf-accent) 48%,transparent);animation:sf-course-running-pulse 1.8s ease-in-out infinite}
+@keyframes sf-course-running-pulse{0%,100%{box-shadow:0 0 0 3px var(--sf-accent-soft),0 0 8px color-mix(in srgb,var(--sf-accent) 32%,transparent)}50%{box-shadow:0 0 0 4px var(--sf-accent-soft),0 0 12px color-mix(in srgb,var(--sf-accent) 50%,transparent)}}
+@media(prefers-reduced-motion:reduce){.sf-course-run-dot{animation:none}}

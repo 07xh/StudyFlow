@@ -843,6 +843,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
 
   const renderCourses=(platform:Platform)=> <PlatformCourseList platform={platform} state={platforms[platform]}
     query={courseQueries[platform]} feedback={syncFeedback[platform]} yuketangSummaries={yuketangSummaries}
+    runtimeTasks={runtime.tasks} runtimeLoading={runtime.loading}
     selectedCourseId={activeSelectedCourse?.platform===platform?activeSelectedCourse.course_id:undefined}
     onQueryChange={value=>setCourseQueries(previous=>({...previous,[platform]:value}))}
     inspectCourse={inspectCourse} onLogin={()=>{

@@ -66,3 +66,9 @@ test("empty data produces no simulated progress or placeholder tasks",()=>{
   assert.deepEqual(filterXuexitongTasks([],"","all","all"),[]);
   assert.deepEqual(filterXuexitongChapters([],"","all"),[]);
 });
+
+test("all chapter lists prioritize pending study while preserving order within each state",()=>{
+  const mixed=[chapters[1],chapters[2],chapters[0],chapters[3]];
+  assert.deepEqual(filterXuexitongChapters(mixed,"","all").map(c=>c.id),["11","12","13","14"]);
+  assert.deepEqual(mixed.map(c=>c.id),["12","13","11","14"],"sorting must not mutate server data");
+});
