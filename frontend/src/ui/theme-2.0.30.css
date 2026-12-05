@@ -228,3 +228,177 @@ body { background:var(--sf-canvas); color:var(--sf-ink); }
     transition-duration:.01ms!important;animation-duration:.01ms!important;
   }
 }
+
+/* 2.0.30 command palette and chapter detail surfaces. */
+.sf-drawer-overlay {
+  z-index:10030;
+  align-items:stretch;
+  background:var(--sf-backdrop);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+}
+.sf-drawer-panel {
+  width:min(420px,100%);
+  max-width:420px;
+  height:100%;
+  color:var(--sf-ink);
+  background:var(--sf-pill-bg);
+  border-left:1px solid var(--sf-border-strong);
+  box-shadow:var(--sf-shadow-popover),var(--sf-specular);
+  animation:sf-drawer-enter 220ms var(--sf-spring) both;
+}
+.sf-drawer-meta-row {
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:14px;
+  padding:10px 0;
+  border-bottom:1px solid var(--sf-border);
+}
+.sf-drawer-meta-row:last-child { border-bottom:0; }
+.sf-drawer-meta-row>span {
+  flex:none;
+  color:var(--sf-ink-2);
+  font-size:12px;
+}
+.sf-drawer-meta-row>strong {
+  min-width:0;
+  color:var(--sf-ink);
+  font-size:12px;
+  font-weight:600;
+  text-align:right;
+  overflow-wrap:anywhere;
+}
+@keyframes sf-drawer-enter {
+  from { opacity:.55; transform:translateX(18px); }
+  to { opacity:1; transform:translateX(0); }
+}
+.sf-modal-overlay {
+  z-index:11000;
+  background:var(--sf-backdrop);
+  backdrop-filter:blur(9px);
+  -webkit-backdrop-filter:blur(9px);
+}
+.sf-command-overlay { align-items:flex-start; padding:11vh 16px 16px; }
+.sf-command-dialog {
+  width:min(560px,100%);
+  max-width:560px;
+  max-height:min(560px,78vh);
+  overflow:hidden;
+  padding:0;
+  color:var(--sf-ink);
+  background:var(--sf-pill-bg);
+  border:1px solid var(--sf-border-strong);
+  border-radius:18px;
+  box-shadow:var(--sf-shadow-popover),var(--sf-specular);
+}
+.sf-command-search {
+  display:flex;
+  align-items:center;
+  gap:11px;
+  min-width:0;
+  padding:14px 16px;
+  color:var(--sf-ink-3);
+  border-bottom:1px solid var(--sf-border);
+}
+.sf-command-search input {
+  flex:1;
+  min-width:0;
+  padding:2px 0;
+  border:0;
+  outline:0;
+  color:var(--sf-ink);
+  background:transparent;
+  font:inherit;
+  font-size:14px;
+}
+.sf-command-search input::placeholder { color:var(--sf-ink-3); }
+.sf-command-esc {
+  flex:none;
+  padding:4px 8px;
+  color:var(--sf-ink-3);
+  background:var(--sf-surface-2);
+  border:1px solid var(--sf-border);
+  border-radius:7px;
+  font-size:11px;
+  cursor:pointer;
+}
+.sf-command-results {
+  max-height:min(360px,58vh);
+  overflow:auto;
+  padding:8px;
+}
+.sf-command-results button {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  width:100%;
+  min-width:0;
+  padding:10px 12px;
+  color:var(--sf-ink);
+  text-align:left;
+  background:transparent;
+  border:1px solid transparent;
+  border-radius:11px;
+  cursor:pointer;
+}
+.sf-command-results button:hover,
+.sf-command-results button.is-active {
+  background:var(--sf-accent-soft);
+  border-color:var(--sf-border);
+}
+.sf-command-results button>span { display:grid; gap:3px; min-width:0; }
+.sf-command-results button strong {
+  color:var(--sf-ink);
+  font-size:13px;
+  font-weight:650;
+}
+.sf-command-results button small {
+  color:var(--sf-ink-2);
+  font-size:11px;
+  line-height:1.4;
+}
+.sf-command-results button em {
+  flex:none;
+  color:var(--sf-ink-3);
+  font-size:10px;
+  font-style:normal;
+}
+.sf-command-empty {
+  margin:0;
+  padding:28px 16px;
+  color:var(--sf-ink-3);
+  text-align:center;
+  font-size:13px;
+}
+.sf-command-footer {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:10px 16px;
+  color:var(--sf-ink-3);
+  background:var(--sf-surface-pane);
+  border-top:1px solid var(--sf-border);
+  font-size:11px;
+}
+.sf-command-footer kbd {
+  padding:3px 7px;
+  color:var(--sf-ink-2);
+  background:var(--sf-surface-control);
+  border:1px solid var(--sf-border);
+  border-radius:6px;
+  font:inherit;
+}
+.sf-shell .sf-record-detail-trigger {
+  display:inline-flex;
+  align-items:center;
+  margin-top:7px;
+}
+.sf-shell .sf-course-head-meta .course-provider { max-width:130px; }
+@media(max-width:520px) {
+  .sf-command-overlay { padding:8vh 10px 10px; }
+  .sf-command-footer { font-size:10px; }
+  .sf-drawer-panel { padding:16px!important; }
+}
