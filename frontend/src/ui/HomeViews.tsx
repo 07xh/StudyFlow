@@ -9,9 +9,9 @@ import {EmptyState} from "./EmptyState";
 
 type OverviewStatsProps={
   tasks:RuntimeTask[];courses:Course[];verifiedCourseCount:number;desktop:boolean;loading:boolean;
-  onOpenTasks:()=>void;onOpenCourses:()=>void;
+  onOpenTasks:()=>void;onOpenCourses:()=>void;onOpenResting:()=>void;
 };
-export function OverviewStats({tasks,courses,verifiedCourseCount,desktop,loading,onOpenTasks,onOpenCourses}:OverviewStatsProps){
+export function OverviewStats({tasks,courses,verifiedCourseCount,desktop,loading,onOpenTasks,onOpenCourses,onOpenResting}:OverviewStatsProps){
   const running=tasks.filter(task=>task.state==="running"&&!task.unavailable);
   const runningCourseKeys=new Set(running.filter(task=>task.courseId)
     .map(task=>task.platform+":"+task.courseId));
@@ -29,8 +29,8 @@ export function OverviewStats({tasks,courses,verifiedCourseCount,desktop,loading
         attention.length?"运行状态不可读或进程异常退出":"未发现已接入执行器异常",
       tone:attention.length?"attention":"ok",dot:true,action:onOpenTasks},
     {key:"queue",label:"排队与暂停",value:"—",unit:"",
-      detail:"当前运行接口未提供队列状态，不推测数量",
-      tone:"queue",dot:false,action:undefined},
+      detail:"当前运行接口未提供完整队列状态；点击查看其余课程",
+      tone:"queue",dot:false,action:onOpenResting},
     {key:"courses",label:"全部课程",value:String(courses.length),unit:"门",
       detail:courses.length===0?"同步后自动显示核验状态":verifiedCourseCount===courses.length?"全部课程均有服务器核验记录":("已核验 "+verifiedCourseCount+" 门 · 其余待核验"),
       tone:"courses",dot:false,action:onOpenCourses}
