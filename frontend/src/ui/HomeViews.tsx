@@ -8,10 +8,10 @@ import {presentCourse,courseMetric,platformNames,type YuketangVideoSummary} from
 import {EmptyState} from "./EmptyState";
 
 type OverviewStatsProps={
-  tasks:RuntimeTask[];courses:Course[];desktop:boolean;loading:boolean;
+  tasks:RuntimeTask[];courses:Course[];verifiedCourseCount:number;desktop:boolean;loading:boolean;
   onOpenTasks:()=>void;onOpenCourses:()=>void;
 };
-export function OverviewStats({tasks,courses,desktop,loading,onOpenTasks,onOpenCourses}:OverviewStatsProps){
+export function OverviewStats({tasks,courses,verifiedCourseCount,desktop,loading,onOpenTasks,onOpenCourses}:OverviewStatsProps){
   const running=tasks.filter(task=>task.state==="running"&&!task.unavailable);
   const attention=tasks.filter(task=>task.unavailable||(task.state==="exited"&&task.exitCode!==0));
   const available=desktop&&!loading;
@@ -28,7 +28,7 @@ export function OverviewStats({tasks,courses,desktop,loading,onOpenTasks,onOpenC
       detail:"当前运行接口未提供队列状态，不推测数量",
       icon:PauseCircle,tone:"queue",action:undefined,disabled:true},
     {key:"courses",label:"全部课程",value:String(courses.length),unit:"门",
-      detail:"来自已同步的平台课程目录",
+      detail:courses.length===0?"同步后自动显示核验状态":verifiedCourseCount===courses.length?"全部课程均有服务器核验记录":("已核验 "+verifiedCourseCount+" 门 · 其余待核验"),
       icon:BookOpen,tone:"courses",action:onOpenCourses,disabled:false}
   ];
   return <section className="sf-overview-stat-strip" aria-label="运行与课程总览">
