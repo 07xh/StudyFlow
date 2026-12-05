@@ -38,7 +38,8 @@ export function Workspace({snapshot,previewCourses=[],localSnapshot=false,onRefr
  const theme=controlledTheme??internalTheme;
  const [internalEngineTab,setInternalEngineTab]=useState<WorkspaceEngineTab>("tasks");
  const engineTab=controlledEngineTab??internalEngineTab;
- function changeEngineTab(next:WorkspaceEngineTab){if(onEngineTabChange)onEngineTabChange(next);else setInternalEngineTab(next);}\n function changeTheme(next:ThemeMode){if(onThemeModeChange)onThemeModeChange(next);else setInternalTheme(next);}
+ function changeEngineTab(next:WorkspaceEngineTab){if(onEngineTabChange)onEngineTabChange(next);else setInternalEngineTab(next);}
+ function changeTheme(next:ThemeMode){if(onThemeModeChange)onThemeModeChange(next);else setInternalTheme(next);}
  const [layout,setLayout]=useState<"cards"|"list">(()=>readPreferences().layout),[connectionsOpen,setConnectionsOpen]=useState(false);
  const [courseQuery,setCourseQuery]=useState(""),[mobileDetail,setMobileDetail]=useState(false);
  useEffect(()=>savePreferences({theme,collapsed,layout}),[theme,collapsed,layout]);
