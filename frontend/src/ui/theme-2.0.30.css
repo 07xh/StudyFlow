@@ -575,7 +575,8 @@ body { background:var(--sf-canvas); color:var(--sf-ink); }
   backdrop-filter:blur(10px);
   -webkit-backdrop-filter:blur(10px);
 }
-.sf-consent-overlay .sf-consent-dialog {
+.sf-consent-overlay[data-theme="light"] .sf-consent-dialog,
+.sf-consent-overlay[data-theme="dark"] .sf-consent-dialog {
   --panel:var(--sf-pill-bg);
   --text:var(--sf-ink);
   --muted:var(--sf-ink-2);
@@ -616,7 +617,8 @@ body { background:var(--sf-canvas); color:var(--sf-ink); }
   backdrop-filter:blur(10px);
   -webkit-backdrop-filter:blur(10px);
 }
-.qr-backdrop .qr-dialog {
+.qr-backdrop[data-theme="light"] .qr-dialog,
+.qr-backdrop[data-theme="dark"] .qr-dialog {
   --qr-bg:var(--sf-pill-bg);
   --qr-fg:var(--sf-ink);
   --qr-muted:var(--sf-ink-2);
