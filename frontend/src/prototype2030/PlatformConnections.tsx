@@ -123,9 +123,9 @@ export function PlatformConnections({platform,desktop,dark,status,onChanged}:Pro
    {qrOpen&&<ZhidaoQrDialog dark={dark} onClose={()=>setQrOpen(false)} onVerified={()=>{setNotice("知到扫码登录已通过服务端验证，正在刷新课程目录。");onChanged();}}/>}
   </>}
   {platform==="yuketang"&&<>
-   <YuketangLoginPanel config={config} desktop={desktop} busy={busyNow} connected={connected}
+   <fieldset className="sf-connection-disabled" disabled={!desktop}><YuketangLoginPanel config={config} desktop={desktop} busy={busyNow} connected={connected}
     onChange={updateConfiguration} onSubmit={()=>void configureYuketang()}
-    onOpenScope={()=>setScopeOpen(true)} onClear={()=>setClearConfirm(true)}/>
+    onOpenScope={()=>setScopeOpen(true)} onClear={()=>setClearConfirm(true)}/></fieldset>
    <section className="sf-connection-scope" ref={scopeRef}>
     <button type="button" className="sf-connection-scope-toggle" aria-expanded={scopeOpen}
      onClick={()=>setScopeOpen(value=>!value)}>

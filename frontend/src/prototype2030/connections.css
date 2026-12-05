@@ -97,3 +97,5 @@
  .sf-connections-shell .sf-ucampus-official-link{width:100%}
  .sf-connections-shell .sf-connection-confirm .actions{flex-direction:column}
 }
+
+.sf-connections-shell .sf-connection-disabled{min-width:0;padding:0;margin:0;border:0}
