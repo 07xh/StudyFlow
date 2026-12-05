@@ -2,7 +2,7 @@ import type {ConnectionStatus} from "../types";
 import type {PlatformProgressOverview} from "../presentation";
 import {useEffect,useState,type ReactNode,type Dispatch,type SetStateAction} from "react";
 import {
-  Activity,BookOpen,ChevronDown,History,LayoutDashboard,Layers3,ListChecks,
+  Activity,Bell,BookOpen,ChevronDown,History,LayoutDashboard,Layers3,ListChecks,
   Maximize2,Minus,Moon,PanelLeftClose,PanelLeftOpen,RefreshCw,Search,Settings,Sun,X
 } from "lucide-react";
 import type {LucideIcon} from "lucide-react";
@@ -16,7 +16,7 @@ import "./command-palette.css";
 export type Page="home"|"tasks"|"platforms"|"platform-zhidao"|
   "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs"|"questionbank"|"settings"|"platform-settings";
 const workspaceNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
-  {id:"home",label:"学习总览",icon:LayoutDashboard},
+  {id:"home",label:"总览与并发",icon:LayoutDashboard},
   {id:"tasks",label:"学习任务",icon:ListChecks},
   {id:"platforms",label:"全部平台",icon:Layers3},
   {id:"records",label:"学习记录",icon:History},
@@ -29,7 +29,7 @@ const platformNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
   {id:"platform-ucampus",label:"U校园",icon:BookOpen}
 ];
 const titles:Record<Page,string>={
-  home:"学习总览",tasks:"学习任务",platforms:"全部平台",
+  home:"总览与并发",tasks:"学习任务",platforms:"全部平台",
   "platform-zhidao":"知到","platform-yuketang":"雨课堂","platform-xuexitong":"学习通","platform-ucampus":"U校园",
   records:"学习记录",logs:"日志中心",questionbank:"题库中心",settings:"系统设置","platform-settings":"平台设置"
 };
@@ -73,6 +73,8 @@ export function AppShell({
   const [sidebarCollapsed,setSidebarCollapsed]=sidebarState??localSidebarState;
   const [platformExpanded,setPlatformExpanded]=useState(readPlatformExpanded);
   const [commandOpen,setCommandOpen]=useState(false);
+  const [noticeOpen,setNoticeOpen]=useState(false);
+  useEffect(()=>{setNoticeOpen(false);},[page]);
 
   useEffect(()=>{
     function openCommand(event:KeyboardEvent){
@@ -237,15 +239,29 @@ export function AppShell({
       <div className="sf-header-actions sf-window-titlebar-actions">
         <button className="sf-cmd-trigger" type="button" title="快捷指令与搜索 (Ctrl+K)"
           aria-label="打开快捷指令面板" onClick={()=>setCommandOpen(true)}>
-          <Search size={14}/><span>搜索</span><kbd>Ctrl K</kbd>
+          <Search size={14}/><span>聚焦搜索课程或命令…</span><kbd>Ctrl K</kbd>
         </button>
-        <span className="sf-mode">{desktop?"Windows 桌面":"浏览器预览"}</span>
-        <button className="theme-button" type="button" title={refreshing?"正在检测平台连接":"检测平台连接"}
+        <button className="theme-button sf-toolbar-icon" type="button" aria-label={dark?"切换浅色主题":"切换深色主题"}
+          onClick={onThemeToggle}>{dark?<Moon size={16}/>:<Sun size={16}/>}</button>
+        <div className="sf-topbar-notices" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setNoticeOpen(false);}}
+          onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();setNoticeOpen(false);event.currentTarget.querySelector("button")?.focus();}}}>
+          <button className="theme-button sf-toolbar-icon" type="button" title="当前通知" aria-label="当前通知" aria-expanded={noticeOpen}
+            onClick={()=>setNoticeOpen(value=>!value)}>
+            <Bell size={16}/>{notice&&<span className="sf-topbar-notice-dot" aria-hidden="true"/>}
+          </button>
+          {noticeOpen&&<section className="sf-topbar-notice-panel" aria-label="当前通知">
+            <strong>当前通知</strong>
+            <p>{notice||"暂无当前通知"}</p>
+            <button type="button" className="sf-btn-ghost" onClick={()=>{setNoticeOpen(false);onNavigate("logs");}}>查看日志中心</button>
+          </section>}
+        </div>
+        <button className="theme-button sf-toolbar-icon" type="button" title={refreshing?"正在检测平台连接":"检测平台连接"}
           aria-label={refreshing?"正在检测平台连接":"检测平台连接"} aria-busy={refreshing} disabled={!desktop||refreshBusy} onClick={onRefresh}>
           <RefreshCw size={16}/>
         </button>
-        <button className="theme-button" type="button" aria-label={dark?"切换浅色主题":"切换深色主题"}
-          onClick={onThemeToggle}>{dark?<Sun size={16}/>:<Moon size={16}/>}</button>
+        <button className="sf-topbar-task-action" type="button" title="查看真实运行任务" aria-label="查看运行任务" onClick={()=>onNavigate("tasks")}>
+          <ListChecks size={15}/><span>运行任务{runningTaskCount===null?"":" ("+runningTaskCount+")"}</span>
+        </button>
         <span className="sf-window-control-separator" aria-hidden="true"/>
         <button className="sf-window-control" type="button" disabled={!desktop}
           title="最小化" aria-label="最小化窗口"
