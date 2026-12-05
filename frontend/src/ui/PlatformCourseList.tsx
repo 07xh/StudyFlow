@@ -3,7 +3,6 @@ import type {Course,Platform,PlatformState} from "../types";
 import {platformNames,type YuketangVideoSummary,courseMetric,presentCourse} from "../presentation";
 import {ActivityRing} from "./ActivityRing";
 import {EmptyState} from "./EmptyState";
-import {platformInfo} from "./registry";
 
 type Props={
   platform:Platform;
@@ -27,64 +26,60 @@ export function PlatformCourseList({
   const visible=platformCourses.filter(course=>
     course.title.toLocaleLowerCase().includes(search)||
     course.course_id.toLocaleLowerCase().includes(search));
-  const definition=platformInfo(platform);
+  const feedbackLabel=feedback.phase==="syncing"?"正在同步…":
+    feedback.phase==="failed"?"同步失败":
+    feedback.phase==="synced"?"课程已更新":"";
   return <section className="sf-platform-courses" aria-label={platformNames[platform]+"课程列表"}>
-    <div className="section-head sf-master-list-heading">
-      <div>
-        <h3>课程列表</h3>
-        <span className="sf-muted">{visible.length} / {platformCourses.length} 门课程</span>
-      </div>
-      <span className="sf-muted" role="status" aria-live="polite">
-        {feedback.phase==="syncing"?"正在同步…":
-         feedback.phase==="failed"?"同步失败":
-         feedback.phase==="synced"?"已更新":""}
-      </span>
-    </div>
-    <label className="sf-search sf-master-list-search">
-      <Search size={15}/>
-      <input type="search" placeholder="搜索课程名称或 ID" value={query}
+    {platformCourses.length>2&&<label className="sf-search-wrap mt-3">
+      <Search size={14} className="sf-search-ico" aria-hidden="true"/>
+      <input type="search" placeholder="搜索本平台课程…" value={query}
         onChange={event=>onQueryChange(event.target.value)}
-        aria-label={"搜索"+platformNames[platform]+"课程"}/>
-    </label>
+        aria-label={"搜索"+platformNames[platform]+"课程"}
+        className="sf-input sf-search-pill w-full py-1.5 pr-3"/>
+    </label>}
+    {feedbackLabel&&<div className="sf-meta mt-2" role="status" aria-live="polite">{feedbackLabel}{feedback.error? " · "+feedback.error:""}</div>}
     {visible.length>0
-      ?<div className="sf-course-master-list" aria-label="已同步课程">
+      ?<div className="sf-course-master-list mt-2.5" aria-label="已同步课程">
         {visible.map(course=>{
           const summary=course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined;
           const metric=courseMetric(course,summary);
           const evidence=presentCourse(course,summary);
           const selected=course.course_id===selectedCourseId;
+          const dot=evidence.status==="verified"?"var(--sf-ok)":evidence.status==="cached"?"var(--sf-warn)":"var(--sf-ink-3)";
           return <button type="button"
             key={course.platform+":"+course.course_id}
-            className={"sf-master-course-row"+(selected?" is-selected":"")}
+            className={"sf-row w-full px-3 py-2.5 text-left"+(selected?" is-selected":"")}
             aria-pressed={selected}
             onClick={()=>inspectCourse(course)}>
-            <span className={"sf-master-course-icon sf-provider-"+(definition?.color??"neutral")}
-              aria-hidden="true">{definition?.mark??"课"}</span>
-            <span className="sf-master-course-copy">
-              <strong title={course.title}>{course.title}</strong>
-              <span>{course.course_type==="ai"?"智慧课程":course.course_type==="shared"?"共享课程":"课程"} · {evidence.label}</span>
-              {course.stale&&<small>历史缓存 · 需要重新核验</small>}
-            </span>
-            <span className="sf-master-course-trailing">
-              {metric.percent!==null
-                ?<ActivityRing pct={metric.percent} verifying={metric.percent===100} size={32} label={metric.label}/>
-                :<ChevronRight size={16} aria-hidden="true"/>}
-            </span>
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-baseline gap-1.5 min-w-0">
+                  <span className="text-[14px] leading-snug font-medium sf-ink truncate">{course.title}</span>
+                </div>
+                <div className="sf-meta mt-0.5 tabular-nums flex items-center gap-1.5">
+                  <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{background:dot}} aria-hidden="true"/>
+                  <span className="truncate">{evidence.label}</span>
+                  <span className="sf-ink-3 flex-shrink-0">· {metric.percent===null?"待核验":metric.percent.toFixed(1)+"%"}</span>
+                </div>
+              </div>
+              <span className="flex items-center justify-center flex-shrink-0">
+                {metric.percent!==null
+                  ?<ActivityRing pct={metric.percent} verifying={metric.percent===100} size={32} label={metric.label}/>
+                  :<ChevronRight size={16} className="sf-ink-3" aria-hidden="true"/>}
+              </span>
+            </div>
           </button>;
         })}
       </div>
-      :<EmptyState icon={BookOpen}
-        title={platformCourses.length>0?"未找到匹配课程":"暂无真实课程数据"}
-        description={platformCourses.length>0
-          ?"可以更换搜索词。当前只显示"+platformNames[platform]+"课程。"
+      :<div className="py-6 text-center sf-meta">
+        {platformCourses.length>0
+          ?"没有匹配的课程"
           :state.status==="connected"
-            ?feedback.phase==="syncing"?"正在自动读取课程，请稍候。"
-            :feedback.phase==="failed"
-              ?"读取失败："+feedback.error+"；请点击「同步课程列表」重试。"
-              :"已自动尝试读取当前平台课程；如课程尚未出现，可点击「同步课程列表」重试。"
-            :"请先登录当前平台，登录通过后会自动同步真实课程。"}
-        action={state.status!=="connected"
-          ?<button className="secondary" type="button" onClick={onLogin}>前往账号登录</button>
-          :undefined}/>}
+            ?feedback.phase==="syncing"?"正在读取课程，请稍候。"
+            :feedback.phase==="failed"?"读取失败："+feedback.error+"；请点击「同步课程」重试。"
+            :"已自动尝试读取课程；如课程尚未出现，请点击「同步课程」重试。"}
+        {platformCourses.length===0&&state.status!=="connected"&&
+          <div className="mt-3"><button className="sf-btn-ghost px-3 py-1.5 rounded-full text-[13px]" type="button" onClick={onLogin}>前往账号登录</button></div>}
+      </div>}
   </section>;
 }
