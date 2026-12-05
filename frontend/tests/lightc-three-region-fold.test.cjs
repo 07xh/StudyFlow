@@ -82,6 +82,6 @@ test("course progress uses verified evidence in header and is not repeated in bo
   assert.match(app,/courseProgress=\{activeCourseProgress\}/);
   assert.match(app,/const scope="course:"\+course\.platform\+":"\+course\.course_id\+":";/);
   assert.doesNotMatch(app,/sf-course-total-progress/);
-  assert.match(app,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
+  assert.match(app,/<section className="sf-course-playback-stage mt-4 pt-3 border-t sf-divider" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
   assert.match(app,/<SettingsDialog open=\{courseLogsOpen\}/);
 });
