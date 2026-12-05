@@ -40,9 +40,10 @@ const server=http.createServer((req,res)=>{
    const statColumns=await page.locator('.sf-overview-stat-strip').evaluate(element=>
     getComputedStyle(element).gridTemplateColumns.split(' ').length);
    assert.equal(statColumns,width>=1024?4:2,'Metric grid follows the prototype responsive breakpoint');
-   const queueCard=page.locator('.sf-overview-stat-cell.is-unavailable');
+   const queueCard=page.locator('.sf-overview-stat-cell').nth(2);
+   assert.equal(await queueCard.evaluate(element=>element.tagName),'BUTTON','The queue metric remains a shortcut even when its count is unavailable');
    assert.equal(await queueCard.locator('strong').innerText(),'—','Unsupported queue counts are not fabricated as zero');
-   assert.match(await queueCard.innerText(),/不推测数量/);
+   assert.match(await queueCard.innerText(),/不提供完整队列状态/);
    assert.equal(await page.locator('.sf-home-runtime-panel').count(),1,'The dashboard exposes the active task stage');
    assert.equal(await page.locator('.sf-home-dashboard > .sf-home-platform-strip .sf-platform-card').count(),4,'All four platform cards sit in the platform strip');
    assert.equal(await page.locator('.sf-home-dashboard > .sf-recent-section').count(),1,'The dashboard keeps the complete synchronized course roster');
