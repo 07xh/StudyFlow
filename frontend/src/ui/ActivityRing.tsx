@@ -13,7 +13,7 @@ const RING_CIRC = 2 * Math.PI * RING_RADIUS;
 /** Compact, evidence-neutral progress ring for a real course metric. */
 export function ActivityRing({pct,verifying=false,size=40,label}:ActivityRingProps){
   const titleId=useId();
-  const clamped=Math.max(0,Math.min(100,pct));
+  const clamped=Math.max(0,Math.min(100,Number.isFinite(pct)?pct:0));
   const offset=RING_CIRC*(1-clamped/100);
   const color=verifying?"var(--sf-ok)":"var(--sf-accent)";
   return <div role="img" aria-labelledby={titleId}
