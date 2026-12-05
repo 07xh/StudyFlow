@@ -82,8 +82,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [page,setPage]=useState<Page>("home");
   const [overviewFilter,setOverviewFilter]=useState<OverviewFilter>("all");
   const [systemSettingsTab,setSystemSettingsTab]=useState<SystemSettingsTab>("appearance");
-  function openSystemSettings(tab:SystemSettingsTab="appearance"){
-    setSystemSettingsTab(tab);
+  function openSystemSettings(tab?:SystemSettingsTab){
+    if(tab)setSystemSettingsTab(tab);
+    else if(page!=="settings")setSystemSettingsTab("appearance");
     setPlatformSettingsOpen(null);
     setZhsCourseSettingsOpen(false);
     setPage("settings");
