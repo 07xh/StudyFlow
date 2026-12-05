@@ -657,9 +657,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const renderPlatformDetail=(platform:Platform)=>{
     if(!platformInfo(platform))return null;
     const selected=activeSelectedCourse?.platform===platform?activeSelectedCourse:null;
-    return <div className="sf-platform-workspace sf-platform-workspace-2030">
+    const hasCourseData=platforms[platform].courses.length>0;
+    return <div className={"sf-platform-workspace sf-platform-workspace-2030"+(!hasCourseData?" sf-platform-workspace-empty":"")}>
       {!selected&&<div className="sf-platform-toolbar actions" role="group" aria-label="平台操作">
-        <button type="button" className="secondary" onClick={()=>{
+        <button type="button" className={platforms[platform].status==="connected"?"secondary":"primary"} onClick={()=>{
           setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));
           openPlatformSettings(platform,"account");
         }}>账号与连接</button>
@@ -667,16 +668,19 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           onClick={()=>openPlatformSettings(platform,"parameters")}>
           <SlidersHorizontal size={15}/>平台设置
         </button>
-        <button type="button" className="secondary"
-          disabled={!desktop||Boolean(busy)||syncFeedback[platform].phase==="syncing"||platforms[platform].status!=="connected"}
-          onClick={()=>void sync(platform,true)}>{syncFeedback[platform].phase==="syncing"?"课程同步中…":"同步课程列表"}</button>
+        {platforms[platform].status==="connected"&&<button type="button"
+          className={hasCourseData?"secondary":"primary"}
+          disabled={!desktop||Boolean(busy)||syncFeedback[platform].phase==="syncing"}
+          onClick={()=>void sync(platform,true)}>{syncFeedback[platform].phase==="syncing"?"课程同步中…":"同步课程列表"}</button>}
       </div>}
-      <div className="sf-platform-split">
-        {renderCourses(platform)}
-        <div className="sf-platform-detail-stage">
-          {selected?renderCourseWorkspace(selected):<div className="sf-t1 sf-platform-select-hint"><h2>选择课程</h2><p>从左侧课程列表选择课程，查看章节、学习记录及相关设置。</p></div>}
+      {hasCourseData
+        ?<div className="sf-platform-split">
+          {renderCourses(platform)}
+          <div className="sf-platform-detail-stage">
+            {selected?renderCourseWorkspace(selected):<div className="sf-t1 sf-platform-select-hint"><h2>选择课程</h2><p>从左侧课程列表选择课程，查看章节、学习记录及相关设置。</p></div>}
+          </div>
         </div>
-      </div>
+        :<div className="sf-platform-empty-layout">{renderCourses(platform)}</div>}
     </div>;
   };
 
@@ -906,10 +910,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     runtimeTasks={runtime.tasks} runtimeLoading={runtime.loading}
     selectedCourseId={activeSelectedCourse?.platform===platform?activeSelectedCourse.course_id:undefined}
     onQueryChange={value=>setCourseQueries(previous=>({...previous,[platform]:value}))}
-    inspectCourse={inspectCourse} onLogin={()=>{
-      setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));
-      openPlatformSettings(platform,"account");
-    }}/>;
+    inspectCourse={inspectCourse}/>;
 
   const renderTasks=()=> <RuntimeTaskList loading={runtime.loading} tasks={runtime.tasks} courses={courses} events={activity} desktop={desktop} onRefresh={runtime.refresh} onInspect={inspectCourse}
     onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;

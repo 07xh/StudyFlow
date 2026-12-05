@@ -17,13 +17,12 @@ type Props={
   runtimeLoading?:boolean;
   onQueryChange:(value:string)=>void;
   inspectCourse:(course:Course)=>void;
-  onLogin:()=>void;
 };
 
 /** Controlled course search and evidence-only course rows for every platform. */
 export function PlatformCourseList({
   platform,state,query,selectedCourseId,feedback,yuketangSummaries,
-  runtimeTasks=[],runtimeLoading=false,onQueryChange,inspectCourse,onLogin
+  runtimeTasks=[],runtimeLoading=false,onQueryChange,inspectCourse
 }:Props){
   const platformCourses=state.courses;
   const search=query.trim().toLocaleLowerCase();
@@ -54,7 +53,7 @@ export function PlatformCourseList({
     feedback.phase==="synced"?"已同步":"";
   const showSearch=platformCourses.length>2||query.trim().length>0;
 
-  return <section className="sf-platform-courses sf-master-pane" aria-label={platformNames[platform]+"课程列表"}>
+  return <section className={"sf-platform-courses sf-master-pane"+(platformCourses.length===0?" sf-master-pane-empty":"")} aria-label={platformNames[platform]+"课程列表"}>
     <div className="section-head">
       <h3>{platformNames[platform]}课程（{platformCourses.length}）</h3>
       <span className={"sf-master-sync-status"+(feedback.phase==="failed"?" is-error":"")}
@@ -85,12 +84,13 @@ export function PlatformCourseList({
           :state.status==="connected"
             ?feedback.phase==="syncing"?"正在自动读取课程，请稍候。"
             :feedback.phase==="failed"
-              ?"读取失败："+feedback.error+"；请点击「同步课程列表」重试。"
-              :"已自动尝试读取当前平台课程；如课程尚未出现，可点击「同步课程列表」重试。"
-            :"请点击上方「账号与连接」登录当前平台，登录通过后会自动同步真实课程。"}
-        action={state.status!=="connected"
-          ?<button className="secondary" type="button" onClick={onLogin}>前往账号登录</button>
-          :undefined}/>}
+              ?"读取失败："+feedback.error+"；请使用上方「同步课程列表」重试。"
+              :"已尝试自动读取当前平台课程；如课程尚未出现，请使用上方「同步课程列表」重试。"
+            :state.status==="connecting"
+              ?"正在验证平台连接，验证通过后会自动同步真实课程。"
+              :state.status==="error"
+                ?"平台连接异常，请使用上方「账号与连接」重新检查登录状态。"
+                :"请使用上方「账号与连接」登录当前平台，登录通过后会自动同步真实课程。"}/>}
     <div className="sf-master-footer"><span role="status"><i className={state.status==="connected"?"is-connected":""}/>{state.status==="connected"?"已连接":state.status==="connecting"?"连接中":state.status==="error"?"连接异常":"未连接"}</span></div>
   </section>;
 }

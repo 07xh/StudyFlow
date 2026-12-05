@@ -276,7 +276,7 @@ export function AppShell({
     </header>
 
     <main className="main" id="main-content">
-      {isPlatformCoursePage&&<section className="sf-context-progress-strip" aria-label={currentCourseTitle?"当前课程进度":"平台进度概览"}>
+      {isPlatformCoursePage&&(Boolean(currentCourseTitle)||courseOptions.length>0)&&<section className="sf-context-progress-strip" aria-label={currentCourseTitle?"当前课程进度":"平台进度概览"}>
         <div className="sf-workspace-progress-layout">
           <div className="sf-workspace-progress-summary">
             <div className="sf-workspace-progress-head">
