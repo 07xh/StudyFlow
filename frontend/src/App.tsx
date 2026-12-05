@@ -530,7 +530,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
 
   const renderPlatforms=()=> <PlatformOverview platforms={platforms} desktop={desktop} busy={Boolean(busy)}
     syncing={{zhidao:syncFeedback.zhidao.phase==="syncing",yuketang:syncFeedback.yuketang.phase==="syncing",xuexitong:syncFeedback.xuexitong.phase==="syncing",ucampus:syncFeedback.ucampus.phase==="syncing"}}
-    onRefresh={()=>void refresh()} onSync={platform=>void sync(platform,true)}
+    onSync={platform=>void sync(platform,true)}
     onLogin={platform=>goPlatform(platform,true)} onEnterCourses={enterCourses}/>;
 
   function guardSettingsNavigation(action:()=>void){
@@ -928,7 +928,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             onOpenCourses={()=>setPage("platforms")}
             onOpenResting={()=>document.getElementById("sf-resting-courses")?.scrollIntoView({behavior:"smooth",block:"start"})}/>
           <RuntimeAttention tasks={runtime.tasks} courses={courses} desktop={desktop}
-            loading={runtime.loading} inspectCourse={inspectCourse}/>
+            loading={runtime.loading} inspectCourse={inspectCourse} onOpenTasks={()=>setPage("tasks")}/>
           <section className="sf-home-runtime-panel">
             <div className="section-head">
               <div><h3>正在运行</h3></div>
