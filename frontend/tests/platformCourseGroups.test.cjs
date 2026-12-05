@@ -4,12 +4,16 @@ const React=require("react");
 const {create,act}=require("react-test-renderer");
 const load=require("./helpers/load.cjs");
 const {PlatformCourseList}=load("ui/PlatformCourseList.tsx");
-const course=(id,platform="zhidao")=>({platform,course_id:id,title:id,progress_percent:0,progress_evidence:"unknown"});
+const {CourseCard}=load("ui/CourseCard.tsx");
+const course=(id,platform="zhidao",extra={})=>({
+ platform,course_id:id,title:id,progress_percent:0,progress_evidence:null,...extra
+});
 const base={
  platform:"zhidao",state:{status:"connected",courses:[course("active-course"),course("other-course")]},
  query:"",feedback:{phase:"synced",error:""},yuketangSummaries:{},
  onQueryChange:()=>{},inspectCourse:()=>{},onLogin:()=>{}
 };
+const plain=node=>Array.isArray(node)?node.map(plain).join(""):node&&typeof node==="object"?plain(node.children??[]):typeof node==="string"?node:"";
 test("directory separates confirmed running courses from verified non-running courses",()=>{
  const tasks=[
   {runner:"official",platform:"zhidao",state:"running",courseId:"active-course",runId:"r1",exitCode:null},
@@ -18,7 +22,7 @@ test("directory separates confirmed running courses from verified non-running co
  let view;
  try{
   act(()=>{view=create(React.createElement(PlatformCourseList,{...base,runtimeTasks:tasks,runtimeLoading:false}));});
-  const output=JSON.stringify(view.toJSON());
+  const output=plain(view.toJSON());
   assert.match(output,/正在进行（1）/);
   assert.match(output,/未在运行（1）/);
   const active=view.root.findAllByType("button").find(button=>button.props["aria-label"]==="active-course，正在运行");
@@ -26,14 +30,70 @@ test("directory separates confirmed running courses from verified non-running co
   assert.match(active.props.className,/is-running/);
  }finally{if(view)act(()=>view.unmount());}
 });
-test("directory does not label unmonitored platforms as not running",()=>{
+test("directory does not label unmonitored platforms as not running or add an unnecessary group heading",()=>{
  let view;
  try{
   act(()=>{view=create(React.createElement(PlatformCourseList,{...base,platform:"xuexitong",
    state:{status:"connected",courses:[course("x","xuexitong")]},
    runtimeTasks:[],runtimeLoading:false}));});
-  const output=JSON.stringify(view.toJSON());
-  assert.match(output,/课程目录/);
+  const output=plain(view.toJSON());
+  assert.doesNotMatch(output,/未在运行|课程目录/);
+  assert.match(output,/x/);
+ }finally{if(view)act(()=>view.unmount());}
+});
+test("incomplete executor state never labels the remaining catalog as idle",()=>{
+ const tasks=[{runner:"official",platform:"zhidao",state:"idle",courseId:null,runId:null,exitCode:null,unavailable:true}];
+ let view;
+ try{
+  act(()=>{view=create(React.createElement(PlatformCourseList,{...base,runtimeTasks:tasks,runtimeLoading:false}));});
+  const output=plain(view.toJSON());
+  assert.match(output,/运行状态待核实/);
   assert.doesNotMatch(output,/未在运行/);
+  assert.match(output,/active-course/);
+ }finally{if(view)act(()=>view.unmount());}
+});
+test("complete idle executor state does not create an empty running group",()=>{
+ const tasks=[
+  {runner:"official",platform:"zhidao",state:"idle",courseId:null,runId:null,exitCode:null},
+  {runner:"zhs",platform:"zhidao",state:"idle",courseId:null,runId:null,exitCode:null}
+ ];
+ let view;
+ try{
+  act(()=>{view=create(React.createElement(PlatformCourseList,{...base,runtimeTasks:tasks,runtimeLoading:false}));});
+  const output=plain(view.toJSON());
+  assert.doesNotMatch(output,/正在进行（0）|未在运行（2）/);
+  assert.match(output,/active-course/);
+  assert.match(output,/other-course/);
+ }finally{if(view)act(()=>view.unmount());}
+});
+test("course search stays hidden for short catalogs and appears when it can help",()=>{
+ let view;
+ try{
+  act(()=>{view=create(React.createElement(PlatformCourseList,{...base,runtimeTasks:[]}));});
+  assert.equal(view.root.findAllByProps({"aria-label":"搜索当前平台课程"}).length,0);
+  act(()=>{view.update(React.createElement(PlatformCourseList,{...base,
+   state:{status:"connected",courses:[course("a"),course("b"),course("c")]},runtimeTasks:[]}));});
+  assert.equal(view.root.findAllByProps({"aria-label":"搜索当前平台课程"}).length,1);
+ }finally{if(view)act(()=>view.unmount());}
+});
+test("course rows show only server-verified percentages and preserve stale evidence",()=>{
+ const verified=course("verified","zhidao",{
+  progress_percent:83,progress_evidence:"server_verified",verified_at:"2026-12-05T10:00:00Z"
+ });
+ let inspected,view;
+ try{
+  act(()=>{view=create(React.createElement(CourseCard,{course:verified,onInspect:item=>{inspected=item.course_id;}}));});
+  const output=plain(view.toJSON());
+  assert.match(output,/平台记录进度/);
+  assert.match(output,/83%/);
+  assert.doesNotMatch(output,/83\.0%/);
+  act(()=>view.root.findByType("button").props.onClick());
+  assert.equal(inspected,"verified");
+  act(()=>view.update(React.createElement(CourseCard,{course:course("cached","zhidao",{
+   progress_percent:100,progress_evidence:"server_verified",verified_at:"2026-12-04T10:00:00Z",stale:true
+  }),onInspect:()=>{}})));
+  const stale=plain(view.toJSON());
+  assert.match(stale,/历史缓存待核验/);
+  assert.doesNotMatch(stale,/100%/);
  }finally{if(view)act(()=>view.unmount());}
 });

@@ -20,7 +20,7 @@ type Props={
   onLogin:()=>void;
 };
 
-/** Controlled course search and evidence-only course cards for every platform. */
+/** Controlled course search and evidence-only course rows for every platform. */
 export function PlatformCourseList({
   platform,state,query,selectedCourseId,feedback,yuketangSummaries,
   runtimeTasks=[],runtimeLoading=false,onQueryChange,inspectCourse,onLogin
@@ -39,52 +39,43 @@ export function PlatformCourseList({
     .map(task=>task.courseId as string));
   const running=visible.filter(course=>runningCourseIds.has(course.course_id));
   const remaining=visible.filter(course=>!runningCourseIds.has(course.course_id));
-  const groups=monitoredRunnerCount>0?[
-    {
-      key:"running",title:"正在进行（"+running.length+"）",
-      description:runtimeLoading?"正在读取运行状态":
-        running.length?"已确认的实时运行课程":
-        runtimeKnown?"当前没有正在运行的课程":"暂未发现可确认的运行课程",
-      courses:running,empty:"当前没有可确认的运行课程"
-    },
-    {
-      key:"other",title:(runtimeKnown?"未在运行":"状态待核实")+"（"+remaining.length+"）",
-      description:runtimeKnown?"已接入执行器均已返回可用状态":
-        "部分执行器状态不可读；未确认的课程不会标记为未运行",
-      courses:remaining,empty:runtimeKnown?"当前没有其他课程":"运行状态待核实"
-    }
-  ]:[
-    {
-      key:"catalog",title:"课程目录（"+visible.length+"）",
-      description:"此平台的运行状态需进入课程工作台查看",
-      courses:visible,empty:"当前没有课程"
-    }
-  ];
+  const showRuntimeGroups=running.length>0&&remaining.length>0;
+  const runtimeNote=monitoredRunnerCount>0&&!runtimeKnown&&running.length===0
+    ?runtimeLoading
+      ?"正在读取执行器状态；暂不推断课程是否空闲"
+      :"运行状态待核实；未确认的课程不会标记为未运行"
+    :null;
+  const groups=showRuntimeGroups?[
+    {key:"running",title:"正在进行（"+running.length+"）",courses:running},
+    {key:"other",title:(runtimeKnown?"未在运行":"状态待核实")+"（"+remaining.length+"）",courses:remaining}
+  ]:[{key:"all",title:"",courses:visible}];
+  const syncStatus=feedback.phase==="syncing"?"同步中":
+    feedback.phase==="failed"?"同步失败":
+    feedback.phase==="synced"?"已同步":"";
+  const showSearch=platformCourses.length>2||query.trim().length>0;
+
   return <section className="sf-platform-courses sf-master-pane" aria-label={platformNames[platform]+"课程列表"}>
-    <div className="section-head"><h3>{platformNames[platform]}课程（{platformCourses.length}）</h3>
-      <span className="sf-muted" role="status" aria-live="polite">
-        {feedback.phase==="syncing"?"正在自动读取真实课程…":
-         feedback.phase==="failed"?"课程同步失败，可点击「同步课程列表」重试":
-         feedback.phase==="synced"?"已同步真实课程":""}
+    <div className="section-head">
+      <h3>{platformNames[platform]}课程（{platformCourses.length}）</h3>
+      <span className={"sf-master-sync-status"+(feedback.phase==="failed"?" is-error":"")}
+        role="status" aria-live="polite" title={feedback.phase==="failed"?feedback.error:undefined}>
+        {syncStatus}
       </span>
     </div>
-    <div className="sf-search-toolbar">
+    {showSearch&&<div className="sf-search-toolbar">
       <label className="sf-search"><Search size={16}/><input type="search"
-        placeholder="搜索当前平台课程名称或 ID" value={query} onChange={event=>onQueryChange(event.target.value)}
+        placeholder="搜索本平台课程…" value={query} onChange={event=>onQueryChange(event.target.value)}
         aria-label="搜索当前平台课程"/></label>
-    </div>
+    </div>}
     {visible.length>0
       ?<div className="sf-master-course-groups">
+        {runtimeNote&&<p className="sf-master-runtime-note" role="status">{runtimeNote}</p>}
         {groups.map(group=><section className="sf-master-course-group" key={group.key}>
-          <div className="sf-master-course-group-head">
-            <strong>{group.title}</strong><small>{group.description}</small>
-          </div>
-          {group.courses.length>0
-            ?<div className="sf-master-course-list">{group.courses.map(course=>
-              <CourseCard selected={selectedCourseId===course.course_id} running={runningCourseIds.has(course.course_id)}
-                course={course} yuketangSummary={course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined}
-                onInspect={inspectCourse} key={course.platform+":"+course.course_id}/>)}</div>
-            :<p className="sf-master-course-group-empty">{group.empty}</p>}
+          {group.title&&<div className="sf-master-course-group-head"><strong>{group.title}</strong></div>}
+          <div className="sf-master-course-list">{group.courses.map(course=>
+            <CourseCard selected={selectedCourseId===course.course_id} running={runningCourseIds.has(course.course_id)}
+              course={course} yuketangSummary={course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined}
+              onInspect={inspectCourse} key={course.platform+":"+course.course_id}/>)}</div>
         </section>)}
       </div>
       :<EmptyState icon={BookOpen}
