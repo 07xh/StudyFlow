@@ -180,3 +180,6 @@
 @media(min-width:1024px) {
   .sf-prototype-root .sf-prototype-mobile-backdrop {display:none;}
 }
+
+.sf-prototype-header-track{height:4px;width:72px;overflow:hidden;border-radius:999px;background:var(--sf-track-bg)}
+.sf-prototype-header-track>span{display:block;height:100%;border-radius:inherit;background:var(--sf-accent)}
