@@ -38,6 +38,9 @@ test("the LightC mint accent is fully replaced by semantic 2.0.30 tokens",()=>{
   }
   assert.doesNotMatch(style,/#(?:9b83ff|5d45ac|a78bfa|aa91ff|846ae7)/i);
   assert.match(foundation,/\.sf-shell \.primary\{[^}]*background:var\(--sf-accent\)/s);
+  assert.match(foundation,/\.sf-shell \.platform-card:hover\{\\s*transform:translateY\(-1px\);border-color:var\(--sf-border-strong\);/s,
+    "platform card hover declarations must remain inside a valid selector");
+
   assert.match(foundation,/\.sf-consent-header>span\{[^}]*background:var\(--sf-accent\)/s);
 });
 

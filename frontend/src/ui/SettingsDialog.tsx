@@ -4,7 +4,7 @@ import {X} from "lucide-react";
 import {activateDialog,trapDialogTab} from "./modalInteraction";
 import "./settingsDialog.css";
 
-/** LightC-style second-level page; does not navigate away from the current workspace. */
+/** Secondary settings dialog; does not navigate away from the current workspace. */
 export function SettingsDialog({open,dark,title,onClose,children,kicker="设置",compact=false,navigation,contentKey,footer,wide=false}:{
   open:boolean;dark:boolean;title:string;onClose:()=>void;children:ReactNode;
   kicker?:string;compact?:boolean;wide?:boolean;navigation?:ReactNode;contentKey?:string;footer?:ReactNode;

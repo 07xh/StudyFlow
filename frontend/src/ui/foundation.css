@@ -84,6 +84,7 @@
   transition:transform .17s,border-color .17s,box-shadow .17s;
 }
 
+.sf-shell .platform-card:hover{
   transform:translateY(-1px);border-color:var(--sf-border-strong);
   box-shadow:var(--sf-shadow-stage);
 }
