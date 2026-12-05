@@ -87,7 +87,8 @@ async function openCourse(page){
  assert.equal(fixtureState.desktop,true,'The Tauri test fixture must enable the desktop bridge');
  assert.equal(fixtureState.invoke,'function','The test fixture must expose Tauri invoke');
  assert.equal(await page.getByRole('dialog').count(),0,'The E2E launch version must suppress first-run release notes');
- await page.getByRole('button',{name:'知到',exact:true}).click();
+ if((page.viewportSize()?.width??1280)<1024)await page.getByRole('button',{name:'打开菜单',exact:true}).click();
+ await page.locator('#sidebar').getByRole('button',{name:'知到',exact:true}).click();
  await page.waitForTimeout(1200);
  const rowCount=await page.locator('.sf-master-course-row').count();
  if(rowCount===0){
