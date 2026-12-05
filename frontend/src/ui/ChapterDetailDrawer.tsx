@@ -59,7 +59,7 @@ export const ChapterDetailDrawer: React.FC<ChapterDetailDrawerProps> = ({
       onClick={(e) => { if (e.target === e.currentTarget) requestClose(); }}>
       <div ref={panelRef} className="sf-drawer-panel" role="dialog" aria-modal="true" aria-label="章节详情" tabIndex={-1}
         onKeyDown={e=>{if(e.key==="Escape"&&!e.nativeEvent.isComposing){e.preventDefault();e.stopPropagation();requestClose();}else trapDialogTab(e,panelRef.current);}}
-        style={{ padding: 20, display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+        style={{ padding: 20, display: "flex", flexDirection: "column", gap: 16, overflowY: "auto" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, paddingBottom: 14, borderBottom: "1px solid var(--sf-border)" }}>
             <div style={{ minWidth: 0 }}>
@@ -72,11 +72,11 @@ export const ChapterDetailDrawer: React.FC<ChapterDetailDrawerProps> = ({
           <div className="sf-t2" style={{ padding: "4px 14px", fontSize: 13 }}>
             <div style={{ padding: "10px 0", display: "flex", justifyContent: "space-between", gap:12, borderBottom: "1px solid var(--sf-border)" }}>
               <span style={{ color: "var(--sf-ink-2)" }}>所属课程</span>
-              <span style={{ color: "var(--sf-ink)", fontWeight: 500 }}>{item.courseTitle}</span>
+              <span style={{ color: "var(--sf-ink)", fontWeight: 500, textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>{item.courseTitle}</span>
             </div>
             <div style={{ padding: "10px 0", display: "flex", justifyContent: "space-between", gap:12, borderBottom: "1px solid var(--sf-border)" }}>
               <span style={{ color: "var(--sf-ink-2)" }}>资源类型与时长</span>
-              <span style={{ color: "var(--sf-ink)" }}>{item.kind} · {item.duration}</span>
+              <span style={{ color: "var(--sf-ink)", textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>{item.kind} · {item.duration}</span>
             </div>
             <div style={{ padding: "10px 0", display: "flex", justifyContent: "space-between", gap:12 }}>
               <span style={{ color: "var(--sf-ink-2)" }}>核验状态</span>
@@ -86,7 +86,7 @@ export const ChapterDetailDrawer: React.FC<ChapterDetailDrawerProps> = ({
             </div>
           </div>
         </div>
-        <div style={{ paddingTop: 14, borderTop: "1px solid var(--sf-border)", display: "flex", justifyContent: "space-between", gap: 8 }}>
+        <div style={{ marginTop: "auto", flexShrink: 0, paddingTop: 14, borderTop: "1px solid var(--sf-border)", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
           <button type="button" onClick={requestClose} className="sf-btn-ghost" style={{ padding: "6px 16px", fontSize: 13 }}>关闭</button>
           {onRecheck&&<button type="button" onClick={() => onRecheck(item.id)} className="sf-btn-primary" style={{ padding: "6px 16px", fontSize: 13 }}>复核本节</button>}
         </div>

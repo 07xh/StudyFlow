@@ -110,3 +110,14 @@ test("inline course controls use a shared width, height and responsive row layou
  assert.match(css,/@container\(max-width:380px\)/);
  assert.match(css,/\.sf-course-top-actions>\.secondary\{\s*min-width:0;min-height:32px/);
 });
+
+
+test("prototype switches retain native input and original 40 by 24 geometry",()=>{
+ const css=fs.readFileSync(path.join(root,"ui/foundation.css"),"utf8");
+ const component=fs.readFileSync(path.join(root,"ui/Switch.tsx"),"utf8");
+ assert.match(component,/type="checkbox" role="switch"/);
+ assert.match(css,/\.sf-switch\{[^}]*width:40px;height:24px/);
+ assert.match(css,/\.sf-switch-thumb\{[^}]*width:20px;height:20px/);
+ assert.match(css,/\.sf-switch input:checked\{background:var\(--sf-ok\)\}/);
+ assert.doesNotMatch(css,/\.sf-switch\{width:42px;height:24px\}/);
+});
