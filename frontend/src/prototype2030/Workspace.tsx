@@ -23,18 +23,18 @@ type WorkspaceProps={
  renderConnectionPanel?:(platform:typeof providers[number]["id"])=>ReactNode;
  renderCourseOperations?:(course:RecordItem)=>ReactNode;
  renderEngine?:(tab:WorkspaceEngineTab)=>ReactNode;renderQuestionBank?:()=>ReactNode;
- page?:Page;initialPage?:Page;onPageChange?:(page:Page)=>void;engineTab?:WorkspaceEngineTab;onEngineTabChange?:(tab:WorkspaceEngineTab)=>void;
+ page?:Page;initialPage?:Page;onPageChange?:(page:Page)=>void;selectedCourseId?:string;engineTab?:WorkspaceEngineTab;onEngineTabChange?:(tab:WorkspaceEngineTab)=>void;
  onOpenSettings?:()=>void;onOpenUpdates?:()=>void;
  onOpenPlatformSettings?:(platform:typeof providers[number]["id"])=>void;
  themeMode?:ThemeMode;onThemeModeChange?:(mode:ThemeMode)=>void;
 };
-export function Workspace({snapshot,previewCourses=[],localSnapshot=false,onRefresh,refreshing=false,connectionNotice,lastRefreshLabel,onCourseSelected,lessonDetails,lessonDetailStates,onLessonSelected,onRefreshCourse,renderConnectionPanel,renderCourseOperations,renderEngine,renderQuestionBank,page:controlledPage,initialPage="overview",onPageChange,onOpenSettings,onOpenUpdates,onOpenPlatformSettings,themeMode:controlledTheme,onThemeModeChange,engineTab:controlledEngineTab,onEngineTabChange}:WorkspaceProps){
+export function Workspace({snapshot,previewCourses=[],localSnapshot=false,onRefresh,refreshing=false,connectionNotice,lastRefreshLabel,onCourseSelected,lessonDetails,lessonDetailStates,onLessonSelected,onRefreshCourse,renderConnectionPanel,renderCourseOperations,renderEngine,renderQuestionBank,page:controlledPage,initialPage="overview",onPageChange,selectedCourseId,onOpenSettings,onOpenUpdates,onOpenPlatformSettings,themeMode:controlledTheme,onThemeModeChange,engineTab:controlledEngineTab,onEngineTabChange}:WorkspaceProps){
  const preview=snapshot===undefined;
  const directoryLabel=localSnapshot?"本地快照 · 非实时":renderCourseOperations?"真实平台数据 · 原有业务模块复用":"只读目录";
  const displayConnection=(p:typeof providers[number]["id"])=>(snapshot?.courseErrors?.[p]?"课程读取失败":(localSnapshot?"快照状态：":"")+connectionLabel(snapshot?.platformStatus[p]));
  const [internalPage,setInternalPage]=useState<Page>(initialPage),[collapsed,setCollapsed]=useState(()=>readPreferences().collapsed),[mobile,setMobile]=useState(false);
  const page=controlledPage??internalPage;
- const [internalTheme,setInternalTheme]=useState<ThemeMode>(()=>readPreferences().theme),[sample,setSample]=useState(false),[selected,setSelected]=useState(""),[searchOpen,setSearchOpen]=useState(false);
+ const [internalTheme,setInternalTheme]=useState<ThemeMode>(()=>readPreferences().theme),[sample,setSample]=useState(false),[internalSelected,setInternalSelected]=useState(""),[searchOpen,setSearchOpen]=useState(false);
  const theme=controlledTheme??internalTheme;
  const [internalEngineTab,setInternalEngineTab]=useState<WorkspaceEngineTab>("tasks");
  const engineTab=controlledEngineTab??internalEngineTab;
@@ -46,15 +46,16 @@ export function Workspace({snapshot,previewCourses=[],localSnapshot=false,onRefr
  const [confirm,setConfirm]=useState(false),[update,setUpdate]=useState(false);
  const [drawer,setDrawer]=useState<{courseKey:string;lessonId:string}|null>(null);
  useEffect(()=>{const media=window.matchMedia("(prefers-color-scheme: dark)");const apply=()=>{document.documentElement.dataset.theme=theme==="system"?(media.matches?"dark":"light"):theme;};apply();media.addEventListener("change",apply);return()=>media.removeEventListener("change",apply);},[theme]);
+ const selected=selectedCourseId||internalSelected;
  const courses=snapshot?snapshot.courses:sample?previewCourses:[], provider=providers.find(p=>p.id===page), current=courses.filter(c=>c.platform===page), course=current.find(c=>c.id===selected);
  const drawerCourse=drawer?courses.find(c=>courseIdentity(c)===drawer.courseKey):undefined;
  const drawerLesson=drawerCourse?.lessons.find(l=>l.id===drawer?.lessonId);
  useEffect(()=>{if(drawer&&(!drawerCourse||!drawerLesson))setDrawer(null);},[drawer,drawerCourse,drawerLesson]);
  const filtered=current.filter(c=>c.title.toLowerCase().includes(courseQuery.trim().toLowerCase()));
- function selectCourse(id:string){setSelected(id);setMobileDetail(true);setDrawer(null);}
+ function selectCourse(id:string){setInternalSelected(id);setMobileDetail(true);setDrawer(null);}
  useEffect(()=>{if(course)onCourseSelected?.(course);},[course?.platform,course?.id,onCourseSelected]);
  const desktopDetail=Boolean(course&&mobileDetail);
- function navigate(p:Page){setUpdate(false);setDrawer(null);setConnectionsOpen(false);if(!controlledPage)setInternalPage(p);onPageChange?.(p);setMobile(false);setSelected("");setCourseQuery("");setMobileDetail(false);setSearchOpen(false);}
+ function navigate(p:Page){setUpdate(false);setDrawer(null);setConnectionsOpen(false);if(!controlledPage)setInternalPage(p);onPageChange?.(p);setMobile(false);setInternalSelected("");setCourseQuery("");setMobileDetail(false);setSearchOpen(false);}
  useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(e.isComposing||e.defaultPrevented||document.querySelector("[aria-modal=true]"))return;if(e.target instanceof HTMLInputElement||e.target instanceof HTMLTextAreaElement)return;if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k"){e.preventDefault();setSearchOpen(v=>!v);}else if(e.key==="["&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();setCollapsed(v=>!v);}else if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&/^[1-8]$/.test(e.key)){e.preventDefault();navigate((Object.keys(titles) as Page[])[Number(e.key)-1]);}else if(e.key==="Escape"){setSearchOpen(false);setMobile(false);}};window.addEventListener("keydown",handler);return()=>window.removeEventListener("keydown",handler);},[controlledPage,onPageChange]);
  function nav(key:Page,label:string,icon:React.ReactNode){return <button key={key} type="button" title={label} aria-label={label} aria-current={page===key?"page":undefined} className={"sf-nav-btn w-full flex items-center py-2 text-[14px] "+(page===key?"is-active ":"")+(collapsed?"justify-center px-0":"justify-between px-2.5")} onClick={()=>navigate(key)}><span className="flex items-center gap-2.5 min-w-0">{icon}{!collapsed&&<span className="truncate">{label}</span>}</span></button>}
  const badge=(p:typeof providers[number])=><span className="sf-app-badge" style={{background:p.bg,color:"#fff"}}>{p.glyph}</span>;
@@ -88,7 +89,7 @@ export function Workspace({snapshot,previewCourses=[],localSnapshot=false,onRefr
   </main>
   {searchOpen&&<CommandPalette courses={courses} onClose={()=>setSearchOpen(false)} onNavigate={(p,id)=>{navigate(p);if(id)selectCourse(id);}}/>}
   {update&&<UpdatePreview onClose={()=>setUpdate(false)}/>}
-  {confirm&&<ConfirmPreview onClose={()=>setConfirm(false)} onConfirm={()=>{setConfirm(false);setSample(false);setSelected("");setMobileDetail(false);setCourseQuery("");setDrawer(null);}}/>}
+  {confirm&&<ConfirmPreview onClose={()=>setConfirm(false)} onConfirm={()=>{setConfirm(false);setSample(false);setInternalSelected("");setMobileDetail(false);setCourseQuery("");setDrawer(null);}}/>}
   {drawerCourse&&drawerLesson&&<LessonDrawer course={drawerCourse} lesson={drawerLesson} onClose={()=>setDrawer(null)} taskDetails={lessonDetails?.[courseIdentity(drawerCourse)+"|"+drawerLesson.id]} taskState={lessonDetailStates?.[courseIdentity(drawerCourse)+"|"+drawerLesson.id]}/>}
  </div>;
 }

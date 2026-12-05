@@ -1001,7 +1001,7 @@ export default function App({onStartupReady,uiMode="legacy"}:AppProps={}){
   if(uiMode==="prototype2030"){
     const workspaceHeaderPlatform=(workspacePage==="zhidao"||workspacePage==="yuketang"||workspacePage==="xuexitong"||workspacePage==="ucampus")?workspacePage:null;
     return <>
-      <Workspace snapshot={workspaceSnapshot} page={workspacePage} onPageChange={handleWorkspacePageChange}
+      <Workspace snapshot={workspaceSnapshot} page={workspacePage} onPageChange={handleWorkspacePageChange} selectedCourseId={selectedCourse?.course_id??""}
         engineTab={workspaceEngineTab} onEngineTabChange={setWorkspaceEngineTab}
         themeMode={mode} onThemeModeChange={setMode}
         onRefresh={()=>void refresh()} refreshing={busy==="status"} connectionNotice={notice}
