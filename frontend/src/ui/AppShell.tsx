@@ -114,7 +114,7 @@ export function AppShell({
   </nav>;
 
   const commandItems:CommandEntry[]=[
-    {id:"page-home",category:"功能页面",title:"学习总览",description:"查看课程与平台概览",onRun:()=>onNavigate("home")},
+    {id:"page-home",category:"功能页面",title:"总览与并发",description:"查看课程与平台概览",onRun:()=>onNavigate("home")},
     {id:"page-tasks",category:"功能页面",title:"学习任务",description:"查看当前运行与排队任务",onRun:()=>onNavigate("tasks")},
     {id:"page-platforms",category:"功能页面",title:"学习平台",description:"管理四个平台的连接与课程",onRun:()=>onNavigate("platforms")},
     {id:"page-zhidao",category:"功能页面",title:"知到",description:"打开知到课程工作区",onRun:()=>onNavigate("platform-zhidao")},
