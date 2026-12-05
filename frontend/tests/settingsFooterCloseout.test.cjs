@@ -14,7 +14,8 @@ test("settings actions stay in a dedicated footer, independent of scrollable con
 
 test("ZHS parameters retain original save handlers and show a single save button in the footer",()=>{
  const source=src("components/ZhsTaskSettingsPanel.tsx");
- assert.match(source,/<SettingsDialog open=\{opened\} dark=\{dark\} title="当前课程 · ZHS 参数"/);
+ assert.match(source,/<SettingsSurface open=\{opened\} dark=\{dark\} title="本课参数"/);
+ assert.match(source,/<footer className="sf-course-inline-params-footer">\{footer\}<\/footer>/);
  assert.match(source,/footer=\{<div className="actions">/);
  assert.equal((source.match(/<Save size=\{15\}\/>保存参数/g)||[]).length,1);
  assert.equal((source.match(/onClick=\{\(\)=>void load\(\)\}><RefreshCw size=\{15\}\/>重新读取/g)||[]).length,1);

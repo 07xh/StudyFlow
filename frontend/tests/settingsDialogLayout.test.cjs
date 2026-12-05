@@ -11,20 +11,33 @@ test("platform settings use a dedicated workspace route, not a modal",()=>{
   for(const name of ["account","parameters","advanced"])assert.match(app,new RegExp('platformSettingsSection==="'+name+'"'));
   assert.match(shell,/"platform-settings"/);
 });
-test("course and platform parameter controls open a shared dialog without unmounting the runner",()=>{
+test("course parameters use an inset surface and platform settings keep their workspace without unmounting the runner",()=>{
   const zhs=source("components/ZhsTaskSettingsPanel.tsx");
   const ykt=source("components/YuketangTaskArea.tsx");
   const legacy=source("components/LegacyPlaybackPanel.tsx");
-  assert.match(zhs,/<SettingsDialog open=\{opened\}/);
+  assert.match(zhs,/hideTrigger\?InlineCourseSettings:SettingsDialog/);
+  assert.match(zhs,/<SettingsSurface open=\{opened\}/);
+  assert.match(zhs,/className="sf-course-inline-params"/);
   assert.doesNotMatch(ykt,/<SettingsDialog|settingsOpen/);
   assert.match(ykt,/if\(view==="player"\)return <LegacyPlaybackPanel/);
   assert.match(legacy,/<ZhsTaskSettingsPanel/);
   assert.match(legacy,/startUnavailableReason/);
-  assert.match(ykt,/return <section className="legacy-playback-panel sf-yuketang-settings-panel"/);
+  assert.match(ykt,/return <section className="legacy-playback-panel sf-yuketang-settings-panel sf-course-parameter-form"/);
 });
 test("course activity and diagnostics open separately from running controls",()=>{
   const app=source("App.tsx");
   assert.match(app,/<SettingsDialog open=\{courseLogsOpen\}/);
   assert.match(app,/title=\{course.title\+" · 日志与诊断"\}/);
   assert.doesNotMatch(app,/id=\{scope\+"logs"\}/);
+});
+
+
+test("Yuketang advanced settings are grouped without changing the existing field handlers",()=>{
+ const sourceText=source("components/YuketangTaskArea.tsx");
+ const section=sourceText.slice(sourceText.indexOf('常用播放参数'));
+ const advanced=section.indexOf('进阶与诊断参数');
+ assert.ok(advanced>0);
+ assert.doesNotMatch(section.slice(0,advanced),/heartbeat_interval|test_video_count|test_mode/);
+ for(const field of ["heartbeat_interval","test_video_count","test_mode","debug"])assert.ok(section.slice(advanced).includes(field));
+ assert.match(section,/onClick=\{\(\)=>void save\(\)\}/);
 });

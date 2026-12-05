@@ -9,7 +9,8 @@ const chapters=fs.readFileSync(path.join(root,"components/XuexitongPanels.tsx"),
 
 test("Xuexitong controls mount once in the shared course playback stage",()=>{
   assert.match(app,/import \{XuexitongHeartbeatPanel\} from "\.\/components\/XuexitongHeartbeatPanel"/);
-  assert.match(app,/<XuexitongHeartbeatPanel course=\{course\} desktop=\{desktop\}\/>/);
+  assert.equal((app.match(/<XuexitongHeartbeatPanel\b/g)||[]).length,1);
+  assert.match(app,/<XuexitongHeartbeatPanel course=\{course\} desktop=\{desktop\} parametersOpen=\{zhsCourseSettingsOpen\}/);
   assert.doesNotMatch(chapters,/<XuexitongHeartbeatPanel\b/);
   assert.doesNotMatch(app,/执行器未接入统一控制前/);
   assert.doesNotMatch(chapters,/心跳执行模块由你自行接入/);
