@@ -450,8 +450,8 @@ export function LegacyPlaybackPanel({
         <div className="sf-ykt-live-grid">
         <div className="sf-ykt-live-item sf-ykt-live-dual-item">
           <span>本机与服务器进度对照</span>
-          <DualTrackProgressBar localPct={yktProgress?.simulation_percent??null}
-            serverPct={yktProgress?.server_percent??null} serverCompleted={false}/>
+          <DualTrackProgressBar sentPct={yktProgress?.simulation_percent??null}
+            confirmedPct={yktProgress?.server_percent??null} metricLabel="服务器返回进度"/>
           <small>
             {yktProgress?.simulation_position!=null&&yktProgress.simulation_duration!=null
               ?"本机位置 "+yktProgress.simulation_position.toFixed(1)+" / "+yktProgress.simulation_duration.toFixed(1)+" 秒"

@@ -277,8 +277,8 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
               <div className="sf-xxt-local-time">
                 <span>本地计时（非平台进度） · 本机 {formatDuration(task.playing_time)} / {task.duration>0?formatDuration(task.duration):"未知"}</span>
               </div>
-              <DualTrackProgressBar localPct={percent} serverPct={serverPercent}
-                serverCompleted={task.server_confirmed}/>
+              <DualTrackProgressBar sentPct={percent} confirmedPct={serverPercent}
+                metricLabel="学习通返回进度" tone={task.server_confirmed?"done":"default"}/>
               <small className="sf-xxt-task-chapter">本地记录 · 已发送 {task.sent_count} 次</small>
             </td>
             <td>
