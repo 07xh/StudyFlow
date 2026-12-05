@@ -49,8 +49,12 @@ test("retired WPF palette does not override the active desktop shell", () => {
   assert.doesNotMatch(style, /\.nav\.active\{background:#426ac5/);
   assert.doesNotMatch(style, /\.nav:hover\{background:#8270f01a/);
   assert.doesNotMatch(style, /\.nav\.active\{background:#8061ed25/);
-  assert.match(foundation, /\.sf-shell \.nav:hover\{/);
-  assert.match(foundation, /\.sf-shell \.nav.active\{/);
+  const shell = readCss("ui/AppShell.tsx");
+  const desktop = readCss("ui/desktop-2.0.30.css");
+  assert.doesNotMatch(foundation, /\.sf-shell \.nav(?:[ .:{]|$)/,
+    "retired generic navigation aliases must not override the 2.0.30 sidebar");
+  assert.match(shell, /sf-nav-btn/);
+  assert.match(desktop, /\.sf-desktop-2030 \.sf-nav-btn/);
   assert.match(foundation, /\.app\.sf-shell,\.app\.sf-shell\.dark\s*\{[^}]*--subtle:var\(--sf-surface-2\)/);
   assert.match(foundation, /\.app\.sf-shell:not\(\.dark\)\s*\{[^}]*--subtle:var\(--sf-surface-2\)/);
   assert.match(style, /\.legacy-run-state\s*\{/);
@@ -70,6 +74,8 @@ test("2.0.30 replaces obsolete navigation and overview presentation", () => {
   const shell = readCss("ui/AppShell.tsx");
   const overview = readCss("ui/HomeViews.tsx");
   assert.doesNotMatch(foundation, /\.(?:sf-floating-nav[\w-]*|sf-metric-card|sf-metric-icon|sf-metrics-grid|sf-recent-(?:row|thumb|main|title-line|track|detail|progress-label|list))(?=[^\w-]|$)/);
+  assert.doesNotMatch(foundation, /\.sf-shell \.nav(?:[ .:{]|$)/,
+    "legacy generic nav rules were replaced by the shared 2.0.30 sidebar");
   assert.match(shell, /sf-sidebar-shell/);
   assert.match(overview, /sf-overview-stats/);
   assert.match(overview, /sf-overview-course-row/);
