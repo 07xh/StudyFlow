@@ -4,27 +4,20 @@ const fs = require("node:fs");
 const path = require("node:path");
 const read = relative => fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
 
-test("LightC-style slim navigation is always visible and reserves its own column", () => {
+test("prototype sidebar keeps all routes and collapses to original width", () => {
   const shell=read("src/ui/AppShell.tsx");
-  const css=read("src/ui/foundation.css");
+  const css=read("src/ui/prototype-shell.css");
   for(const page of ["home","platform-zhidao","platform-yuketang","tasks","platforms","records","logs"])
     assert.match(shell,new RegExp('id:"'+page+'"'));
-  assert.match(shell,/sf-settings-button/);
-  assert.match(shell,/id:"platform-zhidao"/);
-  assert.match(shell,/id:"platform-yuketang"/);
-  assert.match(shell,/platformExpanded/);
-  assert.match(shell,/onNavigate\(item\.id\)/);
-  assert.match(shell,/<aside className="sf-floating-nav" aria-label="主导航">/);
+  assert.match(shell,/aria-label="应用设置"/);
+  assert.match(shell,/navigate\(item\.id\)/);
+  assert.match(shell,/<aside id="sidebar"/);
+  assert.match(shell,/setCollapsed/);
   assert.match(shell,/onRefresh/);
-  assert.match(css,/--accent:var\(--sf-accent\)/);
-  assert.match(css,/\.app\.sf-shell\s*\{[^}]*display:grid;[^}]*grid-template-columns:clamp\(172px,16vw,202px\) minmax\(0,1fr\)/s);
-  assert.match(css,/\.sf-shell \.sf-floating-nav\s*\{[^}]*position:sticky;/s);
-  assert.match(css,/\.sf-shell \.main\s*\{[^}]*width:auto;/s);
-  assert.match(css,/backdrop-filter:blur/);
-  assert.match(css,/\.sf-shell \.sf-floating-nav \.sf-subnav/);
-  assert.doesNotMatch(css,/sf-floating-nav__trigger|sf-floating-nav__panel/);
-  assert.doesNotMatch(shell,/navOpen|setNavOpen|onPointerEnter|onPointerLeave|PanelLeft/);
-  assert.doesNotMatch(shell,/studyflow\.nav\.collapsed|setCollapsed/);
+  assert.match(css,/\.sf-sidebar-shell\s*\{\s*width:\s*248px/);
+  assert.match(css,/\.sf-sidebar-shell\.is-collapsed\s*\{\s*width:\s*68px/);
+  assert.match(css,/backdrop-filter:\s*blur/);
+  assert.doesNotMatch(shell,/sf-floating-nav|sf-workspace-header/);
 });
 
 test("dashboard only shows real course and server-verified live progress", () => {
