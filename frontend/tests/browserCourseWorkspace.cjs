@@ -34,8 +34,10 @@ const verifiedCourse={
 async function installFixture(context){
  await context.addInitScript(({course,detail,verifiedCourse,now})=>{
   const ok=(request,data)=>({id:request.id,ok:true,data});
+  window.__studyflowTestCalls=[];
   window.__TAURI_INTERNALS__={
    invoke:async(command,args={})=>{
+    window.__studyflowTestCalls.push(command==='bridge_request'?args.request?.operation:command);
     if(command==='plugin:app|version')return '0.1.1-rc.68';
     if(command==='studyflow_consent_status')return {accepted:true};
     if(command==='zhidao_player_status')return {state:'idle',courseKey:null,runId:null,exitCode:null};
@@ -77,7 +79,17 @@ async function installFixture(context){
 async function openCourse(page){
  await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
  assert.equal(await page.locator('.sf-consent-overlay').count(),0,'The accepted test consent must not block the workspace');
+ const fixtureState=await page.evaluate(()=>({desktop:!!window.__TAURI_INTERNALS__,invoke:typeof window.__TAURI_INTERNALS__?.invoke,calls:window.__studyflowTestCalls??[]}));
+ assert.equal(fixtureState.desktop,true,'The Tauri test fixture must enable the desktop bridge');
+ assert.equal(fixtureState.invoke,'function','The test fixture must expose Tauri invoke');
  await page.getByRole('button',{name:'知到',exact:true}).click({force:true});
+ await page.waitForTimeout(1200);
+ const rowCount=await page.locator('.sf-master-course-row').count();
+ if(rowCount===0){
+  const diagnostics=await page.evaluate(()=>({calls:window.__studyflowTestCalls??[]}));
+  const sidebar=await page.locator('.sf-course-master-pane').innerText().catch(()=> '');
+  throw new Error('No course row after IPC fixture sync. '+JSON.stringify({diagnostics,sidebar}));
+ }
  await page.locator('.sf-master-course-row').first().waitFor({timeout:10000});
  await page.locator('.sf-master-course-row').first().click();
  await page.locator('.sf-course-hero-card').waitFor({timeout:10000});
