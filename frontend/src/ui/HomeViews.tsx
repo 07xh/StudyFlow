@@ -1,4 +1,4 @@
-import {Activity,AlertTriangle,BookOpen,ChevronRight,GraduationCap,RefreshCw,Settings2} from "lucide-react";
+import {Activity,AlertTriangle,BookOpen,ChevronRight,GraduationCap,LogIn,RefreshCw,Settings2} from "lucide-react";
 import type {Course,Platform,PlatformState} from "../types";
 import type {RuntimeTask} from "../runtimeTasks";
 import {runnerNames} from "../runtimeTasks";
@@ -194,7 +194,7 @@ export function PlatformOverview({platforms,desktop,busy,syncing,onRefresh,onSyn
         const action=definition.id==="ucampus"
           ?()=>onSync(definition.id)
           :connected?()=>onSync(definition.id):()=>onLogin(definition.id);
-        const Icon=definition.id==="ucampus"?Activity:connected?RefreshCw:Settings2;
+        const Icon=definition.id==="ucampus"?Activity:connected?RefreshCw:LogIn;
         return <div className="sf-prototype-platform-cell" key={definition.id}>
           <button type="button" className="sf-prototype-platform-main" onClick={()=>onEnterCourses(definition.id)}>
             <span className="sf-app-badge" style={{background:visual[definition.id].background,color:visual[definition.id].foreground}}>
@@ -206,7 +206,7 @@ export function PlatformOverview({platforms,desktop,busy,syncing,onRefresh,onSyn
             </span>
           </button>
           <button type="button" className="sf-dock-btn sf-prototype-platform-action"
-            disabled={!desktop||busy||syncing[definition.id]||(definition.id!=="ucampus"&&!connected&&!state.message)}
+            disabled={!desktop||busy||syncing[definition.id]}
             onClick={action}>
             <Icon size={13}/><span>{syncing[definition.id]?"同步中":actionLabel}</span>
           </button>
