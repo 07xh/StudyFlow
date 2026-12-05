@@ -28,6 +28,12 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.getByRole('button',{name:/关闭窗口/}).isDisabled(),true,'Window buttons cannot invoke native commands in browser preview');
    assert.equal(await page.getByRole('progressbar').count(),0,'Empty account cannot have percentage progress');
    assert.equal(await page.getByRole('button',{name:'课程中心',exact:true}).count(),0,'The global course center navigation is removed');
+   assert.equal(await page.locator('.sf-runtime-overview-stats .sf-stat-cell').count(),4,'Home overview exposes four runtime metrics');
+   assert.equal(await page.locator('.sf-platform-dock-card').count(),4,'Home overview exposes four platform actions');
+   assert.equal(await page.getByRole('heading',{name:'单平台直控',exact:true}).count(),1,'The four-platform dock is visible on the home page');
+   assert.equal(await page.locator('.sf-runtime-attention').count(),0,'Browser preview cannot invent desktop runtime alerts');
+   await page.mouse.move(0,0);
+   await page.screenshot({animations:'disabled',path:path.join(output,'home-overview-'+width+'.png'),fullPage:true});
    await page.getByRole('button',{name:'收起侧边栏',exact:true}).first().click();
    await page.waitForFunction(()=>{
      const shell=document.querySelector('.sf-desktop-2030');
