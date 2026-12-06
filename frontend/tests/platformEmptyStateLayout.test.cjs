@@ -29,3 +29,29 @@ test("zero-course platform pages retain an accessible empty state and master-pan
   assert.match(css,/\.sf-platform-workspace-empty \.sf-master-pane-empty \.sf-empty/);
   assert.match(css,/\.sf-session-footer\{[^}]*display:flex/);
 });
+
+
+test("four providers distinguish unverified, checking, expired and failed authentication",()=>{
+  const ts=require("typescript"),vm=require("node:vm");
+  const code=ts.transpileModule(read("ui/platformAuthState.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+  const sandbox={exports:{}};vm.runInNewContext(code,sandbox);
+  const classify=sandbox.exports.platformAuthPhase;
+  for(const platform of ["zhidao","yuketang","xuexitong","ucampus"]){
+    const state=(status,message)=>({platform,status,message,courses:[]});
+    assert.equal(classify(state("not_connected","等待检测真实登录状态"),false,false),"unverified");
+    assert.equal(classify(state("not_connected","尚未登录"),false,false),"unconnected");
+    assert.equal(classify(state("connecting","正在登录"),false,false),"checking");
+    assert.equal(classify(state("not_connected","尚未登录"),true,false),"checking");
+    assert.equal(classify(state("not_connected","会话已过期"),false,false),"expired");
+    assert.equal(classify(state("not_connected","尚未登录"),false,true),"failed");
+    assert.equal(classify(state("error","连接异常"),false,false),"failed");
+  }
+});
+test("master pane uses only the current heading rules and no retired session selectors",()=>{
+  const css=read("ui/workspace-2.0.30.css");
+  assert.equal((css.match(/\.sf-master-pane \.section-head\{/g)||[]).length,1);
+  assert.match(css,/\.sf-master-pane \.section-head\{[^}]*flex-direction:row/);
+  for(const name of ["style.css","ui/foundation.css","ui/workspace-2.0.30.css","ui/shell-2.0.30.css"]){
+    assert.doesNotMatch(read(name),/\.sf-master-(?:footer|account-action)\b/);
+  }
+});

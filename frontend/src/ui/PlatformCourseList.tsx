@@ -10,6 +10,8 @@ import "./workspace-2.0.30.css";
 type Props={
   platform:Platform;
   state:PlatformState;
+  checkingSession?:boolean;
+  sessionCheckFailed?:boolean;
   query:string;
   selectedCourseId?:string;
   feedback:{phase:"idle"|"syncing"|"synced"|"failed";error:string};
@@ -27,7 +29,7 @@ type Props={
 
 /** Controlled course search and evidence-only course rows for every platform. */
 export function PlatformCourseList({
-  platform,state,query,selectedCourseId,feedback,yuketangSummaries,
+  platform,state,query,selectedCourseId,feedback,yuketangSummaries,checkingSession=false,sessionCheckFailed=false,
   runtimeTasks=[],runtimeLoading=false,favoriteCourseIds=[],onToggleFavorite,onQueryChange,onSync,onOpenAccount,onLogout,inspectCourse
 }:Props){
   const platformCourses=state.courses;
@@ -95,7 +97,10 @@ export function PlatformCourseList({
           :feedback.phase==="syncing"?"正在读取课程。"
             :feedback.phase==="failed"?"读取失败："+feedback.error+"；请使用课程列表标题旁的同步按钮重试。"
             :feedback.phase==="synced"?"课程接口已返回空列表；可使用同步按钮重新读取。"
+            :checkingSession?"正在重新检测登录状态，课程数据尚未确认。"
+            :sessionCheckFailed?"本次登录状态检测失败，保留上次结果；请重新检测。"
             :"连接已验证，课程数据尚未确认。请使用同步按钮读取课程。"}/>}
-    <PlatformSessionFooter status={state.status} onReauthenticate={onOpenAccount} onLogout={onLogout}/>
+    <PlatformSessionFooter status={state.status} onReauthenticate={onOpenAccount} onLogout={onLogout}
+      checking={checkingSession} checkFailed={sessionCheckFailed}/>
   </section>;
 }

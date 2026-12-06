@@ -825,6 +825,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const headerPlatform:Platform|null=page==="platform-zhidao"?"zhidao":page==="platform-yuketang"?"yuketang":page==="platform-xuexitong"?"xuexitong":page==="platform-ucampus"?"ucampus":null;
 
   const renderCourses=(platform:Platform)=> <PlatformCourseList platform={platform} state={platforms[platform]}
+    checkingSession={busy==="status"} sessionCheckFailed={statusCheckFailed}
     query={courseQueries[platform]} feedback={syncFeedback[platform]} yuketangSummaries={yuketangSummaries}
     runtimeTasks={runtime.tasks} runtimeLoading={runtime.loading}
     favoriteCourseIds={favoriteCourseIds} onToggleFavorite={toggleFavoriteCourse}

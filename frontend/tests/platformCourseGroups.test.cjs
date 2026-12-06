@@ -129,3 +129,24 @@ test("shared session footer dispatches separate account intents on all four plat
   }finally{if(view)act(()=>view.unmount());}
  }
 });
+
+
+test("session footer preserves prior login evidence without claiming a failed recheck succeeded",()=>{
+ const {PlatformSessionFooter}=load("ui/PlatformSessionFooter.tsx");
+ const props={status:"connected",onReauthenticate:()=>{},onLogout:()=>{}};
+ let view;
+ try{
+  act(()=>{view=create(React.createElement(PlatformSessionFooter,props));});
+  assert.match(plain(view.toJSON()),/会话已验证/);
+  act(()=>view.update(React.createElement(PlatformSessionFooter,{...props,checking:true})));
+  assert.match(plain(view.toJSON()),/上次已登录.*正在重新验证/);
+  assert.doesNotMatch(plain(view.toJSON()),/会话已验证/);
+  act(()=>view.update(React.createElement(PlatformSessionFooter,{...props,checkFailed:true})));
+  assert.match(plain(view.toJSON()),/上次已登录.*本次检测失败/);
+  assert.doesNotMatch(plain(view.toJSON()),/会话已验证/);
+  assert.equal(view.root.findByProps({className:"sf-session-logout"}).props.disabled,false);
+  act(()=>view.update(React.createElement(PlatformSessionFooter,{...props,status:"not_connected"})));
+  assert.match(plain(view.toJSON()),/未登录/);
+  assert.equal(view.root.findByProps({className:"sf-session-logout"}).props.disabled,true);
+ }finally{if(view)act(()=>view.unmount());}
+});
