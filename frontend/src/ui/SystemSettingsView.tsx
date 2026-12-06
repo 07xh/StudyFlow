@@ -14,6 +14,7 @@ export function SystemSettingsView({activeTab,onTabChange,children}:{
   const headingId=useId();
   const activeCategory=activeTab==="developer"?"about":activeTab;
   const category=categories.find(item=>item.id===activeCategory)??categories[0];
+  const heading=activeTab==="developer"?"开发者网站":({appearance:"外观与桌面体验",guardrails:"心跳与风控护栏",updates:"版本与更新",about:"校序同步与关于"} as const)[activeCategory];
   return <section className="sf-system-settings-page" aria-label="系统设置">
     <div className="sf-system-settings-layout">
       <nav className="sf-master-pane sf-system-settings-nav" aria-label="系统设置分类">
@@ -28,7 +29,7 @@ export function SystemSettingsView({activeTab,onTabChange,children}:{
         })}
       </nav>
       <section className="sf-system-settings-main" aria-labelledby={headingId}>
-        <h2 id={headingId} className="sf-system-settings-heading">{activeTab==="developer"?"校序与关于":category.label}</h2>
+        <h2 id={headingId} className="sf-system-settings-heading">{heading}</h2>
         <div className="sf-system-settings-content">{children}</div>
       </section>
     </div>
