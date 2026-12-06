@@ -80,7 +80,9 @@ test('scope shortcut opens a previously collapsed section and preserves entered 
   try{
     await act(async()=>{view=create(React.createElement(App));});
     await act(async()=>shell.onNavigate('platform-yuketang'));
-    await act(async()=>button('账号与连接').props.onClick());
+    assert.equal(view.root.findAllByProps({className:'sf-auth-stage'}).length,1,
+      'An unconnected platform renders authentication directly, not behind an account button');
+    assert.equal(view.root.findAllByProps({className:'sf-session-footer'}).length,0);
     const inputs=view.root.findAllByType('input').filter(n=>n.props.type==='password');
     assert.ok(inputs.length>=2);
     await act(async()=>{

@@ -27,9 +27,10 @@ test("platform account and sync controls live in the master pane, not an extra t
   const css=read("ui/workspace-2.0.30.css");
   assert.doesNotMatch(app,/sf-platform-toolbar/);
   assert.match(app,/onSync=\{\(\)=>void sync\(platform,true\)\}/);
-  assert.match(app,/onOpenAccount=\{\(\)=>setPlatformLoginExpanded/);
+  assert.match(app,/onOpenAccount=\{\(\)=>\{setPlatformAccountIntent\("reauth"\);setPlatformLoginExpanded/);
+  assert.match(app,/onLogout=\{\(\)=>\{setPlatformAccountIntent\("logout"\);setPlatformLoginExpanded/);
   assert.match(list,/sf-platform-sync-action/);
-  assert.match(list,/sf-master-account-action/);
+  assert.match(list,/<PlatformSessionFooter status=\{state.status\} onReauthenticate=\{onOpenAccount\} onLogout=\{onLogout\}/);
   assert.match(css,/\.sf-course-playback-stage\{/);
   assert.match(css,/\.sf-course-runtime-control\{/);
 });

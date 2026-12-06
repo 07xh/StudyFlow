@@ -15,6 +15,8 @@ test('navigation preserves valid selection without leaking its heading to anothe
  const course={platform:'zhidao',course_id:'test-course',title:'test course',progress_percent:25,progress_evidence:'server_verified',verified_at:'2026-11-14T12:00:00Z',course_type:'shared'};
  const yuketangCourse={platform:'yuketang',course_id:'ykt-course',title:'other platform course',progress_percent:null};
  let shell,detail,view;
+ const workspaceTitles=()=>view.root.findAllByType('h2').map(node=>node.props.title).filter(Boolean);
+ const courseEvidence=()=>view.root.findAllByProps({'data-course-evidence':true}).map(node=>node.props['data-confirmed-pct']);
  const Null=()=>null;
  const presentation=evaluate(compile('presentation.ts'),require);
  const App=evaluate(compile('App.tsx'),name=>{
@@ -28,11 +30,13 @@ test('navigation preserves valid selection without leaking its heading to anothe
   if(name==='./ui/useAppearance')return {useAppearance:()=>({dark:false,mode:'light',setMode:()=>{},toggleTheme:()=>{}})};
   if(name==='./useReleaseChangelog')return {useReleaseChangelog:()=>({dialog:null,close:()=>{},openHistory:()=>{}})};
   if(name==='./ui/AppShell')return {AppShell:props=>{shell=props;return props.children;}};
+  if(name==='./ui/DualTrackProgressBar')return {DualTrackProgressBar:props=>React.createElement('div',{'data-course-evidence':true,'data-confirmed-pct':props.confirmedPct})};
   if(name==='./ui/PlatformCourseList')return evaluate(compile('ui/PlatformCourseList.tsx'),dependency=>{
    if(dependency.endsWith('.css'))return {};
    if(dependency==='../presentation')return presentation;
    if(dependency==='./CourseCard')return {CourseCard:props=>React.createElement('button',{'data-select-course':true,'data-course-id':props.course.course_id,onClick:()=>props.onInspect(props.course)})};
    if(dependency==='./EmptyState')return {EmptyState:Null};
+   if(dependency==='./PlatformSessionFooter')return {PlatformSessionFooter:Null};
    if(dependency==='lucide-react')return new Proxy({},{get:()=>Null});
    return require(dependency);
   });
@@ -56,12 +60,16 @@ test('navigation preserves valid selection without leaking its heading to anothe
   act(()=>shell.onNavigate('platform-zhidao'));
   assert.deepEqual(view.root.findAllByProps({'data-select-course':true}).map(node=>node.props['data-course-id']),['test-course']);
   act(()=>view.root.findByProps({'data-select-course':true}).props.onClick());
-  assert.equal(shell.currentCourseTitle,'test course');
-  assert.equal(shell.courseProgress,25);
+  assert.deepEqual(workspaceTitles(),['test course']);
+  assert.deepEqual(courseEvidence(),[25]);
+  assert.equal(shell.currentCourseTitle,undefined);
+  assert.equal(shell.courseProgress,undefined);
   act(()=>shell.onOpenSettings());
   assert.equal(shell.page,'settings','System settings is a dedicated route');
   assert.equal(shell.currentCourseTitle,undefined,'The settings page does not display a stale course heading');
-  assert.equal(shell.courseProgress,null,'The settings page does not display a course progress header');
+  assert.equal(shell.courseProgress,undefined,'The settings page does not display a course progress header');
+  assert.deepEqual(workspaceTitles(),[]);
+  assert.deepEqual(courseEvidence(),[]);
   act(()=>shell.onNavigate('platform-yuketang'));
   assert.equal(shell.currentPlatform,'雨课堂');
   assert.equal(shell.currentCourseTitle,undefined);
@@ -73,10 +81,12 @@ test('navigation preserves valid selection without leaking its heading to anothe
   assert.equal(shell.currentCourseTitle,undefined);
   assert.deepEqual(view.root.findAllByProps({'data-select-course':true}).map(node=>node.props['data-course-id']),['test-course']);
   act(()=>view.root.findByProps({'data-select-course':true}).props.onClick());
-  assert.equal(shell.currentCourseTitle,'test course');
+  assert.deepEqual(workspaceTitles(),['test course']);
   act(()=>detail.onCoursesUpdated([]));
+  assert.deepEqual(workspaceTitles(),[]);
+  assert.deepEqual(courseEvidence(),[]);
   assert.equal(shell.currentCourseTitle,undefined);
-  assert.equal(shell.courseProgress,null);
+  assert.equal(shell.courseProgress,undefined);
  }finally{
   if(view)act(()=>view.unmount());
   if(oldWindow===undefined)delete global.window;else global.window=oldWindow;

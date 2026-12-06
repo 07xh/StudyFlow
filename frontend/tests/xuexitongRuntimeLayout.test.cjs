@@ -23,7 +23,7 @@ test("Xuexitong course runtime uses the compact 2.0.30 control row and collapsed
   assert.match(workspaceCss,/\.sf-course-runtime-control\{/);
   assert.match(workspaceCss,/\.sf-course-runtime-actions/);
   assert.match(workspaceCss,/\.sf-course-runtime-details/);
-  assert.match(componentCss,/\.sf-shell \.sf-xxt-runtime/);
+  assert.match(componentCss,/\.sf-shell [^{}]*\.sf-xxt-runtime/);
   assert.match(component,/onClick=\{\(\)=>void control\("start"\)\}/);
   assert.match(component,/onClick=\{\(\)=>void control\("stop"\)\}/);
 });
