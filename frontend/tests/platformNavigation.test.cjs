@@ -119,9 +119,9 @@ test("course details use one foldable workspace and show total progress only in 
  assert.doesNotMatch(app,/sf-course-total-progress/);
  assert.match(app,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
  assert.match(app,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{null\}/);
- assert.match(app,/courseOptions=\{workspaceCourse\?\[\]:headerPlatform\?/);
+ assert.match(app,/hideCourseContext=\{Boolean\(workspaceCourse\)\}/);
+ assert.match(app,/courseOptions=\{headerPlatform\?platforms\[headerPlatform\]\.courses\.filter/);
  assert.doesNotMatch(app,/headerTitle=\{workspaceCourse\?"课程详情":undefined\}/);
- assert.doesNotMatch(app,/currentCourseTitle=\{workspaceCourse\?\.title\}/);
  assert.match(app,/activeSelectedCourse/);
  assert.match(app,/<ZhidaoActivityPanel embedded events=/);
  assert.match(app,/courseId=\{course\.course_id\}.*detailMode/s);
