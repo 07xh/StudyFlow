@@ -49,7 +49,7 @@ const server=http.createServer((req,res)=>{
     assert.ok(geometry.fits,selector+' must not overflow');
    };
    await categories.getByRole('button',{name:'心跳与护栏',exact:true}).click();
-   assert.equal(await settingsPage.getByRole('heading',{name:'心跳与护栏'}).count(),1);
+   assert.equal(await settingsPage.getByRole('heading',{name:'心跳与风控护栏'}).count(),1);
    assert.equal(await settingsPage.getByText('运行状态与核验边界',{exact:true}).count(),1);
    await assertSurface('.sf-guardrails-2030');
    await page.screenshot({path:path.join(output,'settings-guardrails-'+theme+'-'+width+'.png')});
@@ -58,7 +58,7 @@ const server=http.createServer((req,res)=>{
    await assertSurface('.sf-update-2030');
    await page.screenshot({path:path.join(output,'settings-updates-'+theme+'-'+width+'.png')});
    await categories.getByRole('button',{name:'校序与关于',exact:true}).click();
-   assert.equal(await settingsPage.getByRole('heading',{name:'校序与关于'}).count(),1);
+   assert.equal(await settingsPage.getByRole('heading',{name:'校序同步与关于'}).count(),1);
    await assertSurface('.sf-about-identity');
    await page.screenshot({path:path.join(output,'settings-about-'+theme+'-'+width+'.png')});
    await settingsPage.getByRole('tab',{name:'开源与许可'}).click();
@@ -72,6 +72,10 @@ const server=http.createServer((req,res)=>{
    await settingsPage.getByRole('button',{name:'返回校序与关于'}).click();
    await categories.getByRole('button',{name:'外观与桌面',exact:true}).click();
    await assertSurface('.sf-appearance-2030');
+   const systemCardPadding=await settingsPage.locator('.sf-system-card-2030').evaluate(e=>{
+    const c=getComputedStyle(e);return {top:c.paddingTop,left:c.paddingLeft};
+   });
+   assert.deepEqual(systemCardPadding,{top:'8px',left:'20px'},'System settings card padding matches the 2.0.30 px-5 py-2 prototype');
    const themeOptions=settingsPage.getByRole('group',{name:'主题模式'});
    assert.equal(await themeOptions.count(),1);
    assert.equal(await themeOptions.evaluate(e=>getComputedStyle(e).display),'grid','Theme previews must not inherit legacy flex selector');
