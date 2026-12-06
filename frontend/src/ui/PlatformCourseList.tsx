@@ -15,6 +15,8 @@ type Props={
   yuketangSummaries:Record<string,YuketangVideoSummary>;
   runtimeTasks?:RuntimeTask[];
   runtimeLoading?:boolean;
+  favoriteCourseIds?:string[];
+  onToggleFavorite?:(course:Course)=>void;
   onQueryChange:(value:string)=>void;
   inspectCourse:(course:Course)=>void;
 };
@@ -22,7 +24,7 @@ type Props={
 /** Controlled course search and evidence-only course rows for every platform. */
 export function PlatformCourseList({
   platform,state,query,selectedCourseId,feedback,yuketangSummaries,
-  runtimeTasks=[],runtimeLoading=false,onQueryChange,inspectCourse
+  runtimeTasks=[],runtimeLoading=false,favoriteCourseIds=[],onToggleFavorite,onQueryChange,inspectCourse
 }:Props){
   const platformCourses=state.courses;
   const search=query.trim().toLocaleLowerCase();
@@ -74,7 +76,8 @@ export function PlatformCourseList({
           <div className="sf-master-course-list">{group.courses.map(course=>
             <CourseCard selected={selectedCourseId===course.course_id} running={runningCourseIds.has(course.course_id)}
               course={course} yuketangSummary={course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined}
-              onInspect={inspectCourse} key={course.platform+":"+course.course_id}/>)}</div>
+              favorite={favoriteCourseIds.includes(course.platform+":"+course.course_id)}
+              onToggleFavorite={onToggleFavorite} onInspect={inspectCourse} key={course.platform+":"+course.course_id}/>)}</div>
         </section>)}
       </div>
       :<EmptyState icon={BookOpen}
