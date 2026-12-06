@@ -557,7 +557,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const hasCourseData=platforms[platform].courses.length>0;
     return <div className={"sf-platform-workspace sf-platform-workspace-2030"+(!hasCourseData?" sf-platform-workspace-empty":"")}>
       {!selected&&<div className="sf-platform-toolbar actions" role="group" aria-label="平台操作">
-        <button type="button" className={platformLoginExpanded[platform]?"primary":"secondary"}
+        <button type="button" className={(platformLoginExpanded[platform]||platforms[platform].status!=="connected")?"primary":"secondary"}
           aria-expanded={platformLoginExpanded[platform]}
           onClick={()=>setPlatformLoginExpanded(previous=>({...previous,[platform]:!previous[platform]}))}>账号与连接</button>
         {platforms[platform].status==="connected"&&<button type="button"
