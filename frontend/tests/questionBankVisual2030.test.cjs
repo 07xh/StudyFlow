@@ -30,4 +30,8 @@ test("question bank mirrors the prototype token ledger while preserving the encr
  assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(css,/sf-qb-inline-token-row/);
  assert.match(css,/sf-qb-security/);
+ assert.equal((css.match(/\\.sf-qb-provider\\{/g)||[]).length,1,"Provider row has one authoritative base rule");
+ assert.equal((css.match(/@media\\(max-width:720px\\)/g)||[]).length,1,"Question bank tablet rules are consolidated");
+ assert.match(css,/\.sf-qb-overview span\{[^}]*font-size:13px/);
+ assert.match(css,/\.sf-qb-provider-meta\{[^}]*font-size:12px/);
 });
