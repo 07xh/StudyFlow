@@ -165,10 +165,12 @@ test("engine workspace consolidates runtime tasks, execution records and operati
  assert.match(app,/openEngineTab\("tasks"\)/);
 });
 
-test("live pill uses observed video-slot count rather than executor count",()=>{
+test("live pill uses verified active task count while video slot evidence remains separate",()=>{
  const shell=source("ui/AppShell.tsx"),app=source("App.tsx");
- assert.match(shell,/runningVideoCount/);
- assert.match(shell,/个视频/);
+ assert.match(shell,/runningTaskCount/);
+ assert.match(shell,/正在运行 "\+runningTaskCount\+" 项/);
+ assert.match(app,/runningTaskCount=\{desktop&&consentAccepted/);
+ assert.match(app,/runtime\.tasks\.filter\(task=>task\.state==="running"&&!task\.unavailable\)\.length/);
  assert.match(app,/slotsFullyObserved/);
  assert.match(app,/item\.kind==="video"&&item\.state==="running"/);
 });
