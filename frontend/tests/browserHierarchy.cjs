@@ -162,7 +162,7 @@ const server=http.createServer((req,res)=>{
      'Engine overview exposes four evidence-backed status metrics');
    assert.equal(await page.getByRole('heading',{name:'最近关键事件',exact:true}).count(),1,
      'Engine overview restores the prototype recent-events section');
-   if(width===1280||width===720){
+   if(width===1280||width===960||width===720){
      await page.mouse.move(0,0);
      await page.screenshot({animations:'disabled',
        path:path.join(output,'engine-overview-'+width+'.png'),fullPage:true});
@@ -184,6 +184,8 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-system-settings-page').count(),1,'Theme changes do not replace the settings route');
    await page.mouse.move(0,0);
    await page.screenshot({animations:'disabled',path:path.join(output,'settings-dark-'+width+'.png'),fullPage:true});
+   await themeGroup.getByRole('button',{name:'浅色',exact:true}).click();
+   assert.equal(await page.locator('.sf-shell.dark').count(),0,'Restore the light baseline so subsequent page captures are comparable with the prototype default');
    await page.keyboard.press('Escape');
    assert.equal(await settingsPage.count(),1,'Escape does not close a non-modal system settings page');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
@@ -217,7 +219,7 @@ const server=http.createServer((req,res)=>{
        provider.label+' must not duplicate the top-level account action');
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
        provider.label+' workspace cannot overflow horizontally');
-     if(width===1280||width===720){
+     if(width===1280||width===960||width===720){
        await page.mouse.move(0,0);
        await page.screenshot({animations:'disabled',
          path:path.join(output,'provider-'+provider.key+'-'+width+'.png'),fullPage:true});
@@ -231,7 +233,7 @@ const server=http.createServer((req,res)=>{
      'Execution records must be a tab in the shared Engine workspace');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
      'Execution records cannot overflow horizontally');
-   if(width===1280||width===720){
+   if(width===1280||width===960||width===720){
      await page.mouse.move(0,0);
      await page.screenshot({animations:'disabled',
        path:path.join(output,'execution-records-'+width+'.png'),fullPage:true});
@@ -243,7 +245,7 @@ const server=http.createServer((req,res)=>{
      'Operation logs must be a tab in the shared Engine workspace');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
      'Operation logs cannot overflow horizontally');
-   if(width===1280||width===720){
+   if(width===1280||width===960||width===720){
      await page.mouse.move(0,0);
      await page.screenshot({animations:'disabled',
        path:path.join(output,'operation-logs-'+width+'.png'),fullPage:true});
@@ -261,7 +263,7 @@ const server=http.createServer((req,res)=>{
      'Question bank landing must not open an unrelated settings modal');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
      'Question bank landing cannot overflow horizontally');
-   if(width===1280||width===720){
+   if(width===1280||width===960||width===720){
      await page.mouse.move(0,0);
      await page.screenshot({animations:'disabled',
        path:path.join(output,'question-bank-'+width+'.png'),fullPage:true});
@@ -314,7 +316,7 @@ const server=http.createServer((req,res)=>{
    await page.waitForFunction(()=>document.activeElement?.textContent?.trim()==='取消',
      null,{timeout:3000});
    assert.equal(await clearDialog.getByRole('button',{name:'清空记录',exact:true}).isDisabled(),false);
-   if(width===1280||width===720){
+   if(width===1280||width===960||width===720){
      await page.mouse.move(0,0);
      await page.screenshot({animations:'disabled',
        path:path.join(output,'confirm-clear-logs-'+width+'.png'),fullPage:true});
