@@ -25,9 +25,11 @@ test("directory separates confirmed running courses from verified non-running co
   const output=plain(view.toJSON());
   assert.match(output,/正在进行（1）/);
   assert.match(output,/未在运行（1）/);
-  const active=view.root.findAllByType("button").find(button=>button.props["aria-label"]==="active-course，正在运行");
+  const active=view.root.findAllByType("button").find(button=>button.props["aria-label"]==="打开课程 active-course，正在运行");
   assert.ok(active);
-  assert.match(active.props.className,/is-running/);
+  const activeRow=view.root.findAll(node=>node.type==="div"&&String(node.props.className||"").includes("sf-master-course-row"))[0];
+  assert.ok(activeRow);
+  assert.match(activeRow.props.className,/is-running/);
  }finally{if(view)act(()=>view.unmount());}
 });
 test("directory does not label unmonitored platforms as not running or add an unnecessary group heading",()=>{
