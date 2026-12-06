@@ -1,6 +1,6 @@
 import {useEffect,useId,useRef,useState} from "react";
 import type {ReactNode} from "react";
-import {ChevronDown,ChevronRight,Search,X} from "lucide-react";
+import {CheckCircle2,ChevronDown,ChevronRight,Search,X} from "lucide-react";
 
 export type RecordFilterOption={id:string;label:string;count:number};
 
@@ -55,10 +55,12 @@ export function CourseRecordToolbar({
     <div className="sf-record-toolbar-main">
       <div className="sf-ykt-progress-filters sf-record-status-tabs" role="group" aria-label="筛选学习状态">
         {filters.map(option=><button key={option.id} type="button"
-          className={activeFilter===option.id?"active":""}
+          className={"sf-text-tab"+(activeFilter===option.id?" active":"")}
+          aria-label={`${option.label} ${option.count}`}
+          title={`${option.label} · ${option.count}`}
           aria-pressed={activeFilter===option.id}
           onClick={()=>onFilter(option.id)}>
-          {option.label}<span>{option.count}</span>
+          {option.label}<span aria-hidden="true">{option.count}</span>
         </button>)}
       </div>
       <div className="sf-record-toolbar-actions">
@@ -100,20 +102,22 @@ type ChapterGroupProps={
   meta:string;
   expanded:boolean;
   onToggle:()=>void;
+  completedGroup?:boolean;
   children:ReactNode;
 };
 
 /** Same chapter accordion across providers, retaining provider-specific lesson rows. */
-export function CourseChapterGroup({title,meta,expanded,onToggle,children}:ChapterGroupProps){
+export function CourseChapterGroup({title,meta,expanded,onToggle,completedGroup=false,children}:ChapterGroupProps){
   const detailId=useId();
-  return <section className="sf-ykt-chapter-group sf-record-chapter">
+  return <section className={"sf-ykt-chapter-group sf-record-chapter"+(completedGroup?" is-completed-group":"")}>
     <button type="button" className="sf-ykt-chapter-toggle"
       aria-expanded={expanded} aria-controls={detailId} onClick={onToggle}>
       <span className="sf-ykt-chapter-name">
-        {expanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}
+        {completedGroup?<CheckCircle2 size={16}/>:expanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}
         <strong>{title}</strong>
       </span>
-      <span className="sf-ykt-chapter-stats">{meta}</span>
+      {meta&&<span className={completedGroup?"sf-record-completed-pill":"sf-ykt-chapter-stats"}>{meta}</span>}
+      {completedGroup&&(expanded?<ChevronDown size={16} aria-hidden="true"/>:<ChevronRight size={16} aria-hidden="true"/>)}
     </button>
     {expanded&&<div className="sf-zd-detail-list sf-zd-detail-list-expanded sf-record-chapter-rows"
       id={detailId}>{children}</div>}
