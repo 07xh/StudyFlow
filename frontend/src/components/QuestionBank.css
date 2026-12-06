@@ -117,3 +117,13 @@
   .sf-qb-inline-token-side .sf-qb-token-actions{justify-content:flex-start}
 }
 @media(max-width:400px){.sf-qb-overview{grid-template-columns:1fr}}
+
+
+/* Honest browser-preview state: preserve the page hierarchy without inventing local token data. */
+.sf-qb-unavailable{align-content:start;gap:16px}
+.sf-qb-unavailable-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;min-height:240px;padding:30px;border:1px dashed var(--sf-border);border-radius:16px;background:var(--sf-surface-1);box-shadow:var(--sf-shadow-card);text-align:center}
+.sf-qb-unavailable-icon{display:grid;place-items:center;width:50px;height:50px;border-radius:15px;color:var(--sf-accent-text);background:var(--sf-accent-soft)}
+.sf-qb-unavailable-copy{display:grid;gap:7px;max-width:580px}
+.sf-qb-unavailable-copy strong{color:var(--sf-ink);font-size:14px;font-weight:650}
+.sf-qb-unavailable-copy p{margin:0;color:var(--sf-ink-2);font-size:12px;line-height:1.7}
+@media(max-width:600px){.sf-qb-unavailable-card{min-height:200px;padding:22px}.sf-qb-unavailable-copy p{font-size:11px}}

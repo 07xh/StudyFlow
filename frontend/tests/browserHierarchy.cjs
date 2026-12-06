@@ -253,6 +253,10 @@ const server=http.createServer((req,res)=>{
    await page.locator('.sf-qb-hub').waitFor({state:'visible'});
    assert.equal(await page.getByText('题库中心仅在 Windows EXE 中可用。',{exact:true}).count(),1,
      'Browser preview must state the real desktop-only boundary instead of showing fake token data');
+   assert.equal(await page.locator('.sf-qb-unavailable-card').count(),1,
+     'Browser preview explains the desktop-only boundary in a styled empty state');
+   assert.equal(await page.locator('.sf-qb-overview').count(),0,
+     'Browser preview does not invent local Token metrics');
    assert.equal(await page.locator('[aria-modal="true"]').count(),0,
      'Question bank landing must not open an unrelated settings modal');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,

@@ -107,7 +107,6 @@ export function EngineOverview({tasks,platforms,activity,courses,desktop,consent
       </div>}
     <div className="sf-engine-overview-footer">
       <span>运行任务与本机事件记录分开展示；进程状态不代表平台学习完成。</span>
-      <button type="button" className="secondary" onClick={onOpenTasks}>查看运行任务</button>
     </div>
   </section>;
 }

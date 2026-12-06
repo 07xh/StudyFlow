@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState,type MouseEvent} from "react";
 import {invoke} from "@tauri-apps/api/core";
-import {ChevronRight,ExternalLink,Plus,RefreshCw,ShieldCheck} from "lucide-react";
+import {BookOpen,ChevronRight,ExternalLink,Plus,RefreshCw,ShieldCheck} from "lucide-react";
 import {
   friendlyBridgeError,questionBankCheckToken,questionBankImportTokens,questionBankList,
   questionBankRemoveToken,questionBankSelectToken,questionBankSetRotation,
@@ -246,7 +246,21 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
     setDialogMode("add");setSelectedId(first.id);setTokenLines("");setError("");setNotice("");
   }
 
-  if(!desktop)return <section className="sf-qb-hub"><p>题库中心仅在 Windows EXE 中可用。</p></section>;
+  if(!desktop)return <section className="sf-qb-hub sf-qb-unavailable" aria-label="题库中心">
+    <div className="sf-qb-hub-top">
+      <div className="sf-qb-hub-title">
+        <div><strong>题库来源与本机 Token</strong><p>统一管理多个来源，供知到及已接入平台调用；凭据仅在本机加密保存。</p></div>
+        <span className="sf-qb-security"><ShieldCheck size={14}/>Windows DPAPI 本机加密</span>
+      </div>
+    </div>
+    <div className="sf-qb-unavailable-card" role="status">
+      <span className="sf-qb-unavailable-icon"><BookOpen size={22} aria-hidden="true"/></span>
+      <div className="sf-qb-unavailable-copy">
+        <strong>题库中心仅在 Windows EXE 中可用。</strong>
+        <p>浏览器预览无法读取本机加密凭据与 Token 余额。请在 Windows 桌面版中打开题库中心。</p>
+      </div>
+    </div>
+  </section>;
   return <section className="sf-qb-hub" aria-label="题库中心">
     <div className="sf-qb-hub-top">
       <div className="sf-qb-hub-title">

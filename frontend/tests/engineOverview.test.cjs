@@ -22,5 +22,9 @@ test("Engine overview uses real runtime, platform and event data without demo fi
   assert.match(views,/Object\.values\(platforms\)\.filter\(platform=>platform\.status==="connected"\)/);
   assert.match(views,/activity\.slice\(\)\.sort/);
   assert.match(views,/定位课程/);
+  assert.equal(views.split(">查看运行任务</button>").length-1,1,
+    "The empty state has one task CTA; do not repeat it in the footer");
+  const shell=src("ui/AppShell.tsx");
+  assert.match(shell,/查看状态概览、运行任务、执行记录和操作日志/);
   assert.doesNotMatch(views,/Math\.random|demoScene|setInterval/);
 });

@@ -94,7 +94,7 @@ export function AppShell({
     runningVideoCount===0?"当前无运行视频，返回学习总览":"正在运行 "+runningVideoCount+" 个视频，返回学习总览";
   const commands:CommandEntry[]=[
     ...workspaceNavigation.concat(platformNavigation).map(item=>({id:item.id,category:"功能页面" as const,title:titles[item.id],description:"打开 "+item.label,onRun:()=>onNavigate(item.id)})),
-    {id:"engine",category:"功能页面" as const,title:"运行与诊断",description:"查看运行任务、执行记录和操作日志",onRun:()=>onNavigate("engine")},
+    {id:"engine",category:"功能页面" as const,title:"运行与诊断",description:"查看状态概览、运行任务、执行记录和操作日志",onRun:()=>onNavigate("engine")},
     ...(onOpenQuestionBank?[{id:"questionbank",category:"功能页面" as const,title:"题库中心",description:"打开已有题库管理界面",onRun:onOpenQuestionBank}]:[]),
     {id:"settings",category:"功能页面",title:"应用设置",description:"打开系统设置页面",onRun:onOpenSettings},
     ...(onCourseSelect?courseOptions.map(course=>({id:"course:"+course.id,category:"课程直达" as const,title:course.title,description:currentPlatform??"当前平台",onRun:()=>onCourseSelect(course.id)})):[]),

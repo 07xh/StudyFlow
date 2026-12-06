@@ -11,6 +11,9 @@ test("question bank mirrors the prototype token ledger while preserving the encr
  assert.match(source,/添加题库 Token/);
  assert.match(source,/Windows DPAPI 本机加密/);
  assert.match(source,/sf-qb-overview/);
+ assert.match(source,/sf-qb-unavailable-card/);
+ assert.match(source,/题库中心仅在 Windows EXE 中可用/);
+ assert.match(css,/sf-qb-unavailable-card/);
  assert.match(source,/sf-qb-provider-token-list/);
  assert.match(source,/sf-qb-inline-token-row/);
  assert.match(source,/token\.active\?"默认":"备用"/);
