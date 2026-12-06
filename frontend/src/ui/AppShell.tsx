@@ -147,6 +147,7 @@ export function AppShell({
   },[commandOpen,onNavigate,onOpenQuestionBank,onOpenSettings,setSidebarCollapsed]);
 
   const isPlatformPage=page.startsWith("platform-");
+  const showPlatformMeta=!isPlatformPage||currentPlatformStatus==="connected";
 
   const renderItem=(item:{id:Page;label:string;icon:LucideIcon})=>{
     const style=platformStyle[item.id];
@@ -219,7 +220,7 @@ export function AppShell({
           title="打开版本与更新" aria-label="版本与更新" onClick={onOpenUpdates}>
           <span className="sf-sidebar-update-icon"><RefreshCw size={15}/></span>
           <span className="sf-sidebar-update-copy">
-            <strong>版本与更新</strong><small>检查更新与查看发布记录</small>
+            <strong>版本与更新</strong>{showPlatformMeta&&<small>检查更新与查看发布记录</small>}
           </span>
         </button>}
         <button type="button" className={"sf-engine-status-card is-"+engineStatus}
@@ -233,7 +234,7 @@ export function AppShell({
               engineStatus==="desktop-only"?"桌面端可用":"正在核验本地引擎"}</strong>
             <span className="sf-engine-status-count">{engineStatus==="desktop-only"?"—":runningTaskCount===null?"待核验":runningTaskCount+" 项"}</span>
           </span>
-          {engineDetail&&<small>{engineDetail}</small>}
+          {showPlatformMeta&&engineDetail&&<small>{engineDetail}</small>}
         </button>
       </div>
     </aside>

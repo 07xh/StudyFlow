@@ -167,6 +167,8 @@ const server=http.createServer((req,res)=>{
      assert.equal(await card.getByText('浏览器预览无法进行真实认证，请使用桌面应用。',{exact:true}).count(),0);
       assert.equal(await page.locator('.sf-topbar-status,.sf-live-pill').count(),0,
         provider.label+' unconnected auth header stays free of unrelated status pills');
+     assert.equal(await page.locator('.sf-sidebar-footer .sf-sidebar-update-copy small,.sf-sidebar-footer .sf-engine-status-card small').count(),0,
+       provider.label+' unconnected auth sidebar hides unrelated explanatory copy');
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
        provider.label+' authentication view cannot overflow horizontally');
      assert.equal(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
