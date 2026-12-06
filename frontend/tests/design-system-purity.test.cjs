@@ -163,6 +163,7 @@ test("new system cards do not inherit obsolete settings-card presentation",()=>{
   const foundation=read("ui/foundation.css");
   assert.match(foundation,/:where\(\.sf-shell :is\(\.main,\.sf-settings-modal-body\) p\)/);
   assert.doesNotMatch(foundation,/^\.sf-shell :is\(\.main,\.sf-settings-modal-body\) (?:p|small|button\.primary|input:not)/m);
+  assert.doesNotMatch(foundation,/^\.sf-shell (?:\.main|:is\(\.main,\.sf-settings-modal-body\)) \.section-head h3/m,"shared section headings use one base typography rule");
   for(const file of ["components/QuestionBank.css","ui/aboutOpenSource.css"]){
     assert.doesNotMatch(read(file),/var\(--(?:text|muted|line|panel|panel-raised|accent|accent-text|soft-accent|bg)\)/,file);
   }
