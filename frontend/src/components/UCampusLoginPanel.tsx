@@ -15,14 +15,13 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
   const [cookie,setCookie]=useState("");
   const [authorization,setAuthorization]=useState("");
   const [annotator,setAnnotator]=useState("");
-  const [schoolId,setSchoolId]=useState("");
   const [status,setStatus]=useState<UCampusSessionInfo|null>(null);
   const [busy,setBusy]=useState(false);
   const [embeddedMode,setEmbeddedMode]=useState<"ai"|"qr"|null>(null);
   const [embeddedBusy,setEmbeddedBusy]=useState(false);
   const [notice,setNotice]=useState("");
   const clearSensitiveInputs=()=>{
-    setCookie("");setAuthorization("");setAnnotator("");setSchoolId("");
+    setCookie("");setAuthorization("");setAnnotator("");
   };
   useEffect(()=>{
     if(!desktop)return;
@@ -198,7 +197,7 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
     setBusy(true);setNotice("");
     try{
       const configuration:UCampusConfig={variant,catalog_url:url.trim(),cookie:cookie.trim().replace(/^cookie\s*:\s*/i,""),
-        authorization:authorization.trim(),annotator_token:annotator.trim(),school_id:schoolId.trim()};
+        authorization:authorization.trim(),annotator_token:annotator.trim(),school_id:""};
       const saved=await request<{saved:boolean;monitor_reset:boolean}>({operation:"ucampus.session.configure",configuration});
       if(saved.saved!==true)throw Error("UCAMPUS_CREDENTIAL_STORAGE_FAILED");
       clearSensitiveInputs();
@@ -262,9 +261,9 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
             {embeddedMode?<button type="button" className="primary sf-auth-main-action" disabled={locked}
               onClick={()=>void importEmbedded()}>完成验证，导入并验证会话</button>:
               <button type="button" className="primary sf-auth-main-action" disabled={locked} onClick={()=>void launchEmbedded("ai")}>打开 U校园官方登录窗口</button>}
+            <a className="sf-auth-link" href="https://sso.unipus.cn/sso/login" target="_blank" rel="noopener noreferrer" onClick={event=>openOfficial(event,"qr")}>官方扫码页</a>
             {embeddedMode?<button type="button" className="sf-auth-link" disabled={locked} onClick={()=>void closeEmbedded()}>关闭官方登录窗口</button>:
               <a className="sf-auth-link" href="https://uai.unipus.cn/" target="_blank" rel="noopener noreferrer" onClick={event=>openOfficial(event,"ai")}>系统浏览器备用</a>}
-            <a className="sf-auth-link" href="https://sso.unipus.cn/sso/login" target="_blank" rel="noopener noreferrer" onClick={event=>openOfficial(event,"qr")}>官方扫码页</a>
           </div>
         </>:tab==="password"?<>
           <div className="sf-auth-fields">
@@ -292,21 +291,18 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
       placeholder="粘贴含 jwt=... 的 Cookie" value={cookie}
       onChange={e=>setCookie(e.target.value)} disabled={!desktop||busy}/>
             <details className="sf-auth-extra">
-              <summary>高级配置（可选令牌）</summary>
+              <summary>高级配置（可选令牌与版本）</summary>
               <div className="sf-auth-fields">
-                {variant==="ai"&&<><label className="sf-auth-field" htmlFor="ucampus-catalog-url">课程接口 URL（可选）</label><input id="ucampus-catalog-url" type="url" autoComplete="off" spellCheck={false}
+                {variant==="ai"&&<><label className="sf-auth-field" htmlFor="ucampus-catalog-url">课程接口 URL <small>留空用默认首页接口</small></label><input id="ucampus-catalog-url" type="url" autoComplete="off" spellCheck={false}
       placeholder="https://uai.unipus.cn/..." value={url}
       onChange={e=>setUrl(e.target.value)} disabled={!desktop||busy}/></>}
-                <label className="sf-auth-field" htmlFor="ucampus-auth">Authorization（可选）</label><AuthSecretInput id="ucampus-auth" type="password" autoComplete="off" spellCheck={false}
+                <label className="sf-auth-field" htmlFor="ucampus-auth">Authorization 头</label><AuthSecretInput id="ucampus-auth" type="password" autoComplete="off" spellCheck={false}
       placeholder="仅接口需要时填写" value={authorization}
       onChange={e=>setAuthorization(e.target.value)} disabled={!desktop||busy}/>
                 {variant==="ai"&&<>
-                  <label className="sf-auth-field" htmlFor="ucampus-annotator">内容授权令牌（可选）</label><AuthSecretInput id="ucampus-annotator" type="password" autoComplete="off" spellCheck={false}
+                  <label className="sf-auth-field" htmlFor="ucampus-annotator">内容授权令牌</label><AuthSecretInput id="ucampus-annotator" type="password" autoComplete="off" spellCheck={false}
         placeholder="可选" value={annotator}
         onChange={e=>setAnnotator(e.target.value)} disabled={!desktop||busy}/>
-                  <label className="sf-auth-field" htmlFor="ucampus-school">学校编号（可选）</label><input id="ucampus-school" type="text" autoComplete="off" inputMode="numeric"
-        placeholder="可选" value={schoolId}
-        onChange={e=>setSchoolId(e.target.value)} disabled={!desktop||busy}/>
                 </>}
               </div>
             </details>
