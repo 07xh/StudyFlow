@@ -160,8 +160,8 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
     return result;
   },[items]);
   const options=[
+    {id:"incomplete",label:"待学",count:counts.incomplete},
     {id:"all",label:"全部",count:counts.all},
-    {id:"incomplete",label:"待完成",count:counts.incomplete},
     {id:"completed",label:"已完成",count:counts.completed},
     {id:"unverified",label:"未核验",count:counts.unverified},
   ];
