@@ -41,6 +41,13 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-runtime-attention').count(),0,'Browser preview cannot invent desktop runtime alerts');
    await page.mouse.move(0,0);
    await page.screenshot({animations:'disabled',path:path.join(output,'home-overview-'+width+'.png'),fullPage:true});
+   await page.getByRole('button',{name:'全部平台',exact:true}).click();
+   const platformNav=page.locator('.sf-platform-nav');
+   assert.equal(await platformNav.locator('.nav.active').count(),1,
+     'The all-platforms route must have one active parent and no active provider child');
+   assert.equal(await platformNav.getByRole('button',{name:'全部平台',exact:true}).getAttribute('aria-current'),'page');
+   assert.equal(await platformNav.locator('.sf-subnav .nav.active').count(),0);
+   await page.getByRole('button',{name:'总览与并发',exact:true}).click();
    await page.getByRole('button',{name:'收起侧边栏',exact:true}).first().click();
    await page.waitForFunction(()=>{
      const shell=document.querySelector('.sf-v2-shell');
@@ -170,6 +177,10 @@ const server=http.createServer((req,res)=>{
    for(const provider of providers){
      await page.getByRole('button',{name:provider.label,exact:true}).click();
      await page.locator('.sf-platform-workspace-2030').waitFor({state:'visible'});
+     assert.equal(await platformNav.locator('.nav.active').count(),1,
+       provider.label+' must be the only active item in the platform navigation group');
+     assert.equal(await platformNav.getByRole('button',{name:'全部平台',exact:true}).getAttribute('aria-current'),null);
+     assert.equal(await platformNav.getByRole('button',{name:provider.label,exact:true}).getAttribute('aria-current'),'page');
      assert.equal(await page.locator('.sf-platform-empty-layout').count(),1,
        provider.label+' without courses must use the shared centered empty layout');
      assert.equal(await page.locator('.sf-platform-split,.sf-platform-detail-stage').count(),0,

@@ -151,7 +151,7 @@ export function AppShell({
     return()=>window.removeEventListener?.("keydown",handleWorkspaceKeyboard);
   },[commandOpen,onNavigate,onOpenQuestionBank,onOpenSettings,setSidebarCollapsed]);
 
-  const platformActive=page==="platforms"||page.startsWith("platform-");
+  const platformActive=page==="platforms";
   const isPlatformPage=page.startsWith("platform-");
   const isPlatformCoursePage=page==="platform-zhidao"||page==="platform-yuketang"||page==="platform-xuexitong"||page==="platform-ucampus";
   const progressValue=currentCourseTitle?courseProgress:platformOverview?.percent;
