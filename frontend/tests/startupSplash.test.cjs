@@ -139,3 +139,17 @@ test("the consent check has one deadline and discards stale requests", () => {
   assert.match(gate, /if\(revision!==checkRevision\.current\)return/);
   assert.match(gate, /CONSENT_READ_TIMEOUT/);
 });
+
+
+test("splash palette follows the Sequoia light and dark canvas", () => {
+  assert.ok(markup.includes('<meta name="theme-color" content="#0A0E17"/>'));
+  assert.ok(markup.includes('--sf-splash-bg: #0A0E17;'));
+  assert.ok(markup.includes('--sf-splash-bg-alt: #11192B;'));
+  assert.ok(markup.includes('--sf-splash-orb-a: rgba(10, 132, 255, .22);'));
+  assert.ok(markup.includes('--sf-splash-orb-b: rgba(94, 92, 230, .15);'));
+  assert.ok(markup.includes('--sf-splash-bg: #E9EFF8;'));
+  assert.ok(markup.includes('--sf-splash-bg-alt: #F3F7FF;'));
+  assert.ok(markup.includes('--sf-splash-orb-a: rgba(0, 122, 255, .14);'));
+  assert.ok(markup.includes('--sf-splash-orb-b: rgba(99, 102, 241, .10);'));
+  assert.ok(markup.includes('background: linear-gradient(140deg, rgba(10, 132, 255, .22), rgba(94, 92, 230, .12));'));
+});

@@ -273,3 +273,16 @@ test("sidebar version shortcut opens the real updates settings route without fab
  assert.match(shellCss,/sf-sidebar-update-card/);
  assert.doesNotMatch(shell,/发现新版本|有新版本/);
 });
+
+
+test("topbar live activity uses verified running-task count and opens the task list", () => {
+  const shell=read("src/ui/AppShell.tsx");
+  const status=shell.slice(shell.indexOf("const liveTaskStatus"),shell.indexOf("const commands"));
+  assert.ok(status.includes('runningTaskCount===null'));
+  assert.ok(status.includes('"正在运行 "+runningTaskCount+" 项"'));
+  const pill=shell.slice(shell.indexOf("{(!isPlatformPage||currentPlatformStatus==="),shell.indexOf('<div className="sf-header-actions'));
+  assert.ok(pill.includes('runningTaskCount!==null&&runningTaskCount>0'));
+  assert.ok(pill.includes('onClick={()=>onNavigate("tasks")}'));
+  assert.ok(pill.includes("查看正在运行的任务"));
+  assert.ok(!pill.includes('onNavigate("home")'));
+});
