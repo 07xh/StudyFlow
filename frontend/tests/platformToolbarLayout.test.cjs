@@ -4,13 +4,14 @@ const fs=require("node:fs");
 const path=require("node:path");
 const source=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 
-test("platform toolbar keeps settings and sync in one ordered row without a duplicate course-list button",()=>{
+test("platform toolbar keeps account and sync controls in one ordered row without legacy platform settings",()=>{
   const app=source("App.tsx");
   const css=source("style.css");
   const block=app.slice(app.indexOf('className="sf-platform-toolbar actions"'),app.indexOf('      <div className="sf-platform-split">'));
   assert.ok(block.length>0);
-  const account=block.indexOf("账号与连接"),settings=block.indexOf("平台设置"),sync=block.indexOf("同步课程列表");
-  assert.ok(account>=0&&settings>account&&sync>settings,"account, settings and synchronization remain together");
+  const account=block.indexOf("账号与连接"),sync=block.indexOf("同步课程列表");
+  assert.ok(account>=0&&sync>account,"account and synchronization remain together");
+  assert.doesNotMatch(block,/平台设置|SlidersHorizontal/,"the obsolete platform-wide settings destination is removed");
   assert.doesNotMatch(block,/打开课程列表/,"the platform landing already contains the course list");
   assert.match(block,/role="group" aria-label="平台操作"/);
   assert.ok(block.includes("<SlidersHorizontal size={15}/>"));
@@ -20,34 +21,28 @@ test("platform toolbar keeps settings and sync in one ordered row without a dupl
   assert.match(css,/overflow-x:auto/);
 });
 
-test("platform settings open separately without duplicating the main workspace controls",()=>{
+test("platform account and classroom scope stay inside the platform workspace; parameters stay course-scoped",()=>{
   const app=source("App.tsx");
   const ykt=source("components/YuketangTaskArea.tsx");
-  assert.match(app,/const renderPlatformSettings=\(platform:Platform\)=>/);
-  assert.doesNotMatch(app,/<SettingsDialog open=\{platformSettingsOpen===platform\}/,
-    "platform-level settings must not render as a dialog");
-  assert.match(app,/page==="platform-settings"&&platformSettingsOpen&&renderPlatformSettingsPage\(platformSettingsOpen\)/);
-  assert.match(app,/className="sf-system-settings-page sf-platform-settings-page"/);
-  assert.match(app,/id="platform:zhidao:defaults"/);
-  assert.match(app,/id="platform:zhidao:progress"/);
-  assert.match(app,/id="platform:zhidao:data"/);
+  assert.doesNotMatch(app,/renderPlatformSettings|platform-settings|sf-platform-settings-page|sf-settings-menu/);
+  assert.match(app,/function openPlatformAccount\(platform:Platform\)/);
+  const landing=app.slice(app.indexOf("const renderPlatformDetail="),app.indexOf("async function configureFromPanel"));
+  assert.match(landing,/<PlatformCard[\s\S]*variant="account"/);
+  assert.match(landing,/platformLoginExpanded\[platform\]/);
+  assert.match(landing,/<YuketangContentPanel/);
+  assert.match(landing,/id="platform:yuketang:content"/);
+  assert.match(landing,/\{renderCourses\(platform\)\}/);
+  assert.match(landing,/selected\?renderCourseWorkspace\(selected\):/);
+  assert.doesNotMatch(landing,/sf-platform-settings-action|>平台设置</);
+  const course=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
+  assert.match(course,/sf-course-settings-action/);
+  assert.doesNotMatch(course,/sf-course-platform-settings-action|>平台设置</);
   assert.match(app,/<YuketangTaskArea courses=\{platforms\.yuketang\.courses\} view="settings"/);
   assert.match(ykt,/view\?:"player"\|"settings"/);
   assert.match(ykt,/if\(view==="player"\)return <LegacyPlaybackPanel/);
   assert.doesNotMatch(ykt,/settingsOpen|view="both"|sf-inline-settings/);
   assert.match(ykt,/return <section className="legacy-playback-panel sf-yuketang-settings-panel sf-course-parameter-form"/);
-  assert.doesNotMatch(app,/id="platform:yuketang:tasks"/);
-  const settingsBlock=app.slice(app.indexOf('const renderPlatformSettings='),app.indexOf('const renderPlatformDetail='));
-  const landingBlock=app.slice(app.indexOf('const renderPlatformDetail='),app.indexOf('async function configureFromPanel'));
-  assert.match(settingsBlock,/<PlatformCard/);
-  assert.doesNotMatch(settingsBlock,/id="platform:zhidao:tasks"/);
-  assert.match(settingsBlock,/打开学习任务/);
-  assert.match(settingsBlock,/id="platform:yuketang:content"/);
-  assert.doesNotMatch(landingBlock,/<PlatformCard|<YuketangContentPanel|<RuntimeTaskList|<YuketangTaskArea/);
-  assert.match(landingBlock,/\{renderCourses\(platform\)\}/);
-  assert.match(landingBlock,/selected\?renderCourseWorkspace\(selected\):/);
 });
-
 test("2.0.30 frame preserves native window controls inside the unified 52px topbar",()=>{
   const shell=source("ui/AppShell.tsx");
   const css=source("ui/foundation.css");

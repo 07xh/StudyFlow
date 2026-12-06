@@ -23,21 +23,22 @@ test("2.0.30 sidebar follows overview → direct platforms → tools and system"
  assert.doesNotMatch(shell,/sf-diagnostics-toggle|diagnosticNavigation|sf-sidebar-group-link/);
 });
 
-test("new dashboard keeps platform-owned login and task panels",()=>{
+test("new dashboard keeps platform-owned login and task panels in the platform workspace",()=>{
  const app=source("App.tsx");
  assert.match(app,/page==="platform-zhidao"&&renderPlatformDetail\("zhidao"\)/);
  assert.match(app,/page==="platform-yuketang"&&renderPlatformDetail\("yuketang"\)/);
  assert.match(app,/renderPlatformLogin\(platform\)/);
- const settings=app.slice(app.indexOf('const renderPlatformSettings='),app.indexOf('const renderPlatformDetail='));
- const landing=app.slice(app.indexOf('const renderPlatformDetail='),app.indexOf('async function configureFromPanel'));
- assert.match(settings,/<PlatformCard/);
- assert.doesNotMatch(landing,/<PlatformCard|<YuketangContentPanel|<RuntimeTaskList/);
- assert.match(landing,/renderCourses\(platform\)/);
+ const landing=app.slice(app.indexOf("const renderPlatformDetail="),app.indexOf("async function configureFromPanel"));
+ assert.match(landing,/<PlatformCard[\s\S]*variant="account"/);
+ assert.match(landing,/platformLoginExpanded\[platform\]/);
+ assert.match(landing,/onToggleLogin/);
+ assert.match(landing,/<YuketangContentPanel/);
+ assert.match(landing,/id="platform:yuketang:content"/);
+ assert.match(landing,/\{renderCourses\(platform\)\}/);
+ assert.match(landing,/selected\?renderCourseWorkspace\(selected\):/);
+ assert.doesNotMatch(app,/platform-settings|renderPlatformSettings|sf-platform-settings-page/);
+ assert.match(app,/function openPlatformAccount\(platform:Platform\)/);
  assert.match(app,/platformLoginExpanded/);
- assert.match(app,/Record<Platform,boolean>/);
- assert.match(app,/expanded=\{platformLoginExpanded\[platform\]\}/);
- assert.match(app,/onToggleLogin=\{\(\)=>setPlatformLoginExpanded\(previous=>\(\{\.{3}previous,\[platform\]:!previous\[platform\]\}\)\)\}/);
- assert.doesNotMatch(app,/openLegacyZhidao|openZhidao\(/);
  assert.match(app,/YuketangLoginPanel/);
  assert.match(app,/ZhidaoLoginPanel/);
  assert.doesNotMatch(app,/ZhidaoOfficialPlayerPanel/);
@@ -50,7 +51,6 @@ test("new dashboard keeps platform-owned login and task panels",()=>{
  assert.match(app,/ZhidaoProgressPanel/);
  assert.doesNotMatch(app,/ZhidaoPlayerMonitor/);
 });
-
 test("original settings and cookie import use the Python bridge instead of localStorage",()=>{
  const panel=source("components/YuketangTaskArea.tsx");
  const legacy=source("components/LegacyPlaybackPanel.tsx");

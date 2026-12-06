@@ -528,6 +528,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     }
     setZhsCourseSettingsOpen(false);
     setYuketangCourseSettingsOpen(false);
+    setPlatformLoginExpanded(previous=>({...previous,[course.platform]:false}));
     setCourseLogsOpen(false);setSelectedCourse(course);setPage("platform-"+course.platform as Page);
   }
   function renderPlatformLogin(platform:Platform){
@@ -715,7 +716,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             <span>当前课堂范围可能包含其他课程。</span>
             <details>
               <summary>范围说明</summary>
-              <p>当前范围与「{course.title}」不一定相同。请在平台设置中核对课堂范围。</p>
+              <p>当前范围与「{course.title}」不一定相同。请在雨课堂平台页的「课堂范围与章节内容」中核对。</p>
             </details>
           </div>
           <YuketangTaskArea courses={platforms.yuketang.courses} view="player" detailMode

@@ -23,7 +23,8 @@ test("platform-wide Rain Classroom executor is not presented as a selected-cours
   const part=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
   assert.match(part,/当前课堂范围可能包含其他课程/);
   assert.match(part,/当前范围与「\{course\.title\}」不一定相同/);
-  assert.match(part,/openPlatformSettings\(course\.platform,"parameters"\)/);
+  assert.doesNotMatch(part,/openPlatformSettings|sf-course-platform-settings-action|>平台设置</);
+  assert.match(part,/sf-course-settings-action/);
 });
 
 test("platform management toolbar is hidden only while viewing a selected course",()=>{

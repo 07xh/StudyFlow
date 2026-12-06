@@ -2,10 +2,23 @@ const test=require("node:test"),assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const src=p=>fs.readFileSync(path.join(__dirname,"..","src",p),"utf8");
 
-test("only platform settings, selected-course playback and its parameter drawer own Rain Classroom UI",()=>{
+test("legacy platform settings route is removed; course parameter drawers remain the only parameter entry",()=>{
+ const app=src("App.tsx"),shell=src("ui/AppShell.tsx"),settings=src("ui/systemSettings.css");
+ assert.doesNotMatch(app,/renderPlatformSettings|platform-settings|sf-platform-settings-page|sf-settings-menu/);
+ assert.doesNotMatch(shell,/platform-settings/);
+ assert.doesNotMatch(settings,/sf-platform-settings-page|sf-platform-settings-nav|sf-platform-settings-content/);
+ assert.match(app,/function openPlatformAccount\(platform:Platform\)/);
+ assert.match(app,/!selected&&platformLoginExpanded\[platform\]&&<PlatformCard/);
+ assert.match(app,/id="platform:yuketang:content"/);
+ assert.match(app,/className="secondary sf-course-settings-action"/);
+ assert.doesNotMatch(app,/sf-course-platform-settings-action/);
+ assert.match(app,/const renderTasks=\(\)=> <RuntimeTaskList/);
+ assert.match(app,/openEngineTab\("tasks"\)/);
+});
+test("Rain Classroom player and parameter drawer are mounted once each, without a duplicate platform settings view",()=>{
  const app=src("App.tsx"),area=src("components/YuketangTaskArea.tsx");
- assert.equal((app.match(/<YuketangTaskArea\b/g)||[]).length,3);
- assert.equal((app.match(/<YuketangTaskArea[^>]+view="settings"/g)||[]).length,2);
+ assert.equal((app.match(/<YuketangTaskArea\b/g)||[]).length,2);
+ assert.equal((app.match(/<YuketangTaskArea[^>]+view="settings"/g)||[]).length,1);
  assert.equal((app.match(/<YuketangTaskArea[^>]+view="player"/g)||[]).length,1);
  assert.match(app,/<YuketangTaskArea[^>]+view="settings"/);
  assert.match(app,/<YuketangTaskArea[^>]+view="player"/);
@@ -14,18 +27,6 @@ test("only platform settings, selected-course playback and its parameter drawer 
  assert.doesNotMatch(area,/settingsOpen|view="both"|<SettingsDialog|sf-inline-settings/);
  assert.match(area,/yuketang\.settings\.get/);
  assert.match(area,/yuketang\.settings\.save/);
-});
-test("advanced management links to the existing engine workspace instead of mounting duplicate executors",()=>{
- const app=src("App.tsx");
- const from=app.indexOf("const renderPlatformSettings=");
- const to=app.indexOf("const renderPlatformDetail=",from);
- assert.ok(from>0&&to>from);
- const settings=app.slice(from,to);
- assert.doesNotMatch(settings,/<RuntimeTaskList/);
- assert.doesNotMatch(settings,/<LegacyPlaybackPanel/);
- assert.doesNotMatch(settings,/id="platform:(zhidao|yuketang):tasks"/);
- assert.match(settings,/openEngineTab\("tasks"\)/);
- assert.match(app,/const renderTasks=\(\)=> <RuntimeTaskList/);
 });
 test("orphaned old inline player and route styles are removed",()=>{
  const shell=src("ui/foundation.css"),style=src("style.css");
