@@ -188,6 +188,24 @@ function legacyStatus(platform){
      const nav=page.locator('.sf-platform-nav').getByRole('button',{name:provider.label,exact:true});
      await nav.click();
      await page.locator('.sf-platform-workspace-2030').waitFor({state:'visible'});
+     const footer=page.locator('.sf-session-footer');
+     await footer.waitFor({state:'visible'});
+     assert.equal(await footer.getByText('已登录',{exact:true}).count(),1);
+     assert.equal(await footer.getByText('会话已验证',{exact:true}).count(),1);
+     const layout=await footer.evaluate(e=>{
+       const status=e.querySelector('.sf-session-status'),actions=e.querySelector('.sf-session-actions');
+       const buttons=[...actions.querySelectorAll('button')],pane=e.closest('.sf-master-pane');
+       return {paneWidth:pane.getBoundingClientRect().width,vertical:getComputedStyle(e).flexDirection,
+         statusBottom:status.getBoundingClientRect().bottom,actionTop:actions.getBoundingClientRect().top,
+         fits:e.scrollWidth<=e.clientWidth+1&&actions.scrollWidth<=actions.clientWidth+1,
+         nowrap:buttons.every(b=>getComputedStyle(b).whiteSpace==='nowrap'),
+         sameRow:Math.abs(buttons[0].getBoundingClientRect().top-buttons[1].getBoundingClientRect().top)<1};
+     });
+     assert.equal(layout.vertical,'column');
+     assert.ok(layout.actionTop>=layout.statusBottom+7&&layout.fits&&layout.nowrap&&layout.sameRow,
+       provider.label+' session footer fits on two rows without button wrapping');
+     if(width>=1024)assert.ok(Math.abs(layout.paneWidth-276)<2,'Desktop master pane stays 276px wide');
+     await page.screenshot({animations:'disabled',path:path.join(output,'provider-session-'+provider.key+'-'+width+'.png')});
      const courseButton=page.getByRole('button',{name:'打开课程 '+provider.title,exact:true});
      await courseButton.waitFor({state:'visible',timeout:10000});
      await courseButton.click();

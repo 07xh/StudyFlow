@@ -76,60 +76,36 @@ const server=http.createServer((req,res)=>{
    await page.keyboard.press('Enter');
    await page.getByRole('dialog',{name:'快捷指令面板'}).waitFor({state:'detached'});
    await page.getByRole('button',{name:'雨课堂',exact:true}).click();
-   assert.equal(await page.locator('.sf-platform-courses').count(),1,'The selected platform opens on its course list');
-   assert.equal(await page.getByRole('heading',{name:'雨课堂课程（0）',exact:true}).count(),1);
-   assert.equal(await page.locator('.sf-filters,.sf-filter').count(),0,'The old global platform filter is removed');
-   assert.equal(await page.locator('.sf-platform-card,.sf-platform-login,.sf-fold,.legacy-playback-panel').count(),0,
-     'The full platform landing contains only the course library, not account or execution panels');
-   const row=page.locator('.sf-platform-toolbar');
-   const accountButton=page.getByRole('button',{name:'账号与连接',exact:true});
-   assert.equal(await accountButton.count(),1,'Disconnected platforms keep one account entry point');
-   assert.equal(await page.getByRole('button',{name:'平台设置',exact:true}).count(),0,
-     'Platform-wide parameter settings are retired; parameters remain course-scoped');
-   assert.equal(await page.locator('.sf-course-settings-action').count(),0,
-     'Course parameter settings appear only after a course is selected');
-   assert.equal(await page.getByRole('button',{name:'同步课程列表',exact:true}).count(),0,
-     'A disconnected platform must not expose an unusable sync action');
-   assert.ok((await accountButton.getAttribute('class')).includes('primary'),
-     'Account connection is the primary action while disconnected');
-   assert.equal(await page.getByRole('button',{name:'前往账号登录',exact:true}).count(),0,
-     'The account action is not duplicated inside the empty state');
-   assert.equal(await row.evaluate(element=>getComputedStyle(element).flexWrap),'wrap');
-   const toolbarBox=await row.boundingBox(),emptyBox=await page.locator('.sf-platform-empty-layout').boundingBox();
-   assert.ok(toolbarBox&&emptyBox,'The toolbar and empty state must both have visible geometry');
-   assert.ok(Math.abs(toolbarBox.x-emptyBox.x)<1.5&&Math.abs(toolbarBox.width-emptyBox.width)<1.5,
-     'The action toolbar aligns to the centered empty-state card');
-   assert.ok(toolbarBox.y<emptyBox.y,'Actions precede the empty-state content');
-   assert.equal(await page.locator('.sf-context-progress-strip').count(),0,
-     'A platform without selectable courses must not show an empty progress overview');
-   assert.equal(await page.locator('.sf-platform-split,.sf-platform-detail-stage').count(),0,
-     'A zero-course page must not retain an empty master/detail split');
-   assert.equal(await page.getByText('暂无真实课程数据',{exact:true}).count(),1);
-   await accountButton.click();
-   const accountPanel=page.locator('.sf-platform-login');
-   await accountPanel.waitFor({state:'visible'});
-   assert.equal(await accountPanel.getByLabel('Session ID',{exact:true}).count(),1,
-     'Account connection exposes the existing session field');
-   assert.equal(await accountPanel.getByLabel('课堂 ID',{exact:true}).count(),0,
-     'Classroom scope remains collapsed until explicitly opened');
-   await page.getByRole('button',{name:'课堂范围与章节内容，展开'}).click();
-   assert.equal(await page.getByLabel('课堂 ID',{exact:true}).count(),1,
-     'Classroom scope is available inside the account workspace');
-   assert.equal(await page.getByRole('button',{name:'保存课堂范围',exact:true}).count(),1,
-     'The existing classroom scope save action remains available');
-   assert.equal(await page.locator('.sf-ykt-worker').count(),0,'No invented worker states before launch');
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Page cannot overflow horizontally');
-   await page.getByRole('button',{name:'账号与连接',exact:true}).click();
-   await accountPanel.waitFor({state:'detached'});
-   const beforeScroll=await page.locator('.sf-workspace-header').boundingBox();
-   await page.locator('main').evaluate(element=>{element.scrollTop=element.scrollHeight;});
-   const afterScroll=await page.locator('.sf-workspace-header').boundingBox();
-   assert.ok(Math.abs(beforeScroll.y-afterScroll.y)<1,'Platform status strip cannot scroll away with content');
-   await page.locator('main').evaluate(element=>{element.scrollTop=0;});
-   assert.equal(await page.getByRole('button',{name:'保存课堂范围',exact:true}).count(),0,
-     'Classroom configuration remains hidden until the account workspace is expanded');
+   const auth=page.locator('.sf-auth-card');
+   await auth.waitFor({state:'visible'});
+   assert.equal(await auth.getByRole('heading',{name:'连接 雨课堂 账号',exact:true}).count(),1);
+   assert.equal(await page.locator('.sf-platform-courses,.sf-platform-toolbar,.sf-platform-split,.sf-platform-detail-stage,.sf-context-progress-strip,.sf-session-footer').count(),0,
+     'Disconnected platforms must not mount the connected course workspace');
+   assert.equal(await page.getByRole('button',{name:'平台设置',exact:true}).count(),0);
+   assert.equal(await page.locator('.sf-course-settings-action,.sf-platform-sync-action').count(),0);
+   assert.equal(await page.getByRole('button',{name:'账号与连接',exact:true}).count(),0);
+   const geometry=await auth.evaluate(element=>{
+     const box=element.getBoundingClientRect(),stage=element.parentElement.getBoundingClientRect();
+     return {width:box.width,center:box.x+box.width/2,stageCenter:stage.x+stage.width/2,
+       fits:element.scrollWidth<=element.clientWidth+1};
+   });
+   assert.ok(geometry.width<=541&&Math.abs(geometry.center-geometry.stageCenter)<2&&geometry.fits,
+     'The shared authentication card remains centered and bounded');
+   const accountPanel=auth.locator('.sf-platform-login');
+   assert.equal(await accountPanel.getByLabel('Session ID',{exact:true}).count(),1);
+   assert.equal(await accountPanel.getByRole('button',{name:'保存会话与课堂配置'}).isDisabled(),true,
+     'Browser preview must not perform real authentication');
+   const scope=auth.getByRole('button',{name:'课堂范围与章节内容，展开'});
+   assert.equal(await scope.count(),1);
+   assert.equal(await auth.getByLabel('课堂 ID',{exact:true}).isVisible(),false);
+   await scope.click();
+   assert.equal(await auth.getByLabel('课堂 ID',{exact:true}).isVisible(),true);
+   assert.equal(await auth.getByRole('button',{name:'保存课堂范围',exact:true}).count(),1);
+   await auth.getByRole('button',{name:'课堂范围与章节内容，收起'}).click();
+   assert.equal(await auth.getByLabel('课堂 ID',{exact:true}).isVisible(),false);
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    await page.mouse.move(0,0);
-   await page.screenshot({animations:'disabled',path:path.join(output,'yuketang-overview-'+width+'.png'),fullPage:true});
+   await page.screenshot({animations:'disabled',path:path.join(output,'yuketang-auth-'+width+'.png'),fullPage:true});
 
    await page.getByRole('button',{name:'运行与诊断',exact:true}).click();
    await page.locator('.sf-engine-overview').waitFor({state:'visible'});
@@ -175,25 +151,18 @@ const server=http.createServer((req,res)=>{
    ];
    for(const provider of providers){
      await page.getByRole('button',{name:provider.label,exact:true}).click();
-     await page.locator('.sf-platform-workspace-2030').waitFor({state:'visible'});
-     assert.equal(await platformNav.locator('.nav.active').count(),1,
-       provider.label+' must be the only active item in the platform navigation group');
-     assert.equal(await platformNav.getByRole('button',{name:'学习平台',exact:true}).count(),0);
+     const card=page.locator('.sf-auth-card');
+     await card.waitFor({state:'visible'});
+     assert.equal(await platformNav.locator('.nav.active').count(),1);
      assert.equal(await platformNav.getByRole('button',{name:provider.label,exact:true}).getAttribute('aria-current'),'page');
-     assert.equal(await page.locator('.sf-platform-empty-layout').count(),1,
-       provider.label+' without courses must use the shared centered empty layout');
-     assert.equal(await page.locator('.sf-platform-split,.sf-platform-detail-stage').count(),0,
-       provider.label+' without courses must not render an empty master/detail split');
-     assert.equal(await page.locator('.sf-context-progress-strip').count(),0,
-       provider.label+' without selectable courses must not show an empty progress overview');
-     assert.equal(await page.getByText('暂无真实课程数据',{exact:true}).count(),1,
-       provider.label+' must explain the honest empty-data state');
-     assert.equal(await page.getByRole('button',{name:'同步课程列表',exact:true}).count(),0,
-       provider.label+' must not expose sync before login');
-     assert.equal(await page.getByRole('button',{name:'前往账号登录',exact:true}).count(),0,
-       provider.label+' must not duplicate the top-level account action');
+     assert.equal(await card.getByRole('heading',{name:'连接 '+provider.label+' 账号',exact:true}).count(),1);
+     assert.equal(await page.locator('.sf-platform-courses,.sf-platform-split,.sf-platform-detail-stage,.sf-context-progress-strip,.sf-session-footer,.sf-platform-sync-action').count(),0,
+       provider.label+' must not mount an authenticated workspace before verification');
+     assert.equal(await card.getByRole('button',{name:'重新检测',exact:true}).isDisabled(),true);
+     assert.equal(await card.getByText('浏览器预览无法进行真实认证，请使用桌面应用。',{exact:true}).count(),1);
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
-       provider.label+' workspace cannot overflow horizontally');
+       provider.label+' authentication view cannot overflow horizontally');
+     assert.equal(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
      if(width===1280||width===960||width===720){
        await page.mouse.move(0,0);
        await page.screenshot({animations:'disabled',
