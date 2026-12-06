@@ -105,57 +105,32 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-platform-split,.sf-platform-detail-stage').count(),0,
      'A zero-course page must not retain an empty master/detail split');
    assert.equal(await page.getByText('暂无真实课程数据',{exact:true}).count(),1);
-   await page.getByRole('button',{name:'平台设置',exact:true}).click();
-   const platformSettingsPage=page.locator('.sf-platform-settings-page');
-   assert.equal(await platformNav.locator('.nav.active').count(),1,
-     'Platform settings must keep one active provider item without highlighting the parent');
-   assert.equal(await platformNav.getByRole('button',{name:'学习平台',exact:true}).count(),0);
-   assert.equal(await platformNav.getByRole('button',{name:'雨课堂',exact:true}).getAttribute('aria-current'),'page');
-   await platformSettingsPage.waitFor({state:'visible'});
-   assert.equal(await page.locator('[aria-modal="true"]').count(),0,'Platform settings is a workspace route, not a modal');
-   assert.equal(await page.locator('.sf-platform-courses').count(),0,'Platform settings replaces the course workspace');
-   assert.equal(await page.getByRole('heading',{name:'雨课堂设置',exact:true}).count(),1);
-   await page.mouse.move(0,0);
-   await page.screenshot({animations:'disabled',path:path.join(output,'platform-settings-'+width+'.png'),fullPage:true});
-   await page.getByRole('button',{name:'高级管理',exact:true}).click();
-   assert.equal(await page.locator('.legacy-playback-panel').count(),0,
-     'Advanced platform maintenance cannot mount a duplicate running player');
-   assert.equal(await page.getByRole('button',{name:'打开学习任务',exact:true}).count(),1,
-     'Task management is linked to the single shared task page');
-   assert.equal(await page.getByRole('button',{name:'课堂范围与章节内容，展开'}).count(),1);
-   await page.getByRole('button',{name:'返回雨课堂',exact:true}).click();
-   assert.equal(await page.locator('.sf-platform-settings-page').count(),0);
-   assert.equal(await page.locator('.sf-platform-courses').count(),1,'Returning from settings must restore the platform course list');
-
+   await accountButton.click();
+   const accountPanel=page.locator('.sf-platform-login');
+   await accountPanel.waitFor({state:'visible'});
+   assert.equal(await accountPanel.getByLabel('Session ID',{exact:true}).count(),1,
+     'Account connection exposes the existing session field');
+   assert.equal(await accountPanel.getByLabel('课堂 ID',{exact:true}).count(),0,
+     'Classroom scope remains collapsed until explicitly opened');
+   await page.getByRole('button',{name:'课堂范围与章节内容，展开'}).click();
+   assert.equal(await page.getByLabel('课堂 ID',{exact:true}).count(),1,
+     'Classroom scope is available inside the account workspace');
+   assert.equal(await page.getByRole('button',{name:'保存课堂范围',exact:true}).count(),1,
+     'The existing classroom scope save action remains available');
+   assert.equal(await page.locator('.sf-ykt-worker').count(),0,'No invented worker states before launch');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Page cannot overflow horizontally');
+   await page.getByRole('button',{name:'账号与连接',exact:true}).click();
+   await accountPanel.waitFor({state:'detached'});
    const beforeScroll=await page.locator('.sf-workspace-header').boundingBox();
    await page.locator('main').evaluate(element=>{element.scrollTop=element.scrollHeight;});
    const afterScroll=await page.locator('.sf-workspace-header').boundingBox();
    assert.ok(Math.abs(beforeScroll.y-afterScroll.y)<1,'Platform status strip cannot scroll away with content');
    await page.locator('main').evaluate(element=>{element.scrollTop=0;});
    assert.equal(await page.getByRole('button',{name:'保存课堂范围',exact:true}).count(),0,
-     'Platform-wide classroom configuration must not occupy the whole course landing');
+     'Classroom configuration remains hidden until the account workspace is expanded');
    await page.mouse.move(0,0);
    await page.screenshot({animations:'disabled',path:path.join(output,'yuketang-overview-'+width+'.png'),fullPage:true});
-   await page.getByRole('button',{name:'账号与连接',exact:true}).click();
-   await page.locator('.sf-platform-settings-page').waitFor({state:'visible'});
-   assert.equal(await page.locator('[aria-modal="true"]').count(),0);
-   assert.equal(await page.locator('.sf-platform-login').getByLabel('Session ID',{exact:true}).count(),1);
-   assert.equal(await page.locator('.sf-platform-login').getByLabel('课堂 ID',{exact:true}).count(),0);
-   assert.equal(await page.locator('.sf-platform-login').getByText('读取章节视频',{exact:true}).count(),0);
-   await page.getByRole('button',{name:'高级管理',exact:true}).click();
-   await page.getByRole('button',{name:'课堂范围与章节内容，展开'}).click();
-   assert.equal(await page.getByLabel('课堂 ID',{exact:true}).count(),1);
-   assert.equal(await page.getByRole('button',{name:'保存课堂范围',exact:true}).count(),1,
-     'Classroom scope is available after expanding the platform management section');
-   assert.equal(await page.locator('.sf-ykt-worker').count(),0,'No invented worker states before launch');
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,'Page cannot overflow horizontally');
-   await page.mouse.move(0,0);
-   await page.screenshot({animations:'disabled',path:path.join(output,'yuketang-'+width+'.png'),fullPage:true});
-   await page.keyboard.press('Escape');
-   assert.equal(await page.locator('.sf-platform-settings-page').count(),1,
-     'Escape does not dismiss a non-modal platform settings page');
-   await page.getByRole('button',{name:'返回雨课堂',exact:true}).click();
-   assert.equal(await page.locator('.sf-platform-settings-page').count(),0);
+
    await page.getByRole('button',{name:'运行与诊断',exact:true}).click();
    await page.locator('.sf-engine-overview').waitFor({state:'visible'});
    assert.equal(await page.locator('.sf-engine-overview-stat').count(),4,
