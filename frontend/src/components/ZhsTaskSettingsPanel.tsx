@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from "react";
+import {useCallback,useEffect,useId,useMemo,useRef,useState,type ReactNode} from "react";
 import {RefreshCw,Save,SlidersHorizontal} from "lucide-react";
 import {SettingsDialog} from "../ui/SettingsDialog";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail} from "../bridge";
