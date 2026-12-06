@@ -23,7 +23,10 @@ test("course parameters use a right drawer and platform settings retain their wo
   assert.match(ykt,/if\(view==="player"\)return <LegacyPlaybackPanel/);
   assert.match(legacy,/<ZhsTaskSettingsPanel/);
   assert.match(legacy,/startUnavailableReason/);
-  assert.match(ykt,/return <section className="legacy-playback-panel sf-yuketang-settings-panel sf-course-parameter-form"/);
+  assert.match(ykt,/return <section className="sf-course-prototype-form sf-course-parameter-form sf-yuketang-settings-panel"/);
+  assert.doesNotMatch(ykt,/legacy-option-grid|legacy-flags|legacy-playback-panel sf-yuketang-settings-panel/);
+  assert.match(zhs,/className="sf-course-prototype-form sf-course-parameter-form sf-zhs-settings-panel"/);
+  assert.doesNotMatch(zhs,/legacy-option-grid|legacy-flags|legacy-playback-panel/);
 });
 test("course activity and diagnostics open separately from running controls",()=>{
   const app=source("App.tsx");
