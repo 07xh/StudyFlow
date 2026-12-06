@@ -369,7 +369,7 @@
 }
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-status-tabs button span{display:none}
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-search-field{
-  width:min(100%,220px);margin-left:auto;padding:5px 10px;
+  width:min(100%,220px);margin-left:0;padding:5px 10px;
   border:1px solid var(--sf-border);border-radius:999px;
   background:var(--sf-surface-control);
 }
@@ -377,6 +377,7 @@
   position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;
   clip:rect(0,0,0,0);white-space:nowrap;border:0;
 }
+.sf-desktop-2030 .main .sf-record-toolbar .sf-record-search-field>svg{flex:none;color:var(--sf-ink-3)}
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-search-field input{
   min-height:26px;padding:2px 4px;font-size:13px;
 }
