@@ -1757,15 +1757,6 @@
 }
 .sf-v2-shell .sf-sidebar-brand-toggle:hover{color:var(--text);background:var(--sf-surface-hover)}
 .sf-v2-shell .sf-sidebar-nav-section{display:flex;flex-direction:column;gap:2px;min-width:0}
-.sf-v2-shell .sf-sidebar-section-heading{display:flex;align-items:center;gap:3px;min-width:0}
-.sf-v2-shell .sf-sidebar-group-link{
-  flex:1;min-width:0;min-height:29px;display:flex;align-items:center;padding:4px 10px;
-  border:1px solid transparent;border-radius:8px;color:var(--muted);background:transparent;
-  text-align:left;font-size:13px;font-weight:550;cursor:pointer;
-}
-.sf-v2-shell .sf-sidebar-group-link:hover{color:var(--text);background:var(--sf-surface-hover)}
-.sf-v2-shell .sf-sidebar-group-link.active{color:var(--sf-accent-text);background:var(--sf-accent-soft);font-weight:650}
-.sf-v2-shell .sf-sidebar-section-label{min-height:25px;padding:5px 10px 3px;color:var(--muted);font-size:12px;font-weight:550;line-height:1.3}
 .sf-v2-shell .sf-platform-list{display:flex;flex-direction:column;gap:3px;min-width:0;margin:0;padding:0;border:0}
 .sf-v2-shell .sf-floating-nav .sf-platform-list .sf-subnav-item{min-height:34px;padding:6px 9px;font-size:13px}
 .sf-v2-shell .sf-favorites-list{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -1777,16 +1768,6 @@
 .sf-v2-shell .sf-favorite-course:hover{color:var(--text);background:var(--sf-surface-hover)}
 .sf-v2-shell .sf-favorite-course svg{flex:none;color:var(--sf-warn)}
 .sf-v2-shell .sf-favorite-course span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sf-v2-shell .sf-diagnostics-nav{min-width:0}
-.sf-v2-shell .sf-diagnostics-toggle{
-  width:100%;min-width:0;min-height:36px;display:flex;align-items:center;gap:10px;
-  padding:8px 10px;border:1px solid transparent;border-radius:10px;color:var(--muted);
-  background:transparent;text-align:left;font-size:14px;font-weight:500;cursor:pointer;
-}
-.sf-v2-shell .sf-diagnostics-toggle:hover{color:var(--text);background:var(--sf-surface-hover)}
-.sf-v2-shell .sf-diagnostics-toggle>svg{flex:none}
-.sf-v2-shell .sf-diagnostics-toggle>svg:last-child{margin-left:auto}
-.sf-v2-shell .sf-diagnostics-subnav{margin-top:2px}
 .sf-v2-shell .sf-sidebar-footer{padding-top:0;border-top:0}
 .sf-v2-shell .sf-engine-status-card{
   width:100%;min-width:0;display:flex;flex-direction:column;gap:5px;padding:9px 10px;
@@ -1807,26 +1788,16 @@
 .sf-v2-shell.sf-sidebar-collapsed .sf-sidebar-brand{gap:4px;padding-inline:0}
 .sf-v2-shell.sf-sidebar-collapsed .sf-sidebar-brand-copy,
 .sf-v2-shell.sf-sidebar-collapsed .sf-sidebar-section-label,
-.sf-v2-shell.sf-sidebar-collapsed .sf-sidebar-section-title-text,
 .sf-v2-shell.sf-sidebar-collapsed .sf-favorite-course span,
-.sf-v2-shell.sf-sidebar-collapsed .sf-diagnostics-toggle .nav-label,
-.sf-v2-shell.sf-sidebar-collapsed .sf-diagnostics-toggle>svg:last-child,
 .sf-v2-shell.sf-sidebar-collapsed .sf-engine-status-head strong,
 .sf-v2-shell.sf-sidebar-collapsed .sf-engine-status-count,
 .sf-v2-shell.sf-sidebar-collapsed .sf-engine-status-card small{display:none}
 .sf-v2-shell.sf-sidebar-collapsed .sf-sidebar-brand-toggle{margin-left:0}
-.sf-v2-shell.sf-sidebar-collapsed .sf-sidebar-group-link{justify-content:center;padding-inline:0}
 .sf-v2-shell.sf-sidebar-collapsed .sf-favorite-course{justify-content:center;padding-inline:0}
-.sf-v2-shell.sf-sidebar-collapsed .sf-diagnostics-toggle{justify-content:center;padding-inline:4px}
 .sf-v2-shell.sf-sidebar-collapsed .sf-engine-status-card{align-items:center;padding:10px 4px}
 .sf-v2-shell.sf-sidebar-collapsed .sf-engine-status-head{justify-content:center}
 
 /* Keep the group-link geometry independent of generic nav button sizing. */
-.sf-v2-shell .sf-floating-nav .sf-sidebar-group-link{
-  width:auto;min-height:29px;flex:1;padding:4px 10px;font-size:13px;font-weight:550;
-}
-.sf-v2-shell .sf-floating-nav .sf-sidebar-group-link:hover{color:var(--text);background:var(--sf-surface-hover)}
-.sf-v2-shell .sf-floating-nav .sf-sidebar-group-link.active{color:var(--sf-accent-text);background:var(--sf-accent-soft);font-weight:650}
 .sf-v2-shell .sf-sidebar-brand-toggle.sf-sidebar-collapse-btn{margin:0;color:var(--muted)}
 .sf-v2-shell .sf-sidebar-brand-mark{cursor:default}
 
@@ -1845,7 +1816,6 @@
   .sf-v2-shell .sf-sidebar-brand{gap:4px;justify-content:center;padding-inline:0}
   .sf-v2-shell .sf-sidebar-brand-mark{width:28px;height:28px}
   .sf-v2-shell .sf-sidebar-brand-toggle{width:22px;height:22px}
-  .sf-v2-shell .sf-sidebar-group-link,.sf-v2-shell .sf-sidebar-section-label{display:none}
   .sf-v2-shell .sf-engine-status-head strong,.sf-v2-shell .sf-engine-status-count,.sf-v2-shell .sf-engine-status-card small{display:none}
   .sf-v2-shell .sf-engine-status-card{padding:8px 2px}
   .sf-v2-shell .sf-engine-status-head{justify-content:center}

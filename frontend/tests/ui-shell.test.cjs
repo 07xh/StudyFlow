@@ -4,14 +4,23 @@ const fs = require("node:fs");
 const path = require("node:path");
 const read = relative => fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
 
-test("2.0.30 sidebar is persistent and reserves a collapsible column", () => {
+test("2.0.30 sidebar is persistent, collapsible and grouped around the real workspaces",()=>{
   const shell=read("src/ui/AppShell.tsx"),css=read("src/ui/foundation.css"),tokens=read("src/ui/tokens-2.0.30.css");
-  for(const page of ["home","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus","tasks","platforms","records","logs"])
+  assert.match(shell,/workspaceNavigation/);
+  assert.match(shell,/platformNavigation/);
+  for(const page of ["home","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus"])
     assert.match(shell,new RegExp('id:"'+page+'"'));
+  assert.match(shell,/id:"engine",category:"功能页面" as const,title:"运行与诊断"/);
+  assert.match(shell,/id:"questionbank"/);
+  assert.match(shell,/id:"settings"/);
+  assert.doesNotMatch(shell,/id:"tasks"|id:"platforms"|id:"records"|id:"logs"/);
+  assert.match(shell,/sf-tools-section/);
+  assert.match(shell,/sf-sidebar-update-card/);
+  assert.match(shell,/sf-engine-status-card/);
+  assert.match(shell,/sf-sidebar-collapse-btn/);
+  assert.match(shell,/sf-sidebar-brand-toggle/);
   assert.match(shell,/sf-settings-button/);
-  assert.match(shell,/sidebarCollapsed/);
-  assert.match(shell,/onNavigate\(item\.id\)/);
-  assert.match(shell,/<aside className="sf-sidebar-shell sf-sidebar-bg sf-floating-nav" aria-label="主导航">/);
+  assert.match(shell,/aria-label="主导航"/);
   assert.match(shell,/onRefresh/);
   assert.match(tokens,/--sf-accent:\s*#0062CC/);
   assert.match(css,/grid-template-columns:248px minmax\(0,1fr\)/);
@@ -19,10 +28,12 @@ test("2.0.30 sidebar is persistent and reserves a collapsible column", () => {
   assert.match(css,/grid-template-rows:52px minmax\(0,1fr\)/);
   assert.match(css,/grid-row:1 \/ -1/);
   assert.match(css,/backdrop-filter:none/);
+  assert.doesNotMatch(css,/sf-diagnostics-toggle|sf-sidebar-group-link|sf-sidebar-section-title-text/);
   assert.match(shell,/studyflow\.nav\.sidebar-collapsed/);
   assert.match(shell,/sf-v2-shell/);
   assert.doesNotMatch(shell,/onPointerEnter|onPointerLeave/);
 });
+
 
 test("dashboard only shows real course and server-verified live progress", () => {
   const app=read("src/App.tsx");
@@ -153,15 +164,17 @@ test("confirmation dialogs retain icon and primary action styling", () => {
 
 test("workspace keyboard shortcuts preserve the prototype map and avoid text-entry interception",()=>{
   const shell=read("src/ui/AppShell.tsx");
-  for(const [key,page] of [["1","home"],["2","platform-xuexitong"],["3","platform-zhidao"],["4","platform-yuketang"],["5","platform-ucampus"],["6","questionbank"],["7","tasks"],["8","settings"]]){
+  for(const [key,page] of [["1","home"],["2","platform-xuexitong"],["3","platform-zhidao"],["4","platform-yuketang"],["5","platform-ucampus"],["6","questionbank"],["7","engine"],["8","settings"]]){
     assert.match(shell,new RegExp('"'+key+'":"'+page+'"'));
   }
-  assert.match(shell,/event\.key==="\["/);
+  assert.ok(shell.includes('event.key==="["'));
   assert.match(shell,/data-chapter-search/);
   assert.match(shell,/data-open-drawer/);
   assert.match(shell,/ArrowDown/);
   assert.match(shell,/ArrowUp/);
 });
+
+
 test("all provider chapter detail buttons expose the shared keyboard navigation contract",()=>{
   for(const file of ["src/components/ZhidaoCourseDetailPanel.tsx","src/components/YuketangCourseDetailPanel.tsx","src/components/XuexitongPanels.tsx","src/components/UCampusCourseDetailPanel.tsx"]){
     const source=read(file);
