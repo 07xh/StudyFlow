@@ -62,7 +62,7 @@ test("course parameter drawers own edits without a global platform-settings navi
  assert.match(app,/<SettingsDialog open=\{yuketangCourseSettingsOpen\}/);
  assert.match(zhs,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课参数设置" drawer/);
  assert.match(xxt,/<SettingsDialog open=\{parametersOpen\} dark=\{dark\} drawer/);
- assert.match(ykt,/return <section className="legacy-playback-panel sf-yuketang-settings-panel sf-course-parameter-form"/);
+ assert.match(ykt,/return <section className="sf-course-prototype-form sf-course-parameter-form sf-yuketang-settings-panel"/);
 });
 test("shared dialog focus falls back to the panel and restores the opener",()=>{
  const {document,HTMLElement,activateDialog,flushFrame}=loadModal();
