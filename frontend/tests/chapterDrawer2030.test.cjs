@@ -14,8 +14,14 @@ test("chapter drawer separates real runtime state, server evidence, content scop
  assert.match(drawer,/sf-drawer-status-row/);
  assert.match(drawer,/statusPresentation/);
  assert.match(drawer,/服务端已核验/);
- assert.match(drawer,/最近核验/);
+ assert.match(drawer,/本课核验时间/);
+ assert.match(drawer,/本机上报进度/);
+ assert.match(drawer,/服务端确认进度/);
+ assert.match(drawer,/normalizePercent/);
+ assert.match(drawer,/percent!==null&&/);
+ assert.doesNotMatch(drawer,/DualTrackProgressBar/);
  assert.match(drawer,/scopeLabel/);
+ assert.match(drawer,/执行范围/);
  assert.match(drawer,/recheckBusy/);
  assert.match(drawer,/复核本节/);
  assert.doesNotMatch(drawer,/快进完播/);
@@ -27,5 +33,7 @@ test("chapter drawer separates real runtime state, server evidence, content scop
  assert.match(ucampus,/scopeLabel:"只读目录 · 当前单元任务"/);
  assert.match(css,/max-width: 420px/);
  assert.match(css,/sf-drawer-chip/);
+ assert.match(css,/sf-drawer-progress-row/);
+ assert.match(css,/sf-drawer-progress-heading/);
  assert.match(css,/sf-drawer-detail-row/);
 });
