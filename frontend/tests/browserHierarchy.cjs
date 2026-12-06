@@ -94,7 +94,7 @@ const server=http.createServer((req,res)=>{
      'Platform settings remains a secondary action');
    assert.equal(await page.getByRole('button',{name:'前往账号登录',exact:true}).count(),0,
      'The account action is not duplicated inside the empty state');
-   assert.equal(await row.evaluate(element=>getComputedStyle(element).flexWrap),'wrap');
+   assert.equal(await row.evaluate(element=>getComputedStyle(element).flexWrap),'nowrap');
    const toolbarBox=await row.boundingBox(),emptyBox=await page.locator('.sf-platform-empty-layout').boundingBox();
    assert.ok(toolbarBox&&emptyBox,'The toolbar and empty state must both have visible geometry');
    assert.ok(Math.abs(toolbarBox.x-emptyBox.x)<1.5&&Math.abs(toolbarBox.width-emptyBox.width)<1.5,
