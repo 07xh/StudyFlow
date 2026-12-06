@@ -14,7 +14,7 @@ type Props={
 
 /** Shared appearance settings; preferences are owned by the app shell. */
 export function AppearanceSettings({mode,onModeChange,compactCards,onCompactChange,sidebarCollapsed=false,onSidebarChange}:Props){
-  return <section className="settings-card sf-t1 sf-appearance-2030">
+  return <section className="sf-t1 sf-system-card-2030 sf-appearance-2030">
         <h3>外观</h3>
         <p className="sf-muted">外观偏好即时生效，无需另行保存。</p>
         <div className="sf-settings-line">
