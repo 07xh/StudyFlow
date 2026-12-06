@@ -94,7 +94,7 @@ const server=http.createServer((req,res)=>{
    const accountPanel=auth.locator('.sf-auth-form');
    assert.equal(await accountPanel.locator('input[type="password"]').count(),3,
      'Session, CSRF and optional Sign remain masked');
-   assert.equal(await accountPanel.getByRole('button',{name:'保存会话与课堂配置'}).isDisabled(),true,
+   assert.equal(await accountPanel.getByRole('button',{name:'保存并连接'}).isDisabled(),true,
      'Browser preview must not perform real authentication');
    assert.equal(await auth.getByLabel('课堂 ID',{exact:true}).isVisible(),true);
    assert.equal(await auth.getByLabel('学校 ID',{exact:true}).isVisible(),true);
