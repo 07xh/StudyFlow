@@ -45,6 +45,7 @@ const platformStyle:Partial<Record<Page,{glyph:string;bg:string;fg:string}>>={
 
 interface Props {
   onOpenQuestionBank?:()=>void;
+  onOpenUpdates?:()=>void;
   favoriteCourses?:{id:string;title:string}[];
   onFavoriteCourseSelect?:(id:string)=>void;
   engineStatus?:"ready"|"checking"|"unavailable"|"desktop-only";
@@ -64,7 +65,7 @@ interface Props {
   metricLabel?:string;courseEvidence?:string;courseVerifiedAt?:string|null;currentPlatformStatus?:ConnectionStatus;
 }
 export function AppShell({
-  page,onNavigate,onOpenSettings,onOpenQuestionBank,favoriteCourses=[],onFavoriteCourseSelect,
+  page,onNavigate,onOpenSettings,onOpenQuestionBank,onOpenUpdates,favoriteCourses=[],onFavoriteCourseSelect,
   engineStatus="checking",engineDetail="",sidebarState,dark,onThemeToggle,onRefresh,
   refreshBusy=false,refreshing=false,desktop,activity=[],notice,onDismissNotice,compact,children,headerTitle,runningTaskCount=null,runningVideoCount=null,platformStatuses,
   currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],
@@ -216,6 +217,13 @@ export function AppShell({
       </nav>
 
       <div className="sf-sidebar-footer">
+        {onOpenUpdates&&<button type="button" className="sf-sidebar-update-card"
+          title="打开版本与更新" aria-label="版本与更新" onClick={onOpenUpdates}>
+          <span className="sf-sidebar-update-icon"><RefreshCw size={15}/></span>
+          <span className="sf-sidebar-update-copy">
+            <strong>版本与更新</strong><small>检查更新与查看发布记录</small>
+          </span>
+        </button>}
         <button type="button" className={"sf-engine-status-card is-"+engineStatus}
           title="查看真实运行任务与诊断" aria-label={"运行与诊断："+(
             engineStatus==="ready"?"本地引擎正常":engineStatus==="unavailable"?"执行器状态异常":

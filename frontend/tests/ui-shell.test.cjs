@@ -182,41 +182,42 @@ test("command palette exposes a complete accessible combobox and listbox contrac
   assert.match(palette,/isComposing/);
 });
 
-test("sidebar follows the prototype groups and keeps utility routes discoverable",()=>{
-  const shell=read("src/ui/AppShell.tsx");
-  const navStart=shell.indexOf('<nav className="sf-floating-nav__nav" aria-label="主导航">');
-  const footerStart=shell.indexOf('<div className="sf-sidebar-footer">');
-  assert.ok(navStart>=0&&footerStart>navStart);
-  const navigation=shell.slice(navStart,footerStart);
-  const footer=shell.slice(footerStart);
-  assert.match(navigation,/renderItem\(workspaceNavigation\[0\]\)/);
-  assert.match(navigation,/sf-platform-nav/);
-  assert.match(navigation,/学习平台/);
-  assert.match(navigation,/sf-platform-list/);
-  assert.match(navigation,/platformNavigation\.map\(child=>renderItem\(child,true\)\)/);
-  assert.match(navigation,/diagnosticNavigation\.map\(child=>renderItem\(child,true\)\)/);
-  assert.match(navigation,/favoriteCourses\.map/);
-  assert.match(navigation,/工具与系统/);
-  assert.match(navigation,/sf-settings-button/);
-  assert.match(footer,/sf-engine-status-card/);
-  assert.match(shell,/sf-sidebar-brand-toggle/);
-  for(const page of ["home","tasks","platforms","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus","records","logs","questionbank","settings"])
-    assert.ok(shell.includes('id:"'+page+'"')||page==="questionbank"||page==="settings");
+test("sidebar follows overview / direct providers / tools and system grouping",()=>{
+ const shell=read("src/ui/AppShell.tsx");
+ const app=read("src/App.tsx");
+ const navStart=shell.indexOf('<nav className="sf-floating-nav__nav" aria-label="主导航">');
+ const footerStart=shell.indexOf('<div className="sf-sidebar-footer">');
+ assert.ok(navStart>=0&&footerStart>navStart);
+ const navigation=shell.slice(navStart,footerStart);
+ const footer=shell.slice(footerStart);
+ assert.match(navigation,/renderItem\(workspaceNavigation\[0\]\)/);
+ assert.match(navigation,/sf-platform-nav/);
+ assert.match(navigation,/sf-platform-list/);
+ assert.match(navigation,/platformNavigation\.map\(child=>renderItem\(child\)\)/);
+ assert.match(navigation,/favoriteCourses\.map/);
+ assert.match(navigation,/sf-tools-section/);
+ assert.match(navigation,/title="运行与诊断"/);
+ assert.match(navigation,/title="题库中心"/);
+ assert.match(navigation,/title="系统设置"/);
+ assert.doesNotMatch(navigation,/diagnosticNavigation|sf-diagnostics-toggle/);
+ assert.match(footer,/sf-sidebar-update-card/);
+ assert.match(footer,/sf-engine-status-card/);
+ assert.match(app,/onOpenUpdates=\{\(\)=>openSystemSettings\("updates"\)\}/);
+ assert.match(shell,/sf-sidebar-brand-toggle/);
 });
 
-
-test("global live task pill uses the existing complete runtime snapshot",()=>{
+test("global live video pill uses only the complete runtime slot snapshot",()=>{
  const shell=read("src/ui/AppShell.tsx"),app=read("src/App.tsx");
- assert.match(shell,/runningTaskCount!==null&&runningTaskCount>0&&<span className="sf-live-pill"/);
+ assert.match(shell,/runningVideoCount!==null&&runningVideoCount>0&&<span className="sf-live-pill"/);
  assert.doesNotMatch(shell,/className="sf-live-pill" onClick/);
  assert.match(shell,/aria-label=\{liveTaskStatus\}/);
- assert.match(shell,/runningTaskCount===null\?"运行状态待核验":/);
- assert.match(shell,/runningTaskCount===0\?"当前无运行任务":"正在运行 "\+runningTaskCount\+" 个任务"/);
+ assert.match(shell,/runningVideoCount===null\?"运行视频数待核验":/);
+ assert.match(shell,/runningVideoCount===0\?"当前无运行视频":"正在运行 "\+runningVideoCount\+" 个视频"/);
+ assert.match(app,/const runningVideoCount=runtimeSnapshotComplete/);
+ assert.match(app,/item\.kind==="video"&&item\.state==="running"/);
+ assert.match(app,/slotsFullyObserved/);
  assert.doesNotMatch(shell,/返回学习总览/);
- assert.match(app,/runningTaskCount=\{desktop&&consentAccepted&&!runtime\.loading&&runtime\.tasks\.length===3&&runtime\.tasks\.every\(task=>!task\.unavailable\)/);
- assert.match(app,/runtime\.tasks\.filter\(task=>task\.state==="running"&&!task\.unavailable\)\.length:null/);
 });
-
 
 test("live pill belongs to the left title context, not a separate center toolbar item",()=>{
  const shell=read("src/ui/AppShell.tsx");
@@ -231,6 +232,21 @@ test("prototype toolbar groups search, theme, activity-backed notifications, ref
  const order=['className="sf-cmd-trigger"','aria-label={dark?','<NotificationCenter open={noticeOpen} events={activity}','aria-busy={refreshing}','className="sf-window-control-separator"'].map(value=>toolbar.indexOf(value));
  assert.ok(order.every((value,index)=>value>=0&&(index===0||value>order[index-1])));
  assert.doesNotMatch(toolbar,/全部暂停|演示模式|当前通知|sf-topbar-task-action/);
- assert.match(shell,/id:"tasks",label:"学习任务"/);
+ assert.match(shell,/id:"engine",category:"功能页面" as const,title:"运行与诊断"/);
  assert.match(css,/\.sf-v2-shell \.sf-cmd-trigger\{[^}]*border-radius:999px/);
+});
+
+
+test("sidebar version shortcut opens the real updates settings route without fabricating an update badge",()=>{
+ const shell=read("src/ui/AppShell.tsx");
+ const app=read("src/App.tsx");
+ const css=read("src/ui/foundation.css");
+ assert.match(shell,/onOpenUpdates\?:\(\)=>void/);
+ assert.match(shell,/className="sf-sidebar-update-card"/);
+ assert.match(shell,/onClick=\{onOpenUpdates\}/);
+ assert.match(shell,/检查更新与查看发布记录/);
+ assert.match(shell,/sf-engine-status-card/);
+ assert.match(app,/onOpenUpdates=\{\(\)=>openSystemSettings\("updates"\)\}/);
+ assert.match(css,/sf-sidebar-update-card/);
+ assert.doesNotMatch(shell,/发现新版本|有新版本/);
 });
