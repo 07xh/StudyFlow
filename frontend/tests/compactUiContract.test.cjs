@@ -43,5 +43,5 @@ test("course chapter search is persistent and preserves case-insensitive matchin
   assert.match(toolbar,/placeholder="筛选章节…"/);
   assert.match(toolbar,/onChange=\{event=>onSearch\(event.target.value\)\}/);
   assert.match(toolbar,/onKeyDown=\{event=>\{if\(event.key==="Escape"\)/);
-  assert.match(toolbar,/onClick=\{\(\)=>onSearch\("")\}/);
+  assert.ok(toolbar.includes('onClick={()=>onSearch("")'));
 });
