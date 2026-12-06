@@ -1,4 +1,4 @@
-import {Activity,AlertTriangle,CheckCircle2,History,Info,Search} from "lucide-react";
+import {Activity,AlertTriangle,CheckCircle2,History,Info,Layers3,Plug,Search} from "lucide-react";
 import {executionEvents,filterActivity,activityResultLabels,type ActivityEntry,type ActivityFilter} from "../activity";
 import {platformNames} from "../presentation";
 import type {Course,Platform,PlatformState} from "../types";
