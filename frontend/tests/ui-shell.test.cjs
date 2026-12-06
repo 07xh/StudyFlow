@@ -229,7 +229,7 @@ test("global live video pill distinguishes pending, idle and active runtime snap
  assert.match(app,/const runningVideoCount=runtimeSnapshotComplete&&slotsFullyObserved/);
  assert.match(app,/item\.kind==="video"&&item\.state==="running"/);
  assert.match(app,/slotsFullyObserved/);
- assert.doesNotMatch(shell,/返回学习总览/);
+ assert.match(shell,/title="返回学习总览"/);
 });
 
 test("live pill belongs to the left title context, not a separate center toolbar item",()=>{
