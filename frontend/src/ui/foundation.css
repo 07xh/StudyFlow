@@ -50,7 +50,6 @@
 }
 .sf-shell .platform-card,
 .sf-shell .settings-card,
-.sf-shell .legacy-playback-panel,
 .sf-shell .course-v2-detail{
   min-width:0;border:1px solid var(--line);border-radius:16px;
   background:var(--sf-surface-1);
@@ -175,16 +174,6 @@
 .sf-shell .sf-switch input:active:not(:disabled)+.sf-switch-thumb{width:23px}
 .sf-shell .sf-switch input:checked:active:not(:disabled)+.sf-switch-thumb{transform:translateX(13px)}
 @media(prefers-reduced-motion:reduce){.sf-shell .sf-switch input,.sf-shell .sf-switch-thumb{transition:none}}
-.sf-shell .legacy-playback-panel{padding:16px;margin:0;min-width:0}
-.sf-shell .legacy-playback-panel .section-head{flex-wrap:wrap;margin-bottom:14px}
-.sf-shell .legacy-playback-panel .section-head h3{display:flex;align-items:center;gap:7px}
-.sf-shell .legacy-run-state{
-  display:inline-flex;align-items:center;gap:7px;padding:5px 9px;
-  border:1px solid var(--line);border-radius:20px;color:var(--muted);
-  background:rgba(255,255,255,.035);font-size:10px;
-}
-.sf-shell .legacy-run-state.active{color:var(--success);background:var(--success-bg);border-color:var(--sf-border-strong)}
-.sf-shell .legacy-run-state.active .sf-status-dot{background:var(--accent)}
 .sf-shell .sf-ykt-live{
   padding:13px 0;margin:0 0 13px;border-top:1px solid var(--line);
   border-bottom:1px solid var(--line);
@@ -210,10 +199,6 @@
 .sf-shell .legacy-flags{display:flex;flex-wrap:wrap;gap:8px 14px;padding:12px 0 2px}
 .sf-shell .legacy-flags label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:10px;cursor:pointer}
 .sf-shell .legacy-flags input{accent-color:var(--accent)}
-.sf-shell .legacy-actions{margin-top:13px}
-.sf-shell .legacy-state-note,.sf-shell .legacy-disclaimer{
-  margin:10px 0 0;color:var(--muted);font-size:10px;line-height:1.5;
-}
 .sf-shell .course-v2-detail{
   display:flex;justify-content:space-between;align-items:flex-start;gap:14px;
   margin-top:15px;padding:16px;
@@ -669,7 +654,6 @@
   font-size:12px;
   line-height:1.4;
 }
-.sf-shell :is(.main,.sf-settings-modal-body) .legacy-playback-panel,
 .sf-shell :is(.main,.sf-settings-modal-body) .settings-card,
 .sf-shell :is(.main,.sf-settings-modal-body) .course-v2-detail{
   width:100%;
@@ -775,8 +759,6 @@
   font-size:11px;
   line-height:1.4;
 }
-.sf-shell :is(.main,.sf-settings-modal-body) .legacy-state-note,
-.sf-shell :is(.main,.sf-settings-modal-body) .legacy-disclaimer,
 .sf-shell :is(.main,.sf-settings-modal-body) .sf-zd-progress-note,
 .sf-shell :is(.main,.sf-settings-modal-body) .sf-ykt-live-note{font-size:11px;line-height:1.6}
 .sf-shell :is(.main,.sf-settings-modal-body) .sf-zd-progress-actions{
@@ -831,7 +813,6 @@
 .sf-shell .sf-course-workspace>.sf-zhidao-course-detail,
 .sf-shell .sf-course-workspace>.sf-zhidao-activity,
 .sf-shell .sf-course-workspace>.sf-zhidao-progress-panel,
-.sf-shell .sf-course-workspace>.legacy-playback-panel,
 .sf-shell .sf-course-workspace>.sf-yuketang-settings-panel{
   width:100%;
   margin:0;
@@ -1007,10 +988,6 @@
 .sf-shell .sf-fold-body[hidden]{display:none!important}
 .sf-shell .sf-fold-body>section,
 .sf-shell .sf-fold-body>article,
-.sf-shell .sf-fold-body>.legacy-playback-panel{
-  width:100%;
-  margin:0;
-}
 .sf-shell .sf-course-evidence{
   display:block;
   color:var(--muted);
@@ -1097,7 +1074,7 @@
 .sf-shell .sf-history-list time,.sf-shell .sf-history-list span{font-size:11px;color:var(--muted)}
 .sf-shell .sf-history-list strong,.sf-shell .sf-history-list span{display:block}
 .sf-shell .sf-history-list p{font-size:12px;line-height:1.5;overflow-wrap:anywhere;margin:6px 0}
-.sf-shell .sf-fold-body>.settings-card,.sf-shell .sf-fold-body>.legacy-playback-panel{border:0;background:transparent;box-shadow:none;padding:8px 2px;margin:0}
+.sf-shell .sf-fold-body>.settings-card{border:0;background:transparent;box-shadow:none;padding:8px 2px;margin:0}
 .sf-shell .sf-destructive-action{color:var(--danger,#e98a8a)}
 .sf-shell .main .sf-fold-toggle strong{font-size:14px}
 .sf-shell .main .section-head h3{font-size:14px}
@@ -1110,7 +1087,6 @@
 .sf-shell .sf-header-course-picker{display:grid;gap:6px;font-size:11px;color:var(--muted);min-width:0}
 .sf-shell .sf-header-course-picker select{width:100%;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:7px 10px;font:inherit;font-size:13px}
 .sf-shell .sf-content-scope input{height:36px;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:7px 10px;color:var(--text);font:inherit}
-.sf-shell .sf-fold-body>.legacy-playback-panel{border:0;background:transparent;box-shadow:none;padding:8px 2px;margin:0}
 
 
 /* Rain Classroom: compact, per-video provenance, never a guessed heartbeat rate. */
@@ -1133,7 +1109,7 @@
 
 
 /* A blocked launch must never retain the green "ready" treatment. */
-.sf-shell .legacy-actions .primary:disabled{
+.sf-shell .sf-execution-actions .sf-btn-primary:disabled{
   color:var(--muted);
   background:var(--panel-raised);
   border-color:var(--line);
@@ -1162,8 +1138,6 @@
 .sf-shell .sf-course-player-heading h3{margin:0;font-size:15px;font-weight:720}
 .sf-shell .sf-course-scope-note{margin:0;padding:10px 12px;border-radius:10px;background:var(--soft-accent);font-size:11px;line-height:1.65;color:var(--text)}
 .sf-shell .sf-course-scope-note strong{font-weight:700}
-.sf-shell .sf-course-playback-stage .legacy-playback-panel{width:100%;margin:0;padding:2px 0 0;background:transparent;border:0;box-shadow:none}
-.sf-shell .sf-course-playback-stage .legacy-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0 0}
 .sf-shell .sf-course-playback-stage .sf-ykt-worker-grid{margin-top:10px}
 @media(max-width:700px){
   .sf-shell .sf-course-playback-stage{padding:12px}

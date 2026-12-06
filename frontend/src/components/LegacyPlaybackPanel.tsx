@@ -333,26 +333,32 @@ export function LegacyPlaybackPanel({
     }
   }
 
-  return <section className="legacy-playback-panel">
-    <div className="section-head">
-      <div><h3><Activity size={17}/> {platform === "zhidao" ? "知到原版任务" : "运行任务"}</h3>
+  return <section className="sf-execution-panel" aria-label={platform==="zhidao"?"知到原版任务执行":"雨课堂批量任务执行"}>
+    <header className="sf-execution-header">
+      <div className="sf-execution-title">
+        <span className="sf-execution-mark" aria-hidden="true"><Activity size={16}/></span>
+        <div className="sf-execution-title-copy">
+          <h3>{platform === "zhidao" ? "知到原版任务" : "雨课堂任务"}</h3>
+          <p>{platform === "zhidao" ? "执行状态与服务器核验分开展示" : "并发执行状态与服务器进度分开展示"}</p>
+        </div>
       </div>
-      <span className={status?.state === "running" ? "legacy-run-state active" : "legacy-run-state"}>
+      <span className={"sf-execution-status"+(status?.state==="running"&&!statusReadFailed?" is-running":statusReadFailed?" is-warning":"")}>
+        <span className="sf-execution-status-dot" aria-hidden="true"/>
         {statusReadFailed ? "状态待核实" : status ? (!ownsStatus&&status.state==="running"?"其他课程任务运行中":labels[status.state]) : desktop ? "状态未确认" : "仅 Windows 可运行"}
       </span>
-    </div>
-    {!ownsStatus&&status?.state==="running"&&<p className="sf-task-context">另一门课程的 ZHS 任务正在运行。{onOpenTasks&&<button className="text-button" onClick={onOpenTasks}>查看运行任务</button>}</p>}
-    <div className="actions legacy-actions">
-      <button className="primary" type="button" disabled={startUnavailableReason!==null}
+    </header>
+    {!ownsStatus&&status?.state==="running"&&<p className="sf-execution-notice">另一门课程的 ZHS 任务正在运行。{onOpenTasks&&<button className="text-button" onClick={onOpenTasks}>查看运行任务</button>}</p>}
+    <div className="sf-execution-actions">
+      <button className="sf-btn-primary sf-execution-button" type="button" disabled={startUnavailableReason!==null}
         aria-describedby={startUnavailableReason?startHintId:undefined}
         title={startUnavailableReason??undefined}
         onClick={()=>void start()}><Play size={16}/> {platform==="yuketang"?"启动平台批量任务":"启动原版任务"}</button>
-      <button className="secondary" type="button" disabled={!desktop||busy||!ownsStatus||!status?.run_id||status?.state!=="running"}
+      <button className="sf-btn-ghost sf-execution-button" type="button" disabled={!desktop||busy||!ownsStatus||!status?.run_id||status?.state!=="running"}
         onClick={()=>void stop()}><Square size={16}/> 停止</button>
-      <button className="secondary" type="button" disabled={!desktop||busy}
+      <button className="sf-btn-ghost sf-execution-button" type="button" disabled={!desktop||busy}
         onClick={()=>void updateStatus()}><RefreshCw size={16}/> 查询运行状态</button>
     </div>
-    {startUnavailableReason&&<p id={startHintId} className="sf-task-context sf-start-unavailable-reason" role="status">
+    {startUnavailableReason&&<p id={startHintId} className="sf-execution-feedback is-warning sf-start-unavailable-reason" role="status">
       暂不能启动：{startUnavailableReason}
     </p>}
     {platform==="zhidao"&&ownsStatus&&status?.zhs_queue&&<ZhsQueuePanel status={status} unavailable={statusReadFailed} onRefresh={updateStatus}/>}
@@ -485,32 +491,32 @@ export function LegacyPlaybackPanel({
     {platform === "zhidao"&&<ZhsTaskSettingsPanel desktop={desktop} dark={dark} courseId={selection} courseTitle={selectedCourse?.title} courseType={selectedCourse?.course_type}
       settingsOpen={courseSettingsOpen} onSettingsClose={onCourseSettingsClose} hideTrigger={detailMode}
       onReady={setZhsOptions} onEvent={onEvent}/>}
-    {platform === "zhidao"&&!detailMode&&<div className="legacy-field">
+    {platform === "zhidao"&&!detailMode&&<div className="sf-execution-context">
       <label htmlFor="legacy-zhidao-course">原版 ZHS 0.1.5 · 选择知到课程</label>
       <select id="legacy-zhidao-course" value={selection} onChange={e=>setSelection(e.target.value)}>
         <option value="">选择已同步的知到课程</option>
         {playableCourses.map(c=><option value={c.course_id} key={c.course_id}>{c.title}</option>)}
       </select>
     </div>}
-    {platform === "zhidao"&&detailMode&&ownsStatus&&<div className="legacy-field sf-legacy-course-context">
+    {platform === "zhidao"&&detailMode&&ownsStatus&&<div className="sf-execution-context sf-execution-context-meta">
       <span>任务所属课程</span><strong>{selectedCourse?.title??"课程未同步"}</strong>
     </div>}
 
-    {platform==="yuketang"&&status?.state==="exited"&&ownsStatus&&!statusReadFailed&&<p className="legacy-state-note">
+    {platform==="yuketang"&&status?.state==="exited"&&ownsStatus&&!statusReadFailed&&<p className="sf-execution-note">
       {legacyExitMessage(status)}（退出码：{status.exit_code ?? "未知"}）
     </p>}
     {status?.run_id&&ownsStatus&&<RunParameters parameters={events.find(event=>event.runner===(platform==="zhidao"?"zhs":"yuketang")&&event.runId===status.run_id&&event.parameters)?.parameters}/>}
     {platform==="zhidao"&&ownsStatus&&verificationState!=="idle"&&
-      <p className="legacy-state-note" role="status">
+      <p className="sf-execution-note" role="status">
         {verificationState==="checking"?"正在只读核验当前课程的服务器记录…":
           verificationState==="verified"?"已读取当前课程的服务器学习记录；请以核验值判断是否完成。":
           "未确认当前课程的最新服务器记录；请在进度核验区手动重试。"}
       </p>}
     {platform==="zhidao"&&ownsStatus&&connected&&verificationState==="unknown"&&
-      <button className="secondary" type="button" onClick={()=>setVerificationRetry(previous=>previous+1)}>
+      <button className="sf-btn-ghost sf-execution-button" type="button" onClick={()=>setVerificationRetry(previous=>previous+1)}>
         <RefreshCw size={14}/> 重试服务器核验
       </button>}
-    {message&&<p className="legacy-state-note" role="status">{message}</p>}
-    {status?.run_id&&<p className="legacy-disclaimer">平台进度以服务端核验结果为准。</p>}
+    {message&&<p className="sf-execution-note" role="status">{message}</p>}
+    {status?.run_id&&<p className="sf-execution-disclaimer">平台进度以服务端核验结果为准。</p>}
   </section>;
 }

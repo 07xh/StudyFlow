@@ -87,3 +87,21 @@ test("platform courses use the prototype 276px master-detail split at 1024px and
  assert.doesNotMatch(workspace,/@media\(max-width:1150px\)[^}]*236px/);
  assert.match(detail,/<div className="sf-platform-empty-layout">\{renderCourses\(platform\)\}<\/div>/);
 });
+
+
+test("course execution controls use the 2.0.30 surface instead of the retired legacy panel",()=>{
+ const playback=read("components/LegacyPlaybackPanel.tsx");
+ const workspace=read("ui/workspace-2.0.30.css");
+ assert.match(playback,/className="sf-execution-panel"/);
+ assert.match(playback,/sf-execution-header/);
+ assert.match(playback,/sf-execution-actions/);
+ assert.match(playback,/onClick=\{\(\)=>void start\(\)\}/);
+ assert.match(playback,/onClick=\{\(\)=>void stop\(\)\}/);
+ assert.match(playback,/onClick=\{\(\)=>void updateStatus\(\)\}/);
+ assert.doesNotMatch(playback,/legacy-playback-panel|legacy-run-state|legacy-actions|legacy-state-note|legacy-disclaimer|className="legacy-field/);
+ assert.doesNotMatch(css,/legacy-playback-panel|legacy-run-state|legacy-actions|legacy-state-note|legacy-disclaimer/);
+ assert.match(workspace,/\.sf-execution-panel\{/);
+ assert.match(workspace,/\.sf-execution-header/);
+ assert.match(workspace,/\.sf-execution-status/);
+ assert.match(workspace,/\.sf-course-playback-stage \.sf-execution-panel \.sf-ykt-live/);
+});
