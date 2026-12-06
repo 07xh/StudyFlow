@@ -16,7 +16,7 @@ test("zero-course platform pages use one centered empty state instead of an empt
   assert.match(app,/const hasCourseData=platforms\[platform\]\.courses\.length>0/);
   assert.match(app,/sf-platform-workspace-empty/);
   assert.match(app,/<div className="sf-platform-empty-layout">\{renderCourses\(platform\)\}<\/div>/);
-  assert.match(app,/className=\{platformLoginExpanded\[platform\]\?"primary":"secondary"\}/);
+  assert.match(app,/className=\{\(platformLoginExpanded\[platform\]\|\|platforms\[platform\]\.status!=="connected"\)\?"primary":"secondary"\}/);
   assert.match(app,/aria-expanded=\{platformLoginExpanded\[platform\]\}/);
   assert.match(app,/\{platforms\[platform\]\.status==="connected"&&<button/);
   assert.match(list,/sf-master-pane-empty/);
