@@ -40,11 +40,11 @@ test("platform account and classroom scope stay inside the platform workspace; p
   assert.match(course,/sf-course-settings-action/);
   const courseToolbar=course.slice(course.indexOf('className="sf-course-detail-topline"'),course.indexOf('className="sf-course-playback-stage"'));
   assert.ok(courseToolbar.includes("sf-course-back")&&courseToolbar.includes("打开课程列表"));
-  assert.ok(courseToolbar.includes("sf-course-settings-action")&&courseToolbar.includes("参数设置"));
+  assert.ok(courseToolbar.includes("sf-course-settings-action")&&courseToolbar.includes("本课参数"));
   assert.ok(courseToolbar.includes("sf-course-sync-action")&&courseToolbar.includes("同步课程列表"));
   assert.ok(courseToolbar.includes("sync(course.platform,true)"));
-  assert.ok(courseToolbar.indexOf("打开课程列表")<courseToolbar.indexOf("参数设置"));
-  assert.ok(courseToolbar.indexOf("参数设置")<courseToolbar.indexOf("同步课程列表"),
+  assert.ok(courseToolbar.indexOf("打开课程列表")<courseToolbar.indexOf("本课参数"));
+  assert.ok(courseToolbar.indexOf("本课参数")<courseToolbar.indexOf("同步课程列表"),
     "course parameters, list navigation and course sync share the same toolbar row");
   assert.doesNotMatch(course,/sf-course-platform-settings-action|>平台设置</);
   assert.match(app,/<YuketangTaskArea courses=\{platforms\.yuketang\.courses\} view="settings"/);
