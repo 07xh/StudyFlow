@@ -152,3 +152,19 @@ test("obsolete platform authentication selectors cannot return in active stylesh
     assert.doesNotMatch(fs.readFileSync(file,"utf8"),retired,path.relative(root,file));
   }
 });
+
+
+test("new system cards do not inherit obsolete settings-card presentation",()=>{
+  for(const file of ["ui/AppearanceSettings.tsx","ui/RuntimeGuardrailsSettings.tsx","components/UpdatePanel.tsx"]){
+    const source=read(file);
+    assert.match(source,/className="sf-t1 sf-system-card-2030 /);
+    assert.doesNotMatch(source,/className="settings-card sf-t1/);
+  }
+  const foundation=read("ui/foundation.css");
+  assert.match(foundation,/:where\(\.sf-shell :is\(\.main,\.sf-settings-modal-body\) p\)/);
+  assert.doesNotMatch(foundation,/^\.sf-shell :is\(\.main,\.sf-settings-modal-body\) (?:p|small|button\.primary|input:not)/m);
+  for(const file of ["components/QuestionBank.css","ui/aboutOpenSource.css"]){
+    assert.doesNotMatch(read(file),/var\(--(?:text|muted|line|panel|panel-raised|accent|accent-text|soft-accent|bg)\)/,file);
+  }
+  assert.match(read("ui/AboutOpenSourcePanel.tsx"),/className="sf-t1 sf-about-section"/);
+});
