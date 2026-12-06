@@ -57,8 +57,8 @@ test("ZHS scope is a draft: save, close, reopen and new panel mount reload exact
   let view;
   const open=()=>view.root.findAllByType("button").find(n=>textOf(n).includes("点击设置"));
   const close=()=>view.root.findByProps({id:"close-zhs"});
-  const scopeTab=()=>view.root.findAllByType("button").find(n=>textOf(n)==="课程范围");
-  const chooseScope=async()=>act(async()=>{scopeTab().props.onClick();});
+  const scopeSection=()=>view.root.findAllByType("summary").find(n=>textOf(n)==="课程范围与资源选择");
+  const assertScopeSection=()=>assert.ok(scopeSection(),"scope stays available in the continuous course drawer");
   const mode=()=>view.root.findAllByType("select")
     .find(n=>String(n.props.id).endsWith("resource-mode"));
   const save=()=>view.root.findAllByType("button")
@@ -66,7 +66,7 @@ test("ZHS scope is a draft: save, close, reopen and new panel mount reload exact
   try{
     await act(async()=>{view=create(React.createElement(Panel,props));});
     await act(async()=>{open().props.onClick();});
-    await chooseScope();
+    assertScopeSection();
     await act(async()=>{mode().props.onChange({target:{value:"video"}});});
     assert.equal(storage.has(key),false,"unsaved scope must never touch browser storage");
     assert.equal(save().props.disabled,false);
@@ -78,7 +78,7 @@ test("ZHS scope is a draft: save, close, reopen and new panel mount reload exact
     allowDiscard=true;
     await act(async()=>{close().props.onClick();});
     await act(async()=>{open().props.onClick();});
-    await chooseScope();
+    assertScopeSection();
     assert.equal(mode().props.value,"all","discard must restore the last saved value");
 
     await act(async()=>{mode().props.onChange({target:{value:"video"}});});
@@ -89,7 +89,7 @@ test("ZHS scope is a draft: save, close, reopen and new panel mount reload exact
 
     await act(async()=>{close().props.onClick();});
     await act(async()=>{open().props.onClick();});
-    await chooseScope();
+    assertScopeSection();
     assert.equal(mode().props.value,"video");
     await act(async()=>{view.unmount();});
     view=null;
@@ -98,7 +98,7 @@ test("ZHS scope is a draft: save, close, reopen and new panel mount reload exact
     // separately tested, not inferred from this simulation.
     await act(async()=>{view=create(React.createElement(Panel,props));});
     await act(async()=>{open().props.onClick();});
-    await chooseScope();
+    assertScopeSection();
     assert.equal(mode().props.value,"video");
   }finally{
     if(view)await act(async()=>view.unmount());
@@ -150,14 +150,15 @@ test("AI-only resource mode is saved per course and survives reopening",async()=
     onReady:value=>ready.push(value)};
   let view;
   const open=()=>view.root.findAllByType("button").find(n=>textOf(n).includes("点击设置"));
-  const scopeTab=()=>view.root.findAllByType("button").find(n=>textOf(n)==="课程范围");
+  const scopeSection=()=>view.root.findAllByType("summary").find(n=>textOf(n)==="课程范围与资源选择");
+  const assertScopeSection=()=>assert.ok(scopeSection(),"scope stays available in the continuous course drawer");
   const mode=()=>view.root.findAllByType("select")
     .find(n=>String(n.props.id).endsWith("requirement-mode"));
   const save=()=>view.root.findAllByType("button").find(n=>textOf(n).includes("保存参数"));
   try{
     await act(async()=>{view=create(React.createElement(Panel,props));});
     await act(async()=>{open().props.onClick();});
-    await act(async()=>{scopeTab().props.onClick();});
+    assertScopeSection();
     assert.equal(mode().props.value,"required");
     assert.ok(ready.at(-1),"legacy ZHS course remains runnable");
     assert.equal(ready.at(-1)?.requirement_mode,undefined,
@@ -183,7 +184,7 @@ test("AI-only resource mode is saved per course and survives reopening",async()=
     await act(async()=>view.unmount());view=null;
     await act(async()=>{view=create(React.createElement(Panel,props));});
     await act(async()=>{open().props.onClick();});
-    await act(async()=>{scopeTab().props.onClick();});
+    assertScopeSection();
     assert.equal(mode().props.value,"required");
     assert.equal(ready.at(-1)?.requirement_mode,"required");
   }finally{
