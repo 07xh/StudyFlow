@@ -280,7 +280,7 @@ fn validate(request: &serde_json::Value) -> Result<(), String> {
                 })
             })
             => Ok(()),
-        "ping" | "platform.status" | "yuketang.clear" | "updates.settings.get" | "updates.latest"
+        "ping" | "platform.status" | "yuketang.clear" | "updates.settings.get" | "updates.latest" | "updates.sources"
         | "zhidao.qr.start" | "zhidao.qr.status" | "zhidao.qr.cancel"
         | "zhidao.progress.sync"
         | "zhidao.diagnose" | "zhidao.session.clear" | "zhidao.cache.clear"
@@ -1090,6 +1090,14 @@ pub fn run() {
 mod ipc_validation_tests {
     use super::{parse_jsonl_reply, validate, studyflow_release_url, studyflow_source_url, ucampus_official_url};
     use serde_json::json;
+
+    #[test]
+    fn update_source_status_requires_valid_envelope() {
+        assert!(validate(&serde_json::json!({"id":"sources","version":1,"operation":"updates.sources"})).is_ok());
+        assert!(validate(&serde_json::json!({"id":"","version":1,"operation":"updates.sources"})).is_err());
+        assert!(validate(&serde_json::json!({"id":"sources","version":2,"operation":"updates.sources"})).is_err());
+        assert!(validate(&serde_json::json!({"id":"sources","version":1,"operation":"updates.sources.write"})).is_err());
+    }
 
     #[test]
     fn official_release_navigation_only_accepts_version_tags() {
