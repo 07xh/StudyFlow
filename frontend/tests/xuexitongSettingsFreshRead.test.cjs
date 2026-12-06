@@ -47,7 +47,7 @@ async function scenario(editSpeed){
       assert.ok(speed);
       await act(async()=>{speed.props.onChange({target:{value:"1.5"}});});
     }
-    const start=view.root.findAllByType("button").find(item=>textOf(item)==="开始");
+    const start=view.root.findAllByType("button").find(item=>textOf(item)==="启动任务");
     assert.ok(start);
     await act(async()=>{start.props.onClick();});
     return {saves,starts,settingsReads};

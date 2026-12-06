@@ -241,7 +241,7 @@ test("Xuexitong parameter drawer matches 2.0.30 controls and passes saved verifi
     assert.equal(checks.length,3);
     await act(async()=>{checks[1].props.onChange({currentTarget:{checked:false}});});
     await act(async()=>{checks[2].props.onChange({currentTarget:{checked:false}});});
-    const start=view.root.findAllByType("button").find(node=>textOf(node)==="开始");
+    const start=view.root.findAllByType("button").find(node=>textOf(node)==="启动任务");
     await act(async()=>{start.props.onClick();});
     const saved=requests.filter(message=>message.operation==="xuexitong.settings.save").at(-1);
     assert.deepEqual(saved.settings,{

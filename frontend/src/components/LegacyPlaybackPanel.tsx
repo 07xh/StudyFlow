@@ -85,7 +85,7 @@ export function LegacyPlaybackPanel({
   const options = yuketangOptions ?? {...originalYktDefaults};
   const playableCourses = courses.filter(c => c.platform === "zhidao" && (c.course_type === "ai" || c.course_type === "shared") && !c.stale);
   const ownsStatus=platform!=="zhidao"||Boolean(status?.course_id&&status.course_id===selection);
-  const liveZhs = !statusReadFailed && platform === "zhidao" && status?.course_id === selection
+  const liveZhs = !statusReadFailed && platform === "zhidao" && status?.course_id === selection && !status.zhs_stale
     ? status.zhs_progress : null;
   // An expired local observation can supply only a clearly labelled last-known
   // resource identity; the numeric progress always comes from fresh telemetry.
@@ -358,6 +358,9 @@ export function LegacyPlaybackPanel({
       </div>
       {startUnavailableReason&&<p id={startHintId} className="sf-course-runtime-message" role="status">暂不能启动：{startUnavailableReason}</p>}
       {statusReadFailed&&<p className="sf-course-runtime-message is-error" role="alert">当前运行状态读取失败；过期采样不会作为实时进度显示。</p>}
+      {status?.zhs_stale&&ownsStatus&&status.state==="running"&&<p className="sf-course-runtime-message" role="status">
+        本地进度输出已过期；{zhsContext?"上次识别 · "+zhsKindLabel+" · "+(zhsContext.resource_name??"资源名称待确认")+"。":""}未沿用旧进度值。
+      </p>}
       {message&&<p className="sf-course-runtime-message" role="status">{message}</p>}
       {ownsStatus&&verificationState!=="idle"&&<p className="sf-course-runtime-message" role="status">
         {verificationState==="checking"?"正在只读核验当前课程的服务器记录…":

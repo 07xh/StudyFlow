@@ -22,7 +22,7 @@ const status=(runId,title)=>({
  queue_controls:{pause:true,resume:false,stop:true}
 });
 const buttons=view=>view.root.findAllByType('button');
-const byLabel=(view,label)=>buttons(view).find(x=>x.props.children===label);
+const byLabel=(view,label)=>buttons(view).find(x=>x.props["aria-label"]===label||x.props.children===label);
 
 test('log API rejection cannot hide valid live task status',async()=>{
  const {XuexitongHeartbeatPanel}=load('components/XuexitongHeartbeatPanel.tsx',{
@@ -68,14 +68,14 @@ test('failed status poll hides cached run and blocks actions until retry succeed
   await act(async()=>{view=create(React.createElement(XuexitongHeartbeatPanel,{course,desktop:true}));});
   assert.match(JSON.stringify(view.toJSON()),/先前任务/);
   statusFails=true;
-  await act(async()=>{byLabel(view,'刷新').props.onClick();});
+  await act(async()=>{byLabel(view,'刷新运行状态').props.onClick();});
   const stale=JSON.stringify(view.toJSON());
   assert.match(stale,/后台状态待核实/);
   assert.doesNotMatch(stale,/先前任务/);
-  for(const label of ['开始','暂停','继续','停止'])
+  for(const label of ['启动任务','暂停','继续','停止'])
    assert.equal(byLabel(view,label).props.disabled,true,'stale status must block '+label);
   statusFails=false;
-  await act(async()=>{byLabel(view,'刷新').props.onClick();});
+  await act(async()=>{byLabel(view,'刷新运行状态').props.onClick();});
   const restored=JSON.stringify(view.toJSON());
   assert.match(restored,/先前任务/);
   assert.doesNotMatch(restored,/后台状态待核实/);
