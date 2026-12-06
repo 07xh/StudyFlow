@@ -1,4 +1,4 @@
-import {useEffect,useId,useRef,useState} from "react";
+import {useId} from "react";
 import type {ReactNode} from "react";
 import {CheckCircle2,ChevronDown,ChevronRight,Search,X} from "lucide-react";
 
@@ -28,29 +28,14 @@ type RecordToolbarProps={
   chapters:string[];
   chapter:string;
   onChapter:(value:string)=>void;
-  visibleCount:number;
-  totalCount:number;
   onExpandAll:(open:boolean)=>void;
 };
 
 /** Shared, platform-neutral course-record controls. No IO or inferred progress. */
 export function CourseRecordToolbar({
-  filters,activeFilter,onFilter,search,onSearch,chapters,chapter,onChapter,
-  visibleCount,totalCount,onExpandAll
+  filters,activeFilter,onFilter,search,onSearch,chapters,chapter,onChapter,onExpandAll
 }:RecordToolbarProps){
-  const [searchOpen,setSearchOpen]=useState(false);
   const inputId=useId();
-  const inputRef=useRef<HTMLInputElement>(null);
-  useEffect(()=>{if(searchOpen)inputRef.current?.focus();},[searchOpen]);
-  // Closing a compact search must not leave an invisible filter applied.
-  const closeSearch=()=>{
-    onSearch("");
-    setSearchOpen(false);
-  };
-  const toggleSearch=()=>{
-    if(searchOpen)closeSearch();
-    else setSearchOpen(true);
-  };
   return <div className="sf-record-toolbar" aria-label="章节学习记录筛选">
     <div className="sf-record-toolbar-main">
       <div className="sf-ykt-progress-filters sf-record-status-tabs" role="group" aria-label="筛选学习状态">
@@ -71,28 +56,21 @@ export function CourseRecordToolbar({
             {chapters.map(name=><option value={name} key={name}>{name}</option>)}
           </select>
         </label>
-        <button type="button" className={"secondary sf-record-search-toggle"+(searchOpen||search?" active":"")}
-          aria-label={searchOpen?"收起搜索":"搜索学习记录"}
-          aria-expanded={searchOpen} onClick={toggleSearch}>
-          <Search size={15}/>{search&&!searchOpen&&<span className="sf-record-search-dot" aria-hidden="true"/>}
-        </button>
+        <div className="sf-record-search-field">
+          <label className="sf-visually-hidden" htmlFor={inputId}>搜索章节与学习内容</label>
+          <Search size={14} aria-hidden="true"/>
+          <input id={inputId} type="search" data-chapter-search autoComplete="off"
+            aria-label="筛选章节与学习内容" placeholder="筛选章节…" value={search}
+            onChange={event=>onSearch(event.target.value)}
+            onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();onSearch("");}}}/>
+          {search&&<button className="secondary" type="button" aria-label="清除搜索"
+            onClick={()=>onSearch("")}><X size={15}/></button>}
+        </div>
         <div className="sf-ykt-expand-actions">
           <button type="button" className="secondary" onClick={()=>onExpandAll(true)}>展开全部</button>
           <button type="button" className="secondary" onClick={()=>onExpandAll(false)}>收起全部</button>
         </div>
       </div>
-    </div>
-    {searchOpen&&<div className="sf-record-search-field">
-      <label htmlFor={inputId}>搜索章节与学习内容</label>
-      <input ref={inputRef} id={inputId} type="search" data-chapter-search autoComplete="off" placeholder="输入章节、知识点或视频名称"
-        value={search} onChange={event=>onSearch(event.target.value)}
-        onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();closeSearch();}}}/>
-      {search&&<button className="secondary" type="button" aria-label="清除搜索"
-        onClick={()=>onSearch("")}><X size={15}/></button>}
-    </div>}
-    <div className="sf-record-filter-result" aria-live="polite">
-      显示 {visibleCount} / {totalCount} 条已读取记录
-      {search&&<span> · 正在搜索“{search}”</span>}
     </div>
   </div>;
 }
