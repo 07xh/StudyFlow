@@ -259,10 +259,26 @@ const server=http.createServer((req,res)=>{
        detail:"仅用于自动化视觉验收，不代表真实平台状态。"
      }]));
    });
+   await page.evaluate(()=>localStorage.setItem("studyflow.notifications.v1",JSON.stringify({readIds:[],dismissedIds:[]})));
    await page.reload({waitUntil:'networkidle'});
+   await page.getByRole('button',{name:/通知中心/}).click();
+   const notificationPanel=page.locator('.sf-notification-panel');
+   await notificationPanel.waitFor({state:'visible'});
+   assert.equal(await notificationPanel.getByText('视觉验收示例',{exact:true}).count(),1,
+     'The real local activity event must appear in the notification center');
+   await notificationPanel.getByRole('button',{name:'重要',exact:true}).click();
+   assert.equal(await notificationPanel.getByText('视觉验收示例',{exact:true}).count(),1,
+     'Warning events belong to the important filter');
+   await notificationPanel.getByRole('button',{name:'已读',exact:true}).click();
+   assert.equal(await page.locator('.sf-topbar-notice-count').count(),0,
+     'Mark all read clears the unread count');
+   await notificationPanel.getByRole('button',{name:'清空',exact:true}).click();
+   assert.equal(await notificationPanel.getByText('视觉验收示例',{exact:true}).count(),0,
+     'Clearing notifications hides them from this view');
+   await page.locator('.sf-topbar-notices > button').click();
    await page.getByRole('button',{name:'日志中心',exact:true}).click();
    assert.equal(await page.getByText('视觉验收示例',{exact:true}).count(),1,
-     'The isolated local event fixture must render as an operation record');
+     'Clearing notifications must preserve the underlying operation log');
    await page.getByRole('button',{name:'清空记录',exact:true}).click();
    const clearDialog=page.getByRole('alertdialog',{name:'清空本机操作记录？'});
    await clearDialog.waitFor({state:'visible'});

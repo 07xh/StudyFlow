@@ -221,12 +221,12 @@ test("live pill belongs to the left title context, not a separate center toolbar
 });
 
 
-test("prototype toolbar groups real search, theme, current notice, refresh and task navigation in order",()=>{
+test("prototype toolbar groups search, theme, the activity-backed notification center, refresh and task navigation",()=>{
  const shell=read("src/ui/AppShell.tsx"),css=read("src/ui/foundation.css");
  const toolbar=shell.slice(shell.indexOf('<div className="sf-header-actions sf-window-titlebar-actions"'),shell.indexOf('</header>'));
- const order=['className="sf-cmd-trigger"','aria-label={dark?','aria-label="当前通知"','aria-busy={refreshing}','className="sf-topbar-task-action"','className="sf-window-control-separator"'].map(value=>toolbar.indexOf(value));
+ const order=['className="sf-cmd-trigger"','aria-label={dark?','<NotificationCenter open={noticeOpen} events={activity}','aria-busy={refreshing}','className="sf-topbar-task-action"','className="sf-window-control-separator"'].map(value=>toolbar.indexOf(value));
  assert.ok(order.every((value,index)=>value>=0&&(index===0||value>order[index-1])));
  assert.match(toolbar,/onNavigate\("tasks"\)/);
- assert.doesNotMatch(toolbar,/全部暂停|演示模式/);
+ assert.doesNotMatch(toolbar,/全部暂停|演示模式|当前通知/);
  assert.match(css,/\.sf-v2-shell \.sf-cmd-trigger\{[^}]*border-radius:999px/);
 });

@@ -962,7 +962,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       setPage(next);
     })}
       dark={dark} onThemeToggle={toggleTheme} onRefresh={()=>void refresh()} refreshBusy={Boolean(busy)} refreshing={busy==="status"}
-      desktop={desktop} notice={notice} onDismissNotice={()=>setNotice("")}
+      desktop={desktop} activity={activity} notice={notice} onDismissNotice={()=>setNotice("")}
       compact={compactCards}
       runningTaskCount={desktop&&consentAccepted&&!runtime.loading&&runtime.tasks.length===3&&runtime.tasks.every(task=>!task.unavailable)
         ?runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable).length:null}

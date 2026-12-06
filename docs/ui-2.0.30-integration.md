@@ -17,7 +17,7 @@ The supplied HTML prototype and UI Kit are the visual reference. The ZIP contain
 | System settings page and real runtime guardrails | SystemSettingsView.tsx, RuntimeGuardrailsSettings.tsx, systemSettings.css |
 | Platform account, parameters and advanced management route | App.tsx, PlatformCard.tsx, platform-specific settings panels |
 | Appearance, updates, about and developer subview | AppearanceSettings.tsx, ThemeModeSelector.tsx, UpdatePanel.tsx, AboutOpenSourcePanel.tsx, DeveloperSitePanel.tsx, system-surfaces-2.0.30.css |
-| Local event records and diagnostics | ActivityViews.tsx |
+| Local event records and diagnostics | ActivityViews.tsx, NotificationCenter.tsx, notification-center.css |
 | Source-management appearance only | components/QuestionBank.css |
 | Compatibility selectors for retained platform panels (semantic tokens only) | foundation.css |
 
@@ -34,6 +34,8 @@ The supplied HTML prototype and UI Kit are the visual reference. The ZIP contain
 - Reduce full-window blur; keep local modal material.
 - Keep real provider-specific progress metrics distinct, including unknown and stale data.
 - Retain the existing source settings structure and event-record categories instead of inventing the prototype's balances, simulated runner states or actions.
+- The notification center is backed by real local ActivityEntry records. “Clear” only hides notifications from that view and never deletes the underlying operation log; first-launch history is treated as read rather than fabricated as new alerts.
+- A global pause-all control is not added: the current runtime contract exposes per-runner stop and status operations, not a verified pause-all action. The live pill therefore reports only the confirmed running-task count.
 - The system settings page follows the prototype's four-category, in-workspace hierarchy. Platform settings also use a dedicated workspace route with account, parameters and advanced sections; neither route is a modal. Focused source-management editors and destructive confirmations remain modal.
 - The prototype's heartbeat/guardrail toggles are demo controls, not verified production settings. The corresponding page shows only actual consent, runtime monitor and server-verification state; it does not add simulated heartbeat controls or restore the removed Zhidao official-player heartbeat.
 - The question-bank token manager remains its own sidebar destination rather than being mixed into system settings.

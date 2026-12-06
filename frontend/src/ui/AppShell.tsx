@@ -1,17 +1,20 @@
 import type {ConnectionStatus} from "../types";
+import type {ActivityEntry} from "../activity";
 import type {PlatformProgressOverview} from "../presentation";
 import {useEffect,useState,type ReactNode,type Dispatch,type SetStateAction} from "react";
 import {
-  Activity,Bell,BookOpen,ChevronDown,History,LayoutDashboard,Layers3,ListChecks,
+  Activity,BookOpen,ChevronDown,History,LayoutDashboard,Layers3,ListChecks,
   Maximize2,Minus,Moon,PanelLeftClose,PanelLeftOpen,RefreshCw,Search,Settings,Star,Sun,X
 } from "lucide-react";
 import type {LucideIcon} from "lucide-react";
 import {getCurrentWindow} from "@tauri-apps/api/window";
 import {NoticeBanner} from "./NoticeBanner";
 import {CommandPalette,type CommandEntry} from "./CommandPalette";
+import {NotificationCenter} from "./NotificationCenter";
 import {PageSurface} from "./PageSurface";
 import "./foundation.css";
 import "./command-palette.css";
+import "./notification-center.css";
 
 export type Page="home"|"tasks"|"platforms"|"platform-zhidao"|
   "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs"|"questionbank"|"settings"|"platform-settings";
@@ -66,7 +69,7 @@ interface Props {
   engineDetail?:string;
   sidebarState?:[boolean,Dispatch<SetStateAction<boolean>>];
   page:Page;onNavigate:(next:Page)=>void;onOpenSettings:()=>void;dark:boolean;onThemeToggle:()=>void;
-  onRefresh:()=>void;refreshBusy?:boolean;refreshing?:boolean;desktop:boolean;notice:string;onDismissNotice:()=>void;
+  onRefresh:()=>void;refreshBusy?:boolean;refreshing?:boolean;desktop:boolean;activity:ActivityEntry[];notice:string;onDismissNotice:()=>void;
   compact:boolean;children:ReactNode;
   headerTitle?:string;
   runningTaskCount?:number|null;
@@ -79,7 +82,7 @@ interface Props {
 export function AppShell({
   page,onNavigate,onOpenSettings,onOpenQuestionBank,favoriteCourses=[],onFavoriteCourseSelect,
   engineStatus="checking",engineDetail="",sidebarState,dark,onThemeToggle,onRefresh,
-  refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,runningTaskCount=null,
+  refreshBusy=false,refreshing=false,desktop,activity,notice,onDismissNotice,compact,children,headerTitle,runningTaskCount=null,
   currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],
   onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
 }:Props){
@@ -294,18 +297,10 @@ export function AppShell({
         </button>
         <button className="theme-button sf-toolbar-icon" type="button" aria-label={dark?"切换浅色主题":"切换深色主题"}
           onClick={onThemeToggle}>{dark?<Moon size={16}/>:<Sun size={16}/>}</button>
-        <div className="sf-topbar-notices" onBlur={event=>{if(!event.currentTarget.contains(event.relatedTarget))setNoticeOpen(false);}}
-          onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();setNoticeOpen(false);event.currentTarget.querySelector("button")?.focus();}}}>
-          <button className="theme-button sf-toolbar-icon" type="button" title="当前通知" aria-label="当前通知" aria-expanded={noticeOpen}
-            onClick={()=>setNoticeOpen(value=>!value)}>
-            <Bell size={16}/>{notice&&<span className="sf-topbar-notice-dot" aria-hidden="true"/>}
-          </button>
-          {noticeOpen&&<section className="sf-topbar-notice-panel" aria-label="当前通知">
-            <strong>当前通知</strong>
-            <p>{notice||"暂无当前通知"}</p>
-            <button type="button" className="sf-btn-ghost" onClick={()=>{setNoticeOpen(false);onNavigate("logs");}}>查看日志中心</button>
-          </section>}
-        </div>
+        <NotificationCenter open={noticeOpen} events={activity} notice={notice}
+          onToggle={()=>setNoticeOpen(value=>!value)} onClose={()=>setNoticeOpen(false)}
+          onDismissNotice={onDismissNotice}
+          onOpenLogs={()=>{setNoticeOpen(false);onNavigate("logs");}}/>
         <button className="theme-button sf-toolbar-icon" type="button" title={refreshing?"正在检测平台连接":"检测平台连接"}
           aria-label={refreshing?"正在检测平台连接":"检测平台连接"} aria-busy={refreshing} disabled={!desktop||refreshBusy} onClick={onRefresh}>
           <RefreshCw size={16}/>
