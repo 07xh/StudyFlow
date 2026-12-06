@@ -1065,7 +1065,7 @@
 .sf-shell .sf-header-evidence{font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-top:7px}
 .sf-shell .sf-connection-confirmed{color:var(--accent-text)!important}
 .sf-shell .sf-connection-pending{color:var(--muted)!important}.sf-shell .sf-platform-toolbar{
-  justify-content:flex-end;margin:0;flex-wrap:nowrap;min-width:0;gap:6px;
+  justify-content:flex-end;margin:0;flex-wrap:wrap;min-width:0;gap:6px;
   align-items:stretch
 }
 .sf-shell .sf-platform-toolbar>button{

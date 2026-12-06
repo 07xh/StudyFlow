@@ -66,7 +66,7 @@ export function EngineOverview({tasks,platforms,activity,courses,desktop,consent
           ?{label:"状态待核验",detail:"执行器状态尚未完整返回",tone:"warn"}
           :abnormal.length
             ?{label:"部分异常",detail:"至少一个执行器不可读或异常退出",tone:"warn"}
-            :{label:"运行正常",detail:"三个已接入执行器均已返回状态",tone:"ok"};
+            :{label:"状态已核验",detail:"三个已接入执行器均已返回状态",tone:"ok"};
   const cells=[
     {label:"引擎状态",value:engineState.label,detail:engineState.detail,icon:Activity,tone:engineState.tone},
     {label:"已确认运行视频",value:runningVideoCount===null?"待核验":runningVideoCount+" 路",
