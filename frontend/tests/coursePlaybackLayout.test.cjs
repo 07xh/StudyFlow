@@ -9,6 +9,8 @@ test("course detail opens on playback controls and provider chapter queues witho
   const part=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
   assert.match(part,/aria-label=\{course\.title\+" · 课程工作台"\}/);
   assert.match(part,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
+  assert.match(part,/<UCampusProgressVerifyPanel course=\{course\} desktop=\{desktop\}\/>/);
+  assert.doesNotMatch(part,/<UCampusFabricatedPanel/,"U校园 course workspace stays read-only");
   assert.doesNotMatch(part,/id=\{scope\+"runtime"\}/,"running player must not be hidden behind a fold");
   assert.match(part,/view="player"[^>]*detailMode/,"Rain Classroom platform options should not repeat in the course player");
   for(const component of ["ZhidaoCourseDetailPanel","YuketangCourseDetailPanel","XuexitongCourseDetailPanel","UCampusCourseDetailPanel"])
