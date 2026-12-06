@@ -37,7 +37,8 @@ test("U校园 read-only progress panel replaces local practice UI",()=>{
   assert.doesNotMatch(app,/UCampusFabricatedPanel/,"experimental simulated events must not appear in the read-only course workspace");
   assert.doesNotMatch(app,/UCampusHeartbeatPanel/);
   assert.match(panel,/aria-label="U校园服务器只读核验"/);
-  assert.match(panel,/只读 · 不发送学习事件/);
+  assert.match(panel,/只读读取服务器进度，不发送学习事件/);
+  assert.match(panel,/只读模式/);
   assert.match(panel,/operation:"ucampus.progress.verify"/);
   assert.match(panel,/operation:"ucampus.units.list"/);
   assert.doesNotMatch(panel,/ucampus\.heartbeat\.(start|pause|resume|stop|status)/);
