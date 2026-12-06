@@ -36,4 +36,13 @@ test("platform management toolbar is hidden only while viewing a selected course
   assert.match(workspace,/\.sf-course-playback-stage\{/);
   assert.match(workspace,/\.sf-execution-panel\{/);
   assert.doesNotMatch(workspace,/\.legacy-playback-panel/);
+  const style=read("style.css");
+  const progress=read("components/ZhidaoProgressPanel.tsx");
+  const runtime=read("components/RuntimeTaskList.tsx");
+  assert.match(progress,/className="sf-zhidao-progress-panel"/);
+  assert.doesNotMatch(progress,/legacy-playback-panel|legacy-run-state/);
+  assert.doesNotMatch(runtime,/legacy-run-state/);
+  assert.match(style,/\.sf-zhidao-progress-panel\s*\{/);
+  assert.match(style,/\.sf-runtime-state\s*\{/);
+  assert.doesNotMatch(style,/\.legacy-playback-panel|\.legacy-run-state/);
 });

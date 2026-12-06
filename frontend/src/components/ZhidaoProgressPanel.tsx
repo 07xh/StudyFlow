@@ -92,10 +92,10 @@ export function ZhidaoProgressPanel({courses,desktop,connected,onCoursesUpdated,
     ?new Date(current.verified_at).toLocaleString()
     :"尚未核验";
 
-  return <section className="legacy-playback-panel sf-zhidao-progress-panel">
+  return <section className="sf-zhidao-progress-panel">
     <div className="section-head">
       <div><h3><ShieldCheck size={17}/> 服务器进度</h3></div>
-      <span className="legacy-run-state">只读查询</span>
+      <span className="sf-runtime-state">只读查询</span>
     </div>
     <div className={"sf-zd-progress-grid"+(detailMode?" is-detail":"")}>
       {detailMode
