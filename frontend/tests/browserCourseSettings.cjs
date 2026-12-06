@@ -145,7 +145,7 @@ function legacyStatus(platform){
          case 'yuketang.session.marker':return {marker:'b'.repeat(64)};
          case 'yuketang.course.detail':return {course_id:req.course_id,offset:req.offset,total:1,next_offset:null,
            items:[{id:'video-1',name:'导学视频',chapter:'第一章 · 导论',progress_percent:null,
-             server_completed:false,last_point_seconds:120,duration_seconds:600,verified_at:null}]};
+             server_completed:null,last_point_seconds:null,duration_seconds:600,verified_at:null}]};
          case 'videos.list':return [];
          case 'xuexitong.settings.get':return {...xxt};
          case 'xuexitong.settings.save':return {...req.settings};
