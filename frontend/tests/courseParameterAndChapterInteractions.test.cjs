@@ -187,7 +187,7 @@ test("Xuexitong course parameter drafts reset to the latest global preset when s
     assert.equal(settingsReads,2);
     assert.equal(view.root.findByProps({id:"sf-course-speed"}).props.value,1.25);
     assert.equal(view.root.findAllByType("button").find(node=>buttonText(node)==="3 路").props["aria-pressed"],true);
-    assert.equal(view.root.findAllByType("button").find(node=>node.props.children==="4 路").props["aria-pressed"],false);
+    assert.equal(view.root.findAllByType("button").find(node=>buttonText(node)==="4 路").props["aria-pressed"],false);
   }finally{
     if(view)await act(async()=>view.unmount());
   }
