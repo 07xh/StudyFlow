@@ -285,12 +285,11 @@ export function AppShell({
         {isPlatformPage&&currentPlatform&&<span className={"sf-topbar-status "+(currentPlatformStatus==="connected"?"sf-connection-confirmed":currentPlatformStatus==="error"?"sf-connection-error":"sf-connection-pending")}>
           {currentPlatformStatus==="connected"?"已连接":currentPlatformStatus==="error"?"连接异常":currentPlatformStatus==="connecting"?"连接中":"未连接"}
         </span>}
-        <button type="button" className="sf-live-pill" onClick={()=>onNavigate("home")}
-          title="已接入执行器的真实运行任务数；点击返回学习总览"
-          aria-label={liveTaskStatus+"，返回学习总览"}>
-          <span className={"sf-live-pill-dot"+(runningTaskCount!==null&&runningTaskCount>0?" is-active":"")} aria-hidden="true"/>
+        {runningTaskCount!==null&&runningTaskCount>0&&<span className="sf-live-pill" role="status"
+          title="当前已接入执行器确认的真实运行任务数" aria-label={liveTaskStatus}>
+          <span className="sf-live-pill-dot is-active" aria-hidden="true"/>
           <span className="sf-live-pill-text" aria-live="polite">{liveTaskStatus}</span>
-        </button>
+        </span>}
       </div>
       <div className="sf-header-actions sf-window-titlebar-actions">
         <button className="sf-cmd-trigger" type="button" title="快捷指令与搜索 (Ctrl+K)"
@@ -306,9 +305,6 @@ export function AppShell({
         <button className="theme-button sf-toolbar-icon" type="button" title={refreshing?"正在检测平台连接":"检测平台连接"}
           aria-label={refreshing?"正在检测平台连接":"检测平台连接"} aria-busy={refreshing} disabled={!desktop||refreshBusy} onClick={onRefresh}>
           <RefreshCw size={16}/>
-        </button>
-        <button className="sf-topbar-task-action" type="button" title="查看真实运行任务" aria-label="查看运行任务" onClick={()=>onNavigate("tasks")}>
-          <ListChecks size={15}/><span>运行任务{runningTaskCount===null?"":" ("+runningTaskCount+")"}</span>
         </button>
         <span className="sf-window-control-separator" aria-hidden="true"/>
         <button className="sf-window-control" type="button" disabled={!desktop}

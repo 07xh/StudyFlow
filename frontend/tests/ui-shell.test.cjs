@@ -207,10 +207,12 @@ test("sidebar follows the prototype groups and keeps utility routes discoverable
 
 test("global live task pill uses the existing complete runtime snapshot",()=>{
  const shell=read("src/ui/AppShell.tsx"),app=read("src/App.tsx");
- assert.match(shell,/className="sf-live-pill" onClick=\{\(\)=>onNavigate\("home"\)\}/);
+ assert.match(shell,/runningTaskCount!==null&&runningTaskCount>0&&<span className="sf-live-pill"/);
+ assert.doesNotMatch(shell,/className="sf-live-pill" onClick/);
+ assert.match(shell,/aria-label=\{liveTaskStatus\}/);
  assert.match(shell,/runningTaskCount===null\?"运行状态待核验":/);
  assert.match(shell,/runningTaskCount===0\?"当前无运行任务":"正在运行 "\+runningTaskCount\+" 个任务"/);
- assert.match(shell,/aria-label=\{liveTaskStatus\+"，返回学习总览"\}/);
+ assert.doesNotMatch(shell,/返回学习总览/);
  assert.match(app,/runningTaskCount=\{desktop&&consentAccepted&&!runtime\.loading&&runtime\.tasks\.length===3&&runtime\.tasks\.every\(task=>!task\.unavailable\)/);
  assert.match(app,/runtime\.tasks\.filter\(task=>task\.state==="running"&&!task\.unavailable\)\.length:null/);
 });
@@ -219,16 +221,16 @@ test("global live task pill uses the existing complete runtime snapshot",()=>{
 test("live pill belongs to the left title context, not a separate center toolbar item",()=>{
  const shell=read("src/ui/AppShell.tsx");
  const context=shell.slice(shell.indexOf('<div className="sf-topbar-context"'),shell.indexOf('<div className="sf-header-actions sf-window-titlebar-actions"'));
- assert.match(context,/<h1[^>]*>[\s\S]*?<button type="button" className="sf-live-pill"[\s\S]*?<\/button>\s*<\/div>\s*$/);
+ assert.match(context,/<h1[^>]*>[\s\S]*?<span className="sf-live-pill" role="status"[\s\S]*?<\/span>\}\s*<\/div>\s*$/);
 });
 
 
-test("prototype toolbar groups search, theme, the activity-backed notification center, refresh and task navigation",()=>{
+test("prototype toolbar groups search, theme, activity-backed notifications, refresh and native window controls",()=>{
  const shell=read("src/ui/AppShell.tsx"),css=read("src/ui/foundation.css");
  const toolbar=shell.slice(shell.indexOf('<div className="sf-header-actions sf-window-titlebar-actions"'),shell.indexOf('</header>'));
- const order=['className="sf-cmd-trigger"','aria-label={dark?','<NotificationCenter open={noticeOpen} events={activity}','aria-busy={refreshing}','className="sf-topbar-task-action"','className="sf-window-control-separator"'].map(value=>toolbar.indexOf(value));
+ const order=['className="sf-cmd-trigger"','aria-label={dark?','<NotificationCenter open={noticeOpen} events={activity}','aria-busy={refreshing}','className="sf-window-control-separator"'].map(value=>toolbar.indexOf(value));
  assert.ok(order.every((value,index)=>value>=0&&(index===0||value>order[index-1])));
- assert.match(toolbar,/onNavigate\("tasks"\)/);
- assert.doesNotMatch(toolbar,/全部暂停|演示模式|当前通知/);
+ assert.doesNotMatch(toolbar,/全部暂停|演示模式|当前通知|sf-topbar-task-action/);
+ assert.match(shell,/id:"tasks",label:"学习任务"/);
  assert.match(css,/\.sf-v2-shell \.sf-cmd-trigger\{[^}]*border-radius:999px/);
 });
