@@ -66,7 +66,7 @@ const server=http.createServer((req,res)=>{
    await page.screenshot({path:path.join(output,'settings-licenses-'+theme+'-'+width+'.png')});
    await settingsPage.getByRole('tab',{name:'产品概览'}).click();
    await settingsButton.click();
-   assert.equal(await settingsPage.getByRole('heading',{name:'校序与关于'}).count(),1,'Reopening the settings route preserves its active category');
+   assert.equal(await settingsPage.getByRole('heading',{name:'校序同步与关于'}).count(),1,'Reopening the settings route preserves its active category');
    await settingsPage.getByRole('button',{name:/开发者网站/}).click();
    assert.equal(await settingsPage.getByRole('heading',{name:'开发者网站'}).count(),1);
    await settingsPage.getByRole('button',{name:'返回校序与关于'}).click();
