@@ -19,14 +19,14 @@
   --sf-specular: inset 0 1px 0 rgba(255, 255, 255, 0.92);
   --sf-ink: #111827;
   --sf-ink-2: #526071;
-  --sf-ink-3: #7A8699;
+  --sf-ink-3: #5B6779;
   --sf-accent: #0062CC;
   --sf-accent-hover: #004FA8;
   --sf-accent-soft: rgba(0, 122, 255, 0.105);
   --sf-accent-text: #0052B3;
-  --sf-ok: #1E9E53;
+  --sf-ok: #157F41;
   --sf-ok-soft: rgba(30, 158, 83, 0.11);
-  --sf-warn: #C26A00;
+  --sf-warn: #A35700;
   --sf-warn-soft: rgba(255, 159, 10, 0.12);
   --sf-warn-border: rgba(217, 119, 6, 0.26);
   --sf-danger: #D92D20;

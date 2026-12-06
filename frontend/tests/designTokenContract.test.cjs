@@ -38,3 +38,21 @@ test("global styles and 2.0.30 tokens load before component-scoped styles",()=>{
  assert.ok(base>=0&&tokens>base&&app>tokens,
    "Legacy globals must load first, semantic tokens second, and App component CSS last");
 });
+
+test("light-theme text status tokens meet WCAG AA on white surfaces",()=>{
+ const tokens=read("ui/tokens-2.0.30.css");
+ const appearance=read("ui/useAppearance.ts");
+ const expected={"--sf-ink-3":"#5B6779","--sf-ok":"#157F41","--sf-warn":"#A35700"};
+ const luminance=color=>{
+  const channels=color.match(/[0-9a-f]{2}/gi).map(value=>parseInt(value,16)/255)
+   .map(value=>value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4);
+  return channels[0]*0.2126+channels[1]*0.7152+channels[2]*0.0722;
+ };
+ for(const [name,color] of Object.entries(expected)){
+  assert.ok(tokens.includes(name+": "+color+";"),name+" must use the approved 2.0.30 light token");
+  const ratio=1.05/(luminance(color)+0.05);
+  assert.ok(ratio>=4.5,name+" must meet 4.5:1 on white; got "+ratio.toFixed(2));
+ }
+ assert.match(appearance,/toggleTheme:\(\)=>setMode\(dark\?"light":"dark"\)/,
+  "theme toggle must invert the effective appearance, including system mode");
+});
