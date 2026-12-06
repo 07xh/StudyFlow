@@ -63,7 +63,7 @@ test("zero-course platform state matches the prototype and opens the platform lo
   const output=JSON.stringify(view.toJSON());
   assert.match(output,/暂无真实课程数据/);
   assert.match(output,/先完成平台登录，连接验证通过后会自动同步真实课程。/);
-  assert.match(output,/BookOpen/);
+  assert.equal(view.root.findAllByType("svg").length,1);
   const manage=view.root.findAllByType("button").find(node=>node.props.children==="管理平台登录");
   assert.ok(manage);
   act(()=>manage.props.onClick());
