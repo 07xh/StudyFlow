@@ -117,7 +117,7 @@ test("controlled ZHS drawer open from course toolbar and leave runner settings m
 test("inline course controls use a shared width, height and responsive row layout",()=>{
  const css=fs.readFileSync(path.join(root,"ui/workspace-2.0.30.css"),"utf8");
  assert.match(css,/--sf-course-control-height:32px;--sf-course-control-width:220px/);
- assert.match(css,/grid-template-columns:minmax\(0,1fr\) minmax\(0,var\(--sf-course-control-width\)\)/);
+ assert.match(css,/\.sf-xxt-runtime \.sf-course-inline-fields>label\{display:flex;align-items:center;justify-content:space-between;gap:14px/);
  assert.match(css,/--sf-course-number-width:96px/);
  assert.doesNotMatch(css,/\.sf-course-inline-params-(heading|nav|footer|body)\b/);
  assert.match(css,/width:var\(--sf-course-number-width\);max-width:100%;text-align:right/);
