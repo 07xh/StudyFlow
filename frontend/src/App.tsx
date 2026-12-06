@@ -818,6 +818,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     ||page==="platform-ucampus"&&activeSelectedCourse?.platform==="ucampus")
     ?activeSelectedCourse:null;
   const headerPlatform:Platform|null=page==="platform-zhidao"?"zhidao":page==="platform-yuketang"?"yuketang":page==="platform-xuexitong"?"xuexitong":page==="platform-ucampus"?"ucampus":null;
+  const activeMetric=workspaceCourse?courseMetric(workspaceCourse,workspaceCourse.platform==="yuketang"?yuketangSummaries[workspaceCourse.course_id]:undefined):null;
+  const activeCourseProgress=activeMetric?.percent??null;
   const platformOverview=headerPlatform?platformProgressOverview(platforms[headerPlatform].courses,yuketangSummaries):null;
 
   const renderCourses=(platform:Platform)=> <PlatformCourseList platform={platform} state={platforms[platform]}
@@ -871,11 +873,16 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       compact={compactCards}
       runningTaskCount={desktop&&consentAccepted&&!runtime.loading&&runtime.tasks.length===3&&runtime.tasks.every(task=>!task.unavailable)
         ?runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable).length:null}
+      hideCourseContext={Boolean(workspaceCourse)}
       currentPlatform={headerPlatform?platformNames[headerPlatform]:undefined}
-      platformOverview={platformOverview}
+      currentCourseTitle={workspaceCourse?.title} courseProgress={activeCourseProgress} platformOverview={platformOverview}
+      metricLabel={activeMetric?.label}
+      courseEvidence={workspaceCourse?.platform==="yuketang"&&activeMetric
+        ?activeMetric.evidenceLabel+" · "+activeMetric.detail:activeMetric?.evidenceLabel}
+      courseVerifiedAt={activeMetric?.verifiedAt}
       currentPlatformStatus={headerPlatform?platforms[headerPlatform].status:undefined}
       selectedCourseId={workspaceCourse?.course_id??""}
-      courseOptions={workspaceCourse?[]:headerPlatform?platforms[headerPlatform].courses.filter(course=>!course.stale).map(course=>({id:course.course_id,title:course.title})):[]}
+      courseOptions={headerPlatform?platforms[headerPlatform].courses.filter(course=>!course.stale).map(course=>({id:course.course_id,title:course.title})):[]}
       onCourseSelect={id=>{
         if(!id){setSelectedCourse(null);return;}
         const course=courses.find(course=>course.platform===headerPlatform&&course.course_id===id&&!course.stale);
