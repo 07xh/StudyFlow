@@ -95,11 +95,14 @@ test("Rain Classroom original progress has three distinct UI fields and a scoped
   assert.match(router,/yuketang\.progress/);
 });
 
-test("Zhidao QR dialog stays themed and platform-owned",()=>{
+test("Zhidao QR session is rendered inline and retains its themed dialog fallback",()=>{
   const app=read("src/App.tsx");
+  const login=read("src/components/ZhidaoMigration.tsx");
   const qr=read("src/ZhidaoQrDialog.tsx");
-  assert.match(app,/ZhidaoQrDialog dark=\{dark\}/);
+  assert.match(login,/<ZhidaoQrDialog inline dark=\{dark\}/);
+  assert.match(qr,/inline\?:boolean/);
   assert.match(qr,/data-theme=\{dark\?"dark":"light"\}/);
+  assert.doesNotMatch(app,/ZhidaoQrDialog dark=\{dark\}/);
   assert.match(app,/if\(platform==="zhidao"\)return <>\{mode!=="logout"&&<ZhidaoLoginPanel/);
 });
 
