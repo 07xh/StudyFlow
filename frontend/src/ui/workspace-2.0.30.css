@@ -270,51 +270,8 @@
   min-width:0;min-height:32px;flex:0 0 auto;justify-content:center;line-height:1.25;white-space:nowrap;
 }
 .sf-shell .sf-course-top-actions>.secondary svg{width:15px;height:15px;flex:none}
-.sf-shell :is(.main,.sf-settings-modal-body) .sf-course-parameter-form .legacy-option-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0;align-items:stretch;padding:4px 16px;border:1px solid var(--sf-border);border-radius:11px;background:var(--sf-surface-2);box-shadow:var(--sf-specular)}
-.sf-shell :is(.main,.sf-settings-modal-body) .sf-course-parameter-form .legacy-option-grid>label{
-  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,var(--sf-course-control-width));
-  align-items:center;gap:12px;padding:14px 0;margin:0;min-width:0;min-height:54px;
-}
-.sf-shell :is(.main,.sf-settings-modal-body) .sf-course-parameter-form .legacy-option-grid>label+label{border-top:1px solid var(--sf-border)}
-.sf-shell :is(.main,.sf-settings-modal-body) .sf-course-parameter-form .legacy-option-grid>label>span{font-size:14px;font-weight:500;line-height:1.5;color:var(--sf-ink);margin:0;overflow-wrap:anywhere}
-.sf-shell :is(.main,.sf-settings-modal-body) .sf-course-parameter-form .legacy-option-grid>label>:is(input:not([type="checkbox"]),select){
-  width:100%;min-width:0;height:var(--sf-course-control-height);min-height:var(--sf-course-control-height);
-  padding:0 10px;border:1px solid var(--sf-border-strong);border-radius:10px;background:var(--sf-surface-2);
-  color:var(--sf-ink);font-size:13px;line-height:1.25;box-sizing:border-box;justify-self:end;
-  transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease),box-shadow 140ms var(--sf-ease);
-}
-.sf-shell :is(.main,.sf-settings-modal-body) .sf-course-parameter-form .legacy-option-grid>label>input[type="number"]{
-  width:var(--sf-course-number-width);max-width:100%;text-align:right;font-variant-numeric:tabular-nums;
-}
-.sf-shell :is(.main,.sf-settings-modal-body) .sf-course-parameter-form .legacy-option-grid>label>:is(input:not([type="checkbox"]),select):focus-visible{
-  background:var(--sf-surface-1);border-color:var(--sf-accent);box-shadow:0 0 0 3px var(--sf-accent-soft);outline:none;
-}
-.sf-shell :is(.main,.sf-settings-modal-body) .sf-course-parameter-form .legacy-flags{display:grid;grid-template-columns:minmax(0,1fr);gap:0;padding:0}
-.sf-shell :is(.main,.sf-settings-modal-body) .sf-course-parameter-form .legacy-flags label{min-height:38px;padding:9px 0;border:0;border-radius:0;background:transparent;box-shadow:none;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
-.sf-shell :is(.main,.sf-settings-modal-body) .sf-course-parameter-form .legacy-flags label+label{border-top:1px solid var(--sf-border)}
-@container(max-width:380px){
-  .sf-shell :is(.main,.sf-settings-modal-body) .sf-course-parameter-form .legacy-option-grid>label{grid-template-columns:minmax(0,1fr);gap:6px}
-  .sf-shell .sf-xxt-runtime .sf-course-inline-fields>label:not(.sf-check){display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
-  .sf-shell .sf-xxt-runtime .sf-course-inline-fields>label>:is(input[type="number"],select){width:100%}
-  .sf-shell :is(.main,.sf-settings-modal-body) .sf-course-parameter-form .legacy-option-grid>label>select{justify-self:start}
-  .sf-shell :is(.main,.sf-settings-modal-body) .sf-course-parameter-form .legacy-option-grid>label>input[type="number"]{justify-self:start}
-  .sf-shell .sf-xxt-runtime .sf-course-inline-fields>label>input[type="number"]{width:var(--sf-course-number-width)}
-}
-
-/* Platform parameter editor shares the course parameter dimensions without a second theme. */
 .sf-shell .sf-course-parameter-form{container-type:inline-size;min-width:0}
-.sf-shell .sf-course-parameter-form .legacy-options>.actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:14px}
-.sf-shell .sf-course-parameter-form .legacy-options>.actions button{min-height:var(--sf-course-control-height);min-width:var(--sf-course-action-width);border-radius:999px;padding:4px 12px;font-size:13px}
-.sf-shell .sf-course-parameter-form .sf-ykt-advanced-options>summary{font-size:13px;min-height:32px}
 
-.sf-shell .sf-course-settings-drawer .sf-course-parameter-form.legacy-playback-panel{padding:0;margin:0;background:transparent;border:0;box-shadow:none}
-.sf-shell .sf-course-settings-drawer .sf-course-parameter-form .legacy-options{padding:0;border:0}
-.sf-shell .sf-course-settings-drawer .sf-course-parameter-form .legacy-option-grid{grid-template-columns:minmax(0,1fr)}
-.sf-shell .sf-course-settings-drawer .sf-course-parameter-form .legacy-option-grid>label{grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:12px}
-.sf-shell .sf-course-settings-drawer .sf-course-parameter-form .legacy-option-grid>label>span{font-size:14px;line-height:1.5}
-.sf-shell .sf-course-settings-drawer .sf-course-parameter-form .legacy-option-grid>label>input[type="number"]{max-width:96px}
-.sf-shell .sf-course-settings-drawer .sf-course-parameter-form .legacy-option-grid>label>select{min-width:0;width:min(100%,220px);max-width:220px}
-@media(max-width:460px){.sf-shell .sf-course-settings-drawer .sf-course-parameter-form .legacy-option-grid>label{grid-template-columns:minmax(0,1fr);gap:8px}.sf-shell .sf-course-settings-drawer .sf-course-parameter-form .legacy-option-grid>label>select{justify-self:start}}
 
 /* Zero-course platform pages use one focused empty state instead of an empty
    master/detail split. Keep the action dock aligned to the same content width. */
