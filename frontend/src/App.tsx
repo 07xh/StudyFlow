@@ -41,6 +41,7 @@ import {
 import type {Config,Video,YuketangScope} from "./bridge";
 import type {Course,Platform,PlatformState} from "./types";
 import {AppShell,readSidebarCollapsed,type Page} from "./ui/AppShell";
+import {DualTrackProgressBar} from "./ui/DualTrackProgressBar";
 import {CollapsibleSection} from "./ui/CollapsibleSection";
 import {courseMetric,platformNames,selectedSessionCourse,platformProgressOverview,type YuketangVideoSummary} from "./presentation";
 import {PlatformCourseList} from "./ui/PlatformCourseList";
@@ -646,6 +647,11 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const catalogOnly=course.platform==="xuexitong"||course.platform==="ucampus";
     const isFavorite=favoriteCourseIds.includes(favoriteCourseKey(course));
     const showMastery=course.platform==="zhidao";
+    const courseSummary=course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined;
+    const metric=courseMetric(course,courseSummary);
+    const completedUnits=courseSummary?.complete&&!course.stale?courseSummary.completed:undefined;
+    const totalUnits=courseSummary?.complete&&!course.stale?courseSummary.total:undefined;
+    const progressTone=course.platform==="ucampus"?"readonly":metric.status==="cached"?"warn":"default";
     return <section className="sf-course-workspace" aria-label={course.title+" · 课程工作台"}>
       {showMastery&&<div className="sf-zhidao-mode-switch" role="tablist" aria-label="知到学习模式">
         <button type="button" role="tab" aria-selected={zhidaoWorkspaceMode==="video"} className={zhidaoWorkspaceMode==="video"?"is-active":""} onClick={()=>setZhidaoWorkspaceMode("video")}>视频学习</button>
@@ -666,7 +672,13 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       <div className="sf-course-detail-topline">
         <div className="sf-course-context">
           <button className="secondary sf-course-back" type="button" onClick={()=>enterCourses(course.platform)}><ArrowLeft size={15}/>打开课程列表</button>
-          <h2 title={course.title}>{course.title}</h2>
+          <div className="sf-course-title-block">
+            <h2 title={course.title}>{course.title}</h2>
+            <div className="sf-course-context-meta">
+              <span className={"sf-course-evidence-chip is-"+metric.status}>{metric.evidenceLabel}</span>
+              <span>{course.course_type==="ai"?"智慧课程":course.course_type==="shared"?"共享课程":platformNames[course.platform]}</span>
+            </div>
+          </div>
         </div>
         <div className="sf-course-top-actions">
           <button className="secondary sf-course-settings-action" type="button"
@@ -700,6 +712,12 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             onClick={()=>{setCourseLogsOpen(true);}}>日志与诊断</button>
           {!catalogOnly&&<button className="secondary" onClick={()=>{setCourseLogsOpen(false);openEngineTab("tasks");}}>运行任务</button>}
         </div>
+      </div>
+      <div className="sf-course-progress-evidence" aria-label="当前课程服务器进度">
+        <DualTrackProgressBar confirmedPct={metric.percent} sentPct={null}
+          metricLabel={metric.label} lastSyncAt={metric.verifiedAt??undefined}
+          completedUnits={completedUnits} totalUnits={totalUnits} tone={progressTone}/>
+        <p className="sf-course-progress-note">{metric.detail}</p>
       </div>
       <section className="sf-course-playback-stage" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
         <div className="sf-course-player-heading">
@@ -800,8 +818,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     ||page==="platform-ucampus"&&activeSelectedCourse?.platform==="ucampus")
     ?activeSelectedCourse:null;
   const headerPlatform:Platform|null=page==="platform-zhidao"?"zhidao":page==="platform-yuketang"?"yuketang":page==="platform-xuexitong"?"xuexitong":page==="platform-ucampus"?"ucampus":null;
-  const activeMetric=workspaceCourse?courseMetric(workspaceCourse,workspaceCourse.platform==="yuketang"?yuketangSummaries[workspaceCourse.course_id]:undefined):null;
-  const activeCourseProgress=activeMetric?.percent??null;
   const platformOverview=headerPlatform?platformProgressOverview(platforms[headerPlatform].courses,yuketangSummaries):null;
 
   const renderCourses=(platform:Platform)=> <PlatformCourseList platform={platform} state={platforms[platform]}
@@ -855,16 +871,11 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       compact={compactCards}
       runningTaskCount={desktop&&consentAccepted&&!runtime.loading&&runtime.tasks.length===3&&runtime.tasks.every(task=>!task.unavailable)
         ?runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable).length:null}
-      headerTitle={workspaceCourse?"课程详情":undefined}
       currentPlatform={headerPlatform?platformNames[headerPlatform]:undefined}
-      currentCourseTitle={workspaceCourse?.title} courseProgress={activeCourseProgress} platformOverview={platformOverview}
-      metricLabel={activeMetric?.label}
-      courseEvidence={workspaceCourse?.platform==="yuketang"&&activeMetric
-        ?activeMetric.evidenceLabel+" · "+activeMetric.detail:activeMetric?.evidenceLabel}
-      courseVerifiedAt={activeMetric?.verifiedAt}
+      platformOverview={platformOverview}
       currentPlatformStatus={headerPlatform?platforms[headerPlatform].status:undefined}
       selectedCourseId={workspaceCourse?.course_id??""}
-      courseOptions={headerPlatform?platforms[headerPlatform].courses.filter(course=>!course.stale).map(course=>({id:course.course_id,title:course.title})):[]}
+      courseOptions={workspaceCourse?[]:headerPlatform?platforms[headerPlatform].courses.filter(course=>!course.stale).map(course=>({id:course.course_id,title:course.title})):[]}
       onCourseSelect={id=>{
         if(!id){setSelectedCourse(null);return;}
         const course=courses.find(course=>course.platform===headerPlatform&&course.course_id===id&&!course.stale);
