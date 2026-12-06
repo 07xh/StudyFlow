@@ -1,3 +1,4 @@
+import {AuthSecretInput} from "../ui/AuthSecretInput";
 import {useState,type FormEvent} from "react";
 import {ShieldCheck,Trash2} from "lucide-react";
 import type {Config} from "../bridge";
@@ -42,7 +43,7 @@ export function YuketangLoginPanel({config,desktop,busy,connected,onChange,onSub
       <div className="sf-auth-fields">
         {fields.map(field=><label className="sf-auth-field" key={field.id}>
           <span>{field.label}</span>
-          <input type="password" required={field.required} disabled={!desktop||busy}
+          <AuthSecretInput type="password" required={field.required} disabled={!desktop||busy}
             autoComplete="off" spellCheck={false} value={config[field.id]}
             onChange={event=>onChange(field.id,event.target.value)}/>
         </label>)}
@@ -59,7 +60,7 @@ export function YuketangLoginPanel({config,desktop,busy,connected,onChange,onSub
         <details className="sf-auth-extra">
           <summary>高级配置（可选签名）</summary>
           <label className="sf-auth-field">课堂 Sign 签名
-            <input type="password" autoComplete="off" spellCheck={false} value={config.sign}
+            <AuthSecretInput type="password" autoComplete="off" spellCheck={false} value={config.sign}
               disabled={!desktop||busy} onChange={event=>onChange("sign",event.target.value)}/>
           </label>
         </details>

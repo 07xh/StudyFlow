@@ -1,3 +1,4 @@
+import {AuthSecretInput} from "../ui/AuthSecretInput";
 import {useEffect,useRef,useState} from "react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongSettings,type XuexitongTaskItem} from "../bridge";
@@ -50,7 +51,7 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
       <div className="sf-auth-content">
         <div className="sf-auth-fields">
           <label className="sf-auth-field" htmlFor="xuexitong-session-cookie">学习通 Cookie</label>
-          <input id="xuexitong-session-cookie" type="password" autoComplete="off" spellCheck={false}
+          <AuthSecretInput id="xuexitong-session-cookie" type="password" autoComplete="off" spellCheck={false}
             placeholder="粘贴本人当前有效的学习通 Cookie" value={cookie}
             onChange={event=>setCookie(event.target.value)} disabled={!desktop||busy}/>
           <p className="sf-auth-hint">登录会话使用 Windows 凭据管理器保存，不写入浏览器本地存储或操作日志。</p>

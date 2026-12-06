@@ -6,7 +6,7 @@ import {platformAuthPhase,type PlatformAuthPhase} from "./platformAuthState";
 import "./platform-auth-2.0.30.css";
 
 const labels:Record<PlatformAuthPhase,string>={
-  unverified:"尚未验证",unconnected:"尚未登录",checking:"正在验证",expired:"会话已过期",failed:"连接失败"
+  unverified:"尚未验证",unconnected:"尚未登录",checking:"正在验证",expired:"会话已过期或失效",failed:"连接失败"
 };
 const notes={
   xuexitong:"连接后同步课程与章节任务点状态。",
@@ -25,7 +25,7 @@ export function PlatformAuthView({definition,state,checking,checkFailed,desktop,
   const phase=platformAuthPhase(state,checking,checkFailed);
   const message=phase==="checking"?"正在核验真实平台会话。":
     checkFailed?"平台状态检测失败，请重新检测。":
-    phase==="unverified"?"登录状态尚未核实。":state.message;
+    phase==="unverified"?(state.message||"登录状态尚未核实。"):state.message;
   return <div className="sf-auth-stage">
     <section className="sf-t1 sf-auth-card" aria-labelledby="sf-auth-title" data-phase={phase}>
       <header className="sf-auth-heading">

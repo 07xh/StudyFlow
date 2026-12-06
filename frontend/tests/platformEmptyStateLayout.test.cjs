@@ -55,3 +55,16 @@ test("master pane uses only the current heading rules and no retired session sel
     assert.doesNotMatch(read(name),/\.sf-master-(?:footer|account-action)\b/);
   }
 });
+
+test("ambiguous provider messages are not treated as confirmed logout or expiry",()=>{
+  const ts=require("typescript"),vm=require("node:vm");
+  const code=ts.transpileModule(read("ui/platformAuthState.ts"),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText;
+  const sandbox={exports:{}};vm.runInNewContext(code,sandbox);
+  const classify=sandbox.exports.platformAuthPhase;
+  for(const message of ["未安装原版运行时、未登录或网络不可用","会话失效或课程接口不可用","会话失效、网络错误或课堂数据不完整","课程接口返回空列表，账号与课程绑定状态尚不能确认"]){
+    assert.equal(classify({status:"not_connected",message},false,false),"unverified");
+  }
+  assert.equal(classify({status:"not_connected",message:"U校园会话已失效，请重新登录"},false,false),"expired");
+  assert.equal(classify({status:"not_connected",message:"未导入学习通登录会话"},false,false),"unconnected");
+  assert.equal(classify({status:"not_connected",message:"本机登录凭据存储异常，请检查用户权限"},false,false),"failed");
+});

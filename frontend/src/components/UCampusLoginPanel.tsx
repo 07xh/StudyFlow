@@ -1,3 +1,4 @@
+import {AuthSecretInput} from "../ui/AuthSecretInput";
 import {useEffect,useState,type MouseEvent} from "react";
 import {PanelTop} from "lucide-react";
 import {invoke} from "@tauri-apps/api/core";
@@ -273,7 +274,7 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
         value={username} onChange={e=>setUsername(e.target.value)} disabled={!desktop||busy}
         maxLength={128} placeholder="输入本人 U校园账号"/>
             <label className="sf-auth-field" htmlFor="ucampus-password">登录密码</label>
-            <input id="ucampus-password" type="password" autoComplete="current-password"
+            <AuthSecretInput id="ucampus-password" type="password" autoComplete="current-password"
         value={password} onChange={e=>setPassword(e.target.value)} disabled={!desktop||busy}
         maxLength={256} placeholder="密码仅用于本次认证"/>
             <p className="sf-auth-hint">实验性账号认证，不保存明文密码。如需验证码，将打开官方窗口手动验证。</p>
@@ -285,23 +286,23 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
         </>:<>
           <div className="sf-auth-fields">
             {variant==="classic"&&<><label className="sf-auth-field" htmlFor="ucampus-catalog-url">普通版课程接口 URL</label><input id="ucampus-catalog-url" type="url" autoComplete="off" spellCheck={false}
-      placeholder={variant==="ai"?"默认使用 U校园AI版首页课程接口":"仅支持 U校园官方 HTTPS JSON 接口"} value={url}
+      placeholder="仅支持 U校园官方 HTTPS JSON 接口" value={url}
       onChange={e=>setUrl(e.target.value)} disabled={!desktop||busy}/></>}
             <label className="sf-auth-field" htmlFor="ucampus-cookie">当前有效会话 Cookie</label>
-            <input id="ucampus-cookie" type="password" autoComplete="off" spellCheck={false}
+            <AuthSecretInput id="ucampus-cookie" type="password" autoComplete="off" spellCheck={false}
       placeholder="仅在学序本机配置，不发送到聊天或仓库" value={cookie}
       onChange={e=>setCookie(e.target.value)} disabled={!desktop||busy}/>
             <details className="sf-auth-extra">
               <summary>高级配置（可选令牌）</summary>
               <div className="sf-auth-fields">
                 {variant==="ai"&&<><label className="sf-auth-field" htmlFor="ucampus-catalog-url">课程接口 URL（可选）</label><input id="ucampus-catalog-url" type="url" autoComplete="off" spellCheck={false}
-      placeholder={variant==="ai"?"默认使用 U校园AI版首页课程接口":"仅支持 U校园官方 HTTPS JSON 接口"} value={url}
+      placeholder="默认使用 U校园AI版首页课程接口" value={url}
       onChange={e=>setUrl(e.target.value)} disabled={!desktop||busy}/></>}
-                <label className="sf-auth-field" htmlFor="ucampus-auth">Authorization（可选）</label><input id="ucampus-auth" type="password" autoComplete="off" spellCheck={false}
+                <label className="sf-auth-field" htmlFor="ucampus-auth">Authorization（可选）</label><AuthSecretInput id="ucampus-auth" type="password" autoComplete="off" spellCheck={false}
       placeholder="仅实际请求确实需要时填写" value={authorization}
       onChange={e=>setAuthorization(e.target.value)} disabled={!desktop||busy}/>
                 {variant==="ai"&&<>
-                  <label className="sf-auth-field" htmlFor="ucampus-annotator">内容授权令牌（可选）</label><input id="ucampus-annotator" type="password" autoComplete="off" spellCheck={false}
+                  <label className="sf-auth-field" htmlFor="ucampus-annotator">内容授权令牌（可选）</label><AuthSecretInput id="ucampus-annotator" type="password" autoComplete="off" spellCheck={false}
         placeholder="仅内容接口要求时填写，保存在本机" value={annotator}
         onChange={e=>setAnnotator(e.target.value)} disabled={!desktop||busy}/>
                   <label className="sf-auth-field" htmlFor="ucampus-school">学校编号（可选）</label><input id="ucampus-school" type="text" autoComplete="off" inputMode="numeric"

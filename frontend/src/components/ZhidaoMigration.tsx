@@ -1,3 +1,4 @@
+import {AuthSecretInput} from "../ui/AuthSecretInput";
 import {useRef,useState} from "react";
 import {FileJson2,ScanLine} from "lucide-react";
 import {friendlyBridgeError,request} from "../bridge";
@@ -33,7 +34,7 @@ export function ZhidaoLoginPanel({desktop,busy,onOpenNative,onImported}:{
     <div className="sf-auth-content">
       {cookieMode?<div className="sf-auth-fields">
         <label className="sf-auth-field">知到 Cookie 请求头
-          <input type="password" spellCheck={false} autoComplete="off"
+          <AuthSecretInput type="password" spellCheck={false} autoComplete="off"
             aria-label="本人的知到 Cookie 请求头" placeholder="粘贴本人 Cookie 请求头"
             value={cookie} disabled={locked} onChange={event=>setCookie(event.target.value)}/>
         </label>

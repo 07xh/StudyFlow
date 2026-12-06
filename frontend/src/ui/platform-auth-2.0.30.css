@@ -12,7 +12,6 @@
 .sf-auth-card[data-phase="expired"] .sf-auth-status{background:var(--sf-warn-soft);color:var(--sf-warn)}
 .sf-auth-card[data-phase="failed"] .sf-auth-status{background:var(--sf-danger-soft);color:var(--sf-danger)}
 .sf-shell .sf-auth-body{display:grid;gap:12px;min-width:0;padding:0;background:transparent;border:0;box-shadow:none}
-.sf-shell .sf-auth-body .sf-platform-login,.sf-shell .sf-auth-body .sf-login-panel-main,.sf-shell .sf-auth-body>.sf-platform-settings-view{margin:0;padding:0;min-width:0;border:0;box-shadow:none;background:transparent}
 .sf-auth-form{display:flex;flex-direction:column;gap:18px;min-width:0}
 .sf-auth-method-bar{display:flex;align-items:center;gap:2px;padding:3px;height:38px;border:1px solid var(--sf-border);border-radius:11px;background:var(--sf-segment-bg,var(--sf-surface-2))}
 .sf-auth-method-bar.single{justify-content:space-between;padding:0 12px;font-size:13px;color:var(--sf-ink)}
@@ -30,7 +29,6 @@
 .sf-auth-hint{font-size:12px;line-height:1.55;color:var(--sf-ink-3);margin:0;overflow-wrap:anywhere}
 .sf-auth-visual{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:8px}
 .sf-auth-glyph{width:56px;height:56px;display:grid;place-items:center;border-radius:16px;background:var(--sf-surface-2);border:1px solid var(--sf-border);color:var(--sf-accent-text)}
-.sf-shell .sf-auth-body .sf-login-actions,.sf-shell .sf-auth-body .actions{display:flex;gap:8px;flex-wrap:wrap}
 .sf-shell .sf-auth-body input,.sf-shell .sf-auth-body textarea,.sf-shell .sf-auth-body select{max-width:100%;min-width:0}
 .sf-shell .sf-auth-body button{max-width:100%;white-space:normal}
 .sf-auth-feedback{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -43,7 +41,18 @@
 @media(max-width:780px){.sf-shell .sf-auth-stage{min-height:0;padding:16px 0 28px;align-items:flex-start}.sf-shell .sf-auth-card{padding:24px 18px 18px;border-radius:16px}.sf-auth-content{min-height:220px}}
 
 .sf-auth-field-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-.sf-auth-form .sf-auth-extra{border-top:1px solid var(--sf-border);padding-top:10px}
 .sf-auth-form .sf-auth-extra[open] summary{margin-bottom:10px}
 .sf-auth-form .sf-auth-content form{min-width:0}
 @media(max-width:780px){.sf-auth-field-row{grid-template-columns:1fr}}
+
+/* Auth controls deliberately outrank generic workspace/modal control defaults. */
+.sf-shell :is(.main,.sf-settings-modal-body) .sf-auth-form .sf-auth-fields input:not([type="file"]){height:40px;min-height:40px;font-size:14px;line-height:1.4}
+.sf-shell :is(.main,.sf-settings-modal-body) .sf-auth-form button.sf-auth-main-action{height:42px;min-height:42px;font-size:14px;border-radius:11px}
+.sf-shell .sf-auth-form .sf-auth-method-bar button{font-size:13px;padding:0 8px;min-height:0}
+.sf-auth-secret{position:relative;display:block;width:100%;min-width:0}
+.sf-shell :is(.main,.sf-settings-modal-body) .sf-auth-form .sf-auth-fields .sf-auth-secret input{padding-right:40px}
+.sf-shell .sf-auth-secret-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;min-height:28px;padding:0;display:grid;place-items:center;border:0;border-radius:7px;box-shadow:none;background:transparent;color:var(--sf-ink-3);cursor:pointer}
+.sf-shell .sf-auth-secret-toggle:hover:not(:disabled){background:var(--sf-surface-hover);color:var(--sf-ink)}
+.sf-shell .sf-auth-secret-toggle:active:not(:disabled){transform:translateY(-50%)}
+.sf-shell .sf-auth-secret-toggle:disabled{transform:translateY(-50%)!important}
+.sf-shell .sf-auth-body .sf-auth-extra .sf-zhidao-account-tools{margin:10px 0 0;padding:0;border:0;box-shadow:none;background:transparent}
