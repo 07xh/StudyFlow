@@ -109,7 +109,7 @@ const server=http.createServer((req,res)=>{
    const platformSettingsPage=page.locator('.sf-platform-settings-page');
    assert.equal(await platformNav.locator('.nav.active').count(),1,
      'Platform settings must keep one active provider item without highlighting the parent');
-   assert.equal(await platformNav.getByRole('button',{name:'学习平台',exact:true}).getAttribute('aria-current'),null);
+   assert.equal(await platformNav.getByRole('button',{name:'学习平台',exact:true}).count(),0);
    assert.equal(await platformNav.getByRole('button',{name:'雨课堂',exact:true}).getAttribute('aria-current'),'page');
    await platformSettingsPage.waitFor({state:'visible'});
    assert.equal(await page.locator('[aria-modal="true"]').count(),0,'Platform settings is a workspace route, not a modal');
@@ -201,7 +201,7 @@ const server=http.createServer((req,res)=>{
      await page.locator('.sf-platform-workspace-2030').waitFor({state:'visible'});
      assert.equal(await platformNav.locator('.nav.active').count(),1,
        provider.label+' must be the only active item in the platform navigation group');
-     assert.equal(await platformNav.getByRole('button',{name:'学习平台',exact:true}).getAttribute('aria-current'),null);
+     assert.equal(await platformNav.getByRole('button',{name:'学习平台',exact:true}).count(),0);
      assert.equal(await platformNav.getByRole('button',{name:provider.label,exact:true}).getAttribute('aria-current'),'page');
      assert.equal(await page.locator('.sf-platform-empty-layout').count(),1,
        provider.label+' without courses must use the shared centered empty layout');
