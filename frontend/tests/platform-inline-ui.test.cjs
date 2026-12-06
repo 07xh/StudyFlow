@@ -57,7 +57,7 @@ test("authentication migration uses the centered 448px prototype and native logi
   assert.match(css,/border-radius:20px/);
   assert.match(css,/min-height:256px/);
   assert.match(zhidao,/className="sf-auth-method-bar"/);
-  assert.match(zhidao,/onClick=\{onOpenNative\}/);
+  assert.match(zhidao,/<ZhidaoQrDialog inline/);
   assert.doesNotMatch(zhidao,/sf-login-panel-heading/);
   assert.match(xxt,/mode!=="logout"/);
 });
@@ -79,6 +79,7 @@ test("platform auth copy and hierarchy follow the approved 2.0.30 prototype",()=
   assert.match(zhidao,/保存前内存核验/);
   assert.match(zhidao,/导入前会通过知到 CAS 接口验证会话有效性；失败不会覆盖本机原有登录/);
   assert.match(zhidao,/使用知到 App 扫一扫，扫码后临时图片自动清除/);
+  assert.match(zhidao,/sf-auth-qr-image-area/);
   assert.match(xuexitong,/需包含 _uid 或 UID/);
   assert.match(xuexitong,/变更凭据前会自动停止旧心跳任务/);
   assert.doesNotMatch(xuexitong,/Windows 凭据管理器保存，不写入浏览器本地存储/);

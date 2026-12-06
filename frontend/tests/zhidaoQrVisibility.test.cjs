@@ -9,26 +9,25 @@ const zIndex=(css,selector)=>{
   return Number(match[1]);
 };
 
-test("Zhidao QR login stays above confirmation dialogs and platform authentication surfaces",()=>{
-  const qr=source("ZhidaoQrDialog.tsx");
-  const app=source("App.tsx");
-  const css=source("ui/foundation.css");
-  assert.match(app,/onOpenNative=\{\(\)=>setQrOpen\(true\)\}/);
-  assert.doesNotMatch(app,/platform-settings|renderPlatformSettings|sf-platform-settings-page/);
-  assert.match(app,/if\(state.status!=="connected"\)return <PlatformAuthView/);
-  assert.match(app,/<SettingsDialog open=\{platformLoginExpanded\[platform\]\}/);
-  assert.match(qr,/import \{createPortal\} from "react-dom"/);
-  assert.match(qr,/createPortal\(<div className="qr-backdrop"/);
-  assert.match(qr,/<\/div>,document\.body\)/);
-  const layer=zIndex(css,".qr-backdrop");
-
-  assert.ok(layer>zIndex(source("ui/interactions.css"),".sf-dialog-overlay"));
-  assert.match(app,/page==="settings"&&<SystemSettingsView/);
-  assert.doesNotMatch(app,/GlobalSettingsModal|globalSettingsOpen/);
+test("Zhidao QR session renders inline in the approved platform auth card",()=>{
+  const qr=source("ZhidaoQrDialog.tsx"),app=source("App.tsx");
+  const login=source("components/ZhidaoMigration.tsx"),css=source("ui/platform-auth-2.0.30.css");
+  assert.match(login,/<ZhidaoQrDialog inline/);
+  assert.match(login,/onQrVerified/);
+  assert.match(login,/sf-auth-qr-image-area/);
+  assert.match(qr,/inline\?:boolean/);
+  assert.match(qr,/if\(inline\)return/);
+  assert.match(qr,/className="sf-auth-qr-image"/);
+  assert.match(css,/\.sf-auth-qr-image-area\{width:156px;height:156px/);
+  assert.doesNotMatch(app,/qrOpen|onOpenNative|ZhidaoQrDialog/);
 });
 
-test("QR image remains inside scrollable dialog with readable themed controls",()=>{
-  const css=source("ui/foundation.css");
+test("QR dialog fallback remains above confirmation dialogs and keeps themed controls",()=>{
+  const qr=source("ZhidaoQrDialog.tsx"),css=source("ui/foundation.css");
+  assert.match(qr,/import \{createPortal\} from "react-dom"/);
+  assert.match(qr,/createPortal\(<div className="qr-backdrop"/);
+  const layer=zIndex(css,".qr-backdrop");
+  assert.ok(layer>zIndex(source("ui/interactions.css"),".sf-dialog-overlay"));
   assert.match(css,/\.qr-dialog\{[^}]*overflow:auto/);
   assert.match(css,/\.qr-image\{[^}]*object-fit:contain/);
   assert.match(css,/\.qr-backdrop \.qr-footer \.secondary\{color:var\(--qr-fg/);
