@@ -89,20 +89,23 @@ const server=http.createServer((req,res)=>{
      return {width:box.width,center:box.x+box.width/2,stageCenter:stage.x+stage.width/2,
        fits:element.scrollWidth<=element.clientWidth+1};
    });
-   assert.ok(geometry.width<=541&&Math.abs(geometry.center-geometry.stageCenter)<2&&geometry.fits,
+   assert.ok(geometry.width<=449&&Math.abs(geometry.center-geometry.stageCenter)<2&&geometry.fits,
      'The shared authentication card remains centered and bounded');
-   const accountPanel=auth.locator('.sf-platform-login');
-   assert.equal(await accountPanel.getByLabel('Session ID',{exact:true}).count(),1);
+   const accountPanel=auth.locator('.sf-auth-form');
+   assert.equal(await accountPanel.locator('input[type="password"]').count(),3,
+     'Session, CSRF and optional Sign remain masked');
    assert.equal(await accountPanel.getByRole('button',{name:'保存会话与课堂配置'}).isDisabled(),true,
      'Browser preview must not perform real authentication');
-   const scope=auth.getByRole('button',{name:'课堂范围与章节内容，展开'});
-   assert.equal(await scope.count(),1);
-   assert.equal(await auth.getByLabel('课堂 ID',{exact:true}).isVisible(),false);
-   await scope.click();
    assert.equal(await auth.getByLabel('课堂 ID',{exact:true}).isVisible(),true);
-   assert.equal(await auth.getByRole('button',{name:'保存课堂范围',exact:true}).count(),1);
-   await auth.getByRole('button',{name:'课堂范围与章节内容，收起'}).click();
-   assert.equal(await auth.getByLabel('课堂 ID',{exact:true}).isVisible(),false);
+   assert.equal(await auth.getByLabel('学校 ID',{exact:true}).isVisible(),true);
+   const advanced=auth.locator('details.sf-auth-extra');
+   assert.equal(await advanced.count(),1);
+   assert.equal(await advanced.evaluate(e=>e.open),false);
+   await advanced.locator('summary').click();
+   assert.equal(await advanced.evaluate(e=>e.open),true);
+   assert.equal(await advanced.locator('input').isVisible(),true);
+   await advanced.locator('summary').click();
+   assert.equal(await advanced.evaluate(e=>e.open),false);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    await page.mouse.move(0,0);
    await page.screenshot({animations:'disabled',path:path.join(output,'yuketang-auth-'+width+'.png'),fullPage:true});
@@ -169,6 +172,46 @@ const server=http.createServer((req,res)=>{
          path:path.join(output,'provider-'+provider.key+'-'+width+'.png'),fullPage:true});
      }
    }
+
+   // Check actual computed geometry in both themes without submitting credentials.
+   async function captureAuth(provider,theme){
+     await page.getByRole('button',{name:provider.label,exact:true}).click();
+     const card=page.locator('.sf-auth-card');
+     await card.waitFor({state:'visible'});
+     const dimensions=await card.evaluate(e=>{
+       const rect=n=>n.getBoundingClientRect();
+       const method=e.querySelector('.sf-auth-method-bar');
+       const primary=e.querySelector('.sf-auth-main-action');
+       return {width:rect(e).width,method:rect(method).height,primary:rect(primary).height,
+         fits:e.scrollWidth<=e.clientWidth+1,
+         input:[...e.querySelectorAll('.sf-auth-fields input')].filter(n=>rect(n).height>0).map(n=>({height:rect(n).height,font:getComputedStyle(n).fontSize}))};
+     });
+     assert.ok(dimensions.width<=449&&dimensions.fits,provider.key+' '+theme+' card bounds');
+     assert.ok(Math.abs(dimensions.method-38)<2,provider.key+' '+theme+' method bar');
+     assert.ok(Math.abs(dimensions.primary-42)<2,provider.key+' '+theme+' primary action');
+     for(const input of dimensions.input){
+       assert.ok(Math.abs(input.height-40)<2,provider.key+' '+theme+' input height');
+       assert.equal(input.font,'14px',provider.key+' '+theme+' input font');
+     }
+     await page.screenshot({animations:'disabled',path:path.join(output,'auth-'+provider.key+'-'+theme+'-'+width+'.png'),fullPage:true});
+     const methods=provider.key==='zhidao'?['Cookie 导入']:provider.key==='ucampus'?['账号密码','手动导入']:[];
+     for(const method of methods){
+       await card.getByRole('button',{name:method,exact:true}).click();
+       assert.equal(await card.getByRole('button',{name:method,exact:true}).getAttribute('aria-pressed'),'true');
+       assert.equal(await card.locator('.sf-auth-main-action').isDisabled(),true);
+       assert.equal(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
+       await page.screenshot({animations:'disabled',path:path.join(output,'auth-'+provider.key+'-'+methods.indexOf(method)+'-'+theme+'-'+width+'.png'),fullPage:true});
+     }
+   }
+   for(const provider of providers)await captureAuth(provider,'light');
+   await page.locator('.sf-settings-button').click();
+   await page.getByRole('navigation',{name:'系统设置分类'}).getByRole('button',{name:'外观与桌面',exact:true}).click();
+   await page.getByRole('group',{name:'主题模式'}).getByRole('button',{name:'深色',exact:true}).click();
+   assert.equal(await page.locator('.sf-shell.dark').count(),1);
+   for(const provider of providers)await captureAuth(provider,'dark');
+   await page.locator('.sf-settings-button').click();
+   await page.getByRole('navigation',{name:'系统设置分类'}).getByRole('button',{name:'外观与桌面',exact:true}).click();
+   await page.getByRole('group',{name:'主题模式'}).getByRole('button',{name:'浅色',exact:true}).click();
 
    await page.getByRole('button',{name:'运行与诊断',exact:true}).click();
    await page.getByRole('tab',{name:'执行记录',exact:true}).click();

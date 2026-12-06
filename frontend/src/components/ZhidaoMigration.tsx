@@ -28,8 +28,8 @@ export function ZhidaoLoginPanel({desktop,busy,onOpenNative,onImported}:{
 
   return <div className="sf-auth-form">
     <div className="sf-auth-method-bar" role="group" aria-label="知到登录方式">
-      <button type="button" aria-pressed={!cookieMode} disabled={locked} onClick={()=>setCookieMode(false)}>扫码登录</button>
-      <button type="button" aria-pressed={cookieMode} disabled={locked} onClick={()=>setCookieMode(true)}>Cookie 导入</button>
+      <button type="button" aria-pressed={!cookieMode} disabled={busy||importing} onClick={()=>setCookieMode(false)}>扫码登录</button>
+      <button type="button" aria-pressed={cookieMode} disabled={busy||importing} onClick={()=>setCookieMode(true)}>Cookie 导入</button>
     </div>
     <div className="sf-auth-content">
       {cookieMode?<div className="sf-auth-fields">
