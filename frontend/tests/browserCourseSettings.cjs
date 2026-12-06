@@ -135,13 +135,17 @@ function legacyStatus(platform){
          case 'zhidao.zhs.settings.get':return {...zhs};
          case 'zhidao.zhs.settings.save':return {...req.settings};
          case 'zhidao.course.detail':return {course_key:req.course_key,title:'视觉验收样例 · 知到',
-           course_type:'shared',verified:false,stale:false,verified_at:null,done:0,total:0,percent:null,items:[]};
+           course_type:'shared',verified:false,stale:false,verified_at:null,done:0,total:1,percent:null,
+           items:[{name:'第一节 · 导学',theme:'基础概念',knowledge_id:1001,chapter_id:1,
+             chapter_name:'第一章 · 导论',duration_seconds:600,studied_seconds:120,server_completed:false}]};
          case 'zhidao.progress.verify':return {courses:[syntheticCourse(testPlatforms[0])],incomplete:false,fetched_at:null};
          case 'yuketang.scope.get':return {classroom_id:'123456',university_id:'789',has_session:true,has_sign:true};
          case 'yuketang.settings.get':return {...ykt};
          case 'yuketang.settings.save':return {...req.settings};
          case 'yuketang.session.marker':return {marker:'b'.repeat(64)};
-         case 'yuketang.course.detail':return {course_id:req.course_id,offset:req.offset,total:0,next_offset:null,items:[]};
+         case 'yuketang.course.detail':return {course_id:req.course_id,offset:req.offset,total:1,next_offset:null,
+           items:[{id:'video-1',name:'导学视频',chapter:'第一章 · 导论',progress_percent:null,
+             server_completed:false,last_point_seconds:120,duration_seconds:600,verified_at:null}]};
          case 'videos.list':return [];
          case 'xuexitong.settings.get':return {...xxt};
          case 'xuexitong.settings.save':return {...req.settings};
@@ -234,6 +238,42 @@ function legacyStatus(platform){
      await page.keyboard.press('Escape');
      await drawer.waitFor({state:'detached',timeout:5000});
      assert.equal(await page.locator('[aria-modal="true"]').count(),0,'Closing the course drawer releases the modal lock');
+
+     const chapterTitles={zhidao:'第一节 · 导学',yuketang:'导学视频',
+       xuexitong:'章节导学视频',ucampus:'单元任务 · 只读样例'};
+     if(provider.key==='xuexitong'){
+       await page.locator('.sf-xxt-catalog').getByRole('button',{name:'第一章 · 基础内容：查看任务点',exact:true}).click();
+       const task=page.locator('.sf-xxt-catalog .sf-xxt-task-item .sf-chapter-detail-link').first();
+       await task.waitFor({state:'visible',timeout:10000});await task.click();
+     }else if(provider.key==='ucampus'){
+       await page.locator('.sf-xxt-catalog').getByRole('button',{name:'第一单元 · 基础知识：查看任务',exact:true}).click();
+       const task=page.locator('.sf-xxt-catalog .sf-xxt-task-item .sf-chapter-detail-link').first();
+       await task.waitFor({state:'visible',timeout:10000});await task.click();
+     }else{
+       const selector=provider.key==='zhidao'
+         ?'.sf-zhidao-course-detail .sf-chapter-detail-link'
+         :'.sf-ykt-course-chapters .sf-chapter-detail-link';
+       const lesson=page.locator(selector).first();
+       await lesson.waitFor({state:'visible',timeout:10000});await lesson.click();
+     }
+     const chapterDrawer=page.getByRole('dialog',{name:'章节详情'});
+     await chapterDrawer.waitFor({state:'visible',timeout:10000});
+     assert.equal(await chapterDrawer.getByRole('heading',{name:chapterTitles[provider.key],exact:true}).count(),1,
+       provider.label+' opens the shared chapter detail drawer');
+     assert.equal(await chapterDrawer.locator('[aria-label="进度核验"]').count(),0,
+       'Missing percentages must not create an empty progress section');
+     const recheckLabels={yuketang:'复核本节',xuexitong:'重新读取任务点',ucampus:'重新读取本单元'};
+     if(recheckLabels[provider.key])
+       assert.equal(await chapterDrawer.getByRole('button',{name:recheckLabels[provider.key],exact:true}).count(),1);
+     else
+       assert.equal(await chapterDrawer.getByRole('button',{name:'复核本节',exact:true}).count(),0,
+         'Zhidao exposes no unsupported per-knowledge-point recheck action');
+     await page.screenshot({animations:'disabled',
+       path:path.join(output,'course-chapter-'+provider.key+'-'+width+'.png')});
+     await page.keyboard.press('Escape');
+     await chapterDrawer.waitFor({state:'detached',timeout:5000});
+     assert.equal(await page.locator('[aria-modal="true"]').count(),0,
+       'Closing the chapter drawer releases the modal lock');
    }
    assert.deepEqual(errors,[]);
    await context.close();
