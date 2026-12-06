@@ -18,6 +18,7 @@ type Props={
   favoriteCourseIds?:string[];
   onToggleFavorite?:(course:Course)=>void;
   onQueryChange:(value:string)=>void;
+  onOpenAccount?:()=>void;
   inspectCourse:(course:Course)=>void;
 };
 
@@ -90,10 +91,13 @@ export function PlatformCourseList({
               ?"读取失败："+feedback.error+"；请使用上方「同步课程列表」重试。"
               :"已尝试自动读取当前平台课程；如课程尚未出现，请使用上方「同步课程列表」重试。"
             :state.status==="connecting"
-              ?"正在验证平台连接，验证通过后会自动同步真实课程。"
+              ?"正在验证平台连接；验证通过后会自动同步真实课程。"
               :state.status==="error"
-                ?"平台连接异常，请使用上方「账号与连接」重新检查登录状态。"
-                :"请使用上方「账号与连接」登录当前平台，登录通过后会自动同步真实课程。"}/>}
+                ?"平台连接异常，请先管理平台登录并重新验证。"
+                :"先完成平台登录，连接验证通过后会自动同步真实课程。"}
+        action={platformCourses.length===0&&onOpenAccount
+          ?<button type="button" className="secondary" onClick={onOpenAccount}>管理平台登录</button>
+          :undefined}/>}
     <div className="sf-master-footer"><span role="status"><i className={state.status==="connected"?"is-connected":""}/>{state.status==="connected"?"已连接":state.status==="connecting"?"连接中":state.status==="error"?"连接异常":"未连接"}</span></div>
   </section>;
 }
