@@ -31,19 +31,47 @@ const server=http.createServer((req,res)=>{
    const categories=page.getByRole('navigation',{name:'系统设置分类'});
    assert.equal(await categories.getByRole('button').count(),4,'System settings has the four prototype categories');
    assert.equal(await settingsButton.getAttribute('aria-current'),'page','Topbar settings control reflects the active route');
+   // Validate computed presentation (not merely the presence of a class).
+   const assertSurface=async selector=>{
+    const surface=settingsPage.locator(selector).first();
+    await surface.waitFor({state:'visible'});
+    const geometry=await surface.evaluate(e=>{
+      const c=getComputedStyle(e), probe=document.createElement('div');
+      probe.style.backgroundColor='var(--sf-surface-1)';e.appendChild(probe);
+      const expected=getComputedStyle(probe).backgroundColor;probe.remove();
+      return {radius:c.borderTopLeftRadius,background:c.backgroundColor,expected,
+        border:c.borderTopWidth,shadow:c.boxShadow,padding:c.paddingLeft,fits:e.scrollWidth<=e.clientWidth+1};
+    });
+    assert.equal(geometry.radius,'16px',selector+' uses the prototype card radius');
+    assert.equal(geometry.background,geometry.expected,selector+' uses the shared semantic surface');
+    assert.equal(geometry.border,'1px');
+    assert.notEqual(geometry.shadow,'none');
+    assert.ok(geometry.fits,selector+' must not overflow');
+   };
    await categories.getByRole('button',{name:'心跳与护栏',exact:true}).click();
    assert.equal(await settingsPage.getByRole('heading',{name:'心跳与护栏'}).count(),1);
    assert.equal(await settingsPage.getByText('运行状态与核验边界',{exact:true}).count(),1);
+   await assertSurface('.sf-guardrails-2030');
+   await page.screenshot({path:path.join(output,'settings-guardrails-'+theme+'-'+width+'.png')});
    await categories.getByRole('button',{name:'版本与更新',exact:true}).click();
    assert.equal(await settingsPage.getByRole('heading',{name:'版本与更新'}).count(),1);
+   await assertSurface('.sf-update-2030');
+   await page.screenshot({path:path.join(output,'settings-updates-'+theme+'-'+width+'.png')});
    await categories.getByRole('button',{name:'校序与关于',exact:true}).click();
    assert.equal(await settingsPage.getByRole('heading',{name:'校序与关于'}).count(),1);
+   await assertSurface('.sf-about-identity');
+   await page.screenshot({path:path.join(output,'settings-about-'+theme+'-'+width+'.png')});
+   await settingsPage.getByRole('tab',{name:'开源与许可'}).click();
+   await assertSurface('.sf-about-section');
+   await page.screenshot({path:path.join(output,'settings-licenses-'+theme+'-'+width+'.png')});
+   await settingsPage.getByRole('tab',{name:'产品概览'}).click();
    await settingsButton.click();
    assert.equal(await settingsPage.getByRole('heading',{name:'校序与关于'}).count(),1,'Reopening the settings route preserves its active category');
    await settingsPage.getByRole('button',{name:/开发者网站/}).click();
    assert.equal(await settingsPage.getByRole('heading',{name:'开发者网站'}).count(),1);
    await settingsPage.getByRole('button',{name:'返回校序与关于'}).click();
    await categories.getByRole('button',{name:'外观与桌面',exact:true}).click();
+   await assertSurface('.sf-appearance-2030');
    const themeOptions=settingsPage.getByRole('group',{name:'主题模式'});
    assert.equal(await themeOptions.count(),1);
    assert.equal(await themeOptions.evaluate(e=>getComputedStyle(e).display),'grid','Theme previews must not inherit legacy flex selector');
