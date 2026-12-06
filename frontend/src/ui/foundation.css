@@ -556,11 +556,6 @@
   gap:12px;
   margin-bottom:12px;
 }
-.sf-shell :is(.main,.sf-settings-modal-body) .section-head h3{
-  font-size:15px;
-  line-height:1.4;
-  font-weight:700;
-}
 /* Low-specificity defaults; authored component controls own their geometry. */
 :where(.sf-shell :is(.main,.sf-settings-modal-body) p){font-size:12px;line-height:1.6}
 :where(.sf-shell :is(.main,.sf-settings-modal-body) small){font-size:11px;line-height:1.5}
@@ -956,7 +951,6 @@
 .sf-shell .sf-fold-body>.settings-card{border:0;background:transparent;box-shadow:none;padding:8px 2px;margin:0}
 .sf-shell .sf-destructive-action{color:var(--danger,#e98a8a)}
 .sf-shell .main .sf-fold-toggle strong{font-size:14px}
-.sf-shell .main .section-head h3{font-size:14px}
 @media(max-width:800px){.sf-shell .sf-history-list article{flex-wrap:wrap}.sf-shell .sf-history-list article>time{flex-basis:100%}}
 
 .sf-shell .sf-platform-expanded .sf-zhidao-account-tools{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:transparent;margin:10px 0 0;padding:12px 0 0}
