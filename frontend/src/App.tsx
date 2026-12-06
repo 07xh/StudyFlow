@@ -683,7 +683,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
                 setYuketangCourseSettingsOpen(true);
               }
             }}>
-            <SlidersHorizontal size={15}/>{course.platform==="ucampus"?"本课监控":"参数设置"}
+            <SlidersHorizontal size={15}/>{course.platform==="ucampus"?"本课监控":"本课参数"}
           </button>
           <button className="secondary sf-course-sync-action" type="button"
             aria-label="同步当前平台课程列表"
@@ -774,7 +774,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         </div>
       </SettingsDialog>}
       {course.platform==="yuketang"&&<SettingsDialog open={yuketangCourseSettingsOpen} dark={dark} drawer
-        title="雨课堂参数设置" kicker={"雨课堂 · "+course.title}
+        title="本课参数设置" kicker={"雨课堂 · "+course.title}
         onClose={()=>setYuketangCourseSettingsOpen(false)}
         footer={<><span className="sf-course-settings-draft-note">播放参数为平台默认配置；课堂阈值按当前课堂保存</span>
           <button type="button" className="primary" onClick={()=>setYuketangCourseSettingsOpen(false)}>完成</button></>}>
