@@ -1398,16 +1398,6 @@
   padding:5px 24px 5px 10px;border:1px solid var(--line);border-radius:9px;
   background:var(--panel);color:var(--text);font-size:11px;cursor:pointer;
 }
-.sf-shell .sf-record-search-toggle{
-  position:relative;width:34px;min-width:34px;min-height:34px;padding:7px;
-}
-.sf-shell .sf-record-search-toggle.active{
-  border-color:var(--accent);background:var(--soft-accent);color:var(--accent-text);
-}
-.sf-shell .sf-record-search-dot{
-  position:absolute;right:4px;top:4px;width:5px;height:5px;border-radius:50%;
-  background:var(--accent);
-}
 .sf-shell .sf-record-search-field{
   display:flex;align-items:center;gap:8px;min-width:0;
   padding:7px 9px;border:1px solid var(--line);border-radius:11px;background:var(--panel);
@@ -1419,7 +1409,6 @@
 }
 .sf-shell .sf-record-search-field:focus-within{border-color:var(--accent)}
 .sf-shell .sf-record-search-field .secondary{padding:6px;min-height:28px}
-.sf-shell .sf-record-filter-result{color:var(--muted);font-size:10px;line-height:1.45}
 .sf-shell .sf-record-chapters{
   display:grid;grid-template-columns:minmax(0,1fr);gap:10px;
   width:100%;min-width:0;margin:0;padding:0;border:0;
