@@ -42,6 +42,7 @@ import {DualTrackProgressBar} from "./ui/DualTrackProgressBar";
 import {CollapsibleSection} from "./ui/CollapsibleSection";
 import {courseMetric,platformNames,selectedSessionCourse,type YuketangVideoSummary} from "./presentation";
 import {PlatformCourseList} from "./ui/PlatformCourseList";
+import {PlatformAuthView} from "./ui/PlatformAuthView";
 import {platformInfo} from "./ui/registry";
 import {useAppearance} from "./ui/useAppearance";
 import {AppearanceSettings} from "./ui/AppearanceSettings";
@@ -126,6 +127,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const lastStatusCheckAt=useRef(0);
   const statusRequestRevision=useRef(0);
   const [busy,setBusy]=useState("");
+  const [statusCheckFailed,setStatusCheckFailed]=useState(false);
   const [selectedCourse,setSelectedCourse]=useState<Course|null>(null);
   // One monitored course across the entire app, with explicit per-course off/on choices.
   // No session credentials or polling preferences are persisted on disk.
@@ -330,7 +332,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     if(!desktop)return;
     const requestRevision=++statusRequestRevision.current;
     lastStatusCheckAt.current=Date.now();
-    setBusy("status");setNotice("");
+    setBusy("status");setNotice("");setStatusCheckFailed(false);
     try{
       const statuses=await fetchStatuses();
       if(requestRevision!==statusRequestRevision.current)return;
@@ -358,12 +360,17 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         }
         return next;
       });
+      setPlatformLoginExpanded(previous=>{
+        const next={...previous};
+        for(const status of statuses){if(platformInfo(status.platform)&&status.status!=="connected")next[status.platform]=false;}
+        return next;
+      });
       setStatusCheckRevision(previous=>previous+1);
       recordEvent("系统","检测平台连接","success","已读取平台真实登录状态");
     }catch(error){
       if(requestRevision!==statusRequestRevision.current)return;
       const message=friendlyBridgeError(error);
-      setNotice(message);recordEvent("系统","检测平台连接","warning",message);
+      setStatusCheckFailed(true);setNotice(message);recordEvent("系统","检测平台连接","warning",message);
     }finally{
       if(requestRevision===statusRequestRevision.current)setBusy("");
     }
@@ -493,7 +500,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
 
   function openPlatformAccount(platform:Platform){
     enterCourses(platform);
-    setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));
+    setPlatformLoginExpanded(previous=>({...previous,[platform]:platforms[platform].status==="connected"}));
   }
   function openYuketangScopeFields(){
     setYuketangScopeJumpRequest(previous=>previous+1);
@@ -552,7 +559,24 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     onLogin={platform=>goPlatform(platform,true)} onEnterCourses={enterCourses}/>;
 
   const renderPlatformDetail=(platform:Platform)=>{
-    if(!platformInfo(platform))return null;
+    const definition=platformInfo(platform);
+    if(!definition)return null;
+    const state=platforms[platform];
+    const accountContent=<>
+      {renderPlatformLogin(platform)}
+        {platform==="yuketang"&&<CollapsibleSection id="platform:yuketang:content" title="课堂范围与章节内容" defaultExpanded={false}
+          expandRequest={yuketangScopeJumpRequest}>
+          <YuketangContentPanel config={config} videos={videos} desktop={desktop}
+            busy={Boolean(busy)} connected={platforms.yuketang.status==="connected"}
+            dirty={scopeDirty} hasSession={hasYuketangSession} hasSign={hasYuketangSign}
+            onChange={updateConfiguration} onSave={()=>void saveYuketangScope()}
+            onShowVideos={()=>void showVideos()}/>
+        </CollapsibleSection>}
+    </>;
+    // Only verified connections enter the course workspace.
+    if(state.status!=="connected")return <PlatformAuthView key={platform} definition={definition}
+      state={state} checking={busy==="status"} checkFailed={statusCheckFailed}
+      desktop={desktop} onRetry={()=>void refresh()}>{accountContent}</PlatformAuthView>;
     const selected=activeSelectedCourse?.platform===platform?activeSelectedCourse:null;
     const hasCourseData=platforms[platform].courses.length>0;
     return <div className={"sf-platform-workspace sf-platform-workspace-2030"+(!hasCourseData?" sf-platform-workspace-empty":"")}>
@@ -569,15 +593,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         onClose={()=>setPlatformLoginExpanded(previous=>({...previous,[platform]:false}))}
         footer={<><span className="sf-course-settings-draft-note">登录会话由学序安全保存在本机。</span>
           <button type="button" className="primary" onClick={()=>setPlatformLoginExpanded(previous=>({...previous,[platform]:false}))}>完成</button></>}>
-        {renderPlatformLogin(platform)}
-        {platform==="yuketang"&&<CollapsibleSection id="platform:yuketang:content" title="课堂范围与章节内容" defaultExpanded={false}
-          expandRequest={yuketangScopeJumpRequest}>
-          <YuketangContentPanel config={config} videos={videos} desktop={desktop}
-            busy={Boolean(busy)} connected={platforms.yuketang.status==="connected"}
-            dirty={scopeDirty} hasSession={hasYuketangSession} hasSign={hasYuketangSign}
-            onChange={updateConfiguration} onSave={()=>void saveYuketangScope()}
-            onShowVideos={()=>void showVideos()}/>
-        </CollapsibleSection>}
+        {accountContent}
       </SettingsDialog>
     </div>;
   };
@@ -860,7 +876,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         ?runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable).length:null}
       currentPlatform={headerPlatform?platformNames[headerPlatform]:undefined}
       currentPlatformStatus={headerPlatform?platforms[headerPlatform].status:undefined}
-      courseOptions={headerPlatform?platforms[headerPlatform].courses.filter(course=>!course.stale).map(course=>({id:course.course_id,title:course.title})):[]}
+      courseOptions={headerPlatform&&platforms[headerPlatform].status==="connected"?platforms[headerPlatform].courses.filter(course=>!course.stale).map(course=>({id:course.course_id,title:course.title})):[]}
       onCourseSelect={id=>{
         if(!id){setSelectedCourse(null);return;}
         const course=courses.find(course=>course.platform===headerPlatform&&course.course_id===id&&!course.stale);

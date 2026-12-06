@@ -4,23 +4,14 @@ const fs=require("node:fs");
 const path=require("node:path");
 const source=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 
-test("platform toolbar keeps account and sync controls in one ordered row without legacy platform settings",()=>{
-  const app=source("App.tsx");
-  const css=source("style.css");
-  const start=app.indexOf('className="sf-platform-toolbar actions"');
-  const split=app.indexOf('className="sf-platform-split"',start);
-  const block=app.slice(start,split);
-  assert.ok(block.length>0);
-  const account=block.indexOf("账号与连接"),sync=block.indexOf("同步课程列表");
-  assert.ok(account>=0&&sync>account,"account and synchronization remain together");
-  assert.doesNotMatch(block,/平台设置|sf-platform-settings-action/,"the obsolete platform-wide settings destination is removed");
-  assert.doesNotMatch(block,/打开课程列表/,"the platform landing already contains the course list");
-  assert.match(block,/role="group" aria-label="平台操作"/);
-  assert.doesNotMatch(block,/>平台设置</);
-  assert.match(css,/\.sf-shell \.sf-platform-toolbar\.actions\{[\s\S]*?flex-wrap:nowrap/);
-  assert.match(css,/\.sf-shell \.sf-platform-toolbar\.actions>button\{[\s\S]*?white-space:nowrap/);
-  assert.match(css,/\.sf-shell \.sf-platform-toolbar\.actions>button:first-child\{margin-left:auto\}/);
-  assert.match(css,/overflow-x:auto/);
+test("authentication and connected course controls are separate",()=>{
+  const app=source("App.tsx"),list=source("ui/PlatformCourseList.tsx");
+  const landing=app.slice(app.indexOf("const renderPlatformDetail="),app.indexOf("async function configureFromPanel"));
+  assert.match(landing,/<PlatformAuthView/);
+  assert.match(landing,/<SettingsDialog open=/);
+  assert.match(list,/sf-master-account-action/);
+  assert.match(list,/sf-platform-sync-action/);
+  assert.doesNotMatch(landing,/sf-platform-toolbar|平台设置/);
 });
 
 test("platform account and classroom scope stay inside the platform workspace; parameters stay course-scoped",()=>{
@@ -29,7 +20,8 @@ test("platform account and classroom scope stay inside the platform workspace; p
   assert.doesNotMatch(app,/renderPlatformSettings|platform-settings|sf-platform-settings-page|sf-settings-menu/);
   assert.match(app,/function openPlatformAccount\(platform:Platform\)/);
   const landing=app.slice(app.indexOf("const renderPlatformDetail="),app.indexOf("async function configureFromPanel"));
-  assert.match(landing,/<PlatformCard[\s\S]*variant="account"/);
+  assert.match(landing,/<PlatformAuthView/);
+  assert.match(landing,/<SettingsDialog open=/);
   assert.match(landing,/platformLoginExpanded\[platform\]/);
   assert.match(landing,/<YuketangContentPanel/);
   assert.match(landing,/id="platform:yuketang:content"/);

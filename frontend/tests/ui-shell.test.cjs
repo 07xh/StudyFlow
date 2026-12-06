@@ -64,8 +64,9 @@ test("platform task and original runtime APIs are retained", () => {
   assert.doesNotMatch(app,/<ZhidaoOfficialPlayerPanel/);
   assert.match(app,/<LegacyPlaybackPanel platform="zhidao"/);
   assert.match(app,/<YuketangTaskArea courses=\{platforms\.yuketang\.courses\}/);
-  assert.match(app,/!selected&&platformLoginExpanded\[platform\]&&<PlatformCard/);
-  assert.match(app,/onToggleLogin=\{\(\)=>setPlatformLoginExpanded\(previous=>\(\{\.{3}previous,\[platform\]:false\}\)\)\}/);
+  assert.match(app,/<PlatformAuthView/);
+  assert.match(app,/<SettingsDialog open=\{platformLoginExpanded\[platform\]\}/);
+  assert.match(app,/onClose=\{\(\)=>setPlatformLoginExpanded\(previous=>\(\{\.{3}previous,\[platform\]:false\}\)\)\}/);
   assert.doesNotMatch(app,/openLegacyZhidao|openZhidao\(/);
   const yuketang=read("src/components/YuketangTaskArea.tsx");
   assert.match(yuketang,/<LegacyPlaybackPanel platform="yuketang"/);
@@ -108,7 +109,8 @@ test("platform login is available inline before course selection and worker stat
   const end=app.indexOf("async function configureFromPanel",start);
   const detail=app.slice(start,end);
   assert.ok(start>=0&&end>start);
-  assert.match(detail,/<PlatformCard[\s\S]*variant="account"/);
+  assert.match(detail,/<PlatformAuthView/);
+  assert.match(detail,/<SettingsDialog open=/);
   assert.match(detail,/<YuketangContentPanel/);
   assert.match(detail,/renderCourses\(platform\)/);
   assert.doesNotMatch(detail,/<RuntimeTaskList/,"Platform landing must not mount a second task manager");
@@ -156,8 +158,9 @@ test("platform controls keep independent settings and per-platform login expansi
   const progress=read("src/components/ZhidaoProgressPanel.tsx");
   const yuketang=read("src/components/YuketangTaskArea.tsx");
   assert.match(app,/Record<Platform,boolean>/);
-  assert.match(app,/!selected&&platformLoginExpanded\[platform\]&&<PlatformCard/);
-  assert.match(app,/\[platform\]:!previous\[platform\]/);
+  assert.match(app,/<PlatformAuthView/);
+  assert.match(app,/<SettingsDialog open=\{platformLoginExpanded\[platform\]\}/);
+  assert.match(app,/\[platform\]:platforms\[platform\]\.status==="connected"/);
   assert.match(progress,/onChange=\{checked=>onAutoVerifyChange\(selected,checked\)\}/);
   assert.match(yuketang,/update\(id,event\.currentTarget\.checked\)/);
 });

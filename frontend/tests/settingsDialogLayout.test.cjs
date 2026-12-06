@@ -7,7 +7,8 @@ test("platform account and course parameters use their owning workspace; no lega
  assert.doesNotMatch(app,/platform-settings|renderPlatformSettings|sf-platform-settings-page/);
  assert.doesNotMatch(shell,/platform-settings/);
  assert.match(app,/function openPlatformAccount\(platform:Platform\)/);
- assert.match(app,/!selected&&platformLoginExpanded\[platform\]&&<PlatformCard/);
+ assert.match(app,/<PlatformAuthView/);
+  assert.match(app,/<SettingsDialog open=\{platformLoginExpanded\[platform\]\}/);
  assert.match(app,/id="platform:yuketang:content"/);
  assert.match(app,/className="secondary sf-course-settings-action"/);
  assert.doesNotMatch(app,/sf-course-platform-settings-action/);

@@ -87,19 +87,13 @@ export function PlatformCourseList({
         </section>)}
       </div>
       :<EmptyState icon={BookOpen}
-        title={platformCourses.length>0?"未找到匹配课程":"暂无真实课程数据"}
+        title={platformCourses.length>0?"未找到匹配课程":feedback.phase==="syncing"?"正在同步课程":feedback.phase==="failed"?"课程同步失败":feedback.phase==="synced"?"已登录 · 暂无课程":"已登录 · 等待同步"}
         description={platformCourses.length>0
           ?"可以更换搜索词。当前只显示"+platformNames[platform]+"课程。"
-          :state.status==="connected"
-            ?feedback.phase==="syncing"?"正在自动读取课程，请稍候。"
-            :feedback.phase==="failed"
-              ?"读取失败："+feedback.error+"；请使用课程列表标题旁的同步按钮重试。"
-              :"已尝试自动读取当前平台课程；如课程尚未出现，请使用课程列表标题旁的同步按钮重试。"
-            :state.status==="connecting"
-              ?"正在验证平台连接，验证通过后会自动同步真实课程。"
-              :state.status==="error"
-                ?"平台连接异常，请使用课程列表底部的账号与连接重新检查登录状态。"
-                :"请使用课程列表底部的账号与连接登录当前平台，登录通过后会自动同步真实课程。"}/>}
+          :feedback.phase==="syncing"?"正在读取课程。"
+            :feedback.phase==="failed"?"读取失败："+feedback.error+"；请使用课程列表标题旁的同步按钮重试。"
+            :feedback.phase==="synced"?"课程接口已返回空列表；可使用同步按钮重新读取。"
+            :"连接已验证，课程数据尚未确认。请使用同步按钮读取课程。"}/>}
     <div className="sf-master-footer">
       <span role="status"><i className={state.status==="connected"?"is-connected":""}/>{state.status==="connected"?"已连接":state.status==="connecting"?"连接中":state.status==="error"?"连接异常":"未连接"}</span>
       <button type="button" className="sf-master-account-action" onClick={onOpenAccount}>账号与连接</button>
