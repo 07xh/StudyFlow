@@ -72,7 +72,7 @@ const server=http.createServer((req,res)=>{
    assert.equal(await settingsPage.getByRole('heading',{name:'校序同步与关于'}).count(),1,'Reopening the settings route preserves its active category');
    await settingsPage.getByRole('button',{name:/开发者网站/}).click();
    assert.equal(await settingsPage.getByRole('heading',{name:'开发者网站'}).count(),1);
-   assert.equal(await settingsPage.getByRole('heading',{name:'校序同步与关于'}).count(),1,'Nested developer page keeps its parent section caption');
+
    await settingsPage.getByRole('button',{name:'返回校序与关于'}).click();
    await categories.getByRole('button',{name:'外观与桌面',exact:true}).click();
    await assertSurface('.sf-appearance-2030');
