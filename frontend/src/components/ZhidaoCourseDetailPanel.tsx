@@ -200,8 +200,6 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
       {items.length>0&&filteredItems.length===0&&<p>没有符合当前筛选条件的学习记录。</p>}
       {groups.map(([chapter,records])=>{
         const all=allGroups.get(chapter)??records.map(({item})=>item);
-        const completed=all.filter(item=>lessonStatus(item,kind)==="completed").length;
-        const verified=all.filter(item=>lessonStatus(item,kind)!=="unverified").length;
         const allDone=all.length>0&&all.every(item=>lessonStatus(item,kind)==="completed");
         const open=expanded[chapter]??shouldExpandChapterGroup(statusFilter,Boolean(search.trim()||chapterFilter),allDone);
         const completedGroup=statusFilter==="all"&&!search.trim()&&!chapterFilter&&allDone;
