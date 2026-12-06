@@ -10,10 +10,10 @@
 .sf-system-settings-main{display:grid;align-content:start;gap:12px;min-width:0}
 .sf-system-settings-heading{margin:0 0 0 4px;color:var(--sf-ink-2);font-size:13px;line-height:1.4;font-weight:600;letter-spacing:.01em}
 .sf-system-settings-content{min-width:0}
-.sf-system-settings-content>.settings-card{margin:0}
+.sf-system-settings-content>:is(.settings-card,.sf-system-card-2030){margin:0}
 .sf-system-settings-content .settings-card{min-width:0}
 .sf-system-settings-content :is(input,select,textarea,button){max-width:100%}
-.sf-guardrails-2030{padding:18px}
+.sf-system-card-2030{width:100%;min-width:0;padding:18px}
 .sf-guardrails-intro{margin:0 0 8px;color:var(--sf-ink-2);font-size:13px;line-height:1.6}
 .sf-guardrails-status{display:inline-flex;align-items:center;justify-content:center;flex:none;max-width:100%;padding:5px 10px;border-radius:999px;background:var(--sf-surface-2);color:var(--sf-ink-2);font-size:12px;white-space:normal;text-align:center}
 .sf-guardrails-status.is-ok{background:var(--sf-ok-soft);color:var(--sf-ok)}
@@ -33,7 +33,7 @@
  .sf-system-settings-nav{position:static;display:flex;gap:5px;overflow-x:auto;scrollbar-width:thin;padding:8px}
  .sf-system-settings-nav .sf-settings-category{width:auto;flex:0 0 auto;min-height:38px;padding:7px 9px;font-size:12px}
  .sf-system-settings-main{gap:9px}
- .sf-system-settings-content .settings-card{padding:14px}
+ .sf-system-settings-content :is(.settings-card,.sf-system-card-2030){padding:14px}
 }
 @media(max-width:460px){
  .sf-system-settings-nav .sf-settings-category{gap:6px;padding:6px 8px}
