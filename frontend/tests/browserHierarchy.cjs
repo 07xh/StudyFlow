@@ -83,15 +83,15 @@ const server=http.createServer((req,res)=>{
      'The full platform landing contains only the course library, not account or execution panels');
    const row=page.locator('.sf-platform-toolbar');
    const accountButton=page.getByRole('button',{name:'账号与连接',exact:true});
-   const settingsButton=page.getByRole('button',{name:'平台设置',exact:true});
    assert.equal(await accountButton.count(),1,'Disconnected platforms keep one account entry point');
-   assert.equal(await settingsButton.count(),1,'Platform settings remain available');
+   assert.equal(await page.getByRole('button',{name:'平台设置',exact:true}).count(),0,
+     'Platform-wide parameter settings are retired; parameters remain course-scoped');
+   assert.equal(await page.locator('.sf-course-settings-action').count(),0,
+     'Course parameter settings appear only after a course is selected');
    assert.equal(await page.getByRole('button',{name:'同步课程列表',exact:true}).count(),0,
      'A disconnected platform must not expose an unusable sync action');
    assert.ok((await accountButton.getAttribute('class')).includes('primary'),
      'Account connection is the primary action while disconnected');
-   assert.ok((await settingsButton.getAttribute('class')).includes('secondary'),
-     'Platform settings remains a secondary action');
    assert.equal(await page.getByRole('button',{name:'前往账号登录',exact:true}).count(),0,
      'The account action is not duplicated inside the empty state');
    assert.equal(await row.evaluate(element=>getComputedStyle(element).flexWrap),'wrap');
