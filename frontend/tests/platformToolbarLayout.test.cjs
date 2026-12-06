@@ -43,7 +43,7 @@ test("platform account and classroom scope stay inside the platform workspace; p
   assert.match(ykt,/view\?:"player"\|"settings"/);
   assert.match(ykt,/if\(view==="player"\)return <LegacyPlaybackPanel/);
   assert.doesNotMatch(ykt,/settingsOpen|view="both"|sf-inline-settings/);
-  assert.match(ykt,/return <section className="legacy-playback-panel sf-yuketang-settings-panel sf-course-parameter-form"/);
+  assert.match(ykt,/return <section className="sf-course-prototype-form sf-course-parameter-form sf-yuketang-settings-panel"/);
 });
 test("2.0.30 frame preserves native window controls inside the unified 52px topbar",()=>{
   const shell=source("ui/AppShell.tsx");
