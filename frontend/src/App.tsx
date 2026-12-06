@@ -666,7 +666,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         :<>
       <div className="sf-course-detail-topline">
         <div className="sf-course-context">
-          <button className="secondary sf-course-back" type="button" onClick={()=>enterCourses(course.platform)}><ArrowLeft size={15}/>课程列表</button>
+          <button className="secondary sf-course-back" type="button" onClick={()=>enterCourses(course.platform)}><ArrowLeft size={15}/>打开课程列表</button>
           <h2 title={course.title}>{course.title}</h2>
         </div>
         <div className="sf-course-top-actions">
@@ -683,7 +683,14 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
                 setYuketangCourseSettingsOpen(true);
               }
             }}>
-            <SlidersHorizontal size={15}/>{course.platform==="ucampus"?"本课监控":course.platform==="yuketang"?"参数设置":"本课参数"}
+            <SlidersHorizontal size={15}/>{course.platform==="ucampus"?"本课监控":"参数设置"}
+          </button>
+          <button className="secondary sf-course-sync-action" type="button"
+            aria-label="同步当前平台课程列表"
+            title={platforms[course.platform].status==="connected"?"同步当前平台课程列表":"请先完成平台连接"}
+            disabled={!desktop||platforms[course.platform].status!=="connected"||busy!==null||syncFeedback[course.platform].phase==="syncing"}
+            onClick={()=>void sync(course.platform,true)}>
+            <RefreshCw size={15}/>{syncFeedback[course.platform].phase==="syncing"?"课程同步中…":"同步课程列表"}
           </button>
           <button className="secondary sf-course-favorite-action" type="button"
             aria-label={isFavorite?"取消收藏":"收藏课程"} aria-pressed={isFavorite}
