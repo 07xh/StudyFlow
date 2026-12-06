@@ -162,7 +162,9 @@ const server=http.createServer((req,res)=>{
      assert.equal(await page.locator('.sf-platform-courses,.sf-platform-split,.sf-platform-detail-stage,.sf-context-progress-strip,.sf-session-footer,.sf-platform-sync-action').count(),0,
        provider.label+' must not mount an authenticated workspace before verification');
      assert.equal(await card.getByRole('button',{name:'重新检测',exact:true}).isDisabled(),true);
-     assert.equal(await card.getByText('浏览器预览无法进行真实认证，请使用桌面应用。',{exact:true}).count(),1);
+     assert.equal(await card.getByText('浏览器预览无法进行真实认证，请使用桌面应用。',{exact:true}).count(),0);
+      assert.equal(await page.locator('.sf-topbar-status,.sf-live-pill').count(),0,
+        provider.label+' unconnected auth header stays free of unrelated status pills');
      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,
        provider.label+' authentication view cannot overflow horizontally');
      assert.equal(await card.evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);

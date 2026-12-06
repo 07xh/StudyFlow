@@ -241,15 +241,15 @@ export function AppShell({
     <header className="sf-header sf-workspace-header" data-tauri-drag-region>
       <div className="sf-topbar-context" data-tauri-drag-region>
         <h1 className="sf-topbar-title" data-tauri-drag-region>{headerTitle??titles[page]}</h1>
-        {isPlatformPage&&currentPlatform&&<span className={"sf-topbar-status "+(currentPlatformStatus==="connected"?"sf-connection-confirmed":currentPlatformStatus==="error"?"sf-connection-error":"sf-connection-pending")}>
+        {isPlatformPage&&currentPlatform&&currentPlatformStatus==="connected"&&<span className="sf-topbar-status sf-connection-confirmed">
           {currentPlatformStatus==="connected"?"已连接":currentPlatformStatus==="error"?"连接异常":currentPlatformStatus==="connecting"?"连接中":"未连接"}
         </span>}
-        <span className="sf-live-pill" role="status" data-state={runningVideoCount===null?"pending":runningVideoCount>0?"active":"idle"}
+        {(!isPlatformPage||currentPlatformStatus==="connected")&&<span className="sf-live-pill" role="status" data-state={runningVideoCount===null?"pending":runningVideoCount>0?"active":"idle"}
           title="运行视频数量仅在执行器和槽位快照完整时显示">
           <span className="sf-live-pill-dot" aria-hidden="true"/>
           <button className="sf-live-pill-text" type="button" title="返回学习总览"
             aria-label={liveTaskAriaLabel} onClick={()=>onNavigate("home")}>{liveTaskStatus}</button>
-        </span>
+        </span>}
       </div>
       <div className="sf-header-actions sf-window-titlebar-actions">
         <button className="sf-cmd-trigger" type="button" title="快捷指令与搜索 (Ctrl+K)"
