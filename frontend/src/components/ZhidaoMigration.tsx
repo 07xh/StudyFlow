@@ -1,10 +1,11 @@
 import {AuthSecretInput} from "../ui/AuthSecretInput";
+import ZhidaoQrDialog from "../ZhidaoQrDialog";
 import {useRef,useState} from "react";
 import {FileJson2,ScanLine} from "lucide-react";
 import {friendlyBridgeError,request} from "../bridge";
 
-export function ZhidaoLoginPanel({desktop,busy,onOpenNative,onImported}:{
-  desktop:boolean;busy:boolean;onOpenNative:()=>void;onImported:()=>void
+export function ZhidaoLoginPanel({desktop,busy,dark,onQrVerified,onImported}:{
+  desktop:boolean;busy:boolean;dark:boolean;onQrVerified:()=>void;onImported:()=>void
 }){
   const [cookieMode,setCookieMode]=useState(false);
   const [cookie,setCookie]=useState("");
@@ -41,17 +42,20 @@ export function ZhidaoLoginPanel({desktop,busy,onOpenNative,onImported}:{
         </label>
         <p className="sf-auth-hint">导入前会通过知到 CAS 接口验证会话有效性；失败不会覆盖本机原有登录。</p>
       </div>:<div className="sf-auth-visual">
-        <span className="sf-auth-glyph"><ScanLine size={28}/></span>
+        {desktop&&!busy?<ZhidaoQrDialog inline dark={dark} onClose={()=>{}} onVerified={onQrVerified}/>:
+          <div className="sf-auth-qr-inline">
+            <div className="sf-auth-qr-image-area"><div className="sf-auth-qr-placeholder"><ScanLine size={38}/></div></div>
+            <button className="primary sf-auth-main-action" type="button" disabled><ScanLine size={15}/>开始扫码登录</button>
+          </div>}
         <p className="sf-auth-hint">使用知到 App 扫一扫，扫码后临时图片自动清除</p>
       </div>}
-      <div className="sf-auth-actions">
+      {cookieMode&&<div className="sf-auth-actions">
         {message&&<p role="status" className="sf-auth-hint">{message}</p>}
-        {cookieMode?<><button className="primary sf-auth-main-action" type="button" disabled={locked||!cookie.trim()}
+        <button className="primary sf-auth-main-action" type="button" disabled={locked||!cookie.trim()}
           onClick={()=>void importCookie(cookie,"text")}>{importing?"核验中":"验证并连接"}</button>
-          <button className="sf-auth-link" type="button" disabled={locked}
-            onClick={()=>fileInput.current?.click()}><FileJson2 size={15}/>或导入本机 Cookie JSON 文件</button></>:
-          <button className="primary sf-auth-main-action" type="button" disabled={locked} onClick={onOpenNative}><ScanLine size={16}/>开始扫码登录</button>}
-      </div>
+        <button className="sf-auth-link" type="button" disabled={locked}
+          onClick={()=>fileInput.current?.click()}><FileJson2 size={15}/>或导入本机 Cookie JSON 文件</button>
+      </div>}
     </div>
         <input ref={fileInput} type="file" accept=".json,application/json"
           aria-label="选择本机 ZHS Cookie JSON 文件"

@@ -18,7 +18,6 @@ import {initialPlatforms} from "./platforms";
 import {invalidateCourseSync,newCourseSyncCheckpoint,shouldStartCourseSync} from "./courseAutoSync";
 import {mergeZhidaoEvidence} from "./progressMerge";
 import {useZhidaoAutoVerify} from "./zhidaoAutoVerify";
-import ZhidaoQrDialog from "./ZhidaoQrDialog";
 import {LegacyPlaybackPanel} from "./components/LegacyPlaybackPanel";
 import {YuketangTaskArea} from "./components/YuketangTaskArea";
 import {YuketangCourseDetailPanel,resetYuketangVerification,verifyYuketangPlayedVideo,verifyYuketangCourse,getYuketangVideoSummary,subscribeYuketangVerification,getYuketangVerificationRevision} from "./components/YuketangCourseDetailPanel";
@@ -142,7 +141,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const configurationRevision=useRef(0);
   const [clearDialogOpen,setClearDialogOpen]=useState(false);
   const [clearLogsOpen,setClearLogsOpen]=useState(false);
-  const [qrOpen,setQrOpen]=useState(false);
   const [videos,setVideos]=useState<Video[]>([]);
   const [config,setConfig]=useState<Config>(emptyConfiguration);
   const [courseQueries,setCourseQueries]=useState<Record<Platform,string>>({zhidao:"",yuketang:"",xuexitong:"",ucampus:""});
@@ -536,8 +534,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     setCourseLogsOpen(false);setSelectedCourse(course);setPage("platform-"+course.platform as Page);
   }
   function renderPlatformLogin(platform:Platform,mode:"auth"|"reauth"|"logout"){
-    if(platform==="zhidao")return <>{mode!=="logout"&&<ZhidaoLoginPanel desktop={desktop} busy={Boolean(busy)}
-      onOpenNative={()=>setQrOpen(true)}
+    if(platform==="zhidao")return <>{mode!=="logout"&&<ZhidaoLoginPanel desktop={desktop} busy={Boolean(busy)} dark={dark}
+      onQrVerified={()=>{invalidatePlatform("zhidao");recordEvent("知到","扫码登录","success","知到服务端验证通过");void refresh().then(()=>setNotice(previous=>previous||"知到登录已通过服务端核验。"));}}
       onImported={()=>{invalidatePlatform("zhidao");recordEvent("知到","导入 Cookie","success","服务器已确认会话");void refresh();}}/>}
       {mode!=="auth"&&<ZhidaoAccountTools desktop={desktop} dark={dark} onDataChanged={()=>{invalidatePlatform("zhidao",true);void refresh();}}/>}</>;
     if(platform==="yuketang")return <YuketangLoginPanel config={config}
@@ -943,11 +941,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     <ReleaseNotesDialog state={releaseChangelog.dialog} dark={dark} onClose={releaseChangelog.close}
       onRetry={releaseChangelog.retry}
       onOpenUpdates={()=>{releaseChangelog.close();openSystemSettings("updates");}}/>
-    {qrOpen&&<ZhidaoQrDialog dark={dark} onClose={()=>setQrOpen(false)}
-      onVerified={()=>{setQrOpen(false);
-        invalidatePlatform("zhidao");
-        recordEvent("知到","扫码登录","success","知到服务端验证通过");
-        void refresh().then(()=>setNotice(previous=>previous||"知到登录已通过服务端核验。"));}}/>}
     <ConfirmDialog open={clearLogsOpen} dark={dark} danger
       title="清空本机操作记录？"
       description="将删除学序保存在本机的操作与核验记录。"
