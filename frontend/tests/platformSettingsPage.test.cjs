@@ -40,7 +40,7 @@ test("all four platform settings routes are wired to the platform-owned settings
   assert.match(shell,new RegExp('"platform-settings-'+id+'":"平台设置"'));
  }
  assert.match(app,/onClick=\{\(\)=>openPlatformSettings\(platform\)\}>平台设置<\/button>/);
- assert.match(app,/page==="platform-settings-yuketang"\?"yuketang"/);
+ assert.match(app,/page==="platform-yuketang"\|\|page==="platform-settings-yuketang"\?"yuketang"/);
 });
 
 test("Yuketang platform defaults and advanced management reuse the existing real settings and scope components",()=>{
