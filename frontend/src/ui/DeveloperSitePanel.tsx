@@ -13,7 +13,6 @@ export function DeveloperSitePanel({desktop,onBack}:{desktop:boolean;onBack?:()=
     <div className="sf-developer-site-hero">
       <div className="sf-developer-site-icon" aria-hidden="true"><Globe2 size={25}/></div>
       <span className="sf-developer-site-overline">STUDYFLOW · 开发者</span>
-      <h3>开发者网站</h3>
       <p>这里是学序 StudyFlow 的开发者网站入口。你可以通过独立网站进一步了解开发者及其其他项目。</p>
     </div>
     <div className="sf-developer-site-card">
