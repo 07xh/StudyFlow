@@ -200,8 +200,9 @@ function legacyStatus(platform){
        assert.equal(await drawer.locator('input[type="range"]').count(),1,'ZHS request speed uses a range slider');
        assert.equal(await drawer.getByText('高级运行限制',{exact:true}).count(),1,'ZHS advanced limits remain folded');
      }else if(provider.key==='yuketang'){
+       const scenePresets=drawer.locator('.sf-course-quick-presets');
        for(const label of ['保守稳妥','平衡效率','自定义'])
-         assert.equal(await drawer.getByRole('button',{name:label,exact:true}).count(),1,
+         assert.equal(await scenePresets.getByRole('button',{name:label,exact:true}).count(),1,
            'Yuketang scene preset: '+label);
        for(const label of ['1×','1.5×','2×'])
          assert.equal(await drawer.getByRole('button',{name:label,exact:true}).count(),1,
