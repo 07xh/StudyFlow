@@ -9,13 +9,13 @@ const zIndex=(css,selector)=>{
   return Number(match[1]);
 };
 
-test("Zhidao QR login stays above confirmation dialogs while platform settings remains a route",()=>{
+test("Zhidao QR login stays above confirmation dialogs while platform account remains inline",()=>{
   const qr=source("ZhidaoQrDialog.tsx");
   const app=source("App.tsx");
   const css=source("ui/foundation.css");
   assert.match(app,/onOpenNative=\{\(\)=>setQrOpen\(true\)\}/);
-  assert.doesNotMatch(app,/<SettingsDialog open=\{platformSettingsOpen===platform\}/);
-  assert.match(app,/page==="platform-settings"&&platformSettingsOpen&&renderPlatformSettingsPage/);
+  assert.doesNotMatch(app,/platform-settings|renderPlatformSettings|sf-platform-settings-page/);
+  assert.match(app,/!selected&&platformLoginExpanded\[platform\]&&<PlatformCard/);
   assert.match(qr,/import \{createPortal\} from "react-dom"/);
   assert.match(qr,/createPortal\(<div className="qr-backdrop"/);
   assert.match(qr,/<\/div>,document\.body\)/);

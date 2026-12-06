@@ -7,7 +7,9 @@ const source=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 test("platform toolbar keeps account and sync controls in one ordered row without legacy platform settings",()=>{
   const app=source("App.tsx");
   const css=source("style.css");
-  const block=app.slice(app.indexOf('className="sf-platform-toolbar actions"'),app.indexOf('      <div className="sf-platform-split">'));
+  const start=app.indexOf('className="sf-platform-toolbar actions"');
+  const split=app.indexOf('className="sf-platform-split"',start);
+  const block=app.slice(start,split);
   assert.ok(block.length>0);
   const account=block.indexOf("账号与连接"),sync=block.indexOf("同步课程列表");
   assert.ok(account>=0&&sync>account,"account and synchronization remain together");

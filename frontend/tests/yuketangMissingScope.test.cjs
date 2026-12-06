@@ -101,7 +101,6 @@ test('scope shortcut opens a previously collapsed section and preserves entered 
       field('课堂 ID').props.onChange({target:{value:'123'}});
       field('学校 ID').props.onChange({target:{value:'456'}});
     });
-    await act(async()=>button('账号与连接').props.onClick());
     const newInputs=view.root.findAllByType('input').filter(n=>n.props.type==='password');
     assert.equal(newInputs[0].props.value,'sample-session');
     assert.equal(newInputs[1].props.value,'sample-csrf');

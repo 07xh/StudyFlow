@@ -30,14 +30,12 @@ test('classroom scope saves in its own section without resending credentials or 
   await act(async()=>{view=create(React.createElement(App));});
   act(()=>shell.onNavigate('platform-yuketang'));
   assert.equal(view.root.findAllByType('input').some(n=>n.props.value==='11'),false,
-    'Classroom scope must not be rendered on the platform course home');
-  const settingsAction=view.root.findAllByType('button').find(n=>words(n)==='平台设置');
-  assert.ok(settingsAction,'Platform settings must remain directly accessible');
-  act(()=>settingsAction.props.onClick());
-  const advanced=view.root.findAllByType('button').find(n=>words(n)==='高级管理');
-  assert.ok(advanced);
-  act(()=>advanced.props.onClick());
-  assert.equal(view.root.findAllByType('input').find(n=>n.props.value==='11').props.type,'text');
+    'Classroom scope stays hidden while the inline account panel is collapsed');
+  const accountAction=view.root.findAllByType('button').find(n=>words(n)==='账号与连接');
+  assert.ok(accountAction,'Account controls are opened from the platform workspace');
+  act(()=>accountAction.props.onClick());
+  assert.equal(view.root.findAllByType('input').find(n=>n.props.value==='11').props.type,'text',
+    'classroom scope is nested inside the expanded account panel');
   act(()=>view.root.findAllByType('input').find(n=>n.props.value==='11').props.onChange({target:{value:'33'}}));
   const button=label=>view.root.findAllByType('button').find(n=>words(n)===label);
   assert.equal(button('保存课堂范围').props.disabled,false);
