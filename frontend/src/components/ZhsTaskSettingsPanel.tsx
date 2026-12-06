@@ -336,6 +336,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
                   </div>
                 </div>
               </div>
+            </div>
             <details className="sf-course-setting-advanced">
               <summary>并发运行说明</summary>
               <p className="sf-course-setting-note">{options.parallel_mode==="resources"
