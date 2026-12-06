@@ -271,6 +271,11 @@
 }
 .sf-shell .sf-course-top-actions>.secondary svg{width:15px;height:15px;flex:none}
 .sf-shell .sf-course-parameter-form{container-type:inline-size;min-width:0}
+@container(max-width:380px){
+  .sf-shell .sf-xxt-runtime .sf-course-inline-fields>label:not(.sf-check){display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+  .sf-shell .sf-xxt-runtime .sf-course-inline-fields>label>:is(input[type="number"],select){width:100%}
+  .sf-shell .sf-xxt-runtime .sf-course-inline-fields>label>input[type="number"]{width:var(--sf-course-number-width)}
+}
 
 
 /* Zero-course platform pages use one focused empty state instead of an empty
