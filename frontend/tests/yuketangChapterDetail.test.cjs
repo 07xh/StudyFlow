@@ -218,10 +218,8 @@ test("Rain Classroom shares search and chapter controls with Zhidao",async()=>{
   ]));
   let view;
   await act(async()=>{view=create(React.createElement(Panel,props));});
-  const findButton=label=>view.root.findAllByType("button")
-    .find(button=>button.props["aria-label"]===label);
-  await act(async()=>{findButton("搜索学习记录").props.onClick();});
-  const input=view.root.findByType("input");
+  const input=view.root.findByProps({"aria-label":"筛选章节与学习内容"});
+  assert.equal(input.props.placeholder,"筛选章节…");
   await act(async()=>{input.props.onChange({target:{value:"视频b"}});});
   let out=JSON.stringify(view.toJSON());
   assert.doesNotMatch(out,/视频a/);
