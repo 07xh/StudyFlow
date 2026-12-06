@@ -180,5 +180,6 @@ test("three editable platform drawers share the same prototype quick-preset cont
  assert.match(zhs,/id:"single",label:"单路"/);
  assert.match(zhs,/section==="advanced"&&<>\s*<details className="sf-course-setting-advanced">/);
  assert.match(ykt,/id:"default",label:"默认 · 1\.5×"/);
- assert.match(xxt,/仅覆盖本课设置，不改写学习通全局预设/);
+ assert.match(xxt,/启动时会同步保存到本机默认预设/);
+ assert.match(xxt,/\[desktop,course\.course_id\]/);
 });

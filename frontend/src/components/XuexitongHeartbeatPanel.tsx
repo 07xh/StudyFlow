@@ -140,6 +140,10 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   useEffect(()=>{
     if(!desktop)return;
     let active=true;
+    // Course-level edits are transient. A different course starts from the
+    // latest saved local preset instead of inheriting the previous course's draft.
+    speedEdited.current=false;jobsEdited.current=false;
+    setInstant(false);setMediaType("all");
     void request<XuexitongSettings>({operation:"xuexitong.settings.get"})
       .then(settings=>{
         if(active){
@@ -148,7 +152,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         }
       }).catch(()=>{});
     return ()=>{active=false;};
-  },[desktop]);
+  },[desktop,course.course_id]);
 
   const validConfig=Number.isFinite(speed)&&speed>=0.25&&speed<=2
     &&Number.isInteger(jobs)&&jobs>=1&&jobs<=4;
@@ -253,7 +257,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             setSpeed(preset.speed);setJobs(preset.jobs);
           }}
           disabled={running||busy||!desktop}
-          description="快捷调整本课速度和并发；仅覆盖本课设置，不改写学习通全局预设。"/>
+          description="快捷调整本次启动速度和并发；启动时会同步保存到本机默认预设。"/>
         <div className="sf-course-setting-group">
           <div className="sf-course-setting-row">
             <div className="sf-course-setting-copy">
