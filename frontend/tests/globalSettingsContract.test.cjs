@@ -23,7 +23,10 @@ test("system settings is a dedicated 2.0.30 workspace route, not a floating moda
  for(const label of ["外观与桌面","心跳与护栏","版本与更新","校序与关于"])assert.ok(view.includes(label));
  assert.match(view,/aria-label="系统设置分类"/);
  assert.match(css,/grid-template-columns:236px minmax\(0,1fr\)/);
- assert.match(css,/@media\(max-width:760px\)/);
+ assert.match(css,/grid-template-columns:minmax\(0,1fr\)/);
+ assert.match(css,/@media\(min-width:1024px\)/);
+ assert.match(css,/\.sf-system-settings-nav\{display:grid/);
+ assert.doesNotMatch(css,/@media\(max-width:760px\)/);
  assert.doesNotMatch(shell,/settingsOpen/);
 });
 test("guardrails view exposes only real read-only runtime and verification state",()=>{
