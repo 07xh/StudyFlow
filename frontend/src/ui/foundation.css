@@ -1889,3 +1889,7 @@
 .sf-engine-overview-footer{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;color:var(--sf-ink-3);font-size:11px}
 @media(max-width:1100px){.sf-engine-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.sf-engine-overview-stats{grid-template-columns:1fr}.sf-engine-overview-event{grid-template-columns:auto minmax(0,1fr)}.sf-engine-overview-event>button{grid-column:2;justify-self:start}}
+
+.sf-v2-shell .sf-live-pill-text{min-width:0;max-width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.sf-v2-shell .sf-live-pill-text:hover{color:var(--sf-ink)}
+.sf-v2-shell .sf-live-pill-text:focus-visible{outline:2px solid var(--sf-accent);outline-offset:3px;border-radius:4px}

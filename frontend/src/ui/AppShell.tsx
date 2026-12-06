@@ -90,6 +90,8 @@ export function AppShell({
 
   const liveTaskStatus=runningVideoCount===null?"运行视频数待核验":
     runningVideoCount===0?"当前无运行视频":"正在运行 "+runningVideoCount+" 个视频";
+  const liveTaskAriaLabel=runningVideoCount===null?"运行状态待核验，返回学习总览":
+    runningVideoCount===0?"当前无运行视频，返回学习总览":"正在运行 "+runningVideoCount+" 个视频，返回学习总览";
   const commands:CommandEntry[]=[
     ...workspaceNavigation.concat(platformNavigation).map(item=>({id:item.id,category:"功能页面" as const,title:titles[item.id],description:"打开 "+item.label,onRun:()=>onNavigate(item.id)})),
     {id:"engine",category:"功能页面" as const,title:"运行与诊断",description:"查看运行任务、执行记录和操作日志",onRun:()=>onNavigate("engine")},
@@ -247,9 +249,10 @@ export function AppShell({
           {currentPlatformStatus==="connected"?"已连接":currentPlatformStatus==="error"?"连接异常":currentPlatformStatus==="connecting"?"连接中":"未连接"}
         </span>}
         <span className="sf-live-pill" role="status" data-state={runningVideoCount===null?"pending":runningVideoCount>0?"active":"idle"}
-          title="运行视频数量仅在执行器和槽位快照完整时显示" aria-label={liveTaskStatus}>
+          title="运行视频数量仅在执行器和槽位快照完整时显示">
           <span className="sf-live-pill-dot" aria-hidden="true"/>
-          <span className="sf-live-pill-text" aria-live="polite">{liveTaskStatus}</span>
+          <button className="sf-live-pill-text" type="button" title="返回学习总览"
+            aria-label={liveTaskAriaLabel} onClick={()=>onNavigate("home")}>{liveTaskStatus}</button>
         </span>
       </div>
       <div className="sf-header-actions sf-window-titlebar-actions">
