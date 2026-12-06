@@ -269,8 +269,8 @@ export function AppShell({
           <span className="sf-engine-status-head">
             <span className={"sf-engine-status-dot is-"+engineStatus} aria-hidden="true"/>
             <strong>{engineStatus==="ready"?"本地引擎正常":engineStatus==="unavailable"?"执行器状态异常":
-              engineStatus==="desktop-only"?"Windows 桌面端可用":"正在核验本地引擎"}</strong>
-            <span className="sf-engine-status-count">{runningTaskCount===null?"待核验":runningTaskCount+" 项"}</span>
+              engineStatus==="desktop-only"?"桌面端可用":"正在核验本地引擎"}</strong>
+            <span className="sf-engine-status-count">{engineStatus==="desktop-only"?"—":runningTaskCount===null?"待核验":runningTaskCount+" 项"}</span>
           </span>
           {engineDetail&&<small>{engineDetail}</small>}
         </button>

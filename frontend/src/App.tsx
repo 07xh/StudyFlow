@@ -949,7 +949,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       favoriteCourses={favoriteCourses.map(course=>({id:favoriteCourseKey(course),title:course.title}))}
       onFavoriteCourseSelect={id=>{const course=favoriteCourses.find(item=>favoriteCourseKey(item)===id);if(course)inspectCourse(course);}}
       engineStatus={!desktop?"desktop-only":!consentAccepted||runtime.loading||runtime.tasks.length!==3?"checking":runtime.tasks.some(task=>task.unavailable)?"unavailable":"ready"}
-      engineDetail={!desktop?"仅 Windows 桌面端可用":!consentAccepted?"等待首次授权":runtime.loading?"正在读取执行器状态":
+      engineDetail={!desktop?"浏览器预览不连接本地引擎":!consentAccepted?"等待首次授权":runtime.loading?"正在读取执行器状态":
         runtime.tasks.length!==3?"执行器状态尚未完整返回":runtime.tasks.some(task=>task.unavailable)?"部分执行器状态不可用":runtime.tasks.length+" 个执行器已核验"}
       onNavigate={next=>guardSettingsNavigation(()=>{
       if(next==="platform-zhidao"){goPlatform("zhidao");return;}

@@ -23,6 +23,9 @@ const server=http.createServer((req,res)=>{
    assert.ok(Math.abs(header.y)<1&&Math.abs(header.height-52)<2,'The single workspace topbar must be 52px high');
    assert.ok(header.x>=rail.x+rail.width-1,'Header must occupy the content column');
    const pageTitle=page.locator('.sf-topbar-title');
+   assert.equal(await page.locator('.sf-sidebar-brand-copy small').evaluate(element=>getComputedStyle(element).whiteSpace),'nowrap',
+     'The compact desktop brand subtitle must stay on one line');
+
    assert.equal(await pageTitle.evaluate(element=>getComputedStyle(element).whiteSpace),'nowrap','Topbar page title cannot wrap into a clipped second line');
    assert.equal(await pageTitle.evaluate(element=>element.scrollWidth<=element.clientWidth+1),true,'Topbar page title must remain clipped safely at supported window widths');
    assert.equal(await page.locator('.sf-settings-button').count(),1,'System settings must have one navigation entry');

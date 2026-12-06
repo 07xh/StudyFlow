@@ -1837,3 +1837,24 @@
 .sf-v2-shell .sf-floating-nav .sf-sidebar-group-link.active{color:var(--sf-accent-text);background:var(--sf-accent-soft);font-weight:650}
 .sf-v2-shell .sf-sidebar-brand-toggle.sf-sidebar-collapse-btn{margin:0;color:var(--muted)}
 .sf-v2-shell .sf-sidebar-brand-mark{cursor:default}
+
+
+/* Keep the prototype brand line and status card readable at compact desktop widths. */
+@media(max-width:900px){
+  .sf-v2-shell .sf-sidebar-brand{gap:5px;padding-inline:2px}
+  .sf-v2-shell .sf-sidebar-brand-mark{width:30px;height:30px}
+  .sf-v2-shell .sf-sidebar-brand-copy small{white-space:nowrap;font-size:10px;letter-spacing:0}
+  .sf-v2-shell .sf-sidebar-brand-toggle{width:24px;height:24px}
+  .sf-v2-shell .sf-engine-status-head strong{font-size:10px}
+  .sf-v2-shell .sf-engine-status-count{font-size:9px}
+}
+@media(max-width:680px){
+  .sf-v2-shell .sf-floating-nav{padding-inline:4px}
+  .sf-v2-shell .sf-sidebar-brand{gap:4px;justify-content:center;padding-inline:0}
+  .sf-v2-shell .sf-sidebar-brand-mark{width:28px;height:28px}
+  .sf-v2-shell .sf-sidebar-brand-toggle{width:22px;height:22px}
+  .sf-v2-shell .sf-sidebar-group-link,.sf-v2-shell .sf-sidebar-section-label{display:none}
+  .sf-v2-shell .sf-engine-status-head strong,.sf-v2-shell .sf-engine-status-count,.sf-v2-shell .sf-engine-status-card small{display:none}
+  .sf-v2-shell .sf-engine-status-card{padding:8px 2px}
+  .sf-v2-shell .sf-engine-status-head{justify-content:center}
+}
