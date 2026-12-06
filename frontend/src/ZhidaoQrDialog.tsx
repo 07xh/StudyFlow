@@ -91,13 +91,15 @@ export default function ZhidaoQrDialog({dark,onClose,onVerified,inline=false}:Pr
   };
   const image=state.image_png_base64;
   const showImage=(state.stage==="ready"||state.stage==="requesting")&&Boolean(image);
+  const inlineStatus=state.stage==="idle"||state.stage==="requesting"?"正在获取二维码…":
+    state.stage==="ready"&&!image?"二维码图片尚未生成":labels[state.stage];
   if(inline)return <div className="sf-auth-qr-inline">
     <div className="sf-auth-qr-image-area">
       {showImage
         ?<img className="sf-auth-qr-image" src={"data:image/png;base64,"+image} alt="本次知到登录二维码" draggable={false}/>
-        :<div className="sf-auth-qr-placeholder"><ShieldCheck size={38}/><span>{state.stage==="idle"?"正在获取二维码…":labels[state.stage]}</span></div>}
+        :<div className="sf-auth-qr-placeholder"><ShieldCheck size={38}/></div>}
     </div>
-    {state.stage!=="ready"&&<p className="sf-auth-qr-stage" role="status">{labels[state.stage]}</p>}
+    {(state.stage!=="ready"||!image)&&<p className="sf-auth-qr-stage" role="status">{inlineStatus}</p>}
     {(state.reason||message)&&<p className="sf-auth-qr-error" role="alert">{(state.reason&&reasonLabels[state.reason])||message}</p>}
     <button className="primary sf-auth-main-action" type="button"
       disabled={busy||state.stage==="idle"||state.stage==="requesting"||state.stage==="scanned"||state.stage==="confirming"||state.stage==="verified"}
