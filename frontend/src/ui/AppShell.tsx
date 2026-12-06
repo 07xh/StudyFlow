@@ -12,6 +12,7 @@ import {CommandPalette,type CommandEntry} from "./CommandPalette";
 import {NotificationCenter} from "./NotificationCenter";
 import {PageSurface} from "./PageSurface";
 import "./foundation.css";
+import "./shell-2.0.30.css";
 import "./command-palette.css";
 import "./notification-center.css";
 

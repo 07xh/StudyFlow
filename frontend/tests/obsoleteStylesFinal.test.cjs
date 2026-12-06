@@ -44,6 +44,7 @@ test("shared controls and server-evidence styles stay available", () => {
 test("retired WPF palette does not override the active desktop shell", () => {
   const style = readCss("style.css");
   const foundation = readCss("ui/foundation.css");
+  const shellCss = readCss("ui/shell-2.0.30.css");
   assert.doesNotMatch(style, /Zhidao v5\.2\.9 WPF interaction migration/);
   assert.doesNotMatch(style, /--side:#13243d/);
   assert.doesNotMatch(style, /\.nav\.active\{background:#426ac5/);
@@ -53,7 +54,7 @@ test("retired WPF palette does not override the active desktop shell", () => {
   assert.doesNotMatch(foundation, /\.sf-shell \.nav(?:[ .:{]|$)/,
     "retired generic navigation aliases must not override the 2.0.30 sidebar");
   assert.match(shell, /sf-nav-btn/);
-  assert.match(foundation, /\.sf-v2-shell \.sf-floating-nav \.nav/);
+  assert.match(shellCss, /\.sf-v2-shell \.sf-floating-nav \.nav/);
   assert.match(foundation, /\.app\.sf-shell,\.app\.sf-shell\.dark\s*\{[^}]*--subtle:var\(--sf-surface-2\)/);
   assert.doesNotMatch(foundation, /\.app\.sf-shell:not\(\.dark\)\s*\{[^}]*--subtle:/, "light mode inherits the semantic alias from the shared shell");
   assert.match(style, /\.legacy-run-state\s*\{/);
@@ -70,13 +71,14 @@ test("first-run consent sheet avoids duplicate declarations", () => {
 
 test("2.0.30 replaces obsolete navigation and overview presentation", () => {
   const foundation = readCss("ui/foundation.css");
+  const shellCss = readCss("ui/shell-2.0.30.css");
   const shell = readCss("ui/AppShell.tsx");
   const overview = readCss("ui/HomeViews.tsx");
   assert.doesNotMatch(foundation, /\.(?:sf-metric-card|sf-metric-icon|sf-metrics-grid|sf-recent-(?:row|thumb|main|title-line|track|detail|progress-label|list))(?=[^\w-]|$)/);
   assert.doesNotMatch(foundation, /\.sf-shell \.nav(?:[ .:{]|$)/,
     "legacy generic nav rules were replaced by the shared 2.0.30 sidebar");
   assert.match(shell, /sf-floating-nav/);
-  assert.ok(foundation.includes("grid-template-rows:52px minmax(0,1fr)"));
+  assert.ok(shellCss.includes("grid-template-rows:52px minmax(0,1fr)"));
   assert.match(overview, /sf-overview-stats/);
   assert.match(overview, /sf-overview-course-row/);
 });

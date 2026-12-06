@@ -94,7 +94,7 @@ test("first-run consent uses native bundled resources and blocks the desktop unt
 
 test("2.0.30 sidebar is permanent, collapsible, and retains native window settings",()=>{
  const shell=source("ui/AppShell.tsx");
- const css=source("ui/foundation.css");
+ const css=source("ui/shell-2.0.30.css");
  assert.match(shell,/<aside className="sf-sidebar-shell sf-sidebar-bg sf-floating-nav" aria-label="主导航">/);
  assert.match(shell,/sf-settings-button/);
  assert.match(shell,/setSidebarCollapsed/);
@@ -114,7 +114,7 @@ test("course details use one foldable workspace and show total progress only in 
  const simulation=source("components/LegacyPlaybackPanel.tsx");
  const log=source("components/ZhidaoActivityPanel.tsx");
  const yuketang=source("components/YuketangTaskArea.tsx");
- const css=source("ui/foundation.css");
+ const css=source("ui/foundation.css"),shellCss=source("ui/shell-2.0.30.css");
  assert.match(app,/renderCourseWorkspace/);
  assert.doesNotMatch(app,/sf-course-total-progress/);
  assert.match(app,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
@@ -137,7 +137,7 @@ test("course details use one foldable workspace and show total progress only in 
  assert.match(simulation,/sf-detail-live/);
  assert.match(css,/sf-ykt-live\.sf-detail-live \.sf-ykt-live-grid/);
  assert.match(css,/\.sf-course-workspace>section\{margin:0\}/);
- assert.match(css,/\.sf-workspace-header/);
+ assert.match(shellCss,/\.sf-workspace-header/);
  assert.match(css,/\.sf-fold-body\[hidden\]/);
  assert.match(css,/sf-zd-detail-list-expanded/);
 });

@@ -5,7 +5,7 @@ const path = require("node:path");
 const read = relative => fs.readFileSync(path.join(__dirname,"..",relative),"utf8");
 
 test("2.0.30 sidebar is persistent, collapsible and grouped around the real workspaces",()=>{
-  const shell=read("src/ui/AppShell.tsx"),css=read("src/ui/foundation.css"),tokens=read("src/ui/tokens-2.0.30.css");
+  const shell=read("src/ui/AppShell.tsx"),css=read("src/ui/shell-2.0.30.css"),tokens=read("src/ui/tokens-2.0.30.css");
   assert.match(shell,/workspaceNavigation/);
   assert.match(shell,/platformNavigation/);
   for(const page of ["home","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus"])
@@ -23,6 +23,14 @@ test("2.0.30 sidebar is persistent, collapsible and grouped around the real work
   assert.match(shell,/aria-label="主导航"/);
   assert.match(shell,/onRefresh/);
   assert.match(tokens,/--sf-accent:\s*#0062CC/);
+  for(const [platform,color] of [["xuexitong","#007AFF"],["zhidao","#34C759"],["yuketang","#5856D6"],["ucampus","#8E8E93"]])
+    assert.match(tokens,new RegExp("--sf-brand-"+platform+":\\s*"+color));
+  for(const [platform,glyph] of [["xuexitong","学"],["zhidao","知"],["yuketang","雨"],["ucampus","U"]])
+    assert.match(shell,new RegExp('"platform-'+platform+'":\\{glyph:"'+glyph+'",bg:"var\\(--sf-brand-'+platform+'\\)"'));
+  const app=read("src/App.tsx"),platformList=read("src/ui/PlatformCourseList.tsx");
+  assert.match(shell,/import "\.\/foundation\.css";\s*import "\.\/shell-2\.0\.30\.css";/);
+  assert.match(platformList,/import "\.\/workspace-2\.0\.30\.css";/);
+  assert.ok(app.indexOf('import {AppShell')<app.indexOf('import {PlatformCourseList'));
   assert.match(css,/grid-template-columns:248px minmax\(0,1fr\)/);
   assert.match(css,/grid-template-columns:68px minmax\(0,1fr\)/);
   assert.match(css,/grid-template-rows:52px minmax\(0,1fr\)/);
@@ -239,26 +247,26 @@ test("live pill belongs to the left title context, not a separate center toolbar
 
 
 test("prototype toolbar groups search, theme, activity-backed notifications, refresh and native window controls",()=>{
- const shell=read("src/ui/AppShell.tsx"),css=read("src/ui/foundation.css");
+ const shell=read("src/ui/AppShell.tsx"),shellCss=read("src/ui/shell-2.0.30.css");
  const toolbar=shell.slice(shell.indexOf('<div className="sf-header-actions sf-window-titlebar-actions"'),shell.indexOf('</header>'));
  const order=['className="sf-cmd-trigger"','aria-label={dark?','<NotificationCenter open={noticeOpen} events={activity}','aria-busy={refreshing}','className="sf-window-control-separator"'].map(value=>toolbar.indexOf(value));
  assert.ok(order.every((value,index)=>value>=0&&(index===0||value>order[index-1])));
  assert.doesNotMatch(toolbar,/全部暂停|演示模式|当前通知|sf-topbar-task-action|sf-topbar-primary-action/);
  assert.match(shell,/id:"engine",category:"功能页面" as const,title:"运行与诊断"/);
- assert.match(css,/\.sf-v2-shell \.sf-cmd-trigger\{[^}]*border-radius:999px/);
+ assert.match(shellCss,/\.sf-v2-shell \.sf-cmd-trigger\{[^}]*border-radius:999px/);
 });
 
 
 test("sidebar version shortcut opens the real updates settings route without fabricating an update badge",()=>{
  const shell=read("src/ui/AppShell.tsx");
  const app=read("src/App.tsx");
- const css=read("src/ui/foundation.css");
+ const shellCss=read("src/ui/shell-2.0.30.css");
  assert.match(shell,/onOpenUpdates\?:\(\)=>void/);
  assert.match(shell,/className="sf-sidebar-update-card"/);
  assert.match(shell,/onClick=\{onOpenUpdates\}/);
  assert.match(shell,/检查更新与查看发布记录/);
  assert.match(shell,/sf-engine-status-card/);
  assert.match(app,/onOpenUpdates=\{\(\)=>openSystemSettings\("updates"\)\}/);
- assert.match(css,/sf-sidebar-update-card/);
+ assert.match(shellCss,/sf-sidebar-update-card/);
  assert.doesNotMatch(shell,/发现新版本|有新版本/);
 });

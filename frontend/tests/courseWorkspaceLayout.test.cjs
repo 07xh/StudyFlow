@@ -5,6 +5,7 @@ const path=require("node:path");
 const read=name=>fs.readFileSync(path.join(__dirname,"../src",name),"utf8");
 const app=read("App.tsx");
 const css=read("ui/foundation.css");
+const shellCss=read("ui/shell-2.0.30.css");
 test("course workspace has one compact content heading and a back action",()=>{
  const workspace=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
  assert.match(workspace,/className="sf-course-context"/);
@@ -65,6 +66,6 @@ test("course header belongs to a single ceramic workspace rather than an isolate
 test("old card gradients and redundant direct-child toolbar rules are retired",()=>{
  assert.doesNotMatch(css,/linear-gradient\(150deg,rgba\(57,65,73/);
  assert.doesNotMatch(css,/\.sf-course-detail-topline>\.secondary/);
- assert.match(css,/\.sf-v2-shell \.sf-floating-nav\{[^}]*background:var\(--sf-sidebar\)[^}]*backdrop-filter:none/);
- assert.match(css,/\.sf-v2-shell \.sf-workspace-header\{[^}]*background:var\(--sf-topbar\)[^}]*backdrop-filter:none/);
+ assert.match(shellCss,/\.sf-v2-shell \.sf-floating-nav\{[^}]*background:var\(--sf-sidebar\)[^}]*backdrop-filter:none/);
+ assert.match(shellCss,/\.sf-v2-shell \.sf-workspace-header\{[^}]*background:var\(--sf-topbar\)[^}]*backdrop-filter:none/);
 });

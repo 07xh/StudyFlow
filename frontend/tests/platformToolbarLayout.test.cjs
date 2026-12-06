@@ -55,7 +55,7 @@ test("platform account and classroom scope stay inside the platform workspace; p
 });
 test("2.0.30 frame preserves native window controls inside the unified 52px topbar",()=>{
   const shell=source("ui/AppShell.tsx");
-  const css=source("ui/foundation.css");
+  const css=source("ui/shell-2.0.30.css");
   const windowConfig=JSON.parse(fs.readFileSync(path.join(__dirname,"..","..","src-tauri","tauri.conf.json"),"utf8"));
   const capabilities=JSON.parse(fs.readFileSync(path.join(__dirname,"..","..","src-tauri","capabilities","default.json"),"utf8"));
   assert.equal(windowConfig.app.windows[0].decorations,false,"Custom window controls require undecorated window chrome");

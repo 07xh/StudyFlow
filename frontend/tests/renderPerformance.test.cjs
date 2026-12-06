@@ -65,14 +65,15 @@ test("identical global runner polls do not rerender App subscribers; state chang
 });
 
 test("large opaque shell surfaces do not spend compositor time on blur for every frame",()=>{
-  const css=fs.readFileSync(path.join(__dirname,"../src/ui/foundation.css"),"utf8");
+  const css=fs.readFileSync(path.join(__dirname,"../src/ui/shell-2.0.30.css"),"utf8");
+  const foundation=fs.readFileSync(path.join(__dirname,"../src/ui/foundation.css"),"utf8");
   for(const selector of [".sf-v2-shell .main{",".sf-v2-shell .sf-floating-nav{",".sf-v2-shell .sf-workspace-header{"]){
     const i=css.indexOf(selector);
     assert.ok(i>=0,selector+" should exist in the active shell stylesheet");
     const block=css.slice(i,css.indexOf("}",i));
     assert.doesNotMatch(block,/backdrop-filter\s*:\s*(?!none\b)[^;\s}]/,selector+" should not continuously blur the canvas");
   }
-  assert.match(css,/@keyframes sf-zhs-progress-wait\{from\{transform:translateX\(0\)\}/,
+  assert.match(foundation,/@keyframes sf-zhs-progress-wait\{from\{transform:translateX\(0\)\}/,
     "indeterminate status animation should be compositor-driven, not left/width layout");
 });
 
