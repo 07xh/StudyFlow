@@ -429,3 +429,42 @@
   .sf-desktop-2030 .main .sf-record-toolbar .sf-record-search-field{width:100%;margin-left:0}
   .sf-desktop-2030 .main .sf-record-toolbar .sf-record-status-tabs{gap:11px}
 }
+
+
+/* Selected-course header and server evidence card follow the 2.0.30 detail hierarchy. */
+.sf-desktop-2030 .main .sf-course-context{align-items:center;min-width:0}
+.sf-desktop-2030 .main .sf-course-title-block{display:grid;gap:3px;min-width:0}
+.sf-desktop-2030 .main .sf-course-context-meta{
+  display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0;
+  color:var(--sf-ink-3);font-size:12px;line-height:1.4;
+}
+.sf-desktop-2030 .main .sf-course-evidence-chip{
+  display:inline-flex;align-items:center;gap:6px;min-height:20px;
+  padding:2px 8px;border:1px solid var(--sf-border);border-radius:999px;
+  background:var(--sf-surface-2);color:var(--sf-ink-2);
+  font-size:11px;font-weight:560;white-space:nowrap;
+}
+.sf-desktop-2030 .main .sf-course-evidence-chip::before{
+  content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor;
+}
+.sf-desktop-2030 .main .sf-course-evidence-chip.is-verified{
+  border-color:transparent;background:var(--sf-ok-soft);color:var(--sf-ok);
+}
+.sf-desktop-2030 .main .sf-course-evidence-chip.is-cached{
+  border-color:var(--sf-warn-border);background:var(--sf-warn-soft);color:var(--sf-warn);
+}
+.sf-desktop-2030 .main .sf-course-evidence-chip.is-unverified{
+  border-color:var(--sf-border);background:var(--sf-surface-2);color:var(--sf-ink-2);
+}
+.sf-desktop-2030 .main .sf-course-progress-evidence{
+  display:grid;gap:5px;min-width:0;margin:0;
+}
+.sf-desktop-2030 .main .sf-course-progress-evidence .sf-t2{min-width:0}
+.sf-desktop-2030 .main .sf-course-progress-note{
+  margin:0 4px;color:var(--sf-ink-3);font-size:12px;line-height:1.5;overflow-wrap:anywhere;
+}
+@media(max-width:700px){
+  .sf-desktop-2030 .main .sf-course-context{align-items:flex-start}
+  .sf-desktop-2030 .main .sf-course-title-block{width:100%}
+  .sf-desktop-2030 .main .sf-course-context-meta{gap:6px}
+}
