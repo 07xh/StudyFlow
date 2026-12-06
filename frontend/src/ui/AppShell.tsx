@@ -1,10 +1,9 @@
-import type {ConnectionStatus} from "../types";
+import type {ConnectionStatus,Platform} from "../types";
 import type {ActivityEntry} from "../activity";
 import type {PlatformProgressOverview} from "../presentation";
 import {useEffect,useState,type ReactNode,type Dispatch,type SetStateAction} from "react";
 import {
-  Activity,BookOpen,ChevronDown,History,LayoutDashboard,Layers3,ListChecks,
-  Maximize2,Minus,Moon,PanelLeftClose,PanelLeftOpen,RefreshCw,Search,Settings,Star,Sun,X
+  Activity,BookOpen,LayoutDashboard,Maximize2,Minus,Moon,PanelLeftClose,PanelLeftOpen,RefreshCw,Search,Settings,Star,Sun,X
 } from "lucide-react";
 import type {LucideIcon} from "lucide-react";
 import {getCurrentWindow} from "@tauri-apps/api/window";
@@ -17,13 +16,9 @@ import "./command-palette.css";
 import "./notification-center.css";
 
 export type Page="home"|"tasks"|"platforms"|"platform-zhidao"|
-  "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs"|"questionbank"|"settings"|"platform-settings";
+  "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs"|"engine"|"questionbank"|"settings"|"platform-settings";
 const workspaceNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
-  {id:"home",label:"总览与并发",icon:LayoutDashboard},
-  {id:"tasks",label:"学习任务",icon:ListChecks},
-  {id:"platforms",label:"全部平台",icon:Layers3},
-  {id:"records",label:"学习记录",icon:History},
-  {id:"logs",label:"日志中心",icon:Activity}
+  {id:"home",label:"总览与并发",icon:LayoutDashboard}
 ];
 const platformNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
   {id:"platform-xuexitong",label:"学习通",icon:BookOpen},
@@ -31,25 +26,12 @@ const platformNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
   {id:"platform-yuketang",label:"雨课堂",icon:BookOpen},
   {id:"platform-ucampus",label:"U校园",icon:BookOpen}
 ];
-const diagnosticNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
-  {id:"tasks",label:"学习任务",icon:ListChecks},
-  {id:"records",label:"学习记录",icon:History},
-  {id:"logs",label:"日志中心",icon:Activity}
-];
 const titles:Record<Page,string>={
   home:"总览与并发",tasks:"学习任务",platforms:"全部平台",
   "platform-zhidao":"知到","platform-yuketang":"雨课堂","platform-xuexitong":"学习通","platform-ucampus":"U校园",
-  records:"学习记录",logs:"日志中心",questionbank:"题库中心",settings:"系统设置","platform-settings":"平台设置"
+  records:"学习记录",logs:"日志中心",engine:"运行与诊断",questionbank:"题库中心",settings:"系统设置","platform-settings":"平台设置"
 };
 
-function readPlatformExpanded():boolean{
-  try{return window.localStorage.getItem("studyflow.nav.platform-expanded")!=="false";}
-  catch{return true;}
-}
-function readDiagnosticsExpanded():boolean{
-  try{return window.localStorage.getItem("studyflow.nav.diagnostics-expanded")==="true";}
-  catch{return false;}
-}
 export function readSidebarCollapsed():boolean{
   try{return window.localStorage.getItem("studyflow.nav.sidebar-collapsed")==="true";}
   catch{return false;}
@@ -73,6 +55,8 @@ interface Props {
   compact:boolean;children:ReactNode;
   headerTitle?:string;
   runningTaskCount?:number|null;
+  runningVideoCount?:number|null;
+  platformStatuses?:Record<Platform,ConnectionStatus>;
   currentPlatform?:string;
   currentCourseTitle?:string;
   courseProgress?:number|null;platformOverview?:PlatformProgressOverview|null;selectedCourseId?:string;
@@ -82,14 +66,12 @@ interface Props {
 export function AppShell({
   page,onNavigate,onOpenSettings,onOpenQuestionBank,favoriteCourses=[],onFavoriteCourseSelect,
   engineStatus="checking",engineDetail="",sidebarState,dark,onThemeToggle,onRefresh,
-  refreshBusy=false,refreshing=false,desktop,activity=[],notice,onDismissNotice,compact,children,headerTitle,runningTaskCount=null,
+  refreshBusy=false,refreshing=false,desktop,activity=[],notice,onDismissNotice,compact,children,headerTitle,runningTaskCount=null,runningVideoCount=null,platformStatuses,
   currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],
   onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
 }:Props){
   const localSidebarState=useState(readSidebarCollapsed);
   const [sidebarCollapsed,setSidebarCollapsed]=sidebarState??localSidebarState;
-  const [platformExpanded,setPlatformExpanded]=useState(readPlatformExpanded);
-  const [diagnosticsExpanded,setDiagnosticsExpanded]=useState(readDiagnosticsExpanded);
   const [commandOpen,setCommandOpen]=useState(false);
   const [noticeOpen,setNoticeOpen]=useState(false);
   useEffect(()=>{setNoticeOpen(false);},[page]);
@@ -105,10 +87,11 @@ export function AppShell({
     return()=>window.removeEventListener?.("keydown",openCommand);
   },[]);
 
-  const liveTaskStatus=runningTaskCount===null?"运行状态待核验":
-    runningTaskCount===0?"当前无运行任务":"正在运行 "+runningTaskCount+" 个任务";
+  const liveTaskStatus=runningVideoCount===null?"运行视频数待核验":
+    runningVideoCount===0?"当前无运行视频":"正在运行 "+runningVideoCount+" 个视频";
   const commands:CommandEntry[]=[
     ...workspaceNavigation.concat(platformNavigation).map(item=>({id:item.id,category:"功能页面" as const,title:titles[item.id],description:"打开 "+item.label,onRun:()=>onNavigate(item.id)})),
+    {id:"engine",category:"功能页面" as const,title:"运行与诊断",description:"查看运行任务、执行记录和操作日志",onRun:()=>onNavigate("engine")},
     ...(onOpenQuestionBank?[{id:"questionbank",category:"功能页面" as const,title:"题库中心",description:"打开已有题库管理界面",onRun:onOpenQuestionBank}]:[]),
     {id:"settings",category:"功能页面",title:"应用设置",description:"打开系统设置页面",onRun:onOpenSettings},
     ...(onCourseSelect?courseOptions.map(course=>({id:"course:"+course.id,category:"课程直达" as const,title:course.title,description:currentPlatform??"当前平台",onRun:()=>onCourseSelect(course.id)})):[]),
@@ -120,22 +103,9 @@ export function AppShell({
     catch{/* session remains usable */}
   },[sidebarCollapsed]);
   useEffect(()=>{
-    try{window.localStorage.setItem("studyflow.nav.platform-expanded",String(platformExpanded));}
-    catch{/* session remains usable */}
-  },[platformExpanded]);
-  useEffect(()=>{
-    try{window.localStorage.setItem("studyflow.nav.diagnostics-expanded",String(diagnosticsExpanded));}
-    catch{/* session remains usable */}
-  },[diagnosticsExpanded]);
-  useEffect(()=>{
-    if(page==="platforms"||page.startsWith("platform-"))setPlatformExpanded(true);
-    if(page==="tasks"||page==="records"||page==="logs")setDiagnosticsExpanded(true);
-  },[page]);
-
-  useEffect(()=>{
     const pageShortcuts:Record<string,Page>={
       "1":"home","2":"platform-xuexitong","3":"platform-zhidao","4":"platform-yuketang",
-      "5":"platform-ucampus","6":"questionbank","7":"tasks","8":"settings"
+      "5":"platform-ucampus","6":"questionbank","7":"engine","8":"settings"
     };
     function handleWorkspaceKeyboard(event:KeyboardEvent){
       const target=event.target instanceof HTMLElement?event.target:null;
@@ -166,7 +136,6 @@ export function AppShell({
       const next=pageShortcuts[event.key];
       if(next){
         event.preventDefault();
-        if(next.startsWith("platform-"))setPlatformExpanded(true);
         if(next==="questionbank"&&onOpenQuestionBank)onOpenQuestionBank();
         else if(next==="settings")onOpenSettings();
         else onNavigate(next);
@@ -180,15 +149,19 @@ export function AppShell({
   const isPlatformCoursePage=page==="platform-zhidao"||page==="platform-yuketang"||page==="platform-xuexitong"||page==="platform-ucampus";
   const progressValue=currentCourseTitle?courseProgress:platformOverview?.percent;
 
-  const renderItem=(item:{id:Page;label:string;icon:LucideIcon},nested=false)=>{
+  const renderItem=(item:{id:Page;label:string;icon:LucideIcon})=>{
     const style=platformStyle[item.id];
+    const platform=item.id.startsWith("platform-")?item.id.slice("platform-".length) as Platform:undefined;
+    const status=platform?platformStatuses?.[platform]:undefined;
+    const statusClass=status==="connected"?"is-connected":status==="error"?"is-error":status==="connecting"?"is-connecting":"";
     const active=page===item.id||(page==="platform-settings"&&Boolean(style)&&item.label===currentPlatform);
     return <button key={item.id} type="button" title={item.label} aria-label={item.label}
       aria-current={active?"page":undefined}
-      className={["nav","sf-nav-btn",active?"active":"",nested?"sf-subnav-item":""].filter(Boolean).join(" ")}
+      className={["nav","sf-nav-btn",active?"active":"",platform?"sf-platform-nav-item":""].filter(Boolean).join(" ")}
       onClick={()=>onNavigate(item.id)}>
       {style?<span className="sf-v2-nav-app-badge" style={{background:style.bg,color:style.fg}} aria-hidden="true">{style.glyph}</span>:<item.icon size={16} aria-hidden="true"/>}
       <span className="nav-label sf-nav-label">{item.label}</span>
+      {platform&&<span className={"sf-nav-status-dot "+statusClass} title={status==="connected"?"已连接":status==="error"?"连接异常":status==="connecting"?"连接中":"未连接"} aria-label={status==="connected"?"已连接":status==="error"?"连接异常":status==="connecting"?"连接中":"未连接"}/>}
     </button>;
   };
 
@@ -210,22 +183,10 @@ export function AppShell({
       <nav className="sf-floating-nav__nav" aria-label="主导航">
         {renderItem(workspaceNavigation[0])}
         <section className="sf-sidebar-nav-section sf-platform-nav" aria-label="学习平台">
-          <div className="sf-sidebar-section-heading">
-            <button type="button" className={["sf-sidebar-group-link","nav",page==="platforms"?"active":""] .filter(Boolean).join(" ")}
-              title="学习平台" aria-label="学习平台" aria-current={page==="platforms"?"page":undefined}
-              onClick={()=>{setPlatformExpanded(true);onNavigate("platforms");}}>
-              <span className="sf-sidebar-section-title-text">学习平台</span>
-            </button>
-            <button type="button" className="sf-nav-expand"
-              aria-label={platformExpanded?"收起学习平台":"展开学习平台"} aria-expanded={platformExpanded}
-              title={platformExpanded?"收起学习平台":"展开学习平台"}
-              onClick={()=>setPlatformExpanded(value=>!value)}>
-              <ChevronDown size={14} className={platformExpanded?"":"sf-chevron-closed"}/>
-            </button>
+          <div className="sf-sidebar-section-label">学习平台</div>
+          <div className="sf-platform-list" role="group" aria-label="学习平台入口">
+            {platformNavigation.map(child=>renderItem(child))}
           </div>
-          {platformExpanded&&<div className="sf-platform-list" role="group" aria-label="学习平台入口">
-            {platformNavigation.map(child=>renderItem(child,true))}
-          </div>}
         </section>
 
         {favoriteCourses.length>0&&<section className="sf-sidebar-nav-section sf-favorites-section" aria-label="收藏课程">
@@ -245,17 +206,9 @@ export function AppShell({
             className={["nav","sf-nav-btn",page==="questionbank"?"active":""] .filter(Boolean).join(" ")}
             title="题库中心" aria-label="题库中心" aria-current={page==="questionbank"?"page":undefined}
             onClick={onOpenQuestionBank}><BookOpen size={17}/><span className="nav-label sf-nav-label">题库中心</span></button>}
-          <div className="sf-diagnostics-nav">
-            <button type="button" className="sf-diagnostics-toggle"
-              title="运行与诊断" aria-label="运行与诊断" aria-expanded={diagnosticsExpanded}
-              onClick={()=>setDiagnosticsExpanded(value=>!value)}>
-              <Activity size={17}/><span className="nav-label">运行与诊断</span>
-              <ChevronDown size={14} className={diagnosticsExpanded?"":"sf-chevron-closed"}/>
-            </button>
-            {diagnosticsExpanded&&<div className="sf-subnav sf-diagnostics-subnav" role="group" aria-label="运行与诊断页面">
-              {diagnosticNavigation.map(child=>renderItem(child,true))}
-            </div>}
-          </div>
+          <button type="button" className={["nav","sf-nav-btn",page==="engine"?"active":""] .filter(Boolean).join(" ")}
+            title="运行与诊断" aria-label="运行与诊断" aria-current={page==="engine"?"page":undefined}
+            onClick={()=>onNavigate("engine")}><Activity size={17}/><span className="nav-label sf-nav-label">运行与诊断</span></button>
           <button type="button" className={["nav","sf-nav-btn","sf-settings-button",page==="settings"?"active is-active":""] .filter(Boolean).join(" ")}
             title="系统设置" aria-label="系统设置" aria-current={page==="settings"?"page":undefined}
             onClick={onOpenSettings}><Settings size={17}/><span className="nav-label sf-nav-label">系统设置</span></button>
@@ -267,7 +220,7 @@ export function AppShell({
           title="查看真实运行任务与诊断" aria-label={"运行与诊断："+(
             engineStatus==="ready"?"本地引擎正常":engineStatus==="unavailable"?"执行器状态异常":
             engineStatus==="desktop-only"?"Windows 桌面端可用":"正在核验本地引擎")}
-          onClick={()=>onNavigate("tasks")}>
+          onClick={()=>onNavigate("engine")}>
           <span className="sf-engine-status-head">
             <span className={"sf-engine-status-dot is-"+engineStatus} aria-hidden="true"/>
             <strong>{engineStatus==="ready"?"本地引擎正常":engineStatus==="unavailable"?"执行器状态异常":

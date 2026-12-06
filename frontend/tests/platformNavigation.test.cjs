@@ -4,22 +4,23 @@ const fs=require("node:fs");
 const path=require("node:path");
 const source=p=>fs.readFileSync(path.join(__dirname,"..","src",p),"utf8");
 
-test("2.0.30 sidebar follows the prototype groups while retaining every real route",()=>{
+test("2.0.30 sidebar follows overview → direct platforms → tools and system",()=>{
  const shell=source("ui/AppShell.tsx"),app=source("App.tsx");
- assert.match(shell,/sf-platform-nav/);
- assert.match(shell,/学习平台/);
- assert.match(shell,/sf-platform-list/);
- assert.match(shell,/platformNavigation\.map\(child=>renderItem\(child,true\)\)/);
- assert.match(shell,/diagnosticNavigation\.map\(child=>renderItem\(child,true\)\)/);
- assert.match(shell,/收藏课程/);
+ assert.match(shell,/workspaceNavigation:\{id:Page;label:string;icon:LucideIcon\}\[\]=\[\s*\{id:"home",label:"总览与并发"/);
+ assert.match(shell,/platformNavigation\.map\(child=>renderItem\(child\)\)/);
+ assert.match(shell,/sf-sidebar-section-label">学习平台/);
+ assert.match(shell,/id:"platform-xuexitong"/);
+ assert.match(shell,/id:"platform-zhidao"/);
+ assert.match(shell,/id:"platform-yuketang"/);
+ assert.match(shell,/id:"platform-ucampus"/);
+ assert.match(shell,/title="运行与诊断"/);
+ assert.match(shell,/title="题库中心"/);
+ assert.match(shell,/title="系统设置"/);
  assert.match(shell,/sf-engine-status-card/);
- assert.match(shell,/sf-sidebar-brand-toggle/);
- assert.match(app,/studyflow\.favorite-courses\.v1/);
- assert.match(app,/function toggleFavoriteCourse/);
- assert.match(app,/aria-label=\{isFavorite\?"取消收藏":"收藏课程"\}/);
+ assert.match(shell,/收藏课程/);
+ assert.match(shell,/platformStatuses/);
  assert.match(app,/onFavoriteCourseSelect=/);
- assert.doesNotMatch(shell,/aria-label="平台二级页面"/);
- assert.doesNotMatch(shell,/全部平台<\/span>/);
+ assert.doesNotMatch(shell,/sf-diagnostics-toggle|diagnosticNavigation|sf-sidebar-group-link/);
 });
 
 test("new dashboard keeps platform-owned login and task panels",()=>{
@@ -148,4 +149,23 @@ test("logout clears the selected course workspace for the affected platform",()=
  assert.match(app,/function invalidatePlatform\(platform:Platform, resetStatus = false\)/);
  assert.match(app,/resetStatus\s*\?\s*initialPlatforms\[platform\]\s*:\s*\{\.\.\.previous\[platform\],courses:\[\]\}/);
  assert.ok(app.includes('onDataChanged={()=>{invalidatePlatform("zhidao");void refresh();}}'));
+});
+
+
+test("engine workspace consolidates runtime tasks, execution records and operation logs",()=>{
+ const shell=source("ui/AppShell.tsx"),app=source("App.tsx");
+ assert.match(shell,/id:"engine",category:"功能页面"/);
+ assert.match(app,/page==="engine"&&<section className="sf-engine-workspace"/);
+ assert.match(app,/engineTab==="tasks"&&renderTasks\(\)/);
+ assert.match(app,/engineTab==="records"&&<ExecutionRecordsView/);
+ assert.match(app,/engineTab==="logs"&&<OperationLogsView/);
+ assert.match(app,/openEngineTab\("tasks"\)/);
+});
+
+test("live pill uses observed video-slot count rather than executor count",()=>{
+ const shell=source("ui/AppShell.tsx"),app=source("App.tsx");
+ assert.match(shell,/runningVideoCount/);
+ assert.match(shell,/个视频/);
+ assert.match(app,/slotsFullyObserved/);
+ assert.match(app,/item\.kind==="video"&&item\.state==="running"/);
 });

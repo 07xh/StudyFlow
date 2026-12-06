@@ -14,13 +14,26 @@ test("course workspace has one compact content heading and a back action",()=>{
  assert.match(css,/\.sf-course-context\{display:flex/);
  assert.match(css,/\.sf-course-context\{flex-basis:100%/);
 });
-test("four catalog panels share the resource heading and course-specific identity",()=>{
+test("chapter queues render directly without a redundant outer collapse shell",()=>{
  const workspace=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
- assert.equal((workspace.match(/title="课程章节与资源"/g)||[]).length,4);
- for(const platform of ["ucampus","xuexitong","yuketang"]) {
-  assert.ok(workspace.includes('key={"'+platform+'-catalog:"+course.course_id}'));
- }
- assert.ok(workspace.includes('key={"chapters:"+course.course_id}'));
+ assert.match(workspace,/<ZhidaoCourseDetailPanel/);
+ assert.match(workspace,/<UCampusCourseDetailPanel/);
+ assert.match(workspace,/<XuexitongCourseDetailPanel/);
+ assert.match(workspace,/<YuketangCourseDetailPanel/);
+ assert.doesNotMatch(workspace,/title="课程章节与资源"/);
+ assert.doesNotMatch(workspace,/CollapsibleSection id=\{scope\+"chapters"\}/);
+});
+
+test("Zhidao AI mastery is a two-mode workspace and Rain Classroom parameters use a drawer",()=>{
+ const workspace=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
+ assert.match(workspace,/sf-zhidao-mode-switch/);
+ assert.match(workspace,/视频学习/);
+ assert.match(workspace,/AI 掌握度/);
+ assert.match(workspace,/sf-mastery-workspace-layout/);
+ assert.match(workspace,/MasteryAutoPanel/);
+ assert.match(workspace,/SettingsDialog open=\{yuketangCourseSettingsOpen\} dark=\{dark\} drawer/);
+ assert.match(workspace,/view="settings" detailMode/);
+ assert.doesNotMatch(workspace,/masteryDialogCourseKey|sf-mastery-start-shortcut/);
 });
 
 test("provider course detail surfaces use the 2.0.30 workspace frame",()=>{

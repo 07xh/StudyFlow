@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import {AlertTriangle,Bell,CheckCircle2,Info,X} from "lucide-react";
 import type {ActivityEntry} from "../activity";
 
-type Filter="all"|"important";
+type Filter="all"|"important"|"read";
 type NotificationState={readIds:Set<string>;dismissedIds:Set<string>};
 const STORAGE_KEY="studyflow.notifications.v1";
 
@@ -53,7 +53,8 @@ export function NotificationCenter({open,events,notice,onToggle,onClose,onDismis
   },[open,onClose]);
   const visibleEvents=useMemo(()=>{
     const visible=events.filter(event=>!state.dismissedIds.has(event.id));
-    const filtered=filter==="important"?visible.filter(event=>event.result==="warning"):visible;
+    const filtered=filter==="important"?visible.filter(event=>event.result==="warning"):
+      filter==="read"?visible.filter(event=>state.readIds.has(event.id)):visible;
     return filtered.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
   },[events,filter,state.dismissedIds]);
   const unreadCount=events.filter(event=>!state.dismissedIds.has(event.id)&&!state.readIds.has(event.id)).length;
@@ -87,9 +88,10 @@ export function NotificationCenter({open,events,notice,onToggle,onClose,onDismis
         <div className="sf-notification-filters" role="group" aria-label="通知筛选">
           <button type="button" aria-pressed={filter==="all"} onClick={()=>setFilter("all")}>全部</button>
           <button type="button" aria-pressed={filter==="important"} onClick={()=>setFilter("important")}>重要</button>
+          <button type="button" aria-pressed={filter==="read"} onClick={()=>setFilter("read")}>已读</button>
         </div>
         <div className="sf-notification-actions">
-          <button type="button" disabled={unreadCount===0} onClick={markAllRead}>已读</button>
+          <button type="button" disabled={unreadCount===0} onClick={markAllRead}>全部已读</button>
           <button type="button" disabled={!events.some(event=>!state.dismissedIds.has(event.id))&&!hasNotice} onClick={clearNotifications}>清空</button>
         </div>
       </header>
@@ -116,7 +118,7 @@ export function NotificationCenter({open,events,notice,onToggle,onClose,onDismis
           </article>;
         })}
         {!hasNotice&&visibleEvents.length===0&&<div className="sf-notification-empty" role="status">
-          {filter==="important"?"暂无异常通知":"暂无通知记录"}
+          {filter==="important"?"暂无异常通知":filter==="read"?"暂无已读通知":"暂无通知记录"}
         </div>}
       </div>
       <footer className="sf-notification-footer">

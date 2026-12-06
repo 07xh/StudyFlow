@@ -4,6 +4,7 @@ import {friendlyBridgeError,request,type ZhidaoCourseDetail,type ZhidaoProgressS
 import type {Course} from "../types";
 import {CourseChapterGroup,CourseRecordToolbar,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
 import {ChapterDetailDrawer} from "../ui/ChapterDetailDrawer";
+import {ActivityRing} from "../ui/ActivityRing";
 
 type Props={course:Course;desktop:boolean;onCoursesUpdated?:(courses:Course[])=>void;
   /** App-scoped monitor already refreshes this course; do not duplicate a slow server read. */
@@ -211,8 +212,10 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
             const status=lessonStatus(item,kind);
             const validPercent=typeof item.progress_percent==="number"&&Number.isFinite(item.progress_percent);
             const percent=validPercent?Math.max(0,Math.min(100,item.progress_percent!)):null;
+            const confirmedPercent=currentDetail?.verified&&!currentDetail.stale?percent:null;
             return <article className="sf-zd-detail-item sf-record-item" key={index}>
               <div className="sf-zd-detail-item-head">
+                <ActivityRing pct={confirmedPercent} size={36}/>
                 <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" onClick={()=>setDrawerIndex(index)}>{item.name}</button>
                 <span className={"sf-record-status is-"+status}>
                   {kind==="ai"?(status==="completed"&&percent===null?"已达满进度":
@@ -225,11 +228,6 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
                 :"已记录 "+seconds(item.studied_seconds)+" / 总时长 "+seconds(item.duration_seconds)}
                 {currentDetail?.stale?" · 历史缓存":""}
               </small>
-              {kind==="ai"&&percent!==null&&
-                <div className="sf-zd-detail-track" role="progressbar"
-                  aria-label={item.name+"知识点进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-                  <span style={{width:percent+"%"}}/>
-                </div>}
             </article>;
           })}
         </CourseChapterGroup>;

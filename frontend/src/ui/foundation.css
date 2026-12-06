@@ -1850,3 +1850,26 @@
   .sf-v2-shell .sf-engine-status-card{padding:8px 2px}
   .sf-v2-shell .sf-engine-status-head{justify-content:center}
 }
+
+
+/* 2.0.30 preview alignment: direct platform links, unified engine and mastery workspace. */
+.sf-v2-shell .sf-sidebar-section-label{padding:9px 10px 3px;color:var(--sf-ink-3);font-size:11px;font-weight:650;letter-spacing:.045em}
+.sf-v2-shell .sf-platform-list{display:flex;flex-direction:column;gap:3px;margin-top:4px}
+.sf-v2-shell .sf-platform-nav-item{gap:9px}
+.sf-v2-shell .sf-nav-status-dot{width:7px;height:7px;flex:none;margin-left:auto;border-radius:50%;background:var(--sf-ink-3);opacity:.65}
+.sf-v2-shell .sf-nav-status-dot.is-connected{background:var(--sf-ok);opacity:1}
+.sf-v2-shell .sf-nav-status-dot.is-error{background:var(--sf-danger);opacity:1}
+.sf-v2-shell .sf-nav-status-dot.is-connecting{background:var(--sf-warn);opacity:1}
+.sf-engine-workspace{display:grid;gap:14px;min-width:0}
+.sf-engine-tabs{display:flex;flex-wrap:wrap;gap:4px;width:max-content;max-width:100%;padding:3px;border:1px solid var(--sf-border);border-radius:10px;background:var(--sf-segment-bg)}
+.sf-engine-tabs button{padding:6px 13px;border:0;border-radius:7px;background:transparent;color:var(--sf-ink-2);font-size:13px;cursor:pointer}
+.sf-engine-tabs button.is-active{background:var(--sf-segment-pill);color:var(--sf-ink);font-weight:650;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+.sf-zhidao-mode-switch{display:inline-flex;gap:3px;width:max-content;max-width:100%;padding:3px;margin-bottom:14px;border:1px solid var(--sf-border);border-radius:10px;background:var(--sf-segment-bg)}
+.sf-zhidao-mode-switch button{padding:6px 13px;border:0;border-radius:7px;background:transparent;color:var(--sf-ink-2);font-size:13px;cursor:pointer}
+.sf-zhidao-mode-switch button.is-active{background:var(--sf-segment-pill);color:var(--sf-ink);font-weight:650;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+.sf-mastery-workspace-layout{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;align-items:start;min-width:0}
+.sf-mastery-workspace-layout>*{min-width:0}
+.sf-mastery-workspace-layout .sf-mastery-auto-layout{grid-template-columns:minmax(0,1fr)}
+.sf-mastery-workspace-empty{display:grid;gap:10px;max-width:640px;padding:24px;border:1px solid var(--sf-border);border-radius:16px;background:var(--sf-surface-1)}
+.sf-mastery-workspace-empty h3,.sf-mastery-workspace-empty p{margin:0}
+@media(max-width:1100px){.sf-mastery-workspace-layout{grid-template-columns:minmax(0,1fr)}}

@@ -90,6 +90,8 @@ function readActivity():ActivityEntry[]{
 
 export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [page,setPage]=useState<Page>("home");
+  const [engineTab,setEngineTab]=useState<"tasks"|"records"|"logs">("tasks");
+  const [zhidaoWorkspaceMode,setZhidaoWorkspaceMode]=useState<"video"|"mastery">("video");
   const [systemSettingsTab,setSystemSettingsTab]=useState<SystemSettingsTab>("appearance");
   function openSystemSettings(tab?:SystemSettingsTab){
     const open=()=>{
@@ -97,6 +99,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       else if(page!=="settings")setSystemSettingsTab("appearance");
       setPlatformSettingsOpen(null);
       setZhsCourseSettingsOpen(false);
+      setYuketangCourseSettingsOpen(false);
       setPage("settings");
     };
     if(platformSettingsOpen)guardSettingsNavigation(open);
@@ -159,12 +162,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   // A course has ONE visible settings action. ZHS uses its course-scoped
   // editor; other platforms use the platform preset view.
   const [zhsCourseSettingsOpen,setZhsCourseSettingsOpen]=useState(false);
+  const [yuketangCourseSettingsOpen,setYuketangCourseSettingsOpen]=useState(false);
   const [platformSettingsSection,setPlatformSettingsSection]=useState<PlatformSettingsSection>("parameters");
   const [yuketangScopeJumpRequest,setYuketangScopeJumpRequest]=useState(0);
   const [courseLogsOpen,setCourseLogsOpen]=useState(false);
-  // Open a prominent mastery task page without mounting a second auto worker.
-  // Keep the course identity so switching courses never opens the wrong panel.
-  const [masteryDialogCourseKey,setMasteryDialogCourseKey]=useState<string|null>(null);
   const [platformLoginExpanded,setPlatformLoginExpanded]=useState<Record<Platform,boolean>>(readPlatformLoginExpanded);
   useEffect(()=>{
     try{window.localStorage.setItem(PLATFORM_LOGIN_EXPANDED_KEY,JSON.stringify(platformLoginExpanded));}
@@ -505,6 +506,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
 
   function openPlatformSettings(platform:Platform,section:PlatformSettingsSection="parameters"){
     setZhsCourseSettingsOpen(false);
+    setYuketangCourseSettingsOpen(false);
     setYuketangScopeJumpRequest(0);
     setCourseLogsOpen(false);
     setPlatformSettingsSection(section);
@@ -520,6 +522,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   }
   function enterCourses(platform:Platform){
     setZhsCourseSettingsOpen(false);
+    setYuketangCourseSettingsOpen(false);
     setCourseLogsOpen(false);
     setPlatformSettingsOpen(null);
     setSelectedCourse(null);
@@ -549,6 +552,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       });
     }
     setZhsCourseSettingsOpen(false);
+    setYuketangCourseSettingsOpen(false);
     setPlatformSettingsOpen(null);setCourseLogsOpen(false);setSelectedCourse(course);setPage("platform-"+course.platform as Page);
   }
   function renderPlatformLogin(platform:Platform){
@@ -643,7 +647,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       </>}
     </>)}
     {platformSettingsSection==="advanced"&&<div className="actions">
-      <button className="secondary" type="button" onClick={()=>{setPlatformSettingsOpen(null);setPage("tasks");}}>
+      <button className="secondary" type="button" onClick={()=>{setPlatformSettingsOpen(null);openEngineTab("tasks");}}>
         打开学习任务
       </button>
     </div>}
@@ -660,7 +664,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       </div>
       <div className="sf-platform-settings-page-actions">
         <button type="button" className="secondary" disabled={settingsDraft.saving}
-          onClick={()=>guardSettingsNavigation(()=>{setPlatformSettingsOpen(null);setPage("logs");})}>日志与诊断</button>
+          onClick={()=>guardSettingsNavigation(()=>{setPlatformSettingsOpen(null);openEngineTab("logs");})}>日志与诊断</button>
       </div>
     </header>
     <div className="sf-system-settings-layout">
@@ -763,30 +767,44 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const scope="course:"+course.platform+":"+course.course_id+":";
     const catalogOnly=course.platform==="xuexitong"||course.platform==="ucampus";
     const isFavorite=favoriteCourseIds.includes(favoriteCourseKey(course));
+    const showMastery=course.platform==="zhidao";
     return <section className="sf-course-workspace" aria-label={course.title+" · 课程工作台"}>
+      {showMastery&&<div className="sf-zhidao-mode-switch" role="tablist" aria-label="知到学习模式">
+        <button type="button" role="tab" aria-selected={zhidaoWorkspaceMode==="video"} className={zhidaoWorkspaceMode==="video"?"is-active":""} onClick={()=>setZhidaoWorkspaceMode("video")}>视频学习</button>
+        <button type="button" role="tab" aria-selected={zhidaoWorkspaceMode==="mastery"} className={zhidaoWorkspaceMode==="mastery"?"is-active":""} onClick={()=>setZhidaoWorkspaceMode("mastery")}>AI 掌握度</button>
+      </div>}
+      {showMastery&&zhidaoWorkspaceMode==="mastery"
+        ?course.course_type==="ai"
+          ?<div className="sf-mastery-workspace-layout" aria-label="AI 掌握度双栏工作台">
+            <MasteryPanel key={"mastery:"+course.course_id} courseKey={course.course_id} courseTitle={course.title} desktop={desktop}/>
+            <MasteryAutoPanel key={"mastery-auto:"+course.course_id} courseKey={course.course_id} desktop={desktop}/>
+          </div>
+          :<div className="sf-mastery-workspace-empty" role="status">
+            <h3>当前课程没有 AI 掌握度练习</h3>
+            <p>当前课程类型为共享课，未返回 AI 掌握度知识点目录。不会将共享课误判为 AI 课程或提交练习。</p>
+            <button type="button" className="secondary" onClick={()=>setZhidaoWorkspaceMode("video")}>返回视频学习</button>
+          </div>
+        :<>
       <div className="sf-course-detail-topline">
         <div className="sf-course-context">
           <button className="secondary sf-course-back" type="button" onClick={()=>enterCourses(course.platform)}><ArrowLeft size={15}/>课程列表</button>
           <h2 title={course.title}>{course.title}</h2>
         </div>
         <div className="sf-course-top-actions">
-          {course.platform==="zhidao"&&<button
-            className="secondary sf-course-mastery-action" type="button"
-            onClick={()=>setMasteryDialogCourseKey(course.course_id)}>
-            <ListChecks size={15}/>全自动掌握度
-          </button>}
           <button className="secondary sf-course-settings-action" type="button"
-            aria-expanded={course.platform!=="yuketang"?zhsCourseSettingsOpen:undefined}
+            aria-expanded={course.platform==="yuketang"?yuketangCourseSettingsOpen:zhsCourseSettingsOpen}
             onClick={()=>{
               setCourseLogsOpen(false);
               if(course.platform!=="yuketang"){
                 setPlatformSettingsOpen(null);
+                setYuketangCourseSettingsOpen(false);
                 setZhsCourseSettingsOpen(true);
               }else{
-                openPlatformSettings(course.platform,"parameters");
+                setPlatformSettingsOpen(null);
+                setYuketangCourseSettingsOpen(true);
               }
             }}>
-            <SlidersHorizontal size={15}/>{course.platform==="ucampus"?"本课监控":course.platform==="yuketang"?"平台设置":"本课参数"}
+            <SlidersHorizontal size={15}/>{course.platform==="ucampus"?"本课监控":course.platform==="yuketang"?"参数设置":"本课参数"}
           </button>
           {course.platform!=="yuketang"&&<button className="secondary sf-course-platform-settings-action" type="button" onClick={()=>openPlatformSettings(course.platform,"parameters")}>平台设置</button>}
           <button className="secondary sf-course-favorite-action" type="button"
@@ -796,7 +814,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           </button>
           <button className="secondary sf-course-logs-action" type="button"
             onClick={()=>{setPlatformSettingsOpen(null);setCourseLogsOpen(true);}}>日志与诊断</button>
-          {!catalogOnly&&<button className="secondary" onClick={()=>{setCourseLogsOpen(false);setPage("tasks");}}>运行任务</button>}
+          {!catalogOnly&&<button className="secondary" onClick={()=>{setCourseLogsOpen(false);openEngineTab("tasks");}}>运行任务</button>}
         </div>
       </div>
       <section className="sf-course-playback-stage" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
@@ -808,7 +826,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <LegacyPlaybackPanel platform="zhidao" key={"zhs:"+course.course_id} dark={dark} courses={platforms.zhidao.courses} courseId={course.course_id} detailMode
               courseSettingsOpen={zhsCourseSettingsOpen}
               onCourseSettingsClose={()=>setZhsCourseSettingsOpen(false)}
-              onCourseVerified={updateVerifiedZhidaoCourse} desktop={desktop} connected={platforms.zhidao.status==="connected"} events={activity} onOpenTasks={()=>setPage("tasks")}
+              onCourseVerified={updateVerifiedZhidaoCourse} desktop={desktop} connected={platforms.zhidao.status==="connected"} events={activity} onOpenTasks={()=>openEngineTab("tasks")}
               onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>
         </>:course.platform==="ucampus"?<>
           <UCampusProgressVerifyPanel course={course} desktop={desktop}/>
@@ -830,30 +848,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         </>}
       </section>
       {course.platform==="zhidao"?<>
-        <CollapsibleSection id={scope+"chapters"} title="课程章节与资源" defaultExpanded={true}>
-          <ZhidaoCourseDetailPanel key={"chapters:"+course.course_id} course={course} desktop={desktop} dark={dark}
+        <ZhidaoCourseDetailPanel key={"chapters:"+course.course_id} course={course} desktop={desktop} dark={dark}
             onCoursesUpdated={updateCourses}
             autoVerifyActive={autoVerify.enabled&&autoVerify.courseId===course.course_id&&
               platforms.zhidao.status==="connected"}/>
-        </CollapsibleSection>
-        <CollapsibleSection id={scope+"mastery"} title="AI 掌握度" defaultExpanded={false} lazy>
-          {course.course_type==="ai"
-            ?<>
-              <div className="sf-mastery-start-shortcut">
-                <span>全课程自动练习：四种首轮策略、后台续轮、服务器掌握度核验。</span>
-                <button type="button" className="secondary"
-                  onClick={()=>setMasteryDialogCourseKey(course.course_id)}>
-                  <ListChecks size={15}/>配置并启动全自动
-                </button>
-              </div>
-              <MasteryPanel key={"mastery:"+course.course_id} courseKey={course.course_id}
-                courseTitle={course.title} desktop={desktop}/>
-            </>
-            :<p className="sf-muted" role="note">
-              掌握度习题只存在于知到 AI 课程。当前课程是共享课，
-              知识点掌握度请以课程页的服务器进度为准。
-            </p>}
-        </CollapsibleSection>
         <CollapsibleSection id={scope+"server"} title="服务器进度核验" defaultExpanded={false}>
           <ZhidaoProgressPanel key={"server:"+course.course_id} courses={platforms.zhidao.courses} desktop={desktop} connected={platforms.zhidao.status==="connected"} onCoursesUpdated={updateCourses} courseId={course.course_id} courseTitle={course.title} detailMode
             autoVerifyCourseId={autoVerify.courseId} autoVerifyEnabled={autoVerify.enabled} autoVerifyError={autoVerifyError}
@@ -861,18 +859,12 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>
         </CollapsibleSection>
       </>:course.platform==="ucampus"?<>
-        <CollapsibleSection id={scope+"chapters"} title="课程章节与资源" defaultExpanded={true}>
-          <UCampusCourseDetailPanel key={"ucampus-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}/>
-        </CollapsibleSection>
+        <UCampusCourseDetailPanel key={"ucampus-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}/>
       </>:course.platform==="xuexitong"?<>
-        <CollapsibleSection id={scope+"chapters"} title="课程章节与资源" defaultExpanded={true}>
-          <XuexitongCourseDetailPanel key={"xuexitong-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}/>
-        </CollapsibleSection>
+        <XuexitongCourseDetailPanel key={"xuexitong-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}/>
       </>:<>
-        <CollapsibleSection id={scope+"chapters"} title="课程章节与资源" defaultExpanded={true}>
-          <YuketangCourseDetailPanel key={"yuketang-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
+        <YuketangCourseDetailPanel key={"yuketang-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
             connected={platforms.yuketang.status==="connected"} scopeDirty={scopeDirty}/>
-        </CollapsibleSection>
       </>}
       {course.platform==="ucampus"&&<SettingsDialog open={zhsCourseSettingsOpen} dark={dark} drawer
         title="本课监控" kicker={"U校园 · "+course.title} onClose={()=>setZhsCourseSettingsOpen(false)}
@@ -896,27 +888,21 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <p className="sf-course-settings-draft-note">详细单元状态及核验结果可在课程工作台查看。</p>
         </div>
       </SettingsDialog>}
-      {course.platform==="zhidao"&&<SettingsDialog
-        wide
-        open={masteryDialogCourseKey===course.course_id} dark={dark}
-        kicker="知到 · 后台学习任务"
-        title={course.title+" · 全自动掌握度"}
-        onClose={()=>setMasteryDialogCourseKey(null)}>
-        {course.course_type==="ai"
-          ?<MasteryAutoPanel key={"mastery-auto:"+course.course_id}
-            courseKey={course.course_id} desktop={desktop}/>
-          :<div role="note" className="sf-mastery-course-notice">
-            <strong>当前课程不能启动 AI 掌握度自动练习</strong>
-            <p>{course.course_type==="shared"
-              ?"当前课程标记为共享课，平台没有这类 AI 掌握度练习。"
-              :"尚未识别到这门课的 AI 课程类型。"}请先同步课程数据，
-              确认在知到官方课程页面中存在掌握度习题。不会把共享课误当成 AI 课程提交。</p>
-          </div>}
+      {course.platform==="yuketang"&&<SettingsDialog open={yuketangCourseSettingsOpen} dark={dark} drawer
+        title="雨课堂参数设置" kicker={"雨课堂 · "+course.title}
+        onClose={()=>setYuketangCourseSettingsOpen(false)}
+        footer={<><span className="sf-course-settings-draft-note">播放参数为平台默认配置；课堂阈值按当前课堂保存</span>
+          <button type="button" className="primary" onClick={()=>setYuketangCourseSettingsOpen(false)}>完成</button></>}>
+        <YuketangTaskArea courses={platforms.yuketang.courses} view="settings" detailMode
+          desktop={desktop} connected={platforms.yuketang.status==="connected"&&!scopeDirty}
+          events={activity}
+          onEvent={(action,result,detail,context)=>recordEvent("雨课堂",action,result,detail,context)}/>
       </SettingsDialog>}
+      </>}
       <SettingsDialog open={courseLogsOpen} dark={dark} title={course.title+" · 日志与诊断"}
         onClose={()=>setCourseLogsOpen(false)}>
         <ZhidaoActivityPanel embedded events={courseEvents(activity,course.platform,course.course_id)}/>
-        <button className="secondary" type="button" onClick={()=>{setCourseLogsOpen(false);setPage("logs");}}>
+        <button className="secondary" type="button" onClick={()=>{setCourseLogsOpen(false);openEngineTab("logs");}}>
           查看平台与历史未归属记录
         </button>
       </SettingsDialog>
@@ -924,6 +910,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   };
 
   const activeSelectedCourse=selectedSessionCourse(courses,selectedCourse);
+  useEffect(()=>{setZhidaoWorkspaceMode("video");},[activeSelectedCourse?.platform,activeSelectedCourse?.course_id]);
   const workspaceCourse=(page==="platform-zhidao"&&activeSelectedCourse?.platform==="zhidao"
     ||page==="platform-yuketang"&&activeSelectedCourse?.platform==="yuketang"
     ||page==="platform-xuexitong"&&activeSelectedCourse?.platform==="xuexitong"
@@ -943,6 +930,18 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
 
   const renderTasks=()=> <RuntimeTaskList loading={runtime.loading} tasks={runtime.tasks} courses={courses} events={activity} desktop={desktop} onRefresh={runtime.refresh} onInspect={inspectCourse}
     onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;
+  const openEngineTab=(tab:"tasks"|"records"|"logs")=>{
+    setEngineTab(tab);setPlatformSettingsOpen(null);setZhsCourseSettingsOpen(false);setYuketangCourseSettingsOpen(false);
+    setSelectedCourse(null);setPage("engine");
+  };
+  const runtimeSnapshotComplete=desktop&&consentAccepted&&!runtime.loading&&runtime.tasks.length===3&&runtime.tasks.every(task=>!task.unavailable);
+  const activeRuntimeTasks=runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable);
+  const currentYuketangSlots=desktop&&consentAccepted&&platforms.yuketang.status==="connected"&&!scopeDirty&&yuketangRunState==="running"&&yuketangObservedSlots?.runId===yuketangRunId?yuketangObservedSlots.slots:undefined;
+  const slotSnapshots=activeRuntimeTasks.map(task=>task.runner==="yuketang"?currentYuketangSlots:task.slots);
+  const slotsFullyObserved=activeRuntimeTasks.every(task=>task.runner==="zhs"?Boolean(task.slots):task.runner==="yuketang"?Boolean(currentYuketangSlots):false);
+  const runningVideoCount=runtimeSnapshotComplete
+    ?activeRuntimeTasks.length===0?0:slotsFullyObserved?slotSnapshots.reduce((count,slots)=>count+(slots?.items.filter(item=>item.kind==="video"&&item.state==="running").length??0),0):null
+    :null;
 
   return <>
     <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenQuestionBank={()=>guardSettingsNavigation(()=>{setPlatformSettingsOpen(null);setPage("questionbank");})}
@@ -951,7 +950,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       engineStatus={!desktop?"desktop-only":!consentAccepted||runtime.loading||runtime.tasks.length!==3?"checking":runtime.tasks.some(task=>task.unavailable)?"unavailable":"ready"}
       engineDetail={!desktop?"浏览器预览不连接本地引擎":!consentAccepted?"等待首次授权":runtime.loading?"正在读取执行器状态":
         runtime.tasks.length!==3?"执行器状态尚未完整返回":runtime.tasks.some(task=>task.unavailable)?"部分执行器状态不可用":runtime.tasks.length+" 个执行器已核验"}
+      runningVideoCount={runningVideoCount}
+      platformStatuses={{zhidao:platforms.zhidao.status,yuketang:platforms.yuketang.status,xuexitong:platforms.xuexitong.status,ucampus:platforms.ucampus.status}}
       onNavigate={next=>guardSettingsNavigation(()=>{
+      if(next==="tasks"||next==="records"||next==="logs"){openEngineTab(next);return;}
       if(next==="platform-zhidao"){goPlatform("zhidao");return;}
       if(next==="platform-yuketang"){goPlatform("yuketang");return;}
       if(next==="platform-xuexitong"){goPlatform("xuexitong");return;}
@@ -982,24 +984,34 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         if(course)inspectCourse(course);
       }}>
       <TaskRecoveryPanel desktop={desktop} consentAccepted={consentAccepted}
-        visible={page==="home"||page==="tasks"} tasks={runtime.tasks} loading={runtime.loading}
+        visible={page==="home"||page==="tasks"||(page==="engine"&&engineTab==="tasks")} tasks={runtime.tasks} loading={runtime.loading}
         connected={{zhidao:platforms.zhidao.status==="connected",yuketang:platforms.yuketang.status==="connected"}}
         courses={courses} onRefresh={runtime.refresh}/>
       {page==="home"&&<>
         <OverviewStats tasks={runtime.tasks} courses={courses} verifiedCourseCount={verifiedCourses.length}
           desktop={desktop&&consentAccepted} loading={runtime.loading}
-          onOpenTasks={()=>setPage("tasks")} onOpenCourses={()=>setPage("platforms")}
+          onOpenTasks={()=>openEngineTab("tasks")} onOpenCourses={()=>setPage("platforms")}
           onOpenResting={()=>document.getElementById("sf-resting-courses")?.scrollIntoView({behavior:"smooth",block:"start"})}/>
         <RuntimeAttention tasks={runtime.tasks} courses={courses} desktop={desktop&&consentAccepted}
-          loading={runtime.loading} inspectCourse={inspectCourse} onOpenTasks={()=>setPage("tasks")}/>
+          loading={runtime.loading} inspectCourse={inspectCourse} onOpenTasks={()=>openEngineTab("tasks")}/>
         <ActiveRuntimeOverview tasks={runtime.tasks} courses={courses} yuketangSummaries={yuketangSummaries}
           yuketangSlots={desktop&&consentAccepted&&platforms.yuketang.status==="connected"&&!scopeDirty&&yuketangRunState==="running"&&yuketangObservedSlots?.runId===yuketangRunId?yuketangObservedSlots.slots:undefined}
           desktop={desktop&&consentAccepted} loading={runtime.loading}
-          inspectCourse={inspectCourse} onOpenTasks={()=>setPage("tasks")}/>
+          inspectCourse={inspectCourse} onOpenTasks={()=>openEngineTab("tasks")}/>
         {renderPlatforms(true)}
         <RecentCourses courses={courses} yuketangSummaries={yuketangSummaries}
           onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/>
       </>}
+      {page==="engine"&&<section className="sf-engine-workspace" aria-label="运行与诊断工作区">
+        <div className="sf-engine-tabs" role="tablist" aria-label="运行与诊断分类">
+          <button type="button" role="tab" aria-selected={engineTab==="tasks"} className={engineTab==="tasks"?"is-active":""} onClick={()=>setEngineTab("tasks")}>运行任务</button>
+          <button type="button" role="tab" aria-selected={engineTab==="records"} className={engineTab==="records"?"is-active":""} onClick={()=>setEngineTab("records")}>执行记录</button>
+          <button type="button" role="tab" aria-selected={engineTab==="logs"} className={engineTab==="logs"?"is-active":""} onClick={()=>setEngineTab("logs")}>操作日志</button>
+        </div>
+        {engineTab==="tasks"&&renderTasks()}
+        {engineTab==="records"&&<ExecutionRecordsView activity={activity} courses={courses} filter={recordFilter} onFilterChange={setRecordFilter} inspectCourse={inspectCourse}/>}
+        {engineTab==="logs"&&<OperationLogsView activity={activity} courses={courses} filter={logFilter} onFilterChange={setLogFilter} inspectCourse={inspectCourse} onClear={()=>setClearLogsOpen(true)}/>}
+      </section>}
       {page==="tasks"&&renderTasks()}
       {page==="platforms"&&renderPlatforms()}
       {page==="platform-settings"&&platformSettingsOpen&&renderPlatformSettingsPage(platformSettingsOpen)}
@@ -1014,7 +1026,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         {systemSettingsTab==="appearance"&&<AppearanceSettings mode={mode} onModeChange={setMode} compactCards={compactCards} onCompactChange={setCompactCards} sidebarCollapsed={sidebarState[0]} onSidebarChange={sidebarState[1]}/>}
         {systemSettingsTab==="guardrails"&&<RuntimeGuardrailsSettings desktop={desktop} consentAccepted={consentAccepted}
           tasks={runtime.tasks} loading={runtime.loading} courses={courses} autoVerify={autoVerify}
-          onOpenTasks={()=>setPage("tasks")} onOpenLogs={()=>setPage("logs")}/>}
+          onOpenTasks={()=>openEngineTab("tasks")} onOpenLogs={()=>openEngineTab("logs")}/>}
         {systemSettingsTab==="updates"&&<UpdatePanel desktop={desktop&&consentAccepted}
           visible={true} embedded onDownloaded={setNotice} onOpenChangelog={releaseChangelog.openHistory}/>}
         {systemSettingsTab==="about"&&<AboutOpenSourcePanel desktop={desktop} onOpenDeveloper={()=>setSystemSettingsTab("developer")}/>}

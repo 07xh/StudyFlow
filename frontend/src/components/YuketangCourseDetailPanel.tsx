@@ -6,6 +6,7 @@ import type {Course} from "../types";
 import type {YuketangVideoSummary} from "../presentation";
 import {CourseChapterGroup,CourseRecordToolbar,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
 import {ChapterDetailDrawer} from "../ui/ChapterDetailDrawer";
+import {ActivityRing} from "../ui/ActivityRing";
 
 type Props={course:Course;desktop:boolean;connected:boolean;scopeDirty:boolean;dark?:boolean};
 type LoadState="idle"|"loading"|"ready"|"blocked"|"error";
@@ -412,6 +413,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
               expanded={isExpanded} onToggle={()=>setExpanded(previous=>({...previous,[chapter]:!isExpanded}))}>
               {items.map(video=><article className="sf-zd-detail-item sf-record-item" key={video.id}>
                 <div className="sf-zd-detail-item-head">
+                  <ActivityRing pct={video.progress_percent} size={36}/>
                   <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" onClick={()=>setDrawerId(video.id)}>{video.name}</button>
                   <span className={"sf-record-status is-"+(video.progress_percent===null?"unverified":
                     video.server_completed?"completed":"incomplete")}>
@@ -440,11 +442,6 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
                     onClick={()=>void recheckVideo(video)}>
                     <RefreshCw size={13}/>{checkingVideo===video.id?"复核中…":"只复核此节"}
                   </button>}
-                {video.progress_percent!==null&&
-                  <div className="sf-zd-detail-track" role="progressbar" aria-label={video.name+"服务器进度"}
-                    aria-valuemin={0} aria-valuemax={100} aria-valuenow={video.progress_percent}>
-                    <span style={{width:video.progress_percent+"%"}}/>
-                  </div>}
               </article>)}
             </CourseChapterGroup>;
           })}

@@ -15,6 +15,9 @@ test("notification center uses real ActivityEntry data and keeps clearing separa
  assert.match(panel,/readIds/);
  assert.match(panel,/dismissedIds/);
  assert.match(panel,/onOpenLogs/);
+ assert.match(panel,/type Filter="all"\|"important"\|"read"/);
+ assert.match(panel,/filter==="read"/);
+ assert.match(panel,/>已读<\/button>/);
  assert.match(panel,/onDismissNotice/);
  assert.match(panel,/清空仅隐藏通知，不删除操作记录/);
  assert.match(shell,/<NotificationCenter open=\{noticeOpen\} events=\{activity\}/);
