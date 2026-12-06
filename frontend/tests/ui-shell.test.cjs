@@ -280,8 +280,8 @@ test("topbar live activity uses verified running-task count and opens the task l
   assert.ok(status.includes('runningTaskCount===null'));
   assert.ok(status.includes('"正在运行 "+runningTaskCount+" 项"'));
   const pill=shell.slice(shell.indexOf("{(!isPlatformPage||currentPlatformStatus==="),shell.indexOf('<div className="sf-header-actions'));
-  assert.ok(pill.includes('runningTaskCount!==null&&runningTaskCount>0'));
-  assert.ok(pill.includes('onClick={()=>onNavigate("tasks")}'));
-  assert.ok(pill.includes("查看正在运行的任务"));
-  assert.ok(!pill.includes('onNavigate("home")'));
+  assert.ok(pill.includes('(runningTaskCount===null||runningTaskCount>0)'));
+  assert.ok(pill.includes('data-state={runningTaskCount===null?"pending":"active"}'));
+  assert.ok(pill.includes('onClick={()=>onNavigate(runningTaskCount===null?"home":"tasks")}'));
+  assert.ok(pill.includes('title={runningTaskCount===null?"返回学习总览":"查看正在运行的任务"}'));
 });
