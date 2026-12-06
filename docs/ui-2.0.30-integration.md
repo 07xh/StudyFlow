@@ -18,7 +18,7 @@ The supplied HTML prototype and UI Kit are the visual reference. The ZIP contain
 | Platform account, parameters and advanced management route | App.tsx, PlatformCard.tsx, platform-specific settings panels |
 | Appearance, updates, about and developer subview | AppearanceSettings.tsx, ThemeModeSelector.tsx, UpdatePanel.tsx, AboutOpenSourcePanel.tsx, DeveloperSitePanel.tsx, system-surfaces-2.0.30.css |
 | Local event records and diagnostics | ActivityViews.tsx, NotificationCenter.tsx, notification-center.css |
-| Source-management appearance only | components/QuestionBank.css |
+| Question bank source and token management | QuestionBankSettingsPanel.tsx, QuestionBank.css |
 | Compatibility selectors for retained platform panels (semantic tokens only) | foundation.css |
 
 ## Retired third-party UI implementation
@@ -35,6 +35,7 @@ The supplied HTML prototype and UI Kit are the visual reference. The ZIP contain
 - Keep real provider-specific progress metrics distinct, including unknown and stale data.
 - Retain the existing source settings structure and event-record categories instead of inventing the prototype's balances, simulated runner states or actions.
 - Chapter detail now separates runtime status, resource type/duration, server verification, last verification time and current content scope. The Yuketang drawer reuses the existing single-video read-only recheck action; no simulated “fast finish” action is exposed.
+- Question bank tokens are shown inline from the existing encrypted-vault snapshot; the add/manage dialog reuses the existing import, rotation, check, select and remove operations. Raw secrets remain write-only and are never revealed because the current backend returns token labels, not secret values.
 - The notification center is backed by real local ActivityEntry records. “Clear” only hides notifications from that view and never deletes the underlying operation log; first-launch history is treated as read rather than fabricated as new alerts.
 - A global pause-all control is not added: the current runtime contract exposes per-runner stop and status operations, not a verified pause-all action. The live-activity pill is a read-only status indicator shown only when the runtime snapshot confirms at least one running task; task navigation remains in the diagnostics group and command palette.
 - The system settings page follows the prototype's four-category, in-workspace hierarchy. Platform settings also use a dedicated workspace route with account, parameters and advanced sections; neither route is a modal. Focused source-management editors and destructive confirmations remain modal.

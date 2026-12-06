@@ -1,0 +1,30 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
+
+test("question bank mirrors the prototype token ledger while preserving the encrypted-vault operations",()=>{
+ const source=read("src/components/QuestionBankSettingsPanel.tsx");
+ const css=read("src/components/QuestionBank.css");
+ assert.match(source,/题库来源与本机 Token/);
+ assert.match(source,/添加题库 Token/);
+ assert.match(source,/Windows DPAPI 本机加密/);
+ assert.match(source,/sf-qb-overview/);
+ assert.match(source,/sf-qb-provider-token-list/);
+ assert.match(source,/sf-qb-inline-token-row/);
+ assert.match(source,/token\.active\?"默认":"备用"/);
+ assert.match(source,/statusLabel\(token\)/);
+ assert.match(source,/dateLabel\(token\.checked_at\)/);
+ assert.match(source,/token\.balance_at/);
+ assert.match(source,/dialogMode==="add"/);
+ assert.match(source,/questionBankCheckToken/);
+ assert.match(source,/questionBankSelectToken/);
+ assert.match(source,/questionBankRemoveToken/);
+ assert.match(source,/questionBankSetRotation/);
+ assert.match(source,/questionBankImportTokens/);
+ assert.doesNotMatch(source,/token\.secret|showSecret|revealToken/);
+ assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/sf-qb-inline-token-row/);
+ assert.match(css,/sf-qb-security/);
+});
