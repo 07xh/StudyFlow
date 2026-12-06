@@ -69,7 +69,7 @@ interface Props {
   engineDetail?:string;
   sidebarState?:[boolean,Dispatch<SetStateAction<boolean>>];
   page:Page;onNavigate:(next:Page)=>void;onOpenSettings:()=>void;dark:boolean;onThemeToggle:()=>void;
-  onRefresh:()=>void;refreshBusy?:boolean;refreshing?:boolean;desktop:boolean;activity:ActivityEntry[];notice:string;onDismissNotice:()=>void;
+  onRefresh:()=>void;refreshBusy?:boolean;refreshing?:boolean;desktop:boolean;activity?:ActivityEntry[];notice:string;onDismissNotice:()=>void;
   compact:boolean;children:ReactNode;
   headerTitle?:string;
   runningTaskCount?:number|null;
@@ -82,7 +82,7 @@ interface Props {
 export function AppShell({
   page,onNavigate,onOpenSettings,onOpenQuestionBank,favoriteCourses=[],onFavoriteCourseSelect,
   engineStatus="checking",engineDetail="",sidebarState,dark,onThemeToggle,onRefresh,
-  refreshBusy=false,refreshing=false,desktop,activity,notice,onDismissNotice,compact,children,headerTitle,runningTaskCount=null,
+  refreshBusy=false,refreshing=false,desktop,activity=[],notice,onDismissNotice,compact,children,headerTitle,runningTaskCount=null,
   currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],
   onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
 }:Props){
