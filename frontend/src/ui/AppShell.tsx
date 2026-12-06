@@ -37,11 +37,11 @@ export function readSidebarCollapsed():boolean{
   try{return window.localStorage.getItem("studyflow.nav.sidebar-collapsed")==="true";}
   catch{return false;}
 }
-const platformStyle:Partial<Record<Page,{glyph:string;bg:string;fg:string}>>={
-  "platform-xuexitong":{glyph:"学",bg:"var(--sf-brand-xuexitong)",fg:"#FFFFFF"},
-  "platform-zhidao":{glyph:"知",bg:"var(--sf-brand-zhidao)",fg:"#FFFFFF"},
-  "platform-yuketang":{glyph:"雨",bg:"var(--sf-brand-yuketang)",fg:"#FFFFFF"},
-  "platform-ucampus":{glyph:"U",bg:"var(--sf-brand-ucampus)",fg:"#FFFFFF"}
+const platformStyle:Partial<Record<Page,{glyph:string}>>={
+  "platform-xuexitong":{glyph:"学"},
+  "platform-zhidao":{glyph:"知"},
+  "platform-yuketang":{glyph:"雨"},
+  "platform-ucampus":{glyph:"U"}
 };
 
 interface Props {
@@ -158,7 +158,7 @@ export function AppShell({
       aria-current={active?"page":undefined}
       className={["nav","sf-nav-btn",active?"active":"",platform?"sf-platform-nav-item":""].filter(Boolean).join(" ")}
       onClick={()=>onNavigate(item.id)}>
-      {style?<span className="sf-v2-nav-app-badge" style={{background:style.bg,color:style.fg}} aria-hidden="true">{style.glyph}</span>:<item.icon size={16} aria-hidden="true"/>}
+      {style&&platform?<span className={"sf-v2-nav-app-badge sf-brand-"+platform} aria-hidden="true">{style.glyph}</span>:<item.icon size={16} aria-hidden="true"/>}
       <span className="nav-label sf-nav-label">{item.label}</span>
       {platform&&<span className={"sf-nav-status-dot "+statusClass} title={status==="connected"?"已连接":status==="error"?"连接异常":status==="connecting"?"连接中":"未连接"} aria-label={status==="connected"?"已连接":status==="error"?"连接异常":status==="connecting"?"连接中":"未连接"}/>}
     </button>;
