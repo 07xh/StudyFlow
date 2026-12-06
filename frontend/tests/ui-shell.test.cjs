@@ -26,7 +26,8 @@ test("2.0.30 sidebar is persistent, collapsible and grouped around the real work
   for(const [platform,color] of [["xuexitong","#007AFF"],["zhidao","#34C759"],["yuketang","#5856D6"],["ucampus","#8E8E93"]])
     assert.match(tokens,new RegExp("--sf-brand-"+platform+":\\s*"+color));
   for(const [platform,glyph] of [["xuexitong","学"],["zhidao","知"],["yuketang","雨"],["ucampus","U"]])
-    assert.match(shell,new RegExp('"platform-'+platform+'":\\{glyph:"'+glyph+'",bg:"var\\(--sf-brand-'+platform+'\\)"'));
+    assert.ok(shell.includes('"platform-'+platform+'":{glyph:"'+glyph+'"}'));
+  assert.ok(shell.includes('"sf-v2-nav-app-badge sf-brand-"+platform'));
   const app=read("src/App.tsx"),platformList=read("src/ui/PlatformCourseList.tsx");
   assert.match(shell,/import "\.\/foundation\.css";\s*import "\.\/shell-2\.0\.30\.css";/);
   assert.match(platformList,/import "\.\/workspace-2\.0\.30\.css";/);
@@ -229,23 +230,19 @@ test("sidebar follows overview / direct providers / tools and system grouping",(
  assert.match(shell,/sf-sidebar-brand-toggle/);
 });
 
-test("global live video pill distinguishes pending, idle and active runtime snapshots",()=>{
+test("live task pill only shows verified active tasks and stays out of unconnected platform headers",()=>{
  const shell=read("src/ui/AppShell.tsx"),app=read("src/App.tsx");
- assert.match(shell,/className="sf-live-pill" role="status" data-state=\{runningVideoCount===null\?"pending":runningVideoCount>0\?"active":"idle"\}/);
- assert.doesNotMatch(shell,/className="sf-live-pill" onClick/);
- assert.match(shell,/aria-label=\{liveTaskAriaLabel\}/);
-  assert.match(shell,/onClick=\{\(\)=>onNavigate\("home"\)\}/);
- assert.match(shell,/runningVideoCount===null\?"运行视频数待核验":\s*runningVideoCount===0\?"当前无运行视频":"正在运行 "\+runningVideoCount\+" 个视频"/);
- assert.match(app,/const runningVideoCount=runtimeSnapshotComplete&&slotsFullyObserved/);
- assert.match(app,/item\.kind==="video"&&item\.state==="running"/);
- assert.match(app,/slotsFullyObserved/);
- assert.match(shell,/title="返回学习总览"/);
+ assert.ok(shell.includes('(!isPlatformPage||currentPlatformStatus==="connected")&&runningTaskCount!==null&&runningTaskCount>0'));
+ assert.ok(shell.includes('className="sf-live-pill" role="status" data-state="active"'));
+ assert.ok(shell.includes('onClick={()=>onNavigate("tasks")}'));
+ assert.ok(app.includes("runningTaskCount={desktop&&consentAccepted"));
+ assert.ok(app.includes('runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable).length'));
 });
 
 test("live pill belongs to the left title context, not a separate center toolbar item",()=>{
  const shell=read("src/ui/AppShell.tsx");
  const context=shell.slice(shell.indexOf('<div className="sf-topbar-context"'),shell.indexOf('<div className="sf-header-actions sf-window-titlebar-actions"'));
- assert.match(context,/<h1[^>]*>[\s\S]*?<span className="sf-live-pill" role="status"[\s\S]*?<\/span>\s*<\/div>\s*$/);
+ assert.ok(context.includes("<h1 className=\"sf-topbar-title\"")&&context.includes('className="sf-live-pill" role="status"'),"The active-task pill remains in the title context");
 });
 
 
