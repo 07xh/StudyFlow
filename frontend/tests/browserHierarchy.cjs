@@ -156,7 +156,17 @@ const server=http.createServer((req,res)=>{
    await page.getByRole('button',{name:'返回雨课堂',exact:true}).click();
    assert.equal(await page.locator('.sf-platform-settings-page').count(),0);
    await page.getByRole('button',{name:'运行与诊断',exact:true}).click();
-   await page.getByRole('button',{name:'学习任务',exact:true}).click();
+   await page.locator('.sf-engine-overview').waitFor({state:'visible'});
+   assert.equal(await page.locator('.sf-engine-overview-stat').count(),4,
+     'Engine overview exposes four evidence-backed status metrics');
+   assert.equal(await page.getByRole('heading',{name:'最近关键事件',exact:true}).count(),1,
+     'Engine overview restores the prototype recent-events section');
+   if(width===1280||width===720){
+     await page.mouse.move(0,0);
+     await page.screenshot({animations:'disabled',
+       path:path.join(output,'engine-overview-'+width+'.png'),fullPage:true});
+   }
+   await page.getByRole('button',{name:'运行任务',exact:true}).click();
    assert.equal(await page.locator('.sf-task-shortcuts,.sf-runtime-task').count(),0);
    await page.locator('.sf-settings-button').click();
    const settingsPage=page.locator('.sf-system-settings-page');
