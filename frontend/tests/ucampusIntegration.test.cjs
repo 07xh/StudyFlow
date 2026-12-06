@@ -143,7 +143,7 @@ test("U校园官方扫码入口与 Cookie 导入有明确的会话边界",()=>{
   assert.match(login,/在内置官方窗口完成账号或扫码登录后/);
   assert.match(login,/ucampus_login_window_start/);
   assert.match(login,/ucampus_login_window_import/);
-  assert.match(login,/launchEmbedded\("qr"\)/);
+  assert.match(login,/openOfficial\(event,"qr"\)/);
   assert.match(login,/>官方扫码页<\/a>/);
   assert.match(login,/>系统浏览器备用<\/a>/);
   assert.match(login,/高级配置（可选令牌与版本）/);
