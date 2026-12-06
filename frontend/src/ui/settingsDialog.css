@@ -189,6 +189,37 @@
 .sf-course-settings-drawer .sf-course-setting-advanced p{padding:8px 0;margin:0}
 @media(prefers-reduced-motion:reduce){.sf-shell .sf-course-settings-drawer input[type="range"].sf-course-range::-webkit-slider-thumb{transition:none;transform:none!important}}
 
+/* Native controls and status rows for the prototype course-parameter hierarchy. */
+.sf-course-settings-drawer .sf-course-setting-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.sf-course-settings-drawer .sf-course-setting-section-title{margin:0 0 8px 2px;color:var(--sf-ink-2);font-size:12px;font-weight:650;letter-spacing:.01em}
+.sf-course-settings-drawer .sf-course-setting-control{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 1 220px;max-width:100%;min-width:0}
+.sf-course-settings-drawer .sf-course-setting-control :is(input:not([type="checkbox"]),select){
+  width:min(100%,220px);min-width:0;min-height:32px;height:32px;padding:5px 10px;
+  border:1px solid var(--sf-border-strong);border-radius:9px;background:var(--sf-surface-control);
+  color:var(--sf-ink);font-size:13px;line-height:1.25;box-sizing:border-box;
+}
+.sf-course-settings-drawer .sf-course-setting-control input[type="number"]{
+  width:96px;max-width:100%;text-align:right;font-variant-numeric:tabular-nums;
+}
+.sf-course-settings-drawer .sf-course-setting-toggle{display:inline-flex;align-items:center;justify-content:flex-end;gap:8px;flex:none;color:var(--sf-ink-2);font-size:13px;white-space:nowrap}
+.sf-course-settings-drawer .sf-course-setting-toggle input{width:16px;height:16px;margin:0;accent-color:var(--sf-accent)}
+.sf-course-settings-drawer .sf-course-setting-actions{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:8px;min-width:0}
+.sf-course-settings-drawer .sf-course-setting-actions button{min-height:32px;padding:5px 12px;border-radius:999px;font-size:13px}
+.sf-course-settings-drawer .sf-course-setting-checklist{display:grid;gap:7px;min-width:0}
+.sf-course-settings-drawer .sf-course-setting-check{display:flex;align-items:flex-start;gap:8px;min-width:0;padding:8px 10px;border:1px solid var(--sf-border);border-radius:9px;background:var(--sf-surface-1);color:var(--sf-ink-2);font-size:13px;line-height:1.45}
+.sf-course-settings-drawer .sf-course-setting-check input{flex:none;margin:2px 0 0;accent-color:var(--sf-accent)}
+.sf-course-settings-drawer .sf-course-setting-feedback{margin:0;padding:10px 12px;border:1px solid var(--sf-border);border-radius:9px;background:var(--sf-surface-2);color:var(--sf-ink-2);font-size:12px;line-height:1.55;overflow-wrap:anywhere}
+.sf-course-settings-drawer .sf-course-setting-feedback.is-warning{border-color:color-mix(in srgb,var(--sf-warn) 28%,var(--sf-border));background:var(--sf-warn-soft);color:var(--sf-warn)}
+.sf-course-settings-drawer .sf-course-setting-note{margin:8px 0 0;color:var(--sf-ink-2);font-size:12px;line-height:1.6;overflow-wrap:anywhere}
+.sf-course-settings-drawer .sf-course-readonly-status.is-warn{border-color:color-mix(in srgb,var(--sf-warn) 28%,var(--sf-border));background:var(--sf-warn-soft);color:var(--sf-warn)}
+@media(max-width:460px){
+  .sf-course-settings-drawer .sf-course-setting-heading{align-items:flex-start;flex-direction:column}
+  .sf-course-settings-drawer .sf-course-setting-control{width:100%;flex:1 1 100%;justify-content:flex-start}
+  .sf-course-settings-drawer .sf-course-setting-control :is(input:not([type="checkbox"]),select){width:100%;max-width:100%}
+  .sf-course-settings-drawer .sf-course-setting-control input[type="number"]{width:96px}
+  .sf-course-settings-drawer .sf-course-setting-actions{justify-content:flex-start;width:100%}
+}
+
 /* Read-only course inspector shares the same row hierarchy as parameter editors. */
 .sf-course-settings-drawer .sf-course-readonly-status{display:inline-flex;align-items:center;flex:none;padding:2px 10px;border:1px solid var(--sf-border);border-radius:999px;background:var(--sf-surface-1);color:var(--sf-ink-2);font-size:13px;line-height:1.4;white-space:nowrap}
 .sf-course-settings-drawer .sf-course-readonly-value{font-size:14px;font-weight:600;color:var(--sf-ink);font-variant-numeric:tabular-nums}
