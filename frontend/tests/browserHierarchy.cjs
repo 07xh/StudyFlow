@@ -23,8 +23,10 @@ const server=http.createServer((req,res)=>{
    assert.ok(Math.abs(header.y)<1&&Math.abs(header.height-52)<2,'The single workspace topbar must be 52px high');
    assert.ok(header.x>=rail.x+rail.width-1,'Header must occupy the content column');
    const pageTitle=page.locator('.sf-topbar-title');
-   assert.equal(await page.getByRole('button',{name:'运行状态待核验，返回学习总览'}).count(),1,
-     'A browser preview must not claim that local execution is running');
+   assert.equal(await page.locator('.sf-live-pill').count(),0,
+     'A browser preview must not display a live task pill without verified local execution');
+   assert.equal(await page.getByText('浏览器预览不连接本地引擎',{exact:true}).count(),1,
+     'The engine status card must explain the browser preview boundary');
 
    assert.equal(await page.locator('.sf-sidebar-brand-copy small').evaluate(element=>getComputedStyle(element).whiteSpace),'nowrap',
      'The compact desktop brand subtitle must stay on one line');
