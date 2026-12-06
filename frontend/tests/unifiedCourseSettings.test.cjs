@@ -42,9 +42,9 @@ test("Yuketang and ZHS parameter editors use the 2.0.30 setting rows instead of 
  assert.match(zhs,/sf-course-prototype-form sf-course-parameter-form sf-zhs-settings-panel/);
  assert.doesNotMatch(ykt,/legacy-option-grid|legacy-flags|legacy-playback-panel sf-yuketang-settings-panel/);
  assert.doesNotMatch(zhs,/legacy-option-grid|legacy-flags|legacy-playback-panel/);
- assert.match(css,/\\.sf-course-setting-control/);
- assert.match(css,/\\.sf-course-setting-toggle/);
- assert.match(css,/\\.sf-course-setting-feedback/);
+ assert.ok(css.includes(".sf-course-setting-control"));
+ assert.ok(css.includes(".sf-course-setting-toggle"));
+ assert.ok(css.includes(".sf-course-setting-feedback"));
 });
 
 test("controlled ZHS drawer open from course toolbar and leave runner settings mounted when closed",async()=>{
