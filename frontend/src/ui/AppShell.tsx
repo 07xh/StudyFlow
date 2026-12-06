@@ -88,8 +88,7 @@ export function AppShell({
     return()=>window.removeEventListener?.("keydown",openCommand);
   },[]);
 
-  const liveTaskStatus=runningVideoCount===null?"运行视频数待核验":
-    runningVideoCount===0?"当前无运行视频":"正在运行 "+runningVideoCount+" 个视频";
+  const liveTaskStatus=runningVideoCount===null?"运行视频数待核验":"正在运行 "+runningVideoCount+" 个视频";
   const commands:CommandEntry[]=[
     ...workspaceNavigation.concat(platformNavigation).map(item=>({id:item.id,category:"功能页面" as const,title:titles[item.id],description:"打开 "+item.label,onRun:()=>onNavigate(item.id)})),
     {id:"engine",category:"功能页面" as const,title:"运行与诊断",description:"查看运行任务、执行记录和操作日志",onRun:()=>onNavigate("engine")},
@@ -246,11 +245,11 @@ export function AppShell({
         {isPlatformPage&&currentPlatform&&<span className={"sf-topbar-status "+(currentPlatformStatus==="connected"?"sf-connection-confirmed":currentPlatformStatus==="error"?"sf-connection-error":"sf-connection-pending")}>
           {currentPlatformStatus==="connected"?"已连接":currentPlatformStatus==="error"?"连接异常":currentPlatformStatus==="connecting"?"连接中":"未连接"}
         </span>}
-        {runningTaskCount!==null&&runningTaskCount>0&&<span className="sf-live-pill" role="status"
-          title="当前已观测到的真实运行视频槽位数量" aria-label={liveTaskStatus}>
-          <span className="sf-live-pill-dot is-active" aria-hidden="true"/>
+        <span className="sf-live-pill" role="status" data-state={runningVideoCount===null?"pending":runningVideoCount>0?"active":"idle"}
+          title="运行视频数量仅在执行器和槽位快照完整时显示" aria-label={liveTaskStatus}>
+          <span className="sf-live-pill-dot" aria-hidden="true"/>
           <span className="sf-live-pill-text" aria-live="polite">{liveTaskStatus}</span>
-        </span>}
+        </span>
       </div>
       <div className="sf-header-actions sf-window-titlebar-actions">
         <button className="sf-cmd-trigger" type="button" title="快捷指令与搜索 (Ctrl+K)"

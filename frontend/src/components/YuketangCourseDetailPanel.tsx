@@ -413,7 +413,9 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
               expanded={isExpanded} onToggle={()=>setExpanded(previous=>({...previous,[chapter]:!isExpanded}))}>
               {items.map(video=><article className="sf-zd-detail-item sf-record-item" key={video.id}>
                 <div className="sf-zd-detail-item-head">
-                  <ActivityRing pct={video.progress_percent} size={36}/>
+                  {video.progress_percent!==null
+                    ?<span role="progressbar" aria-label={video.name+"服务器进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={video.progress_percent}><ActivityRing pct={video.progress_percent} size={36}/></span>
+                    :<span role="img" aria-label={video.name+"暂无服务器进度"}><ActivityRing pct={null} size={36}/></span>}
                   <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" onClick={()=>setDrawerId(video.id)}>{video.name}</button>
                   <span className={"sf-record-status is-"+(video.progress_percent===null?"unverified":
                     video.server_completed?"completed":"incomplete")}>

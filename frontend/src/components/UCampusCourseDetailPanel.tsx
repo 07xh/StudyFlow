@@ -3,6 +3,7 @@ import type {Course} from "../types";
 import {friendlyBridgeError,request,type UCampusTask,type UCampusUnit} from "../bridge";
 import "./XuexitongPanels.css";
 import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
+import {ActivityRing} from "../ui/ActivityRing";
 
 /** Read-only U校园 task directory in the shared StudyFlow course workspace.
  * Uses only a server response; it never synthesizes completion or a progress bar.
@@ -83,6 +84,7 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
     <div className="sf-xxt-chapters">
       {visibleUnits.map(({unit,title})=><article className="sf-xxt-chapter" key={unit.id}>
         <div className="sf-xxt-chapter-head">
+              <span role="img" aria-label="U 校园未提供可确认的章节进度"><ActivityRing pct={null} size={34}/></span>
           <div className="sf-xxt-chapter-title">
             <strong title={title+" · ID: "+unit.id}>{title}</strong>
           </div>

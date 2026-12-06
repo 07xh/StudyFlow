@@ -215,7 +215,9 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
             const confirmedPercent=currentDetail?.verified&&!currentDetail.stale?percent:null;
             return <article className="sf-zd-detail-item sf-record-item" key={index}>
               <div className="sf-zd-detail-item-head">
-                <ActivityRing pct={confirmedPercent} size={36}/>
+                {confirmedPercent!==null
+                  ?<span role="progressbar" aria-label={item.name+"服务器进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={confirmedPercent}><ActivityRing pct={confirmedPercent} size={36}/></span>
+                  :<span role="img" aria-label={item.name+"暂无可确认进度"}><ActivityRing pct={null} size={36}/></span>}
                 <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" onClick={()=>setDrawerIndex(index)}>{item.name}</button>
                 <span className={"sf-record-status is-"+status}>
                   {kind==="ai"?(status==="completed"&&percent===null?"已达满进度":

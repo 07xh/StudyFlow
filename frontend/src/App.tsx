@@ -935,10 +935,13 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const runtimeSnapshotComplete=desktop&&consentAccepted&&!runtime.loading&&runtime.tasks.length===3&&runtime.tasks.every(task=>!task.unavailable);
   const activeRuntimeTasks=runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable);
   const currentYuketangSlots=desktop&&consentAccepted&&platforms.yuketang.status==="connected"&&!scopeDirty&&yuketangRunState==="running"&&yuketangObservedSlots?.runId===yuketangRunId?yuketangObservedSlots.slots:undefined;
-  const slotSnapshots=activeRuntimeTasks.map(task=>task.runner==="yuketang"?currentYuketangSlots:task.slots);
-  const slotsFullyObserved=activeRuntimeTasks.every(task=>task.runner==="zhs"?Boolean(task.slots):task.runner==="yuketang"?Boolean(currentYuketangSlots):false);
-  const runningVideoCount=runtimeSnapshotComplete
-    ?activeRuntimeTasks.length===0?0:slotsFullyObserved?slotSnapshots.reduce((count,slots)=>count+(slots?.items.filter(item=>item.kind==="video"&&item.state==="running").length??0),0):null
+  const activeZhsTasks=activeRuntimeTasks.filter(task=>task.runner==="zhs");
+  const unsupportedActiveTasks=activeRuntimeTasks.some(task=>task.runner!=="zhs"&&task.runner!=="yuketang");
+  const yuketangSnapshotExpected=activeRuntimeTasks.some(task=>task.runner==="yuketang")||yuketangRunState==="running";
+  const slotsFullyObserved=!unsupportedActiveTasks&&activeZhsTasks.every(task=>Boolean(task.slots))&&(!yuketangSnapshotExpected||Boolean(currentYuketangSlots));
+  const slotSnapshots=[...activeZhsTasks.map(task=>task.slots),...(currentYuketangSlots?[currentYuketangSlots]:[])];
+  const runningVideoCount=runtimeSnapshotComplete&&slotsFullyObserved
+    ?slotSnapshots.reduce((count,slots)=>count+(slots?.items.filter(item=>item.kind==="video"&&item.state==="running").length??0),0)
     :null;
 
   return <>

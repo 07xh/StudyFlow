@@ -1863,3 +1863,8 @@
 .sf-v2-shell .sf-sidebar-update-copy small{font-size:10px;line-height:1.35;color:var(--sf-ink-3);overflow-wrap:anywhere}
 .sf-v2-shell.sf-sidebar-collapsed .sf-sidebar-update-copy{display:none}
 .sf-v2-shell.sf-sidebar-collapsed .sf-sidebar-update-card{justify-content:center;padding:9px 4px}
+
+
+/* Always-visible video-slot capsule distinguishes verified idle and incomplete snapshots. */
+.sf-v2-shell .sf-live-pill[data-state="pending"] .sf-live-pill-dot{background:var(--sf-warn)}
+.sf-v2-shell .sf-live-pill[data-state="idle"] .sf-live-pill-dot{background:var(--sf-ink-3)}

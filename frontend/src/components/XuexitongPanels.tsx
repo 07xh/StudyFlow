@@ -7,6 +7,7 @@ import {
 } from "../xuexitongCatalog";
 import "./XuexitongPanels.css";
 import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
+import {ActivityRing} from "../ui/ActivityRing";
 
 type Chapter = XuexitongChapter;
 const initialSettings:XuexitongSettings={
@@ -241,6 +242,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
     <div className="sf-xxt-chapters">
       {visibleChapters.map(item=><article key={item.id} className="sf-xxt-chapter">
         <div className="sf-xxt-chapter-head">
+              <span role="img" aria-label="学习通未提供可确认的章节进度"><ActivityRing pct={null} size={34}/></span>
           <div className="sf-xxt-chapter-title">
             <strong title={item.title+" · ID: "+item.id}>{item.title}</strong>
           </div>
