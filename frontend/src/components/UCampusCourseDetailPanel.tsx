@@ -117,7 +117,7 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
               <span className="sf-xxt-task-type">{labelType(t.type)}</span>
               <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" onClick={()=>setDrawer({
                 id:t.id,courseTitle:course.title,platformLabel:"U校园",group:title,title:t.title||t.id,
-                kind:labelType(t.type),duration:"未知",pct:null,confirmedPct:null,
+                kind:labelType(t.type),duration:"未知",scopeLabel:"只读目录 · 当前单元任务",pct:null,confirmedPct:null,
                 status:t.completed===true?"done":t.completed===false?"queued":"unknown",
                 verified:typeof t.completed==="boolean",
                 evidenceLabel:t.completed===true?"服务器标记已通过":t.completed===false?"服务器标记未通过":"待核验"

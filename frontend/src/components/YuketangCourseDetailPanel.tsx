@@ -456,9 +456,11 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
         {"继续核验剩余视频（剩余 "+Math.max(0,total-resumeOffset)+" 节）"}
       </button>
     </div>}
-    <ChapterDetailDrawer dark={dark} onClose={()=>setDrawerId(null)} item={drawerVideo?{
+    <ChapterDetailDrawer dark={dark} onClose={()=>setDrawerId(null)}
+      onRecheck={id=>{const video=videos.find(item=>item.id===id);if(video)void recheckVideo(video);}}
+      recheckBusy={Boolean(drawerVideo&&checkingVideo===drawerVideo.id)} item={drawerVideo?{
       id:drawerVideo.id,courseTitle:course.title,platformLabel:"雨课堂",group:drawerVideo.chapter,title:drawerVideo.name,
-      kind:"视频",duration:duration(drawerVideo.duration_seconds),pct:null,confirmedPct:drawerVideo.progress_percent,
+      kind:"视频",duration:duration(drawerVideo.duration_seconds),scopeLabel:"当前课程 · 当前视频",pct:null,confirmedPct:drawerVideo.progress_percent,
       verified:drawerVideo.progress_percent!==null&&drawerVideo.verified_at!==null,
       status:drawerVideo.server_completed===true?"done":drawerVideo.server_completed===false?"queued":"unknown",
       lastSyncAt:drawerVideo.verified_at??undefined,progressLabel:"服务器观看进度",

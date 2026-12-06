@@ -11,7 +11,7 @@ The supplied HTML prototype and UI Kit are the visual reference. The ZIP contain
 | Semantic tokens, common controls | frontend/src/ui/tokens-2.0.30.css |
 | Desktop frame, 52px topbar and collapsible navigation | AppShell.tsx, foundation.css |
 | Overview, course rows, compact provider strip | HomeViews.tsx, overview-2.0.30.css |
-| Provider workspace and read-only chapter drawer | PlatformCourseList.tsx, CourseCard.tsx, ChapterDetailDrawer.tsx, workspace-2.0.30.css |
+| Provider workspace and read-only chapter drawer | PlatformCourseList.tsx, CourseCard.tsx, ChapterDetailDrawer.tsx, DualTrackProgressBar.tsx, workspace-2.0.30.css |
 | Rings and verified progress presentation | ActivityRing.tsx, DualTrackProgressBar.tsx |
 | Modal and keyboard interactions | ConfirmDialog.tsx, CommandPalette.tsx, modalInteraction.ts, interactions.css |
 | System settings page and real runtime guardrails | SystemSettingsView.tsx, RuntimeGuardrailsSettings.tsx, systemSettings.css |
@@ -34,6 +34,7 @@ The supplied HTML prototype and UI Kit are the visual reference. The ZIP contain
 - Reduce full-window blur; keep local modal material.
 - Keep real provider-specific progress metrics distinct, including unknown and stale data.
 - Retain the existing source settings structure and event-record categories instead of inventing the prototype's balances, simulated runner states or actions.
+- Chapter detail now separates runtime status, resource type/duration, server verification, last verification time and current content scope. The Yuketang drawer reuses the existing single-video read-only recheck action; no simulated “fast finish” action is exposed.
 - The notification center is backed by real local ActivityEntry records. “Clear” only hides notifications from that view and never deletes the underlying operation log; first-launch history is treated as read rather than fabricated as new alerts.
 - A global pause-all control is not added: the current runtime contract exposes per-runner stop and status operations, not a verified pause-all action. The live pill therefore reports only the confirmed running-task count.
 - The system settings page follows the prototype's four-category, in-workspace hierarchy. Platform settings also use a dedicated workspace route with account, parameters and advanced sections; neither route is a modal. Focused source-management editors and destructive confirmations remain modal.

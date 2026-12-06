@@ -294,7 +294,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
               <span className="sf-xxt-task-type">{taskLabels[task.type]??"其他任务"}</span>
               <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" title={task.title} onClick={()=>setDrawer({
                 id:task.id,courseTitle:course.title,platformLabel:"学习通",group:item.title,title:task.title,
-                kind:taskLabels[task.type]??"其他任务",duration:"未知",pct:null,confirmedPct:null,
+                kind:taskLabels[task.type]??"其他任务",duration:"未知",scopeLabel:"当前课程 · 当前章节任务",pct:null,confirmedPct:null,
                 status:task.completed===true?"done":task.completed===false?"queued":"unknown",
                 verified:false,evidenceLabel:task.completed===true?"页面标记完成":task.completed===false?"页面标记未完成":"待核验"
               })}>{task.title}</button>

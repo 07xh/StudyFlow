@@ -238,7 +238,7 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
     {message&&<p className="sf-zd-progress-message" role="status">{message}</p>}
     <ChapterDetailDrawer dark={dark} onClose={()=>setDrawerIndex(null)} item={drawerLesson?{
       id:String(drawerIndex),courseTitle:course.title,platformLabel:"知到",group:groupName(drawerLesson),title:drawerLesson.name,
-      kind:label,duration:kind==="ai"?"—":seconds(drawerLesson.duration_seconds),pct:null,
+      kind:label,duration:kind==="ai"?"—":seconds(drawerLesson.duration_seconds),scopeLabel:"当前课程 · 当前知识点",pct:null,
       confirmedPct:kind==="ai"&&currentDetail?.verified&&!currentDetail.stale&&typeof drawerLesson.progress_percent==="number"?drawerLesson.progress_percent:null,
       verified:Boolean(currentDetail?.verified&&!currentDetail.stale&&lessonStatus(drawerLesson,kind)!=="unverified"),
       status:lessonStatus(drawerLesson,kind)==="completed"?"done":lessonStatus(drawerLesson,kind)==="incomplete"?"queued":"unknown",

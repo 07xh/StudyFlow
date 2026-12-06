@@ -1,0 +1,31 @@
+const test=require("node:test");
+const assert=require("node:assert/strict");
+const fs=require("node:fs");
+const path=require("node:path");
+const read=p=>fs.readFileSync(path.join(__dirname,"..",p),"utf8");
+
+test("chapter drawer separates real runtime state, server evidence, content scope and read-only recheck",()=>{
+ const drawer=read("src/ui/ChapterDetailDrawer.tsx");
+ const css=read("src/ui/workspace-2.0.30.css");
+ const zhidao=read("src/components/ZhidaoCourseDetailPanel.tsx");
+ const yuketang=read("src/components/YuketangCourseDetailPanel.tsx");
+ const xuexitong=read("src/components/XuexitongPanels.tsx");
+ const ucampus=read("src/components/UCampusCourseDetailPanel.tsx");
+ assert.match(drawer,/sf-drawer-status-row/);
+ assert.match(drawer,/statusPresentation/);
+ assert.match(drawer,/服务端已核验/);
+ assert.match(drawer,/最近核验/);
+ assert.match(drawer,/scopeLabel/);
+ assert.match(drawer,/recheckBusy/);
+ assert.match(drawer,/复核本节/);
+ assert.doesNotMatch(drawer,/快进完播/);
+ assert.match(zhidao,/scopeLabel:"当前课程 · 当前知识点"/);
+ assert.match(yuketang,/scopeLabel:"当前课程 · 当前视频"/);
+ assert.match(yuketang,/onRecheck=\{id=>/);
+ assert.match(yuketang,/recheckVideo\(video\)/);
+ assert.match(xuexitong,/scopeLabel:"当前课程 · 当前章节任务"/);
+ assert.match(ucampus,/scopeLabel:"只读目录 · 当前单元任务"/);
+ assert.match(css,/max-width: 420px/);
+ assert.match(css,/sf-drawer-chip/);
+ assert.match(css,/sf-drawer-detail-row/);
+});
