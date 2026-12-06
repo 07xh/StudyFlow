@@ -100,6 +100,10 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.getByText('暂无真实课程数据',{exact:true}).count(),1);
    await page.getByRole('button',{name:'平台设置',exact:true}).click();
    const platformSettingsPage=page.locator('.sf-platform-settings-page');
+   assert.equal(await platformNav.locator('.nav.active').count(),1,
+     'Platform settings must keep one active provider item without highlighting the parent');
+   assert.equal(await platformNav.getByRole('button',{name:'全部平台',exact:true}).getAttribute('aria-current'),null);
+   assert.equal(await platformNav.getByRole('button',{name:'雨课堂',exact:true}).getAttribute('aria-current'),'page');
    await platformSettingsPage.waitFor({state:'visible'});
    assert.equal(await page.locator('[aria-modal="true"]').count(),0,'Platform settings is a workspace route, not a modal');
    assert.equal(await page.locator('.sf-platform-courses').count(),0,'Platform settings replaces the course workspace');
