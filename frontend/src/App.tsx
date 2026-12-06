@@ -570,15 +570,15 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         expanded onSync={()=>void sync(platform,true)} onEnterCourses={()=>enterCourses(platform)}
         onToggleLogin={()=>setPlatformLoginExpanded(previous=>({...previous,[platform]:false}))}>
         {renderPlatformLogin(platform)}
+        {platform==="yuketang"&&<CollapsibleSection id="platform:yuketang:content" title="课堂范围与章节内容" defaultExpanded={false}
+          expandRequest={yuketangScopeJumpRequest}>
+          <YuketangContentPanel config={config} videos={videos} desktop={desktop}
+            busy={Boolean(busy)} connected={platforms.yuketang.status==="connected"}
+            dirty={scopeDirty} hasSession={hasYuketangSession} hasSign={hasYuketangSign}
+            onChange={updateConfiguration} onSave={()=>void saveYuketangScope()}
+            onShowVideos={()=>void showVideos()}/>
+        </CollapsibleSection>}
       </PlatformCard>}
-      {!selected&&platform==="yuketang"&&<CollapsibleSection id="platform:yuketang:content" title="课堂范围与章节内容" defaultExpanded={false}
-        expandRequest={yuketangScopeJumpRequest}>
-        <YuketangContentPanel config={config} videos={videos} desktop={desktop}
-          busy={Boolean(busy)} connected={platforms.yuketang.status==="connected"}
-          dirty={scopeDirty} hasSession={hasYuketangSession} hasSign={hasYuketangSign}
-          onChange={updateConfiguration} onSave={()=>void saveYuketangScope()}
-          onShowVideos={()=>void showVideos()}/>
-      </CollapsibleSection>}
       {hasCourseData
         ?<div className="sf-platform-split">
           {renderCourses(platform)}
