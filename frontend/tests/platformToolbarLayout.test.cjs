@@ -39,10 +39,10 @@ test("platform account and classroom scope stay inside the platform workspace; p
   const course=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
   assert.match(course,/sf-course-settings-action/);
   const courseToolbar=course.slice(course.indexOf('className="sf-course-detail-topline"'),course.indexOf('className="sf-course-playback-stage"'));
-  assert.match(courseToolbar,/sf-course-back[\\s\\S]*打开课程列表/);
-  assert.match(courseToolbar,/sf-course-settings-action[\\s\\S]*参数设置/);
-  assert.match(courseToolbar,/sf-course-sync-action[\\s\\S]*同步课程列表/);
-  assert.match(courseToolbar,/sync\\(course\\.platform,true\\)/);
+  assert.ok(courseToolbar.includes("sf-course-back")&&courseToolbar.includes("打开课程列表"));
+  assert.ok(courseToolbar.includes("sf-course-settings-action")&&courseToolbar.includes("参数设置"));
+  assert.ok(courseToolbar.includes("sf-course-sync-action")&&courseToolbar.includes("同步课程列表"));
+  assert.ok(courseToolbar.includes("sync(course.platform,true)"));
   assert.ok(courseToolbar.indexOf("打开课程列表")<courseToolbar.indexOf("参数设置"));
   assert.ok(courseToolbar.indexOf("参数设置")<courseToolbar.indexOf("同步课程列表"),
     "course parameters, list navigation and course sync share the same toolbar row");
