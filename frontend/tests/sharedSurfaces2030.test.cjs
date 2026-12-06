@@ -7,7 +7,7 @@ test("platform surfaces use one brand palette in navigation, cards and overview"
  const tokens=read("tokens-2.0.30.css"),shell=read("AppShell.tsx"),overview=read("overview-2.0.30.css"),cards=read("PlatformCard.tsx");
  for(const id of ["xuexitong","zhidao","yuketang","ucampus"]){
   assert.ok(tokens.includes("--sf-brand-"+id+":"));
-  assert.ok(shell.includes("var(--sf-brand-"+id+")"));
+  assert.ok(shell.includes('"sf-v2-nav-app-badge sf-brand-"+platform'));
   assert.ok(overview.includes("var(--sf-brand-"+id+")"));
   assert.ok(tokens.includes(".sf-brand-"+id+"{"));
  }
