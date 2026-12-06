@@ -7,16 +7,17 @@ const read=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 test("the active shell has one 52px topbar and no retired three-region layout",()=>{
   const shell=read("ui/AppShell.tsx");
   const foundation=read("ui/foundation.css");
+  const shellCss=read("ui/shell-2.0.30.css");
   const tokens=read("ui/tokens-2.0.30.css");
   const style=read("style.css");
   assert.match(shell,/sf-v2-shell/);
   assert.match(shell,/sf-floating-nav/);
   assert.match(shell,/sf-workspace-header/);
-  assert.match(foundation,/grid-template-rows:52px minmax\(0,1fr\)/);
-  assert.doesNotMatch(foundation,/grid-template-rows:34px auto minmax\(0,1fr\)/);
-  assert.doesNotMatch(foundation,/grid-template-columns:clamp\(172px,16vw,202px\)/);
-  assert.doesNotMatch(foundation,/LightC three-region layout|\.sf-shell \.sf-workspace-header\s*\{[^}]*grid-column:1 \/ -1/s);
-  assert.doesNotMatch(foundation,/\.app\.sf-shell\s*\{[^}]*display:flex/s);
+  assert.match(shellCss,/grid-template-rows:52px minmax\(0,1fr\)/);
+  assert.doesNotMatch(shellCss,/grid-template-rows:34px auto minmax\(0,1fr\)/);
+  assert.doesNotMatch(shellCss,/grid-template-columns:clamp\(172px,16vw,202px\)/);
+  assert.doesNotMatch(shellCss,/LightC three-region layout|\.sf-shell \.sf-workspace-header\s*\{[^}]*grid-column:1 \/ -1/s);
+  assert.doesNotMatch(shellCss,/\.app\.sf-shell\s*\{[^}]*display:flex/s);
   assert.doesNotMatch(style,/\.app\s*\{--bg:#f5f6fb/);
   assert.ok(!fs.existsSync(path.join(__dirname,"..","src","ui","desktop-2.0.30.css")),
     "the retired 34px titlebar/three-region stylesheet must not ship");
