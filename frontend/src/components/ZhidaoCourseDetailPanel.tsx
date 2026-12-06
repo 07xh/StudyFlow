@@ -238,10 +238,11 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
     <ChapterDetailDrawer dark={dark} onClose={()=>setDrawerIndex(null)} item={drawerLesson?{
       id:String(drawerIndex),courseTitle:course.title,platformLabel:"知到",group:groupName(drawerLesson),title:drawerLesson.name,
       kind:label,duration:kind==="ai"?"—":seconds(drawerLesson.duration_seconds),scopeLabel:"当前课程 · 当前知识点",pct:null,
-      confirmedPct:kind==="ai"&&currentDetail?.verified&&!currentDetail.stale&&typeof drawerLesson.progress_percent==="number"?drawerLesson.progress_percent:null,
+      confirmedPct:currentDetail?.verified&&!currentDetail.stale&&typeof drawerLesson.progress_percent==="number"?drawerLesson.progress_percent:null,
       verified:Boolean(currentDetail?.verified&&!currentDetail.stale&&lessonStatus(drawerLesson,kind)!=="unverified"),
       status:lessonStatus(drawerLesson,kind)==="completed"?"done":lessonStatus(drawerLesson,kind)==="incomplete"?"queued":"unknown",
-      lastSyncAt:currentDetail?.verified_at??undefined,progressLabel:"知识点进度",
+      lastSyncAt:currentDetail?.verified_at??undefined,progressLabel:kind==="ai"?"服务器知识点进度":"服务器观看进度",
+      verificationLabel:currentDetail?.stale?"历史缓存":currentDetail?.verified&&lessonStatus(drawerLesson,kind)!=="unverified"?"服务端已核验":"待服务端核验",
       evidenceLabel:currentDetail?.stale?"历史缓存 · 非当前服务器核验":!currentDetail?.verified?"未核验":
         lessonStatus(drawerLesson,kind)==="completed"?"服务端已完成":lessonStatus(drawerLesson,kind)==="incomplete"?"服务端记录未完成":"未核验"
     }:null}/>

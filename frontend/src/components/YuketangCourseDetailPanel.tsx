@@ -461,6 +461,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
       verified:drawerVideo.progress_percent!==null&&drawerVideo.verified_at!==null,
       status:drawerVideo.server_completed===true?"done":drawerVideo.server_completed===false?"queued":"unknown",
       lastSyncAt:drawerVideo.verified_at??undefined,progressLabel:"服务器观看进度",
+      verificationLabel:drawerVideo.progress_percent!==null&&drawerVideo.verified_at!==null?"服务端已核验":"待服务端核验",
       evidenceLabel:drawerVideo.server_completed===true?"服务器已确认完成":drawerVideo.server_completed===false?"服务器已核验 · 尚未完成":"未核验"
     }:null}/>
     <details className="sf-technical-note">

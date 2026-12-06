@@ -150,6 +150,8 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
   const [taskLoading,setTaskLoading]=useState(false);
   const [tasks,setTasks]=useState<XuexitongTaskItem[]>([]);
   const [taskError,setTaskError]=useState("");
+  const [recheckingTask,setRecheckingTask]=useState<string|null>(null);
+  const recheckRevision=useRef(0);
   const [chapterSearch,setChapterSearch]=useState("");
   const [chapterFilter,setChapterFilter]=useState<ChapterFilter>("all");
   const [taskSearch,setTaskSearch]=useState("");
@@ -157,6 +159,8 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
   const [taskCompletion,setTaskCompletion]=useState<CompletionFilter>("all");
   const taskCache=useRef(new Map<string,{items:XuexitongTaskItem[];readAt:number}>());
   useEffect(()=>{
+    recheckRevision.current++;
+    setRecheckingTask(null);
     setDrawer(null);
     taskCache.current.clear();
     setChapterSearch("");
@@ -166,6 +170,39 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
   const overview=chapterOverview(chapters);
   const visibleChapters=filterXuexitongChapters(chapters,chapterSearch,chapterFilter);
   const visibleTasks=filterXuexitongTasks(tasks,taskSearch,taskFilter,taskCompletion);
+  useEffect(()=>{recheckRevision.current++;setRecheckingTask(null);},[expanded]);
+  useEffect(()=>()=>{recheckRevision.current++;},[]);
+  const recheckTask=async(id:string)=>{
+    if(!desktop||!expanded||recheckingTask!==null)return;
+    const courseId=course.course_id,chapterId=expanded,token=++recheckRevision.current;
+    setTaskError("");setRecheckingTask(id);
+    try{
+      const fresh=await request<XuexitongTaskItem[]>({
+        operation:"xuexitong.chapter.tasks",course_id:courseId,chapter_id:chapterId
+      });
+      if(token!==recheckRevision.current)return;
+      if(!Array.isArray(fresh))throw Error("INVALID_IPC_RESPONSE");
+      taskCache.current.set(courseId+":"+chapterId,{items:fresh,readAt:Date.now()});
+      setTasks(fresh);
+      const latest=fresh.find(item=>item.id===id);
+      if(!latest){
+        setDrawer(null);setTaskError("最新章节目录中已没有该任务，已关闭过期详情。");
+        return;
+      }
+      setDrawer(previous=>previous?.id===id?{
+        ...previous,
+        status:latest.completed===true?"done":latest.completed===false?"queued":"unknown",
+        verified:typeof latest.completed==="boolean",
+        verificationLabel:typeof latest.completed==="boolean"?"页面状态已读取":"待核验",
+        evidenceLabel:latest.completed===true?"学习通页面标记已完成":
+          latest.completed===false?"学习通页面标记未完成":"当前页面未提供完成标记"
+      }:previous);
+    }catch(error){
+      if(token===recheckRevision.current)setTaskError(friendlyBridgeError(error));
+    }finally{
+      if(token===recheckRevision.current)setRecheckingTask(null);
+    }
+  };
 
   useEffect(()=>{
     if(!desktop){setLoading(false);return;}
@@ -298,7 +335,10 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
                 id:task.id,courseTitle:course.title,platformLabel:"学习通",group:item.title,title:task.title,
                 kind:taskLabels[task.type]??"其他任务",duration:"未知",scopeLabel:"当前课程 · 当前章节任务",pct:null,confirmedPct:null,
                 status:task.completed===true?"done":task.completed===false?"queued":"unknown",
-                verified:false,evidenceLabel:task.completed===true?"页面标记完成":task.completed===false?"页面标记未完成":"待核验"
+                verified:typeof task.completed==="boolean",
+                verificationLabel:typeof task.completed==="boolean"?"页面状态已读取":"待核验",
+                recheckLabel:"重新读取任务点",
+                evidenceLabel:task.completed===true?"学习通页面标记已完成":task.completed===false?"学习通页面标记未完成":"当前页面未提供完成标记"
               })}>{task.title}</button>
               <span className={"sf-xxt-state "+(task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
                 {task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}
@@ -308,7 +348,8 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
         </div>}
       </article>)}
     </div>
-    <ChapterDetailDrawer item={drawer} dark={dark} onClose={()=>setDrawer(null)}/>
+    <ChapterDetailDrawer item={drawer} dark={dark} onClose={()=>setDrawer(null)}
+      onRecheck={id=>void recheckTask(id)} recheckBusy={recheckingTask===drawer?.id}/>
     <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">章节与任务状态来自学习通页面返回的标记，不等于官方课程总进度。</p></details>
   </section>;
 }

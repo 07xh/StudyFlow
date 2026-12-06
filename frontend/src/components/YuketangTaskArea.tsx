@@ -4,6 +4,7 @@ import {RefreshCw,Save} from "lucide-react";
 import {friendlyBridgeError,request,type YuketangScope} from "../bridge";
 import type {Course} from "../types";
 import {LegacyPlaybackPanel} from "./LegacyPlaybackPanel";
+import {CourseParameterPresets} from "../ui/CourseParameterPresets";
 import {
   originalYktDefaults,validateOriginalOptions,readYuketangCourseThreshold,saveYuketangCourseThreshold,type OriginalYktOptions
 } from "../legacyPlayback";
@@ -127,6 +128,10 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
       </label>
     </div>;
 
+  const quickPresetId=options.video_speed===1&&options.max_concurrent_videos===1&&!options.use_concurrent?"single":
+    options.video_speed===1.5&&options.max_concurrent_videos===3&&options.use_concurrent?"default":
+    options.video_speed===1.5&&options.max_concurrent_videos===4&&options.use_concurrent?"four":null;
+
   return <section className="sf-course-prototype-form sf-course-parameter-form sf-yuketang-settings-panel" aria-label="雨课堂参数设置">
     <div className="sf-course-setting-heading">
       <div className="sf-course-setting-copy">
@@ -135,6 +140,22 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
       </div>
       <span className="sf-course-readonly-status">{loaded?"已读取本机配置":busy==="load"?"正在读取":"等待读取配置"}</span>
     </div>
+
+    <CourseParameterPresets
+      presets={[
+        {id:"single",label:"单路 · 1×",description:"1.0× 倍速，单路顺序执行"},
+        {id:"default",label:"默认 · 1.5×",description:"原版默认 1.5× 倍速、3 路并发"},
+        {id:"four",label:"四路 · 1.5×",description:"1.5× 倍速、4 路并发"}
+      ]}
+      activeId={quickPresetId}
+      onSelect={id=>{
+        const preset=id==="single"?{video_speed:1,max_concurrent_videos:1,use_concurrent:false}:
+          id==="default"?{video_speed:1.5,max_concurrent_videos:3,use_concurrent:true}:
+          {video_speed:1.5,max_concurrent_videos:4,use_concurrent:true};
+        setOptions(previous=>({...previous,...preset}));
+      }}
+      disabled={!desktop||busy!==null||!loaded}
+      description="快捷调整倍速与并发数量；课堂执行阈值仍按当前课堂单独配置。"/>
 
     <div>
       <h4 className="sf-course-setting-section-title">常用播放参数</h4>

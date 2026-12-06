@@ -1,6 +1,7 @@
 import {useCallback,useEffect,useId,useMemo,useRef,useState,type ReactNode} from "react";
 import {RefreshCw,Save,SlidersHorizontal} from "lucide-react";
 import {SettingsDialog} from "../ui/SettingsDialog";
+import {CourseParameterPresets} from "../ui/CourseParameterPresets";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail} from "../bridge";
 import {originalZhsDefaults,validateZhsOptions,validateZhsStoredOptions,
   type OriginalZhsOptions,type ZhsStoredOptions} from "../legacyPlayback";
@@ -248,7 +249,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
       kicker={courseTitle?"知到 · "+courseTitle:"知到 · 当前课程"}
       onClose={closeSettings}
       navigation={<nav className="sf-settings-menu" aria-label="课程参数分类">
-        {([["parameters","运行参数"],["scope","课程范围"],["advanced","高级说明"]] as const).map(([id,label])=>
+        {([["parameters","运行参数"],["scope","课程范围"],["advanced","高级参数"]] as const).map(([id,label])=>
           <button type="button" key={id} aria-pressed={section===id}
             onClick={()=>setSection(id)}>{label}</button>)}
       </nav>}
@@ -295,6 +296,16 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
           {section==="parameters"&&<>
             <div>
               <h4 className="sf-course-setting-section-title">执行参数</h4>
+              <CourseParameterPresets
+                presets={[
+                  {id:"single",label:"单路",description:"并发上限 1 路，按顺序执行"},
+                  {id:"default",label:"双路",description:"并发上限 2 路，原版默认值"},
+                  {id:"triple",label:"三路",description:"并发上限 3 路"}
+                ]}
+                activeId={(options.concurrency??2)===1?"single":(options.concurrency??2)===2?"default":(options.concurrency??2)===3?"triple":null}
+                onSelect={id=>update("concurrency",id==="single"?1:id==="default"?2:3)}
+                disabled={!desktop||busy||loadState!=="ready"}
+                description="只快捷调整并发路数；倍速、范围和完成阈值仍由下方独立控制。"/>
               <div className="sf-course-setting-group">
                 {settingRow("concurrency","同课程最大并行数","ZHS 队列并发槽位上限（1–3 路）。",
                   <select id={fieldId("concurrency")} value={options.concurrency??1} disabled={!desktop||busy}
@@ -315,23 +326,6 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
                 {settingRow("speed-cap","实际倍速上限（1–2×）","限制传入原版播放器的最大倍速。",
                   <input id={fieldId("speed-cap")} type="number" min={1} max={2} step={0.25} value={options.speed_cap}
                     disabled={!desktop||busy} onChange={event=>update("speed_cap",Number(event.target.value))}/>)}
-                {settingRow("max-videos","本次最多安排视频数","填写 0 表示不限制单轮排队数量。",
-                  <input id={fieldId("max-videos")} type="number" min={0} max={1000} step={1} value={options.max_videos}
-                    disabled={!desktop||busy} onChange={event=>update("max_videos",Number(event.target.value))}/>)}
-                {settingRow("limit-minutes","单次任务时间限制（分钟）","填写 0 表示沿用原版时间限制。",
-                  <input id={fieldId("limit-minutes")} type="number" min={0} max={1440} step={1} value={options.limit_minutes}
-                    disabled={!desktop||busy} onChange={event=>update("limit_minutes",Number(event.target.value))}/>)}
-                {settingRow("completion-threshold","当前课程执行完成阈值","自动继承原版不同课程类型的执行规则。",
-                  <select id={fieldId("completion-threshold")} value={options.completion_threshold===null?"auto":"custom"}
-                    disabled={!desktop||busy}
-                    onChange={event=>update("completion_threshold",event.target.value==="auto"?null:100)}>
-                    <option value="auto">自动（沿用原版课程类型规则）</option>
-                    <option value="custom">手动设置（仅当前课程）</option>
-                  </select>)}
-                {options.completion_threshold!==null&&settingRow("completion-target","执行目标（1–100%）","仅控制当前课程的本地执行目标。",
-                  <input id={fieldId("completion-target")} type="number" min={1} max={100} step={1}
-                    value={options.completion_threshold} disabled={!desktop||busy}
-                    onChange={event=>update("completion_threshold",Number(event.target.value))}/>)}
               </div>
             </div>
             <details className="sf-course-setting-advanced">
@@ -438,10 +432,38 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
             </div>}
           </>}
 
-          {section==="advanced"&&<details className="sf-course-setting-advanced" open>
-            <summary>心跳与进度说明</summary>
-            <p className="sf-course-setting-note">原版 ZHS 负责心跳实现；学序仅限制运行范围和次数。本地运行、任务退出、服务器已核验进度分别呈现，达到数量限制不代表课程完成。</p>
-          </details>}
+          {section==="advanced"&&<>
+            <div>
+              <h4 className="sf-course-setting-section-title">运行限制</h4>
+              <div className="sf-course-setting-group">
+                {settingRow("max-videos","本次最多安排视频数","填写 0 表示不限制单轮排队数量。",
+                  <input id={fieldId("max-videos")} type="number" min={0} max={1000} step={1} value={options.max_videos}
+                    disabled={!desktop||busy} onChange={event=>update("max_videos",Number(event.target.value))}/>)}
+                {settingRow("limit-minutes","单次任务时间限制（分钟）","填写 0 表示沿用原版时间限制。",
+                  <input id={fieldId("limit-minutes")} type="number" min={0} max={1440} step={1} value={options.limit_minutes}
+                    disabled={!desktop||busy} onChange={event=>update("limit_minutes",Number(event.target.value))}/>)}
+                {settingRow("completion-threshold","当前课程执行完成阈值","自动继承原版不同课程类型的执行规则。",
+                  <select id={fieldId("completion-threshold")} value={options.completion_threshold===null?"auto":"custom"}
+                    disabled={!desktop||busy}
+                    onChange={event=>update("completion_threshold",event.target.value==="auto"?null:100)}>
+                    <option value="auto">自动（沿用原版课程类型规则）</option>
+                    <option value="custom">手动设置（仅当前课程）</option>
+                  </select>)}
+                {options.completion_threshold!==null&&settingRow("completion-target","执行目标（1–100%）","仅控制当前课程的本地执行目标。",
+                  <input id={fieldId("completion-target")} type="number" min={1} max={100} step={1}
+                    value={options.completion_threshold} disabled={!desktop||busy}
+                    onChange={event=>update("completion_threshold",Number(event.target.value))}/>)}
+              </div>
+            </div>
+            <details className="sf-course-setting-advanced">
+              <summary>阈值与倍速说明</summary>
+              <p className="sf-course-setting-note">本课程默认继承 ZHS 原版对不同课程类型的执行阈值。自定义百分比只控制本地执行目标，不代表平台已经确认完成；平台仍返回未完成时，界面不会标为完成。阈值随课程独立保存。“跳过已完成”由 ZHS 0.1.5 原版自动执行；共享课上游倍速含 ±0.15× 波动，学序会降低传入基准值以遵守上限。</p>
+            </details>
+            <details className="sf-course-setting-advanced">
+              <summary>心跳与进度说明</summary>
+              <p className="sf-course-setting-note">原版 ZHS 负责心跳实现；学序仅限制运行范围和次数。本地运行、任务退出、服务器已核验进度分别呈现，达到数量限制不代表课程完成。</p>
+            </details>
+          </>}
 
           {!valid&&<p className="sf-course-setting-feedback is-warning" role="alert">参数不在 ZHS 0.1.5 支持范围内。</p>}
           {scopeMode==="selected"&&!ready&&<p className="sf-course-setting-feedback is-warning">指定范围须至少选择一项真实、当前可核验的项目。</p>}

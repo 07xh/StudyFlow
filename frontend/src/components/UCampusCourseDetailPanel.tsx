@@ -1,4 +1,4 @@
-import {useEffect,useState} from "react";
+import {useEffect,useRef,useState} from "react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type UCampusTask,type UCampusUnit} from "../bridge";
 import "./XuexitongPanels.css";
@@ -22,11 +22,15 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
   const [tasks,setTasks]=useState<UCampusTask[]>([]);
   const [taskBusy,setTaskBusy]=useState(false);
   const [taskError,setTaskError]=useState("");
+  const [recheckingTask,setRecheckingTask]=useState<string|null>(null);
+  const recheckRevision=useRef(0);
   const [filter,setFilter]=useState<"all"|"pending"|"completed"|"unknown">("all");
   const [search,setSearch]=useState("");
   const [unitSearch,setUnitSearch]=useState("");
 
   useEffect(()=>{
+    recheckRevision.current++;
+    setRecheckingTask(null);
     let active=true;
     setUnits([]);setExpanded(null);setTasks([]);setError("");setDrawer(null);
     if(!desktop){setBusy(false);return()=>{active=false;};}
@@ -49,6 +53,39 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
       .finally(()=>{if(active)setTaskBusy(false);});
     return()=>{active=false;};
   },[course.course_id,desktop,expanded,revision]);
+
+  useEffect(()=>{recheckRevision.current++;setRecheckingTask(null);},[expanded]);
+  useEffect(()=>()=>{recheckRevision.current++;},[]);
+  const recheckTask=async(id:string)=>{
+    if(!desktop||!expanded||recheckingTask!==null)return;
+    const courseId=course.course_id,unitId=expanded,token=++recheckRevision.current;
+    setTaskError("");setRecheckingTask(id);
+    try{
+      const fresh=await request<UCampusTask[]>({
+        operation:"ucampus.unit.tasks",course_id:courseId,unit_id:unitId
+      });
+      if(token!==recheckRevision.current)return;
+      if(!Array.isArray(fresh))throw Error("INVALID_IPC_RESPONSE");
+      setTasks(fresh);
+      const latest=fresh.find(item=>item.id===id);
+      if(!latest){
+        setDrawer(null);setTaskError("最新单元目录中已没有该任务，已关闭过期详情。");
+        return;
+      }
+      setDrawer(previous=>previous?.id===id?{
+        ...previous,
+        status:latest.completed===true?"done":latest.completed===false?"queued":"unknown",
+        verified:typeof latest.completed==="boolean",
+        verificationLabel:typeof latest.completed==="boolean"?"服务器状态已返回":"待核验",
+        evidenceLabel:latest.completed===true?"服务器标记已通过":
+          latest.completed===false?"服务器标记未通过":"服务器未返回完成标记"
+      }:previous);
+    }catch(error){
+      if(token===recheckRevision.current)setTaskError(friendlyBridgeError(error));
+    }finally{
+      if(token===recheckRevision.current)setRecheckingTask(null);
+    }
+  };
 
   const unitQuery=unitSearch.trim().toLowerCase();
   const visibleUnits=units.map((unit,index)=>({unit,title:unit.title||"单元 "+(index+1)}))
@@ -84,11 +121,13 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
     <div className="sf-xxt-chapters">
       {visibleUnits.map(({unit,title})=><article className="sf-xxt-chapter" key={unit.id}>
         <div className="sf-xxt-chapter-head">
-              <span role="img" aria-label="U 校园未提供可确认的章节进度"><ActivityRing pct={null} size={34}/></span>
+              <span role="img" aria-label={unit.completed===null?"U 校园未返回单元完成状态":"U 校园单元状态来自服务器返回"}><ActivityRing pct={null} size={34}/></span>
           <div className="sf-xxt-chapter-title">
             <strong title={title+" · ID: "+unit.id}>{title}</strong>
           </div>
-          <span className="sf-xxt-state unknown">单元状态待核验</span>
+          <span className={"sf-xxt-state "+(unit.completed===true?"completed":unit.completed===false?"pending":"unknown")}>
+            {unit.completed===true?"已通过":unit.completed===false?"未通过":"单元状态待核验"}
+          </span>
           <button type="button" className="secondary"
             aria-expanded={expanded===unit.id} aria-label={title+"："+(expanded===unit.id?"收起任务":"查看任务")}
             disabled={!desktop||busy}
@@ -122,7 +161,9 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
                 kind:labelType(t.type),duration:"未知",scopeLabel:"只读目录 · 当前单元任务",pct:null,confirmedPct:null,
                 status:t.completed===true?"done":t.completed===false?"queued":"unknown",
                 verified:typeof t.completed==="boolean",
-                evidenceLabel:t.completed===true?"服务器标记已通过":t.completed===false?"服务器标记未通过":"待核验"
+                verificationLabel:typeof t.completed==="boolean"?"服务器状态已返回":"待核验",
+                recheckLabel:"重新读取本单元",
+                evidenceLabel:t.completed===true?"服务器标记已通过":t.completed===false?"服务器标记未通过":"服务器未返回完成标记"
               })}>{t.title||t.id}</button>
               <span className={"sf-xxt-state "+(t.completed===true?"completed":t.completed===false?"pending":"unknown")}>
                 {t.completed===true?"已通过":t.completed===false?"未通过":"待核验"}
@@ -135,7 +176,8 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
         </div>}
       </article>)}
     </div>
-    <ChapterDetailDrawer item={drawer} dark={dark} onClose={()=>setDrawer(null)}/>
+    <ChapterDetailDrawer item={drawer} dark={dark} onClose={()=>setDrawer(null)}
+      onRecheck={id=>void recheckTask(id)} recheckBusy={recheckingTask===drawer?.id}/>
     <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">当前仅提供课程与任务状态的只读展示。任务“已通过”来自服务器 pass 标记，不代表整门课程完成。</p></details>
   </section>;
 }

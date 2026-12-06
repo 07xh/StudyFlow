@@ -17,6 +17,8 @@ export interface ChapterDrawerItem {
   verified: boolean;
   lastSyncAt?: string;
   evidenceLabel?: string;
+  verificationLabel?: string;
+  recheckLabel?: string;
   progressLabel?: string;
   scopeLabel?: string;
 }
@@ -31,8 +33,8 @@ interface ChapterDetailDrawerProps {
 function statusPresentation(status:ChapterDrawerItem["status"],platformLabel:string){
   switch(status){
     case "running":return {label:"正在运行",tone:"running"};
-    case "done":return {label:platformLabel==="U校园"?"已通过":"已完成",tone:"done"};
-    case "queued":return {label:"未完成",tone:"queued"};
+    case "done":return {label:platformLabel==="U校园"?"已通过":platformLabel==="学习通"?"已标记完成":"已完成",tone:"done"};
+    case "queued":return {label:platformLabel==="U校园"?"未通过":"未完成",tone:"queued"};
     case "paused":return {label:"已暂停",tone:"paused"};
     case "locked":return {label:"未解锁",tone:"locked"};
     default:return {label:"状态待核实",tone:"unknown"};
@@ -113,19 +115,20 @@ export const ChapterDetailDrawer: React.FC<ChapterDetailDrawerProps> = ({
             <span className={"sf-drawer-chip is-"+status.tone}>{status.label}</span>
             <span className="sf-drawer-chip">{item.kind} · {item.duration}</span>
             <span className={"sf-drawer-chip is-"+(item.verified?"verified":"unverified")}
-              title={item.evidenceLabel||undefined}>{item.verified?"服务端已核验":"待服务端核验"}</span>
+              title={item.evidenceLabel||undefined}>{item.verificationLabel??(item.verified?"服务端已核验":"待服务端核验")}</span>
           </div>
-          <section className="sf-drawer-progress" aria-label="进度核验">
-            <DrawerProgressRow label="本机上报进度" value={item.pct}/>
-            <DrawerProgressRow label={item.progressLabel??"服务端确认进度"} value={item.confirmedPct??null} confirmed/>
-          </section>
+          {(item.pct!==null||(item.confirmedPct!==null&&item.confirmedPct!==undefined))&&
+            <section className="sf-drawer-progress" aria-label="进度核验">
+              <DrawerProgressRow label="本机上报进度" value={item.pct}/>
+              <DrawerProgressRow label={item.progressLabel??"服务端确认进度"} value={item.confirmedPct??null} confirmed/>
+            </section>}
           <dl className="sf-drawer-detail-list">
             <div className="sf-drawer-detail-row">
               <dt>所属课程</dt><dd>{item.courseTitle}</dd>
             </div>
-            <div className="sf-drawer-detail-row">
+            {item.lastSyncAt&&<div className="sf-drawer-detail-row">
               <dt>本课核验时间</dt><dd>{dateLabel(item.lastSyncAt)}</dd>
-            </div>
+            </div>}
             {item.scopeLabel&&<div className="sf-drawer-detail-row">
               <dt>执行范围</dt><dd>{item.scopeLabel}</dd>
             </div>}
@@ -137,7 +140,7 @@ export const ChapterDetailDrawer: React.FC<ChapterDetailDrawerProps> = ({
         <div className="sf-drawer-footer">
           <button type="button" onClick={requestClose} className="sf-btn-ghost">关闭</button>
           {onRecheck&&<button type="button" onClick={()=>onRecheck(item.id)} disabled={recheckBusy} className="sf-btn-primary">
-            {recheckBusy?"复核中…":"复核本节"}
+            {recheckBusy?"读取中…":item.recheckLabel??"复核本节"}
           </button>}
         </div>
       </div>

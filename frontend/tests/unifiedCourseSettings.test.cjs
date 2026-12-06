@@ -166,3 +166,18 @@ test("UCampus course drawer displays evidence without adding editable or fabrica
  assert.match(block,/!course\.stale/);
  assert.doesNotMatch(block,/<(?:input|select|textarea)\b|operation:|保存参数|恢复默认/);
 });
+test("three editable platform drawers share the same prototype quick-preset control",()=>{
+ const presets=fs.readFileSync(path.join(root,"ui/CourseParameterPresets.tsx"),"utf8");
+ const zhs=fs.readFileSync(path.join(root,"components/ZhsTaskSettingsPanel.tsx"),"utf8");
+ const ykt=fs.readFileSync(path.join(root,"components/YuketangTaskArea.tsx"),"utf8");
+ const xxt=fs.readFileSync(path.join(root,"components/XuexitongHeartbeatPanel.tsx"),"utf8");
+ assert.match(presets,/aria-label="参数快捷预设"/);
+ assert.match(presets,/aria-pressed=\{activeId===preset.id\}/);
+ for(const source of [zhs,ykt,xxt]){
+   assert.match(source,/CourseParameterPresets/);
+   assert.match(source,/disabled=\{[^}]*desktop/);
+ }
+ assert.match(zhs,/id:"single",label:"单路"/);
+ assert.match(ykt,/id:"default",label:"默认 · 1\.5×"/);
+ assert.match(xxt,/仅覆盖本课设置，不改写学习通全局预设/);
+});

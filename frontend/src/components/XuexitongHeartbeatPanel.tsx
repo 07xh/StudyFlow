@@ -6,6 +6,7 @@ import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
 import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
 import {SettingsDialog} from "../ui/SettingsDialog";
+import {CourseParameterPresets} from "../ui/CourseParameterPresets";
 import "./XuexitongHeartbeatPanel.css";
 
 export type HeartbeatTaskView={
@@ -239,6 +240,20 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
       kicker={"学习通 · "+course.title} onClose={onParametersClose}
       footer={<><span className="sf-course-settings-draft-note">当前修改用于下次启动</span><button type="button" className="primary" onClick={onParametersClose}>确定</button></>}>
       <section className="sf-course-parameter-form sf-course-prototype-form" aria-label="学习通本课参数">
+        <CourseParameterPresets
+          presets={[
+            {id:"single",label:"单路 · 1×",description:"1.0× 倍速、1 路并发"},
+            {id:"dual",label:"双路 · 1×",description:"1.0× 倍速、2 路并发"},
+            {id:"four",label:"四路 · 1.5×",description:"1.5× 倍速、4 路并发"}
+          ]}
+          activeId={speed===1&&jobs===1?"single":speed===1&&jobs===2?"dual":speed===1.5&&jobs===4?"four":null}
+          onSelect={id=>{
+            const preset=id==="single"?{speed:1,jobs:1}:id==="dual"?{speed:1,jobs:2}:{speed:1.5,jobs:4};
+            speedEdited.current=true;jobsEdited.current=true;
+            setSpeed(preset.speed);setJobs(preset.jobs);
+          }}
+          disabled={running||busy||!desktop}
+          description="快捷调整本课速度和并发；仅覆盖本课设置，不改写学习通全局预设。"/>
         <div className="sf-course-setting-group">
           <div className="sf-course-setting-row">
             <div className="sf-course-setting-copy">
@@ -270,6 +285,19 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         </div>
         <details className="sf-course-setting-advanced">
           <summary>高级参数与播放器设置</summary>
+          <div className="sf-course-setting-group">
+            <div className="sf-course-setting-row">
+              <div className="sf-course-setting-copy">
+                <strong>首包申报整段完成</strong>
+                <small>本机执行器选项；最终任务状态仍以学习通返回记录为准。</small>
+              </div>
+              <label className="sf-course-setting-toggle">
+                <input type="checkbox" checked={instant} disabled={running||busy||!desktop}
+                  onChange={event=>setInstant(event.currentTarget.checked)}/>
+                <span>{instant?"开启":"关闭"}</span>
+              </label>
+            </div>
+          </div>
           <p className="sf-course-settings-draft-note">其他参数以本课执行器实际支持项为准；未接入的选项不会显示为可编辑。</p>
         </details>
       </section>
