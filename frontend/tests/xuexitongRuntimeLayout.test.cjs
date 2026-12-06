@@ -8,23 +8,24 @@ const load=require("./helpers/load.cjs");
 
 const root=path.resolve(__dirname,"../..");
 const componentPath=path.join(root,"frontend/src/components/XuexitongHeartbeatPanel.tsx");
-const cssPath=path.join(root,"frontend/src/components/XuexitongHeartbeatPanel.css");
+const componentCssPath=path.join(root,"frontend/src/components/XuexitongHeartbeatPanel.css");
+const workspaceCssPath=path.join(root,"frontend/src/ui/workspace-2.0.30.css");
 
-test("Xuexitong runtime has dedicated, responsive, shell-scoped styles",()=>{
+test("Xuexitong course runtime uses the compact 2.0.30 control row and collapsed diagnostics",()=>{
   const component=fs.readFileSync(componentPath,"utf8");
-  const css=fs.readFileSync(cssPath,"utf8");
-  assert.match(component,/import "\.\/XuexitongHeartbeatPanel\.css"/);
-  assert.match(component,/sf-platform-settings-view sf-xxt-runtime sf-execution-panel/);
-  assert.match(component,/sf-execution-header/);
-  assert.match(component,/sf-execution-status/);
-  for(const selector of [".sf-settings-row",".sf-execution-actions",".sf-stat-grid",".sf-task-table",".sf-xxt-table-scroll",".sf-xxt-log"]){
-    assert.ok(css.includes(".sf-shell .sf-execution-panel.sf-xxt-runtime "+selector),selector+" must be scoped to Xuexitong");
-  }
-  assert.match(css,/@media\(max-width:850px\)/);
-  assert.match(css,/@media\(max-width:620px\)/);
-  assert.match(css,/@media\(max-width:460px\)/);
-  assert.ok(fs.existsSync(componentPath)&&fs.existsSync(cssPath),
-    "active source and scoped stylesheet must both exist");
+  const componentCss=fs.readFileSync(componentCssPath,"utf8");
+  const workspaceCss=fs.readFileSync(workspaceCssPath,"utf8");
+  assert.match(component,/import \{RefreshCw\} from "lucide-react"/);
+  assert.match(component,/sf-course-runtime-control sf-xxt-runtime/);
+  assert.match(component,/sf-course-runtime-row/);
+  assert.match(component,/sf-course-runtime-details/);
+  assert.match(component,/运行详情与任务记录/);
+  assert.match(workspaceCss,/\.sf-course-runtime-control\{/);
+  assert.match(workspaceCss,/\.sf-course-runtime-actions/);
+  assert.match(workspaceCss,/\.sf-course-runtime-details/);
+  assert.match(componentCss,/\.sf-shell \.sf-xxt-runtime/);
+  assert.match(component,/onClick=\{\(\)=>void control\("start"\)\}/);
+  assert.match(component,/onClick=\{\(\)=>void control\("stop"\)\}/);
 });
 
 test("Xuexitong empty course avoids a blank table and live tasks retain columns",async()=>{
@@ -58,7 +59,8 @@ test("Xuexitong empty course avoids a blank table and live tasks retain columns"
     assert.equal(view.root.findAllByProps({className:"sf-xxt-empty"}).length,1);
     assert.equal(view.root.findAllByType("table").length,0);
     withTasks=true;
-    const refresh=view.root.findAllByType("button").find(button=>button.props.children==="刷新");
+    const refresh=view.root.findAllByType("button").find(button=>button.props["aria-label"]==="刷新运行状态");
+    assert.ok(refresh,"compact refresh action remains accessible");
     await act(async()=>{refresh.props.onClick();});
     assert.equal(view.root.findAllByProps({className:"sf-xxt-empty"}).length,0);
     assert.equal(view.root.findAllByType("table").length,1);
@@ -68,8 +70,7 @@ test("Xuexitong empty course avoids a blank table and live tasks retain columns"
   }
 });
 
-
-test("UCampus read-only verifier uses the same 2.0.30 execution surface without a runner",()=>{
+test("UCampus read-only verifier keeps its separate read-only execution surface",()=>{
   const component=fs.readFileSync(path.join(root,"frontend/src/components/UCampusProgressVerifyPanel.tsx"),"utf8");
   assert.match(component,/sf-platform-settings-view sf-xxt-runtime sf-execution-panel/);
   assert.match(component,/sf-execution-header/);

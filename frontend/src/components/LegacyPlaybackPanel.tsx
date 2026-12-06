@@ -378,7 +378,7 @@ export function LegacyPlaybackPanel({
     </section>;
   }
 
- <section className="sf-execution-panel" aria-label={platform==="zhidao"?"知到原版任务执行":"雨课堂批量任务执行"}>
+  return <section className="sf-execution-panel" aria-label={platform==="zhidao"?"知到原版任务执行":"雨课堂批量任务执行"}>
     <header className="sf-execution-header">
       <div className="sf-execution-title">
         <span className="sf-execution-mark" aria-hidden="true"><Activity size={16}/></span>

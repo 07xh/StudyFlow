@@ -8,18 +8,15 @@ const {create,act}=require("react-test-renderer");
 
 const read=relative=>fs.readFileSync(path.join(__dirname,"..","src",relative),"utf8");
 
-test("2.0.30 workspace uses a 52px unified topbar and a full-height collapsible sidebar",()=>{
+test("2.0.30 workspace uses a 52px unified topbar and full-height collapsible sidebar",()=>{
   const shell=read("ui/AppShell.tsx");
   const css=read("ui/shell-2.0.30.css");
   const sidebar=shell.indexOf('<aside className="sf-sidebar-shell sf-sidebar-bg sf-floating-nav" aria-label="主导航">');
   const header=shell.indexOf('<header className="sf-header sf-workspace-header"');
   const main=shell.indexOf('<main className="main" id="main-content">');
   assert.ok(sidebar>=0&&header>sidebar&&main>header);
-  assert.match(shell,/const isPlatformCoursePage=/);
-  assert.match(shell,/currentCourseTitle\?metricLabel/);
-  assert.match(shell,/platformOverview\?\.label/);
-  assert.match(shell,/selectedCourseId/);
-  assert.match(shell,/全部课程/);
+  assert.doesNotMatch(shell,/isPlatformCoursePage|sf-context-progress-strip|currentCourseTitle|platformOverview/);
+  assert.match(shell,/!isPlatformPage&&<NoticeBanner/);
   assert.match(shell,/import "\.\/foundation\.css";\s*import "\.\/shell-2\.0\.30\.css";/);
   assert.match(css,/gap:0;width:100%;height:100vh/);
   assert.match(css,/grid-template-rows:52px minmax\(0,1fr\)/);
@@ -47,16 +44,13 @@ function loadCollapsibleSection(){
 test("each fold remembers its choice and keeps mounted content hidden rather than removed",()=>{
   const previousWindow=global.window;
   const store=new Map();
-  global.window={localStorage:{
-    getItem:key=>store.has(key)?store.get(key):null,
-    setItem:(key,value)=>store.set(key,value)
-  }};
+  global.window={localStorage:{getItem:key=>store.has(key)?store.get(key):null,setItem:(key,value)=>store.set(key,value)}};
   const CollapsibleSection=loadCollapsibleSection();
   let tree;
   try{
     act(()=>{tree=create(React.createElement(CollapsibleSection,{
       id:"course:zhidao:one:runtime",title:"当前任务",defaultExpanded:true
-    },React.createElement("span",{className:"keep-me-mounted"},"运行状态")));});
+    },React.createElement("span",{className:"keep-me-mounted"},"运行状态"));});
     let button=tree.root.findByType("button");
     assert.equal(button.props["aria-expanded"],true);
     act(()=>button.props.onClick());
@@ -81,13 +75,11 @@ test("each fold remembers its choice and keeps mounted content hidden rather tha
   }
 });
 
-test("selected course uses one in-workspace evidence card without duplicating the global context strip",()=>{
+test("selected course keeps progress evidence in its detail workspace without a duplicate global strip",()=>{
   const app=read("App.tsx");
   assert.match(app,/const metric=courseMetric\(course,courseSummary\)/);
   assert.match(app,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{null\}/);
-  assert.match(app,/hideCourseContext=\{Boolean\(workspaceCourse\)\}/);
-  assert.match(app,/currentCourseTitle=\{workspaceCourse\?\.title\}/);
-  assert.match(app,/courseProgress=\{activeCourseProgress\}/);
+  assert.doesNotMatch(app,/hideCourseContext|currentCourseTitle=|courseProgress=|platformProgressOverview/);
   assert.doesNotMatch(app,/headerTitle=\{workspaceCourse\?"课程详情":undefined\}/);
   assert.match(app,/const scope="course:"\+course\.platform\+":"\+course\.course_id\+":";/);
   assert.doesNotMatch(app,/sf-course-total-progress/);

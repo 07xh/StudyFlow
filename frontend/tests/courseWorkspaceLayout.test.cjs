@@ -32,8 +32,8 @@ test("chapter queues render directly without a redundant outer collapse shell",(
 test("Zhidao AI mastery is a two-mode workspace and Rain Classroom parameters use a drawer",()=>{
  const workspace=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
  assert.match(workspace,/sf-zhidao-mode-switch/);
- assert.match(workspace,/视频学习/);
- assert.match(workspace,/AI 掌握度/);
+ assert.match(workspace,/视频播放与 ZHS 并发/);
+ assert.match(workspace,/AI 自动掌握度/);
  assert.match(workspace,/sf-mastery-workspace-layout/);
  assert.match(workspace,/MasteryAutoPanel/);
  assert.match(workspace,/SettingsDialog open=\{yuketangCourseSettingsOpen\} dark=\{dark\} drawer/);
@@ -45,7 +45,7 @@ test("provider course detail surfaces use the 2.0.30 workspace frame",()=>{
  const workspace=read("ui/workspace-2.0.30.css");
  assert.match(workspace,/sf-platform-workspace-2030 \.sf-course-workspace \.sf-course-detail-topline/);
  assert.match(workspace,/sf-platform-workspace-2030 \.sf-course-workspace \.sf-fold/);
- assert.match(workspace,/sf-platform-workspace-2030 \.sf-course-player-heading/);
+ assert.match(workspace,/\.sf-course-runtime-area/);
  assert.match(workspace,/background:var\(--sf-surface-1\)/);
 });
 
