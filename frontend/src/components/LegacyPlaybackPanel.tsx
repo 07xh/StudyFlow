@@ -333,7 +333,7 @@ export function LegacyPlaybackPanel({
     }
   }
 
-  return  if(detailMode&&platform==="zhidao"){
+  if(detailMode&&platform==="zhidao"){
     const compactStatus=statusReadFailed?"状态待核实":status
       ?(!ownsStatus&&status.state==="running"?"其他课程任务运行中":labels[status.state])
       :desktop?"状态未确认":"仅 Windows 可运行";

@@ -740,30 +740,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         </div>
       </section>
       {course.platform==="zhidao"?<>
-          <LegacyPlaybackPanel platform="zhidao" key={"zhs:"+course.course_id} dark={dark} courses={platforms.zhidao.courses} courseId={course.course_id} detailMode
-              courseSettingsOpen={zhsCourseSettingsOpen}
-              onCourseSettingsClose={()=>setZhsCourseSettingsOpen(false)}
-              onCourseVerified={updateVerifiedZhidaoCourse} desktop={desktop} connected={platforms.zhidao.status==="connected"} events={activity} onOpenTasks={()=>openEngineTab("tasks")}
-              onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>
-        </>:course.platform==="ucampus"?<>
-          <UCampusProgressVerifyPanel course={course} desktop={desktop}/>
-        </>:course.platform==="xuexitong"?<>
-          <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
-        </>:<>
-          <div className="sf-course-scope-note" role="note">
-            <span>当前课堂范围可能包含其他课程。</span>
-            <details>
-              <summary>范围说明</summary>
-              <p>当前范围与「{course.title}」不一定相同。请在雨课堂平台页的「课堂范围与章节内容」中核对。</p>
-            </details>
-          </div>
-          <YuketangTaskArea courses={platforms.yuketang.courses} view="player" detailMode
-            desktop={desktop} connected={platforms.yuketang.status==="connected"&&!scopeDirty}
-            events={activity}
-            onEvent={(action,result,detail,context)=>recordEvent("雨课堂",action,result,detail,context)}/>
-        </>}
-      </section>
-      {course.platform==="zhidao"?<>
         <ZhidaoCourseDetailPanel key={"chapters:"+course.course_id} course={course} desktop={desktop} dark={dark}
             onCoursesUpdated={updateCourses}
             autoVerifyActive={autoVerify.enabled&&autoVerify.courseId===course.course_id&&
