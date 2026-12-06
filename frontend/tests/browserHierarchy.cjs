@@ -187,10 +187,14 @@ const server=http.createServer((req,res)=>{
        const method=e.querySelector('.sf-auth-method-bar');
        const primary=e.querySelector('.sf-auth-main-action');
        return {width:rect(e).width,method:rect(method).height,primary:rect(primary).height,
+         qr:e.querySelector('.sf-auth-qr-image-area')?rect(e.querySelector('.sf-auth-qr-image-area')).width:null,
          fits:e.scrollWidth<=e.clientWidth+1,
          input:[...e.querySelectorAll('.sf-auth-fields input')].filter(n=>rect(n).height>0).map(n=>({height:rect(n).height,font:getComputedStyle(n).fontSize}))};
      });
      assert.ok(dimensions.width<=449&&dimensions.fits,provider.key+' '+theme+' card bounds');
+     assert.equal(await card.locator('.sf-auth-status,.sf-auth-preview-note').count(),0,
+       provider.key+' '+theme+' has no unrelated login status copy');
+     if(provider.key==='zhidao')assert.ok(Math.abs(dimensions.qr-156)<2,provider.key+' '+theme+' QR area');
      assert.ok(Math.abs(dimensions.method-38)<2,provider.key+' '+theme+' method bar');
      assert.ok(Math.abs(dimensions.primary-42)<2,provider.key+' '+theme+' primary action');
      for(const input of dimensions.input){
