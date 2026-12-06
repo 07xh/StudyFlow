@@ -6,7 +6,9 @@ test("system settings is a dedicated 2.0.30 workspace route, not a floating moda
  const app=source("App.tsx"),shell=source("ui/AppShell.tsx");
  const view=source("ui/SystemSettingsView.tsx"),css=source("ui/systemSettings.css");
  assert.match(app,/page==="settings"&&<SystemSettingsView/);
- assert.match(app,/page==="questionbank"&&<QuestionBankSettingsPanel/);
+ assert.match(app,/page==="questionbank"&&<Suspense fallback=/);
+ assert.match(app,/<QuestionBankSettingsPanel desktop=/);
+ assert.match(app,/const QuestionBankSettingsPanel=lazy\(\(\)=>import\("\.\/components\/QuestionBankSettingsPanel"\)/);
  assert.match(app,/systemSettingsTab==="appearance"/);
  assert.match(app,/systemSettingsTab==="guardrails"/);
  assert.match(app,/systemSettingsTab==="updates"/);
