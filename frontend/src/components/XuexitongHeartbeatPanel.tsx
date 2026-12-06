@@ -221,10 +221,6 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const tasks=currentStatus?.tasks||[];
   const queue=currentStatus?.queue;
   const controls=currentStatus?.queue_controls;
-  const executionStatus=statusError?"状态待核实":!currentStatus?"状态未读取":
-    running?(paused?"已暂停":"运行中"):tasks.length?"最近任务已结束":"待命";
-  const executionTone=statusError?" is-warning":running&&!paused?" is-running":"";
-
   const parameterFields=(<div className="sf-settings-row sf-course-inline-fields">
       <label>速度
         <input type="number" min={0.25} max={2} step={0.25} value={speed}
