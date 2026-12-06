@@ -15,13 +15,14 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
   const [cookie,setCookie]=useState("");
   const [authorization,setAuthorization]=useState("");
   const [annotator,setAnnotator]=useState("");
+  const [schoolId,setSchoolId]=useState("");
   const [status,setStatus]=useState<UCampusSessionInfo|null>(null);
   const [busy,setBusy]=useState(false);
   const [embeddedMode,setEmbeddedMode]=useState<"ai"|"qr"|null>(null);
   const [embeddedBusy,setEmbeddedBusy]=useState(false);
   const [notice,setNotice]=useState("");
   const clearSensitiveInputs=()=>{
-    setCookie("");setAuthorization("");setAnnotator("");
+    setCookie("");setAuthorization("");setAnnotator("");setSchoolId("");
   };
   useEffect(()=>{
     if(!desktop)return;
@@ -197,7 +198,7 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
     setBusy(true);setNotice("");
     try{
       const configuration:UCampusConfig={variant,catalog_url:url.trim(),cookie:cookie.trim().replace(/^cookie\s*:\s*/i,""),
-        authorization:authorization.trim(),annotator_token:annotator.trim(),school_id:""};
+        authorization:authorization.trim(),annotator_token:annotator.trim(),school_id:schoolId.trim()};
       const saved=await request<{saved:boolean;monitor_reset:boolean}>({operation:"ucampus.session.configure",configuration});
       if(saved.saved!==true)throw Error("UCAMPUS_CREDENTIAL_STORAGE_FAILED");
       clearSensitiveInputs();
@@ -303,6 +304,9 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
                   <label className="sf-auth-field" htmlFor="ucampus-annotator">内容授权令牌</label><AuthSecretInput id="ucampus-annotator" type="password" autoComplete="off" spellCheck={false}
         placeholder="可选" value={annotator}
         onChange={e=>setAnnotator(e.target.value)} disabled={!desktop||busy}/>
+                  <label className="sf-auth-field" htmlFor="ucampus-school">学校编号</label><input id="ucampus-school" type="text" autoComplete="off" inputMode="numeric"
+        placeholder="可选" value={schoolId}
+        onChange={e=>setSchoolId(e.target.value)} disabled={!desktop||busy}/>
                 </>}
               </div>
             </details>

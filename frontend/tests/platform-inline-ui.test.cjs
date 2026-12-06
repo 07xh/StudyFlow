@@ -77,6 +77,7 @@ test("platform auth copy and hierarchy follow the approved 2.0.30 prototype",()=
   assert.doesNotMatch(auth,/尚未验证|等待检测真实登录状态|浏览器预览无法进行真实认证/);
   assert.doesNotMatch(app,/连接诊断与本机会话/);
   assert.match(zhidao,/保存前内存核验/);
+  assert.match(zhidao,/导入前会通过知到 CAS 接口验证会话有效性；失败不会覆盖本机原有登录/);
   assert.match(zhidao,/使用知到 App 扫一扫，扫码后临时图片自动清除/);
   assert.match(xuexitong,/需包含 _uid 或 UID/);
   assert.match(xuexitong,/变更凭据前会自动停止旧心跳任务/);
@@ -87,7 +88,7 @@ test("platform auth copy and hierarchy follow the approved 2.0.30 prototype",()=
   assert.match(ucampus,/在内置官方窗口完成账号或扫码登录后，由本机底层直接提取 U校园 AI 版 JWT，前端不接触明文凭据/);
   assert.match(ucampus,/不落盘明文密码/);
   assert.match(ucampus,/官方扫码页/);
-  assert.doesNotMatch(ucampus,/ucampus-school|schoolId/);
-  assert.match(ucampus,/school_id:""/);
+  assert.match(ucampus,/学校编号/);
+  assert.match(ucampus,/school_id:schoolId.trim\(\)/);
   assert.doesNotMatch(ucampus,/接口来源：Zzj-klwgxdz|服务器进度只读核验已接入|系统浏览器登录不能直接同步到学序/);
 });

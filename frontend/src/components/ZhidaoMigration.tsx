@@ -39,6 +39,7 @@ export function ZhidaoLoginPanel({desktop,busy,onOpenNative,onImported}:{
             aria-label="本人的知到 Cookie 请求头" placeholder="粘贴本人有效的 Cookie 请求头"
             value={cookie} disabled={locked} onChange={event=>setCookie(event.target.value)}/>
         </label>
+        <p className="sf-auth-hint">导入前会通过知到 CAS 接口验证会话有效性；失败不会覆盖本机原有登录。</p>
       </div>:<div className="sf-auth-visual">
         <span className="sf-auth-glyph"><ScanLine size={28}/></span>
         <p className="sf-auth-hint">使用知到 App 扫一扫，扫码后临时图片自动清除</p>
