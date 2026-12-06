@@ -59,7 +59,8 @@ test("global stylesheet is a reset, not a second visual system",()=>{
   assert.doesNotMatch(style,/^header\s*\{/m);
   assert.doesNotMatch(style,/^\.primary\s*\{/m);
   assert.match(style,/\.sf-ykt-single-recheck/);
-  assert.match(style,/\.sf-ucampus-login/);
+  assert.match(style,/\.sf-ucampus-session-warning/);
+  assert.match(read("ui/platform-auth-2.0.30.css"),/\.sf-auth-method-bar/);
 });
 
 
@@ -142,4 +143,12 @@ test("retired pre-2.0.30 course-card and theme selectors are removed",()=>{
   }
   assert.match(theme,/sf-theme-previews/);
   assert.match(theme,/sf-theme-card/);
+});
+
+test("obsolete platform authentication selectors cannot return in active stylesheets",()=>{
+  const root=path.join(__dirname,"..","src");
+  const retired=/\.sf-(?:platform-login|login-panel-main|login-panel-heading|login-symbol|login-actions|login-state|ykt-form|ykt-scope-prerequisite|ucampus-login|ucampus-official-login|ucampus-official-link|ucampus-password-login|ucampus-cookie-import)(?![\w-])/;
+  for(const file of collectCssFiles(root)){
+    assert.doesNotMatch(fs.readFileSync(file,"utf8"),retired,path.relative(root,file));
+  }
 });

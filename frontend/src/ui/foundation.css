@@ -297,59 +297,6 @@
   margin-bottom:12px;color:var(--accent-text);font-size:11px;font-weight:680;
 }
 .sf-shell .sf-platform-expanded-label span+span{color:var(--muted);font-size:10px;font-weight:450}
-.sf-shell .sf-platform-login{
-  display:grid;grid-template-columns:minmax(0,1.45fr) minmax(190px,.8fr);gap:11px;min-width:0;
-}
-.sf-shell .sf-login-panel-main{
-  min-width:0;padding:14px;border:1px solid var(--line);border-radius:13px;
-  background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015));
-}
-.sf-shell:not(.dark) .sf-login-panel-main{
-  background:linear-gradient(145deg,#fff,#f6faf7);
-}
-.sf-shell .sf-login-panel-heading{display:flex;align-items:center;gap:10px;min-width:0;margin-bottom:12px}
-.sf-shell .sf-login-panel-heading>div{min-width:0;flex:1}
-.sf-shell .sf-login-panel-heading h4{
-  margin:0 0 4px;color:var(--text);font-size:12px;font-weight:700;
-}
-.sf-shell .sf-login-panel-heading p{
-  margin:0;color:var(--muted);font-size:10px;line-height:1.55;overflow-wrap:anywhere;
-}
-.sf-shell .sf-login-symbol{
-  width:37px;height:37px;display:grid;place-items:center;flex:none;
-  border-radius:11px;color:var(--accent-text);background:var(--soft-accent);
-}
-.sf-shell .sf-login-actions{display:flex;flex-wrap:wrap;gap:7px}
-.sf-shell .sf-login-actions button{min-height:34px;margin:0;padding:8px 10px;font-size:10px}
-.sf-shell .sf-login-state{
-  display:inline-flex;align-items:center;gap:5px;margin-left:auto;color:var(--muted);
-  font-size:9px;white-space:nowrap;
-}
-.sf-shell .sf-login-state.connected{color:var(--success)}
-.sf-shell .sf-ykt-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.sf-shell .sf-ykt-form label{display:flex;flex-direction:column;gap:5px;min-width:0}
-.sf-shell .sf-ykt-form label span{color:var(--muted);font-size:10px}
-.sf-shell .sf-ykt-form input{
-  width:100%;min-width:0;padding:9px 10px;border:1px solid var(--line);border-radius:9px;
-  color:var(--text);background:rgba(255,255,255,.035);font-size:11px;
-}
-.sf-shell:not(.dark) .sf-ykt-form input{background:#fff}
-.sf-shell .sf-ykt-form input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-/* Required identifiers belong to the advanced tab; keep the correction action visible. */
-.sf-shell .sf-ykt-form .sf-ykt-scope-prerequisite{
-  grid-column:1/-1;display:grid;justify-items:start;gap:5px;
-  padding:10px 12px;border:1px solid var(--line);border-radius:10px;
-  background:var(--soft-accent);color:var(--text);
-}
-.sf-shell .sf-ykt-form .sf-ykt-scope-prerequisite.is-invalid{border-color:var(--accent)}
-.sf-shell .sf-ykt-form .sf-ykt-scope-prerequisite strong{font-size:12px}
-.sf-shell .sf-ykt-form .sf-ykt-scope-prerequisite p{
-  margin:0;font-size:11px;line-height:1.5;color:var(--muted)
-}
-.sf-shell .sf-ykt-form .sf-ykt-scope-prerequisite button{
-  min-height:32px;margin:2px 0 0;padding:6px 10px;font-size:11px
-}
-.sf-shell .sf-ykt-form .sf-login-actions{grid-column:1/-1;margin-top:3px}
 .sf-shell .sf-ykt-videos{grid-column:1/-1;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .sf-shell .sf-ykt-videos-title{
   display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;
@@ -388,31 +335,23 @@
 .sf-shell .sf-log-row time{flex:none;white-space:nowrap}
 @media(max-width:950px){
   .sf-shell .sf-platform-grid{grid-template-columns:1fr}
-  .sf-shell .sf-platform-login{grid-template-columns:1fr}
 }
 @media(max-width:720px){
   .sf-shell .sf-platform-card-head{align-items:flex-start;flex-direction:column}
   .sf-shell .sf-platform-actions{width:100%;justify-content:flex-start;flex-wrap:wrap}
   .sf-shell .sf-platform-actions button{flex:0 0 auto}
-  .sf-shell .sf-ykt-form{grid-template-columns:1fr}
-  .sf-shell .sf-ykt-form .sf-login-actions{grid-column:auto;flex-direction:column;align-items:stretch}
-  .sf-shell .sf-login-actions button{justify-content:center}
   .sf-shell .sf-log-row{flex-wrap:wrap}
   .sf-shell .sf-log-row time{margin-left:17px}
 }
 @media(max-width:500px){
   .sf-shell .sf-platform-actions{gap:6px}
   .sf-shell .sf-platform-actions button{padding:7px 8px;font-size:9px}
-  .sf-shell .sf-login-panel-main{padding:11px}
 }
 
 
 /* Platform secondary navigation and compact operational surfaces. */.sf-shell .sf-platform-card-head{min-height:45px}
 
 
-/* Compact login panels have no tutorial sidebar. */
-.sf-shell .sf-platform-login{grid-template-columns:minmax(0,1fr)}
-.sf-shell .sf-login-panel-main{padding:14px 16px}
 .sf-shell .sf-platform-card .sf-platform-identity-copy p:empty{display:none}
 .sf-shell .sf-platform-card .sf-platform-identity-copy p{font-size:12px;color:var(--sf-ink-2)}
 .sf-shell .sf-platform-card .sf-platform-status{font-size:12px;background:var(--sf-surface-2)}
