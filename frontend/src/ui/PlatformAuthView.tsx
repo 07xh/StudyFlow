@@ -41,7 +41,6 @@ export function PlatformAuthView({definition,state,checking,checkFailed,desktop,
         </div>
       </header>
       <div className="sf-auth-body">{children}</div>
-      {!desktop&&<p className="sf-auth-preview-note" role="note">浏览器预览无法进行真实认证，请使用桌面应用。</p>}
       {feedback&&<p className={"sf-auth-feedback is-"+phase} role="status"
         title={phase==="failed"?state.message:undefined}>{feedback}</p>}
       <footer className="sf-auth-footer"><ShieldCheck size={15}/><span>{storageNotes[definition.id]}</span>
