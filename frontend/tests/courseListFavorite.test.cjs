@@ -48,3 +48,27 @@ test("platform list receives persisted favorites from the app without adding fak
  assert.match(list,/onToggleFavorite=\{onToggleFavorite\}/);
  assert.doesNotMatch(fs.readFileSync(path.join(__dirname,"../src/ui/CourseCard.tsx"),"utf8"),/data-toggle-course|启动本课|暂停本课/);
 });
+
+test("zero-course platform state matches the prototype and opens the platform login controls",()=>{
+ const {PlatformCourseList}=load("ui/PlatformCourseList.tsx");
+ let opened=false,view;
+ try{
+  act(()=>{view=create(React.createElement(PlatformCourseList,{
+   platform:"zhidao",
+   state:{platform:"zhidao",status:"not_connected",message:"",courses:[]},
+   query:"",feedback:{phase:"idle",error:""},yuketangSummaries:{},
+   favoriteCourseIds:[],onToggleFavorite:()=>{},onQueryChange:()=>{},
+   onOpenAccount:()=>{opened=true;},inspectCourse:()=>{}
+  }));});
+  const output=JSON.stringify(view.toJSON());
+  assert.match(output,/暂无真实课程数据/);
+  assert.match(output,/先完成平台登录，连接验证通过后会自动同步真实课程。/);
+  assert.match(output,/BookOpen/);
+  const manage=view.root.findAllByType("button").find(node=>node.props.children==="管理平台登录");
+  assert.ok(manage);
+  act(()=>manage.props.onClick());
+  assert.equal(opened,true);
+  const css=fs.readFileSync(path.join(__dirname,"../src/ui/workspace-2.0.30.css"),"utf8");
+  assert.match(css,/\.sf-platform-workspace-empty \.sf-master-pane-empty \.sf-empty-symbol\{width:44px;height:44px;border-radius:12px\}/);
+ }finally{if(view)act(()=>view.unmount());}
+});
