@@ -6,7 +6,7 @@ const read=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 
 test("platform progress overview is hidden until a real course can be selected",()=>{
   const shell=read("ui/AppShell.tsx");
-  assert.match(shell,/isPlatformCoursePage&&\(Boolean\(currentCourseTitle\)\|\|courseOptions\.length>0\)/);
+  assert.match(shell,/isPlatformCoursePage&&!hideCourseContext&&\(Boolean\(currentCourseTitle\)\|\|courseOptions\.length>0\)/);
 });
 
 test("zero-course platform pages use one centered empty state instead of an empty master/detail split",()=>{
