@@ -25,7 +25,7 @@ type Props={
 /** Controlled course search and evidence-only course rows for every platform. */
 export function PlatformCourseList({
   platform,state,query,selectedCourseId,feedback,yuketangSummaries,
-  runtimeTasks=[],runtimeLoading=false,favoriteCourseIds=[],onToggleFavorite,onQueryChange,inspectCourse
+  runtimeTasks=[],runtimeLoading=false,favoriteCourseIds=[],onToggleFavorite,onQueryChange,onOpenAccount,inspectCourse
 }:Props){
   const platformCourses=state.courses;
   const search=query.trim().toLocaleLowerCase();
