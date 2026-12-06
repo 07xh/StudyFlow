@@ -30,6 +30,9 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-platform-courses').count(),0,'System settings replaces the workspace instead of covering it');
    const categories=page.getByRole('navigation',{name:'系统设置分类'});
    assert.equal(await categories.getByRole('button').count(),4,'System settings has the four prototype categories');
+   const settingsColumns=await page.locator('.sf-system-settings-layout').evaluate(e=>getComputedStyle(e).gridTemplateColumns.trim().split(/\s+/).length);
+   assert.equal(settingsColumns,width>=1024?2:1,'Settings follows the prototype 1024px two-column breakpoint');
+   assert.equal(await categories.evaluate(e=>getComputedStyle(e).display),'grid','Settings categories remain a vertical master pane at all widths');
    assert.equal(await settingsButton.getAttribute('aria-current'),'page','Topbar settings control reflects the active route');
    // Validate computed presentation (not merely the presence of a class).
    const assertSurface=async selector=>{
