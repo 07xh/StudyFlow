@@ -408,8 +408,10 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
             const done=allItems.filter(item=>item.server_completed===true).length;
             const allDone=allItems.length>0&&allItems.every(item=>item.server_completed===true);
             const isExpanded=expanded[chapter]??shouldExpandChapterGroup(filter,Boolean(search.trim()||chapterFilter),allDone);
+            const completedGroup=filter==="all"&&!search.trim()&&!chapterFilter&&allDone;
             return <CourseChapterGroup key={chapter} title={chapter}
-              meta={`${allItems.length} 节 · ${count} 核验 · ${done} 完成`}
+              meta={completedGroup?`已完成 ${allItems.length} 节`:""}
+              completedGroup={completedGroup}
               expanded={isExpanded} onToggle={()=>setExpanded(previous=>({...previous,[chapter]:!isExpanded}))}>
               {items.map(video=><article className="sf-zd-detail-item sf-record-item" key={video.id}>
                 <div className="sf-zd-detail-item-head">
