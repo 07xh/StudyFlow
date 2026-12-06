@@ -540,17 +540,19 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     setPlatformLoginExpanded(previous=>({...previous,[course.platform]:false}));
     setCourseLogsOpen(false);setSelectedCourse(course);setPage("platform-"+course.platform as Page);
   }
-  function renderPlatformLogin(platform:Platform){
-    if(platform==="zhidao")return <><ZhidaoLoginPanel desktop={desktop} busy={Boolean(busy)}
+  function renderPlatformLogin(platform:Platform,mode:"auth"|"reauth"|"logout"){
+    if(platform==="zhidao")return <>{mode!=="logout"&&<ZhidaoLoginPanel desktop={desktop} busy={Boolean(busy)}
       onOpenNative={()=>setQrOpen(true)}
-      onImported={()=>{invalidatePlatform("zhidao");recordEvent("知到","导入 Cookie","success","服务器已确认会话");void refresh();}}/><ZhidaoAccountTools desktop={desktop} dark={dark} onDataChanged={()=>{invalidatePlatform("zhidao",true);void refresh();}}/></>;
+      onImported={()=>{invalidatePlatform("zhidao");recordEvent("知到","导入 Cookie","success","服务器已确认会话");void refresh();}}/>}
+      {mode==="auth"?<details className="sf-auth-extra"><summary>连接诊断与本机会话</summary><ZhidaoAccountTools desktop={desktop} dark={dark} onDataChanged={()=>{invalidatePlatform("zhidao",true);void refresh();}}/></details>:
+        <ZhidaoAccountTools desktop={desktop} dark={dark} onDataChanged={()=>{invalidatePlatform("zhidao",true);void refresh();}}/>}</>;
     if(platform==="yuketang")return <YuketangLoginPanel config={config}
       desktop={desktop} busy={Boolean(busy)}
       connected={platforms.yuketang.status==="connected"}
       onChange={updateConfiguration}
       onSubmit={()=>void configureFromPanel()} onOpenScope={openYuketangScopeFields}
       onClear={()=>setClearDialogOpen(true)}/>;
-    if(platform==="xuexitong")return <XuexitongLoginPanel desktop={desktop} onConnected={()=>{invalidatePlatform("xuexitong",true);void refresh();}}/>;
+    if(platform==="xuexitong")return <XuexitongLoginPanel desktop={desktop} mode={mode} onConnected={()=>{invalidatePlatform("xuexitong",true);void refresh();}}/>;
     if(platform==="ucampus")return <UCampusLoginPanel desktop={desktop} onChanged={()=>{invalidatePlatform("ucampus",true);void refresh();}}/>;
     return null;
   }
@@ -565,7 +567,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     if(!definition)return null;
     const state=platforms[platform];
     const accountContent=<>
-      {renderPlatformLogin(platform)}
+      {renderPlatformLogin(platform,state.status!=="connected"?"auth":platformAccountIntent==="logout"?"logout":"reauth")}
         {platform==="yuketang"&&<CollapsibleSection id="platform:yuketang:content" title="课堂范围与章节内容" defaultExpanded={false}
           expandRequest={yuketangScopeJumpRequest}>
           <YuketangContentPanel config={config} videos={videos} desktop={desktop}

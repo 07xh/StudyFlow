@@ -33,20 +33,19 @@ export function PlatformAuthView({definition,state,checking,checkFailed,desktop,
         <div className="sf-auth-heading-copy">
           <div className="sf-auth-title-line">
             <h2 id="sf-auth-title">连接 {definition.name} 账号</h2>
-            <span className="sf-auth-status" role="status" aria-live="polite">{labels[phase]}</span>
           </div>
           <p>{notes[definition.id]}</p>
         </div>
       </header>
       <div className="sf-auth-body">{children}</div>
       <div className="sf-auth-feedback">
+        <span className="sf-auth-status" role="status" aria-live="polite">{labels[phase]}</span>
         {message&&<p role="status">{message}</p>}
-        <button type="button" className="secondary sf-auth-retry" disabled={!desktop||checking} onClick={onRetry}>
-          <RefreshCw size={14}/>重新检测
-        </button>
       </div>
       {!desktop&&<p className="sf-auth-preview-note">浏览器预览无法进行真实认证，请使用桌面应用。</p>}
-      <footer className="sf-auth-footer"><ShieldCheck size={15}/><span>登录会话保存在本机；连接验证通过后即可管理课程。</span></footer>
+      <footer className="sf-auth-footer"><ShieldCheck size={15}/><span>登录会话保存在本机</span>
+        <button type="button" className="sf-auth-retry" disabled={!desktop||checking} onClick={onRetry}><RefreshCw size={13}/>重新检测</button>
+      </footer>
     </section>
   </div>;
 }

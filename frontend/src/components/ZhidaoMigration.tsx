@@ -1,5 +1,5 @@
 import {useRef,useState} from "react";
-import {FileJson2,KeyRound,ScanLine} from "lucide-react";
+import {FileJson2,ScanLine} from "lucide-react";
 import {friendlyBridgeError,request} from "../bridge";
 
 export function ZhidaoLoginPanel({desktop,busy,onOpenNative,onImported}:{
@@ -25,24 +25,32 @@ export function ZhidaoLoginPanel({desktop,busy,onOpenNative,onImported}:{
     finally{setImporting(false);setCookie("");}
   }
 
-  return <div className="sf-platform-login">
-    <div className="sf-login-panel-main">
-      <div className="sf-login-panel-heading">
-        <span className="sf-login-symbol"><ScanLine size={20}/></span>
-        <div><h4>登录方式</h4></div>
+  return <div className="sf-auth-form">
+    <div className="sf-auth-method-bar" role="group" aria-label="知到登录方式">
+      <button type="button" aria-pressed={!cookieMode} disabled={locked} onClick={()=>setCookieMode(false)}>扫码登录</button>
+      <button type="button" aria-pressed={cookieMode} disabled={locked} onClick={()=>setCookieMode(true)}>Cookie 导入</button>
+    </div>
+    <div className="sf-auth-content">
+      {cookieMode?<div className="sf-auth-fields">
+        <label className="sf-auth-field">知到 Cookie 请求头
+          <input type="password" spellCheck={false} autoComplete="off"
+            aria-label="本人的知到 Cookie 请求头" placeholder="粘贴本人 Cookie 请求头"
+            value={cookie} disabled={locked} onChange={event=>setCookie(event.target.value)}/>
+        </label>
+        <p className="sf-auth-hint">保存前核验会话，失败不会覆盖本机原有登录。</p>
+      </div>:<div className="sf-auth-visual">
+        <span className="sf-auth-glyph"><ScanLine size={28}/></span>
+        <p className="sf-auth-hint">打开学序扫码窗口，使用知到 App 扫码并确认登录。</p>
+      </div>}
+      <div className="sf-auth-actions">
+        {message&&<p role="status" className="sf-auth-hint">{message}</p>}
+        {cookieMode?<><button className="primary sf-auth-main-action" type="button" disabled={locked||!cookie.trim()}
+          onClick={()=>void importCookie(cookie,"text")}>{importing?"核验中":"验证并连接"}</button>
+          <button className="sf-auth-link" type="button" disabled={locked}
+            onClick={()=>fileInput.current?.click()}><FileJson2 size={15}/>或导入本机 Cookie JSON 文件</button></>:
+          <button className="primary sf-auth-main-action" type="button" disabled={locked} onClick={onOpenNative}><ScanLine size={16}/>学序内扫码登录</button>}
       </div>
-      <div className="sf-login-actions">
-        <button className="primary" type="button" disabled={locked} onClick={onOpenNative}>
-          <ScanLine size={16}/>学序内扫码登录
-        </button>
-        <button className="secondary" type="button" disabled={locked}
-          aria-expanded={cookieMode} onClick={()=>setCookieMode(current=>!current)}>
-          <KeyRound size={16}/>输入 Cookie
-        </button>
-        <button className="secondary" type="button" disabled={locked}
-          onClick={()=>fileInput.current?.click()}>
-          <FileJson2 size={16}/>导入 Cookie 文件
-        </button>
+    </div>
         <input ref={fileInput} type="file" accept=".json,application/json"
           aria-label="选择本机 ZHS Cookie JSON 文件"
           style={{position:"absolute",width:1,height:1,opacity:0,pointerEvents:"none"}}
@@ -55,18 +63,5 @@ export function ZhidaoLoginPanel({desktop,busy,onOpenNative,onImported}:{
             void file.text().then(value=>importCookie(value,"file"))
               .catch(()=>setMessage("无法读取选择的文件。"));
           }}/>
-      </div>
-      {cookieMode&&<div className="sf-login-actions">
-        <input type="password" spellCheck={false} autoComplete="off"
-          aria-label="本人的知到 Cookie 请求头"
-          placeholder="粘贴本人 Cookie 请求头" value={cookie}
-          disabled={locked} onChange={event=>setCookie(event.target.value)}/>
-        <button className="secondary" type="button" disabled={locked||!cookie.trim()}
-          onClick={()=>void importCookie(cookie,"text")}>
-          {importing?"核验中":"验证并导入"}
-        </button>
-      </div>}
-      {message&&<p role="status" className="sf-login-result">{message}</p>}
-    </div>
   </div>;
 }

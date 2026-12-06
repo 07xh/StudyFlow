@@ -10,7 +10,7 @@ test("platform sidebar has separate pages and platform-owned login components",(
   assert.match(shell,/platformNavigation/);
   assert.match(shell,/id:"platform-zhidao"/);
   assert.match(shell,/id:"platform-yuketang"/);
-  assert.match(app,/if\(platform==="zhidao"\)return <><ZhidaoLoginPanel/);
+  assert.match(app,/if\(platform==="zhidao"\)return <>\{mode!=="logout"&&<ZhidaoLoginPanel/);
   assert.match(app,/if\(platform==="yuketang"\)return <YuketangLoginPanel/);
   assert.match(app,/page==="platform-zhidao"&&renderPlatformDetail\("zhidao"\)/);
   assert.match(app,/page==="platform-yuketang"&&renderPlatformDetail\("yuketang"\)/);
@@ -49,4 +49,15 @@ test("Yuketang credentials remain in its own panel only",()=>{
   assert.match(ykt,/Windows 凭据管理器/);
   assert.match(app,/if\(platform==="yuketang"\)return <YuketangLoginPanel/);
   assert.doesNotMatch(app,/雨课堂登录会话[\s\S]*credential-form/);
+});
+
+test("authentication migration uses the centered 448px prototype and native login callbacks",()=>{
+  const css=read("ui/platform-auth-2.0.30.css"),zhidao=read("components/ZhidaoMigration.tsx"),xxt=read("components/XuexitongPanels.tsx");
+  assert.match(css,/max-width:448px/);
+  assert.match(css,/border-radius:20px/);
+  assert.match(css,/min-height:256px/);
+  assert.match(zhidao,/className="sf-auth-method-bar"/);
+  assert.match(zhidao,/onClick=\{onOpenNative\}/);
+  assert.doesNotMatch(zhidao,/sf-login-panel-heading/);
+  assert.match(xxt,/mode!=="logout"/);
 });

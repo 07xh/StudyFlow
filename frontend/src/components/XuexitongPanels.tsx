@@ -18,8 +18,8 @@ const taskLabels:Record<string,string>={
   read:"阅读",live:"直播",flash:"交互课件"
 };
 
-export function XuexitongLoginPanel({desktop,onConnected}:{
-  desktop:boolean;onConnected:()=>void;
+export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
+  desktop:boolean;onConnected:()=>void;mode?:"auth"|"reauth"|"logout";
 }){
   const [cookie,setCookie]=useState("");
   const [busy,setBusy]=useState(false);
@@ -44,21 +44,30 @@ export function XuexitongLoginPanel({desktop,onConnected}:{
     }catch(error){setMessage(friendlyBridgeError(error));}
     finally{setBusy(false);}
   };
-  return <div className="sf-platform-settings-view" aria-label="学习通账号与连接">
-    <p className="sf-muted">登录会话使用 Windows 凭据管理器保存，不写入浏览器本地存储或操作日志。</p>
-    <label htmlFor="xuexitong-session-cookie">学习通 Cookie</label>
-    <input id="xuexitong-session-cookie" type="password" autoComplete="off" spellCheck={false}
-      placeholder="粘贴本人当前有效的学习通 Cookie" value={cookie}
-      onChange={event=>setCookie(event.target.value)} disabled={!desktop||busy}/>
-    <div className="actions">
-      <button type="button" disabled={!desktop||busy||!cookie.trim()} onClick={()=>void save()}>
-        {busy?"处理中…":"保存登录会话"}
-      </button>
-      <button type="button" className="secondary" disabled={!desktop||busy} onClick={()=>void clear()}>
-        退出并清除
-      </button>
-    </div>
-    {message&&<p role="status">{message}</p>}
+  return <div className="sf-auth-form" aria-label="学习通账号与连接">
+    {mode!=="logout"?<>
+      <div className="sf-auth-method-bar single"><span>Cookie 会话登录</span><small>当前支持方式</small></div>
+      <div className="sf-auth-content">
+        <div className="sf-auth-fields">
+          <label className="sf-auth-field" htmlFor="xuexitong-session-cookie">学习通 Cookie</label>
+          <input id="xuexitong-session-cookie" type="password" autoComplete="off" spellCheck={false}
+            placeholder="粘贴本人当前有效的学习通 Cookie" value={cookie}
+            onChange={event=>setCookie(event.target.value)} disabled={!desktop||busy}/>
+          <p className="sf-auth-hint">登录会话使用 Windows 凭据管理器保存，不写入浏览器本地存储或操作日志。</p>
+        </div>
+        <div className="sf-auth-actions">
+          {message&&<p className="sf-auth-hint" role="status">{message}</p>}
+          <button className="primary sf-auth-main-action" type="button" disabled={!desktop||busy||!cookie.trim()} onClick={()=>void save()}>
+            {busy?"处理中…":"保存并连接"}
+          </button>
+          {mode==="reauth"&&<button type="button" className="secondary" disabled={!desktop||busy} onClick={()=>void clear()}>退出并清除</button>}
+        </div>
+      </div>
+    </>:<div className="sf-auth-actions">
+      <p className="sf-auth-hint">仅清除学序保存在本机的会话。</p>
+      <button type="button" className="secondary" disabled={!desktop||busy} onClick={()=>void clear()}>退出并清除</button>
+      {message&&<p role="status">{message}</p>}
+    </div>}
   </div>;
 }
 
