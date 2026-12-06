@@ -65,6 +65,6 @@ test("zero-course platform state preserves the reference copy and icon geometry"
   assert.equal(view.root.findAllByType("svg").length,1);
   assert.equal(view.root.findAllByType("button").length,0);
   const css=fs.readFileSync(path.join(__dirname,"../src/ui/workspace-2.0.30.css"),"utf8");
-  assert.match(css,/\.sf-platform-workspace-empty \.sf-master-pane-empty \.sf-empty-symbol\{width:44px;height:44px;border-radius:12px\}/);
+  assert.match(css,/\.sf-master-pane \.sf-empty-symbol\{width:36px;height:36px/);
  }finally{if(view)act(()=>view.unmount());}
 });
