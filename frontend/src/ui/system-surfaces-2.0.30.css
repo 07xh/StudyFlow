@@ -19,7 +19,6 @@
 .sf-theme-preview.system .dark-preview{background:#14161A}
 .sf-theme-preview.system>div:before{content:"";position:absolute;top:10px;left:5px;right:5px;height:8px;border-radius:999px;background:#007AFF}
 .sf-theme-preview.system .dark-preview:before{background:#0A84FF}
-.sf-shell .sf-appearance-2030,.sf-shell .sf-update-2030{border-radius:16px;background:var(--sf-surface-1);border-color:var(--sf-border);box-shadow:var(--sf-shadow-card)}
 .sf-shell :is(.sf-appearance-2030,.sf-update-2030) .sf-settings-line{padding:14px 0;border:0;border-bottom:1px solid var(--sf-border);gap:12px;flex-wrap:wrap}
 .sf-shell :is(.sf-appearance-2030,.sf-update-2030) .sf-settings-line:last-child{border-bottom:0}
 .sf-shell .sf-system-records :is(.sf-log-list,.sf-history-list){padding:4px 14px;background:var(--sf-surface-1);border:1px solid var(--sf-border);border-radius:16px;box-shadow:var(--sf-shadow-card)}
