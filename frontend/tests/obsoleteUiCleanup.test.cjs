@@ -33,4 +33,5 @@ test("orphaned old inline player and route styles are removed",()=>{
  assert.doesNotMatch(shell,/sf-inline-settings>\.sf-zd-player-settings/);
  assert.doesNotMatch(shell,/sf-inline-settings__toggle>svg:last-child\.is-open/);
  assert.doesNotMatch(style,/sf-platform-settings-action\.is-active/);
+ assert.doesNotMatch(style,/sf-platform-settings-heading/);
 });
