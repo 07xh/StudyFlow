@@ -1,7 +1,6 @@
 import {useCallback,useEffect,useId,useMemo,useRef,useState,type ReactNode} from "react";
 import {RefreshCw,Save,SlidersHorizontal} from "lucide-react";
 import {SettingsDialog} from "../ui/SettingsDialog";
-import {CourseParameterPresets} from "../ui/CourseParameterPresets";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail} from "../bridge";
 import {originalZhsDefaults,validateZhsOptions,validateZhsStoredOptions,
   type OriginalZhsOptions,type ZhsStoredOptions} from "../legacyPlayback";
@@ -296,38 +295,47 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
           {section==="parameters"&&<>
             <div>
               <h4 className="sf-course-setting-section-title">执行参数</h4>
-              <CourseParameterPresets
-                presets={[
-                  {id:"single",label:"单路",description:"并发上限 1 路，按顺序执行"},
-                  {id:"default",label:"双路",description:"并发上限 2 路，原版默认值"},
-                  {id:"triple",label:"三路",description:"并发上限 3 路"}
-                ]}
-                activeId={(options.concurrency??2)===1?"single":(options.concurrency??2)===2?"default":(options.concurrency??2)===3?"triple":null}
-                onSelect={id=>update("concurrency",id==="single"?1:id==="default"?2:3)}
-                disabled={!desktop||busy||loadState!=="ready"}
-                description="只快捷调整并发路数；倍速、范围和完成阈值仍由下方独立控制。"/>
               <div className="sf-course-setting-group">
-                {settingRow("concurrency","同课程最大并行数","ZHS 队列并发槽位上限（1–3 路）。",
-                  <select id={fieldId("concurrency")} value={options.concurrency??1} disabled={!desktop||busy}
-                    onChange={event=>update("concurrency",Number(event.target.value))}>
-                    <option value={1}>1 · 单路顺序执行</option>
-                    <option value={2}>2 · 双路并发（默认）</option>
-                    <option value={3}>3 · 三路并发</option>
-                  </select>)}
-                {settingRow("parallel-mode","调度模式","选择跨章节并行或单章节内多任务并行。",
-                  <select id={fieldId("parallel-mode")} value={options.parallel_mode??"chapters"} disabled={!desktop||busy}
-                    onChange={event=>update("parallel_mode",event.target.value as "chapters"|"resources")}>
-                    <option value="chapters">跨章节并行（原模式）</option>
-                    <option value="resources">单章节内多任务并行</option>
-                  </select>)}
-                {settingRow("speed","请求倍速（1–2×）","播放器默认请求的加速倍率。",
-                  <input id={fieldId("speed")} type="number" min={1} max={2} step={0.25} value={options.speed}
-                    disabled={!desktop||busy} onChange={event=>update("speed",Number(event.target.value))}/>)}
-                {settingRow("speed-cap","实际倍速上限（1–2×）","限制传入原版播放器的最大倍速。",
-                  <input id={fieldId("speed-cap")} type="number" min={1} max={2} step={0.25} value={options.speed_cap}
-                    disabled={!desktop||busy} onChange={event=>update("speed_cap",Number(event.target.value))}/>)}
+                <div className="sf-course-setting-row is-stacked">
+                  <div className="sf-course-setting-copy">
+                    <strong>同课最大并行</strong>
+                    <small>ZHS 队列并发槽位上限（1–3 路）</small>
+                  </div>
+                  <div className="sf-course-setting-segment" role="group" aria-label="同课最大并行">
+                    {[1,2,3].map(value=><button key={value} type="button"
+                      aria-pressed={(options.concurrency??2)===value} disabled={!desktop||busy||loadState!=="ready"}
+                      onClick={()=>update("concurrency",value)}>{value} 路</button>)}
+                  </div>
+                </div>
+                <div className="sf-course-setting-row is-stacked">
+                  <div className="sf-course-setting-copy">
+                    <strong>并发调度模式</strong>
+                    <small>{options.parallel_mode==="resources"
+                      ?"同一章节内多个独立资源可同时占用空闲槽位"
+                      :"不同章节各自占用运行路数，不足章节时不强行凑满"}</small>
+                  </div>
+                  <div className="sf-course-setting-segment" role="group" aria-label="并发调度模式">
+                    <button type="button" aria-pressed={(options.parallel_mode??"chapters")==="chapters"}
+                      disabled={!desktop||busy||loadState!=="ready"}
+                      onClick={()=>update("parallel_mode","chapters")}>跨章节并行</button>
+                    <button type="button" aria-pressed={options.parallel_mode==="resources"}
+                      disabled={!desktop||busy||loadState!=="ready"}
+                      onClick={()=>update("parallel_mode","resources")}>单章内并行</button>
+                  </div>
+                </div>
+                <div className="sf-course-setting-row">
+                  <div className="sf-course-setting-copy">
+                    <label htmlFor={fieldId("speed")}>请求倍速</label>
+                    <small>播放器默认请求的加速倍率（1–2×）</small>
+                  </div>
+                  <div className="sf-course-range-control">
+                    <input id={fieldId("speed")} className="sf-course-range" type="range" min={1} max={2} step={0.25}
+                      value={options.speed} disabled={!desktop||busy||loadState!=="ready"}
+                      onChange={event=>update("speed",Number(event.target.value))}/>
+                    <output htmlFor={fieldId("speed")}>{options.speed}×</output>
+                  </div>
+                </div>
               </div>
-            </div>
             <details className="sf-course-setting-advanced">
               <summary>并发运行说明</summary>
               <p className="sf-course-setting-note">{options.parallel_mode==="resources"
@@ -438,6 +446,9 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
               <div>
                 <h4 className="sf-course-setting-section-title">运行限制</h4>
                 <div className="sf-course-setting-group">
+                  {settingRow("speed-cap","实际倍速上限（1–2×）","限制传入原版播放器的最大倍速。",
+                    <input id={fieldId("speed-cap")} type="number" min={1} max={2} step={0.25} value={options.speed_cap}
+                      disabled={!desktop||busy} onChange={event=>update("speed_cap",Number(event.target.value))}/>)}
                   {settingRow("max-videos","本次最多安排视频数","填写 0 表示不限制单轮排队数量。",
                     <input id={fieldId("max-videos")} type="number" min={0} max={1000} step={1} value={options.max_videos}
                       disabled={!desktop||busy} onChange={event=>update("max_videos",Number(event.target.value))}/>)}

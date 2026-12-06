@@ -128,14 +128,15 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
       </label>
     </div>;
 
-  const quickPresetId=options.video_speed===1&&options.max_concurrent_videos===1&&!options.use_concurrent?"single":
-    options.video_speed===1.5&&options.max_concurrent_videos===3&&options.use_concurrent?"default":
-    options.video_speed===1.5&&options.max_concurrent_videos===4&&options.use_concurrent?"four":null;
+  const quickPresetId=options.video_speed===1.5&&options.max_concurrent_videos===2&&
+    options.heartbeat_interval===5&&thresholdOverride===null?"safe":
+    options.video_speed===2&&options.max_concurrent_videos===3&&
+    options.heartbeat_interval===5&&thresholdOverride===null?"balanced":"custom";
 
   return <section className="sf-course-prototype-form sf-course-parameter-form sf-yuketang-settings-panel" aria-label="雨课堂参数设置">
     <div className="sf-course-setting-heading">
       <div className="sf-course-setting-copy">
-        <strong>雨课堂默认参数</strong>
+        <strong>雨课堂场景参数</strong>
         <small>平台参数保存在本机配置中；课堂执行阈值按当前课堂单独保存。</small>
       </div>
       <span className="sf-course-readonly-status">{loaded?"已读取本机配置":busy==="load"?"正在读取":"等待读取配置"}</span>
@@ -143,43 +144,70 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
 
     <CourseParameterPresets
       presets={[
-        {id:"single",label:"单路 · 1×",description:"1.0× 倍速，单路顺序执行"},
-        {id:"default",label:"默认 · 1.5×",description:"原版默认 1.5× 倍速、3 路并发"},
-        {id:"four",label:"四路 · 1.5×",description:"1.5× 倍速、4 路并发"}
+        {id:"safe",label:"保守稳妥",description:"1.5× 倍速、2 路并发、5 秒心跳"},
+        {id:"balanced",label:"平衡效率",description:"2.0× 倍速、3 路并发、5 秒心跳"},
+        {id:"custom",label:"自定义",description:"当前参数与预设组合不完全一致",disabled:true}
       ]}
       activeId={quickPresetId}
       onSelect={id=>{
-        const preset=id==="single"?{video_speed:1,max_concurrent_videos:1,use_concurrent:false}:
-          id==="default"?{video_speed:1.5,max_concurrent_videos:3,use_concurrent:true}:
-          {video_speed:1.5,max_concurrent_videos:4,use_concurrent:true};
+        const preset=id==="safe"
+          ?{video_speed:1.5,max_concurrent_videos:2,heartbeat_interval:5,completion_threshold:100}
+          :{video_speed:2,max_concurrent_videos:3,heartbeat_interval:5,completion_threshold:100};
         setOptions(previous=>({...previous,...preset}));
+        setThresholdOverride(null);
       }}
       disabled={!desktop||busy!==null||!loaded}
-      description="快捷调整倍速与并发数量；课堂执行阈值仍按当前课堂单独配置。"/>
+      description="一键套用常用组合；修改任意参数后自动切换为自定义。"/>
 
     <div>
       <h4 className="sf-course-setting-section-title">常用播放参数</h4>
       <div className="sf-course-setting-group">
-        {numberRow("video_speed","视频倍速","原版播放器请求的速度范围为 0.1–4.0×。",0.1,4,0.1,options.video_speed,value=>update("video_speed",value))}
-        {numberRow("max_concurrent_videos","并发数量","同时推进的视频路数，支持 1–32 路。",1,32,1,options.max_concurrent_videos,value=>update("max_concurrent_videos",value))}
+        <div className="sf-course-setting-row is-stacked">
+          <div className="sf-course-setting-copy">
+            <strong>视频倍速</strong>
+            <small>原版心跳倍速范围 0.1–4.0×</small>
+          </div>
+          <div className="sf-course-setting-segment" role="group" aria-label="视频倍速快捷值">
+            {[1,1.5,2].map(value=><button key={value} type="button" aria-pressed={options.video_speed===value}
+              disabled={!desktop||busy!==null||!loaded} onClick={()=>update("video_speed",value)}>{value}×</button>)}
+            <input className="sf-input w-20 px-2 py-1 text-right tabular-nums" id={fieldId("video_speed")}
+              type="number" min={0.1} max={4} step={0.1} value={options.video_speed}
+              disabled={!desktop||busy!==null||!loaded}
+              onChange={event=>update("video_speed",Number(event.target.value))}/>
+          </div>
+        </div>
+        <div className="sf-course-setting-row is-stacked">
+          <div className="sf-course-setting-copy">
+            <strong>并发数量</strong>
+            <small>同时推进的视频路数（1–32 路）</small>
+          </div>
+          <div className="sf-course-setting-segment" role="group" aria-label="并发数量快捷值">
+            {[1,2,3,4].map(value=><button key={value} type="button"
+              aria-pressed={options.max_concurrent_videos===value} disabled={!desktop||busy!==null||!loaded}
+              onClick={()=>update("max_concurrent_videos",value)}>{value}</button>)}
+            <input className="sf-input w-16 px-2 py-1 text-right tabular-nums" id={fieldId("max_concurrent_videos")}
+              type="number" min={1} max={32} step={1} value={options.max_concurrent_videos}
+              disabled={!desktop||busy!==null||!loaded}
+              onChange={event=>update("max_concurrent_videos",Number(event.target.value))}/>
+            <span className="text-[12px] sf-ink-3">路</span>
+          </div>
+        </div>
       </div>
     </div>
 
     <div>
       <h4 className="sf-course-setting-section-title">完成规则</h4>
       <div className="sf-course-setting-group">
-        <div className="sf-course-setting-row">
+        <div className="sf-course-setting-row is-stacked">
           <div className="sf-course-setting-copy">
-            <label htmlFor={fieldId("threshold-mode")}>当前课堂执行阈值</label>
-            <small>只控制本机执行目标，不代表平台已经确认完成。</small>
+            <strong>当前课堂执行阈值</strong>
+            <small>控制本机执行达标线，与平台终态分别判断</small>
           </div>
-          <div className="sf-course-setting-control">
-            <select id={fieldId("threshold-mode")} value={thresholdOverride===null?"auto":"custom"}
-              disabled={!desktop||busy!==null||!scope}
-              onChange={event=>setThresholdOverride(event.target.value==="auto"?null:100)}>
-              <option value="auto">自动 · 保守默认 100%</option>
-              <option value="custom">自定义当前课堂阈值</option>
-            </select>
+          <div className="sf-course-setting-segment" role="group" aria-label="当前课堂执行阈值">
+            <button type="button" aria-pressed={thresholdOverride===null} disabled={!desktop||busy!==null||!scope}
+              onClick={()=>setThresholdOverride(null)}>自动 · 100%</button>
+            <button type="button" aria-pressed={thresholdOverride!==null} disabled={!desktop||busy!==null||!scope}
+              onClick={()=>setThresholdOverride(100)}>自定义</button>
           </div>
         </div>
         {thresholdOverride!==null&&numberRow("threshold-value","执行目标","当前课堂本机执行目标（1–100%）。",1,100,1,thresholdOverride,value=>setThresholdOverride(value))}

@@ -6,7 +6,6 @@ import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
 import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
 import {SettingsDialog} from "../ui/SettingsDialog";
-import {CourseParameterPresets} from "../ui/CourseParameterPresets";
 import "./XuexitongHeartbeatPanel.css";
 
 export type HeartbeatTaskView={
@@ -56,6 +55,10 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   // Only explicit course-level edits may override a newer global saved setting.
   const speedEdited=useRef(false);
   const jobsEdited=useRef(false);
+  const skipEdited=useRef(false);
+  const verifyEdited=useRef(false);
+  const [skipCompleted,setSkipCompleted]=useState(true);
+  const [verifyAfterRun,setVerifyAfterRun]=useState(true);
   const [instant,setInstant]=useState(false);
   const [mediaType,setMediaType]=useState<"all"|"Video"|"Audio">("all");
   const [status,setStatus]=useState<HeartbeatStatus|null>(null);
@@ -143,12 +146,15 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     // Course-level edits are transient. A different course starts from the
     // latest saved local preset instead of inheriting the previous course's draft.
     speedEdited.current=false;jobsEdited.current=false;
+    skipEdited.current=false;verifyEdited.current=false;
     setInstant(false);setMediaType("all");
     void request<XuexitongSettings>({operation:"xuexitong.settings.get"})
       .then(settings=>{
         if(active){
           if(!speedEdited.current)setSpeed(settings.playback_speed);
           if(!jobsEdited.current)setJobs(settings.concurrency);
+          if(!skipEdited.current)setSkipCompleted(settings.skip_completed);
+          if(!verifyEdited.current)setVerifyAfterRun(settings.verify_after_run);
         }
       }).catch(()=>{});
     return ()=>{active=false;};
@@ -167,22 +173,28 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         if(!validConfig)throw new Error("XUEXITONG_INVALID_PARAMETER");
         // Fresh preset is authoritative for fields this course view did not edit.
         const latest=await request<XuexitongSettings>({operation:"xuexitong.settings.get"});
-        const launchSpeed=speedEdited.current?speed:latest.playback_speed;
-        const launchJobs=jobsEdited.current?jobs:latest.concurrency;
-        if(speedEdited.current||jobsEdited.current){
+        const launchSettings:XuexitongSettings={
+          playback_speed:speedEdited.current?speed:latest.playback_speed,
+          concurrency:jobsEdited.current?jobs:latest.concurrency,
+          skip_completed:skipEdited.current?skipCompleted:latest.skip_completed,
+          verify_after_run:verifyEdited.current?verifyAfterRun:latest.verify_after_run,
+        };
+        const settingsEdited=speedEdited.current||jobsEdited.current||skipEdited.current||verifyEdited.current;
+        if(settingsEdited){
           const persisted=await request<XuexitongSettings>({
-            operation:"xuexitong.settings.save",
-            settings:{...latest,playback_speed:launchSpeed,concurrency:launchJobs},
+            operation:"xuexitong.settings.save",settings:launchSettings,
           });
-          if(persisted.playback_speed!==launchSpeed||persisted.concurrency!==launchJobs)
+          if(JSON.stringify(persisted)!==JSON.stringify(launchSettings))
             throw new Error("INVALID_IPC_RESPONSE");
-          speedEdited.current=false;
-          jobsEdited.current=false;
         }
-        setSpeed(launchSpeed);setJobs(launchJobs);
+        speedEdited.current=false;jobsEdited.current=false;
+        skipEdited.current=false;verifyEdited.current=false;
+        setSpeed(launchSettings.playback_speed);setJobs(launchSettings.concurrency);
+        setSkipCompleted(launchSettings.skip_completed);setVerifyAfterRun(launchSettings.verify_after_run);
         await request<{ok:boolean;run_id:string}>({
           operation:"xuexitong.heartbeat.start",course_id:actionCourse,
-          speed:launchSpeed,jobs:launchJobs,instant_complete:instant,
+          speed:launchSettings.playback_speed,jobs:launchSettings.concurrency,
+          settings:launchSettings,instant_complete:instant,
           ...(mediaType!=="all"?{dtype:mediaType}:{}),
         });
         if(selectedCourse.current===actionCourse)setMessage("本地任务已启动，实际完成状态以平台核验为准。");
@@ -244,20 +256,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
       kicker={"学习通 · "+course.title} onClose={onParametersClose}
       footer={<><span className="sf-course-settings-draft-note">当前修改用于下次启动</span><button type="button" className="primary" onClick={onParametersClose}>确定</button></>}>
       <section className="sf-course-parameter-form sf-course-prototype-form" aria-label="学习通本课参数">
-        <CourseParameterPresets
-          presets={[
-            {id:"single",label:"单路 · 1×",description:"1.0× 倍速、1 路并发"},
-            {id:"dual",label:"双路 · 1×",description:"1.0× 倍速、2 路并发"},
-            {id:"four",label:"四路 · 1.5×",description:"1.5× 倍速、4 路并发"}
-          ]}
-          activeId={speed===1&&jobs===1?"single":speed===1&&jobs===2?"dual":speed===1.5&&jobs===4?"four":null}
-          onSelect={id=>{
-            const preset=id==="single"?{speed:1,jobs:1}:id==="dual"?{speed:1,jobs:2}:{speed:1.5,jobs:4};
-            speedEdited.current=true;jobsEdited.current=true;
-            setSpeed(preset.speed);setJobs(preset.jobs);
-          }}
-          disabled={running||busy||!desktop}
-          description="快捷调整本次启动速度和并发；启动时会同步保存到本机默认预设。"/>
+
         <div className="sf-course-setting-group">
           <div className="sf-course-setting-row">
             <div className="sf-course-setting-copy">
@@ -301,8 +300,30 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
                 <span>{instant?"开启":"关闭"}</span>
               </label>
             </div>
+            <div className="sf-course-setting-row">
+              <div className="sf-course-setting-copy">
+                <strong>跳过服务器确认已完成的任务</strong>
+                <small>启动前读取服务端终态记录，已确认完成的内容不再排队。</small>
+              </div>
+              <label className="sf-course-setting-toggle">
+                <input type="checkbox" checked={skipCompleted} disabled={running||busy||!desktop}
+                  onChange={event=>{skipEdited.current=true;setSkipCompleted(event.currentTarget.checked);}}/>
+                <span>{skipCompleted?"开启":"关闭"}</span>
+              </label>
+            </div>
+            <div className="sf-course-setting-row">
+              <div className="sf-course-setting-copy">
+                <strong>任务结束后自动核验</strong>
+                <small>任务结束后回读平台状态；核验失败不会显示为已完成。</small>
+              </div>
+              <label className="sf-course-setting-toggle">
+                <input type="checkbox" checked={verifyAfterRun} disabled={running||busy||!desktop}
+                  onChange={event=>{verifyEdited.current=true;setVerifyAfterRun(event.currentTarget.checked);}}/>
+                <span>{verifyAfterRun?"开启":"关闭"}</span>
+              </label>
+            </div>
           </div>
-          <p className="sf-course-settings-draft-note">其他参数以本课执行器实际支持项为准；未接入的选项不会显示为可编辑。</p>
+          <p className="sf-course-settings-draft-note">执行设置将在下次启动前保存到本机；服务器确认状态仍独立展示。</p>
         </details>
       </section>
     </SettingsDialog>:parametersOpen&&<section className="sf-course-inline-params" aria-label="本课参数">

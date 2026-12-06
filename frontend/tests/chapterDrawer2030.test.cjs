@@ -23,7 +23,7 @@ test("chapter drawer separates real runtime state, server evidence, content scop
  assert.match(drawer,/scopeLabel/);
  assert.match(drawer,/verificationLabel/);
  assert.match(drawer,/recheckLabel/);
- assert.match(drawer,/item\.pct!==null/);
+ assert.match(drawer,/normalizePercent\(item\.pct\)!==null/);
  assert.match(drawer,/item\.lastSyncAt&&/);
  assert.match(drawer,/执行范围/);
  assert.match(drawer,/recheckBusy/);

@@ -97,6 +97,12 @@ test("controlled ZHS drawer open from course toolbar and leave runner settings m
     assert.equal(view.root.findAllByProps({id:"controlled-dialog"}).length,1);
     assert.ok(reads.length>before,"opening should re-read the persisted course settings");
     const buttons=view.root.findAllByType("button");
+    const buttonLabels=buttons.map(textOf);
+    for(const label of ["1 路","2 路","3 路","跨章节并行","单章内并行"])
+      assert.ok(buttonLabels.includes(label),"missing prototype control: "+label);
+    assert.ok(view.root.findAllByType("input").some(node=>node.props.type==="range"),
+      "ZHS request speed should be a native range control");
+    assert.doesNotMatch(textOf(view.root),/快捷预设/);
     const scope=buttons.find(n=>textOf(n)==="课程范围");
     assert.ok(scope);
     await act(async()=>scope.props.onClick());
@@ -166,20 +172,25 @@ test("UCampus course drawer displays evidence without adding editable or fabrica
  assert.match(block,/!course\.stale/);
  assert.doesNotMatch(block,/<(?:input|select|textarea)\b|operation:|保存参数|恢复默认/);
 });
-test("three editable platform drawers share the same prototype quick-preset control",()=>{
+test("platform parameter controls follow their own 2.0.30 prototype interactions",()=>{
  const presets=fs.readFileSync(path.join(root,"ui/CourseParameterPresets.tsx"),"utf8");
  const zhs=fs.readFileSync(path.join(root,"components/ZhsTaskSettingsPanel.tsx"),"utf8");
  const ykt=fs.readFileSync(path.join(root,"components/YuketangTaskArea.tsx"),"utf8");
  const xxt=fs.readFileSync(path.join(root,"components/XuexitongHeartbeatPanel.tsx"),"utf8");
- assert.match(presets,/aria-label="参数快捷预设"/);
- assert.match(presets,/aria-pressed=\{activeId===preset.id\}/);
- for(const source of [zhs,ykt,xxt]){
-   assert.match(source,/CourseParameterPresets/);
-   assert.match(source,/disabled=\{[^}]*desktop/);
- }
- assert.match(zhs,/id:"single",label:"单路"/);
- assert.match(zhs,/section==="advanced"&&<>\s*<details className="sf-course-setting-advanced">/);
- assert.match(ykt,/id:"default",label:"默认 · 1\.5×"/);
- assert.match(xxt,/启动时会同步保存到本机默认预设/);
+ assert.match(presets,/preset\.disabled===true/);
+ assert.match(ykt,/id:"safe",label:"保守稳妥"/);
+ assert.match(ykt,/id:"balanced",label:"平衡效率"/);
+ assert.match(ykt,/aria-label="视频倍速快捷值"/);
+ assert.match(ykt,/aria-label="并发数量快捷值"/);
+ assert.match(ykt,/aria-label="当前课堂执行阈值"/);
+ assert.doesNotMatch(zhs,/CourseParameterPresets/);
+ assert.match(zhs,/aria-label="同课最大并行"/);
+ assert.match(zhs,/aria-label="并发调度模式"/);
+ assert.match(zhs,/className="sf-course-range" type="range"/);
+ assert.match(zhs,/settingRow\("speed-cap"/);
+ assert.doesNotMatch(xxt,/CourseParameterPresets/);
+ assert.match(xxt,/跳过服务器确认已完成的任务/);
+ assert.match(xxt,/任务结束后自动核验/);
+ assert.match(xxt,/settings:launchSettings/);
  assert.match(xxt,/\[desktop,course\.course_id\]/);
 });

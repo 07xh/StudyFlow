@@ -117,7 +117,7 @@ export const ChapterDetailDrawer: React.FC<ChapterDetailDrawerProps> = ({
             <span className={"sf-drawer-chip is-"+(item.verified?"verified":"unverified")}
               title={item.evidenceLabel||undefined}>{item.verificationLabel??(item.verified?"服务端已核验":"待服务端核验")}</span>
           </div>
-          {(item.pct!==null||(item.confirmedPct!==null&&item.confirmedPct!==undefined))&&
+          {(normalizePercent(item.pct)!==null||normalizePercent(item.confirmedPct)!==null)&&
             <section className="sf-drawer-progress" aria-label="进度核验">
               <DrawerProgressRow label="本机上报进度" value={item.pct}/>
               <DrawerProgressRow label={item.progressLabel??"服务端确认进度"} value={item.confirmedPct??null} confirmed/>

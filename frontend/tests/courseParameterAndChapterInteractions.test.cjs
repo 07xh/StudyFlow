@@ -143,51 +143,115 @@ test("UCampus unit and task drawers keep server pass evidence read-only and supp
     if(view)await act(async()=>view.unmount());
   }
 });
-test("Xuexitong course parameter drafts reset to the latest global preset when switching courses",async()=>{
-  let settingsReads=0;
+test("Yuketang drawer uses the original safe/balanced scene presets and segmented parameter controls",async()=>{
+  const defaults={
+    video_speed:1.5,heartbeat_interval:5,max_concurrent_videos:3,completion_threshold:90,
+    skip_completed:true,use_concurrent:true,test_mode:false,test_video_count:5,
+    auto_richtext:false,debug:false,richtext_stay_seconds:3,richtext_skip_delay:1
+  };
   const request=async message=>{
-    if(message.operation==="xuexitong.settings.get"){
-      settingsReads++;
-      return settingsReads===1
-        ?{playback_speed:1,concurrency:2,skip_completed:true,verify_after_run:true}
-        :{playback_speed:1.25,concurrency:3,skip_completed:true,verify_after_run:true};
-    }
-    if(message.operation==="xuexitong.heartbeat.status"){
-      return {ok:true,running:false,paused:false,run_id:"",course_key:message.course_id,
-        config:{speed:1,jobs:2,instant_complete:false,randomize_interval:false},
-        task_count:0,heartbeats:{sent:0,server_confirmed:0},
-        queue_controls:{pause:false,resume:false,stop:false},tasks:[]};
-    }
+    if(message.operation==="yuketang.settings.get")return {...defaults};
+    if(message.operation==="yuketang.scope.get")
+      return {has_session:true,has_sign:true,classroom_id:"123",university_id:"456"};
+    throw new Error("Unexpected operation: "+message.operation);
+  };
+  const {YuketangTaskArea}=load("components/YuketangTaskArea.tsx",{
+    "../bridge":{request,friendlyBridgeError:error=>String(error)},
+    "../legacyPlayback":{
+      originalYktDefaults:defaults,
+      validateOriginalOptions:()=>true,
+      readYuketangCourseThreshold:()=>null,
+      saveYuketangCourseThreshold:()=>{}
+    },
+    "./LegacyPlaybackPanel":{LegacyPlaybackPanel:()=>null}
+  });
+  const textOf=node=>React.Children.toArray(node.props.children).join("");
+  let view;
+  try{
+    await act(async()=>{view=create(React.createElement(YuketangTaskArea,{
+      courses:[],desktop:true,connected:true,view:"settings"
+    }));});
+    let buttons=view.root.findAllByType("button");
+    const safe=buttons.find(node=>textOf(node)==="保守稳妥");
+    const balanced=buttons.find(node=>textOf(node)==="平衡效率");
+    const custom=buttons.find(node=>textOf(node)==="自定义"&&node.props.disabled);
+    assert.ok(safe&&balanced&&custom);
+    assert.equal(custom.props["aria-pressed"],true,
+      "existing 1.5x / 3-lane platform defaults are shown as custom, not mislabelled as a prototype preset");
+    await act(async()=>{safe.props.onClick();});
+    let speed=view.root.findAllByType("input").find(node=>node.props.min===0.1&&node.props.max===4);
+    let concurrency=view.root.findAllByType("input").find(node=>node.props.min===1&&node.props.max===32);
+    let heartbeat=view.root.findAllByType("input").find(node=>node.props.min===1&&node.props.max===120);
+    assert.equal(speed.props.value,1.5);
+    assert.equal(concurrency.props.value,2);
+    assert.equal(heartbeat.props.value,5);
+    buttons=view.root.findAllByType("button");
+    assert.equal(buttons.find(node=>textOf(node)==="保守稳妥").props["aria-pressed"],true);
+    await act(async()=>{balanced.props.onClick();});
+    speed=view.root.findAllByType("input").find(node=>node.props.min===0.1&&node.props.max===4);
+    concurrency=view.root.findAllByType("input").find(node=>node.props.min===1&&node.props.max===32);
+    assert.equal(speed.props.value,2);
+    assert.equal(concurrency.props.value,3);
+    assert.equal(view.root.findAllByProps({"aria-label":"视频倍速快捷值"}).length,1);
+    assert.equal(view.root.findAllByProps({"aria-label":"并发数量快捷值"}).length,1);
+    assert.equal(view.root.findAllByProps({"aria-label":"当前课堂执行阈值"}).length,1);
+  }finally{
+    if(view)await act(async()=>view.unmount());
+  }
+});
+
+test("Xuexitong parameter drawer matches 2.0.30 controls and passes saved verification options to the runner",async()=>{
+  const requests=[];
+  let settings={playback_speed:1,concurrency:2,skip_completed:true,verify_after_run:true};
+  const request=async message=>{
+    requests.push(message);
+    if(message.operation==="xuexitong.settings.get")return {...settings};
+    if(message.operation==="xuexitong.settings.save"){settings={...message.settings};return {...settings};}
+    if(message.operation==="xuexitong.heartbeat.status")return {
+      ok:true,running:false,paused:false,run_id:"",course_key:message.course_id,
+      config:{speed:1,jobs:2,instant_complete:false,randomize_interval:false},
+      task_count:0,heartbeats:{sent:0,server_confirmed:0},
+      queue_controls:{pause:false,resume:false,stop:false},tasks:[]
+    };
     if(message.operation==="xuexitong.heartbeat.logs")return {ok:true,events:[]};
-    throw new Error("Unexpected request: "+message.operation);
+    if(message.operation==="xuexitong.heartbeat.start")return {ok:true,run_id:"run-1"};
+    throw new Error("Unexpected operation: "+message.operation);
   };
   const {XuexitongHeartbeatPanel}=load("components/XuexitongHeartbeatPanel.tsx",{
     "../bridge":{request,friendlyBridgeError:error=>String(error)},
     "../ui/SettingsDialog":{SettingsDialog:({children})=>React.createElement("section",null,children)}
   });
-  const makeCourse=id=>({platform:"xuexitong",course_id:id,title:"课程 "+id,progress_percent:null});
-  const buttonText=node=>React.Children.toArray(node.props.children).join("");
+  const course={platform:"xuexitong",course_id:"course-a",title:"学习通课程",progress_percent:null};
+  const textOf=node=>React.Children.toArray(node.props.children).join("");
   let view;
   try{
-    await act(async()=>{
-      view=create(React.createElement(XuexitongHeartbeatPanel,{
-        course:makeCourse("course-a"),desktop:true,parametersOpen:true,onParametersClose:()=>{}
-      }));
+    await act(async()=>{view=create(React.createElement(XuexitongHeartbeatPanel,{
+      course,desktop:true,parametersOpen:true,onParametersClose:()=>{}
+    }));});
+    const buttons=view.root.findAllByType("button");
+    assert.ok(buttons.some(node=>textOf(node)==="1 路"));
+    assert.ok(buttons.some(node=>textOf(node)==="4 路"));
+    assert.ok(buttons.some(node=>textOf(node)==="仅视频"));
+    assert.ok(buttons.some(node=>textOf(node)==="仅音频"));
+    assert.equal(buttons.some(node=>textOf(node)==="四路 · 1.5×"),false);
+    const speed=view.root.findByProps({id:"sf-course-speed"});
+    await act(async()=>{speed.props.onChange({target:{value:"1.5"}});});
+    await act(async()=>{view.root.findAllByType("button").find(node=>textOf(node)==="3 路").props.onClick();});
+    const checks=view.root.findAllByType("input").filter(node=>node.props.type==="checkbox");
+    assert.equal(checks.length,3);
+    await act(async()=>{checks[1].props.onChange({currentTarget:{checked:false}});});
+    await act(async()=>{checks[2].props.onChange({currentTarget:{checked:false}});});
+    const start=view.root.findAllByType("button").find(node=>textOf(node)==="开始");
+    await act(async()=>{start.props.onClick();});
+    const saved=requests.filter(message=>message.operation==="xuexitong.settings.save").at(-1);
+    assert.deepEqual(saved.settings,{
+      playback_speed:1.5,concurrency:3,skip_completed:false,verify_after_run:false
     });
-    const fourLane=view.root.findAllByType("button").find(node=>node.props.children==="四路 · 1.5×");
-    assert.ok(fourLane);
-    await act(async()=>{fourLane.props.onClick();});
-    assert.equal(view.root.findByProps({id:"sf-course-speed"}).props.value,1.5);
-    assert.equal(view.root.findAllByType("button").find(node=>buttonText(node)==="4 路").props["aria-pressed"],true);
-    await act(async()=>{
-      view.update(React.createElement(XuexitongHeartbeatPanel,{
-        course:makeCourse("course-b"),desktop:true,parametersOpen:true,onParametersClose:()=>{}
-      }));
-    });
-    assert.equal(settingsReads,2);
-    assert.equal(view.root.findByProps({id:"sf-course-speed"}).props.value,1.25);
-    assert.equal(view.root.findAllByType("button").find(node=>buttonText(node)==="3 路").props["aria-pressed"],true);
-    assert.equal(view.root.findAllByType("button").find(node=>buttonText(node)==="4 路").props["aria-pressed"],false);
+    const launched=requests.filter(message=>message.operation==="xuexitong.heartbeat.start").at(-1);
+    assert.equal(launched.settings.skip_completed,false);
+    assert.equal(launched.settings.verify_after_run,false);
+    assert.equal(launched.speed,1.5);
+    assert.equal(launched.jobs,3);
   }finally{
     if(view)await act(async()=>view.unmount());
   }
