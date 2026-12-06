@@ -329,3 +329,25 @@
 .sf-drawer-detail-row dd{min-width:0;margin:0;color:var(--sf-ink);font-size:12px;line-height:1.45;text-align:right;overflow-wrap:anywhere}
 .sf-drawer-footer{margin-top:auto;flex-shrink:0;padding-top:14px;border-top:1px solid var(--sf-border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
 .sf-drawer-footer button{padding:6px 16px;font-size:13px}
+
+
+/* Course row actions: keep course navigation and favorite toggling independent. */
+.sf-shell .sf-platform-workspace-2030 .sf-master-course-row{cursor:default}
+.sf-shell .sf-platform-workspace-2030 .sf-master-course-select{
+  display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:0;
+  border:0;border-radius:7px;background:transparent;color:inherit;text-align:left;box-shadow:none;cursor:pointer;
+}
+.sf-shell .sf-platform-workspace-2030 .sf-master-course-select:hover{background:transparent;color:var(--sf-ink)}
+.sf-shell .sf-platform-workspace-2030 .sf-master-course-select>svg{flex:none;color:var(--sf-ink-3);opacity:.8}
+.sf-shell .sf-platform-workspace-2030 .sf-master-course-favorite{
+  display:inline-flex;align-items:center;justify-content:center;flex:none;width:28px;height:28px;padding:5px;
+  border:0;border-radius:999px;background:transparent;color:var(--sf-ink-3);opacity:.65;box-shadow:none;cursor:pointer;
+}
+.sf-shell .sf-platform-workspace-2030 .sf-master-course-favorite:hover,
+.sf-shell .sf-platform-workspace-2030 .sf-master-course-favorite.is-favorite{
+  color:#D97706;opacity:1;background:var(--sf-surface-hover);
+}
+.sf-shell .sf-platform-workspace-2030 .sf-master-course-favorite:focus-visible,
+.sf-shell .sf-platform-workspace-2030 .sf-master-course-select:focus-visible{
+  outline:2px solid var(--sf-accent);outline-offset:2px;
+}
