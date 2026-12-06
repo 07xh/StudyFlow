@@ -208,7 +208,9 @@ test("sidebar follows the prototype groups and keeps utility routes discoverable
 test("global live task pill uses the existing complete runtime snapshot",()=>{
  const shell=read("src/ui/AppShell.tsx"),app=read("src/App.tsx");
  assert.match(shell,/className="sf-live-pill" onClick=\{\(\)=>onNavigate\("home"\)\}/);
- assert.match(shell,/runningTaskCount===null\?"—":runningTaskCount/);
+ assert.match(shell,/runningTaskCount===null\?"运行状态待核验":/);
+ assert.match(shell,/runningTaskCount===0\?"当前无运行任务":"正在运行 "\+runningTaskCount\+" 个任务"/);
+ assert.match(shell,/aria-label=\{liveTaskStatus\+"，返回学习总览"\}/);
  assert.match(app,/runningTaskCount=\{desktop&&consentAccepted&&!runtime\.loading&&runtime\.tasks\.length===3&&runtime\.tasks\.every\(task=>!task\.unavailable\)/);
  assert.match(app,/runtime\.tasks\.filter\(task=>task\.state==="running"&&!task\.unavailable\)\.length:null/);
 });
