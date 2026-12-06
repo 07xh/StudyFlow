@@ -14,7 +14,7 @@ import {UCampusCourseDetailPanel} from "./components/UCampusCourseDetailPanel";
 import {UCampusProgressVerifyPanel} from "./components/UCampusProgressVerifyPanel";
 import {UCampusFabricatedPanel} from "./components/UCampusFabricatedPanel";
 import {useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
-import {ArrowLeft,SlidersHorizontal,Star} from "lucide-react";
+import {ArrowLeft,RefreshCw,SlidersHorizontal,Star} from "lucide-react";
 import {initialPlatforms} from "./platforms";
 import {invalidateCourseSync,newCourseSyncCheckpoint,shouldStartCourseSync} from "./courseAutoSync";
 import {mergeZhidaoEvidence} from "./progressMerge";
