@@ -64,13 +64,14 @@ interface Props {
   courseProgress?:number|null;platformOverview?:PlatformProgressOverview|null;selectedCourseId?:string;
   courseOptions?:{id:string;title:string}[];onCourseSelect?:(id:string)=>void;
   metricLabel?:string;courseEvidence?:string;courseVerifiedAt?:string|null;currentPlatformStatus?:ConnectionStatus;
+  hideCourseContext?:boolean;
 }
 export function AppShell({
   page,onNavigate,onOpenSettings,onOpenQuestionBank,onOpenUpdates,favoriteCourses=[],onFavoriteCourseSelect,
   engineStatus="checking",engineDetail="",sidebarState,dark,onThemeToggle,onRefresh,
   refreshBusy=false,refreshing=false,desktop,activity=[],notice,onDismissNotice,compact,children,headerTitle,runningTaskCount=null,runningVideoCount=null,platformStatuses,
   currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],
-  onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
+  onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus,hideCourseContext=false
 }:Props){
   const localSidebarState=useState(readSidebarCollapsed);
   const [sidebarCollapsed,setSidebarCollapsed]=sidebarState??localSidebarState;
@@ -285,7 +286,7 @@ export function AppShell({
     </header>
 
     <main className="main" id="main-content">
-      {isPlatformCoursePage&&(Boolean(currentCourseTitle)||courseOptions.length>0)&&<section className="sf-context-progress-strip" aria-label={currentCourseTitle?"当前课程进度":"平台进度概览"}>
+      {isPlatformCoursePage&&!hideCourseContext&&(Boolean(currentCourseTitle)||courseOptions.length>0)&&<section className="sf-context-progress-strip" aria-label={currentCourseTitle?"当前课程进度":"平台进度概览"}>
         <div className="sf-workspace-progress-layout">
           <div className="sf-workspace-progress-summary">
             <div className="sf-workspace-progress-head">
