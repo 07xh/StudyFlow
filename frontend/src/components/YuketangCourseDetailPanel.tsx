@@ -404,8 +404,6 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
           ?<p className="sf-muted">当前已读取的视频没有符合筛选条件的记录。可切换筛选，或继续核验后续视频。</p>
           :visibleChapters.map(([chapter,items])=>{
             const allItems=chapters.find(([name])=>name===chapter)?.[1]??items;
-            const count=allItems.filter(item=>item.progress_percent!==null).length;
-            const done=allItems.filter(item=>item.server_completed===true).length;
             const allDone=allItems.length>0&&allItems.every(item=>item.server_completed===true);
             const isExpanded=expanded[chapter]??shouldExpandChapterGroup(filter,Boolean(search.trim()||chapterFilter),allDone);
             const completedGroup=filter==="all"&&!search.trim()&&!chapterFilter&&allDone;
