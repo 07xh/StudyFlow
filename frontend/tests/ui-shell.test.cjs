@@ -40,7 +40,8 @@ test("dashboard only shows real course and server-verified live progress", () =>
   assert.match(app,/fetchCoursesFromDesktop/);
   assert.match(app,/course\.progress_evidence==="server_verified"/);
   assert.match(app,/verified_at/);
-  assert.match(app,/activeCourseProgress=activeMetric\?\.percent\?\?null/);
+  assert.match(app,/const metric=courseMetric\(course,courseSummary\)/);
+  assert.match(app,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{null\}/);
   assert.doesNotMatch(app,/62%|8 门|5 门|3 门|\*\*\*\*1234/);
   assert.doesNotMatch(app,/studyflow-footer|让学习井然有序/);
 });
