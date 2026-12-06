@@ -219,14 +219,13 @@ test("sidebar follows overview / direct providers / tools and system grouping",(
  assert.match(shell,/sf-sidebar-brand-toggle/);
 });
 
-test("global live video pill uses only the complete runtime slot snapshot",()=>{
+test("global live video pill distinguishes pending, idle and active runtime snapshots",()=>{
  const shell=read("src/ui/AppShell.tsx"),app=read("src/App.tsx");
- assert.match(shell,/runningVideoCount!==null&&runningVideoCount>0&&<span className="sf-live-pill"/);
+ assert.match(shell,/className="sf-live-pill" role="status" data-state=\{runningVideoCount===null\?"pending":runningVideoCount>0\?"active":"idle"\}/);
  assert.doesNotMatch(shell,/className="sf-live-pill" onClick/);
  assert.match(shell,/aria-label=\{liveTaskStatus\}/);
- assert.match(shell,/runningVideoCount===null\?"运行视频数待核验":/);
- assert.match(shell,/runningVideoCount===0\?"当前无运行视频":"正在运行 "\+runningVideoCount\+" 个视频"/);
- assert.match(app,/const runningVideoCount=runtimeSnapshotComplete/);
+ assert.match(shell,/runningVideoCount===null\?"运行视频数待核验":\s*runningVideoCount===0\?"当前无运行视频":"正在运行 "\+runningVideoCount\+" 个视频"/);
+ assert.match(app,/const runningVideoCount=runtimeSnapshotComplete&&slotsFullyObserved/);
  assert.match(app,/item\.kind==="video"&&item\.state==="running"/);
  assert.match(app,/slotsFullyObserved/);
  assert.doesNotMatch(shell,/返回学习总览/);

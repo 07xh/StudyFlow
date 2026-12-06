@@ -88,7 +88,8 @@ export function AppShell({
     return()=>window.removeEventListener?.("keydown",openCommand);
   },[]);
 
-  const liveTaskStatus=runningVideoCount===null?"运行视频数待核验":"正在运行 "+runningVideoCount+" 个视频";
+  const liveTaskStatus=runningVideoCount===null?"运行视频数待核验":
+    runningVideoCount===0?"当前无运行视频":"正在运行 "+runningVideoCount+" 个视频";
   const commands:CommandEntry[]=[
     ...workspaceNavigation.concat(platformNavigation).map(item=>({id:item.id,category:"功能页面" as const,title:titles[item.id],description:"打开 "+item.label,onRun:()=>onNavigate(item.id)})),
     {id:"engine",category:"功能页面" as const,title:"运行与诊断",description:"查看运行任务、执行记录和操作日志",onRun:()=>onNavigate("engine")},
