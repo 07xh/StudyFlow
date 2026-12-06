@@ -2,14 +2,15 @@ const test=require("node:test"),assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const source=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 
-test("platform settings use a dedicated workspace route, not a modal",()=>{
-  const app=source("App.tsx"),shell=source("ui/AppShell.tsx");
-  assert.match(app,/page==="platform-settings"&&platformSettingsOpen&&renderPlatformSettingsPage/);
-  assert.match(app,/className="sf-system-settings-page sf-platform-settings-page"/);
-  assert.doesNotMatch(app,/<SettingsDialog open=\{platformSettingsOpen===platform\}/);
-  assert.match(app,/function closePlatformSettings\(\)[\s\S]*setPage\("platform-"\+platform as Page\)/);
-  for(const name of ["account","parameters","advanced"])assert.match(app,new RegExp('platformSettingsSection==="'+name+'"'));
-  assert.match(shell,/"platform-settings"/);
+test("platform account and course parameters use their owning workspace; no legacy settings route remains",()=>{
+ const app=source("App.tsx"),shell=source("ui/AppShell.tsx");
+ assert.doesNotMatch(app,/platform-settings|renderPlatformSettings|sf-platform-settings-page/);
+ assert.doesNotMatch(shell,/platform-settings/);
+ assert.match(app,/function openPlatformAccount\(platform:Platform\)/);
+ assert.match(app,/!selected&&platformLoginExpanded\[platform\]&&<PlatformCard/);
+ assert.match(app,/id="platform:yuketang:content"/);
+ assert.match(app,/className="secondary sf-course-settings-action"/);
+ assert.doesNotMatch(app,/sf-course-platform-settings-action/);
 });
 test("course parameters use a right drawer and platform settings retain their workspace",()=>{
   const zhs=source("components/ZhsTaskSettingsPanel.tsx");

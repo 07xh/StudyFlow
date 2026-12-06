@@ -22,14 +22,11 @@ test("ZHS parameters retain original save handlers and show a single save button
  assert.match(source,/disabled=\{!desktop\|\|busy\|\|!valid\|\|!dirty\}/);
 });
 
-test("platform settings retain diagnostics navigation without duplicate inline action",()=>{
+test("course diagnostics remain separate and the obsolete platform settings action is gone",()=>{
  const app=src("App.tsx");
- const a=app.indexOf("const renderPlatformSettings=");
- const b=app.indexOf("const renderPlatformDetail=",a);
- assert.ok(a>=0&&b>a);
- assert.doesNotMatch(app.slice(a,b),/打开完整日志与诊断记录/);
- assert.match(app,/className="sf-platform-settings-page-actions"/);
- assert.match(app,/disabled=\{settingsDraft\.saving\}[\s\S]*openEngineTab\("logs"\)[\s\S]*>日志与诊断<\/button>/);
- assert.match(app,/className="secondary sf-platform-settings-back" onClick=\{closePlatformSettings\}/);
- assert.match(app,/function closePlatformSettings\(\)[\s\S]*guardSettingsNavigation\(\(\)=>[\s\S]*setPage\("platform-"\+platform as Page\)/);
+ assert.doesNotMatch(app,/renderPlatformSettings|platform-settings|settingsDraft|sf-platform-settings-page/);
+ assert.match(app,/openEngineTab\("logs"\)/);
+ assert.match(app,/className="secondary sf-course-logs-action"/);
+ assert.match(app,/className="sf-platform-toolbar actions"/);
+ assert.doesNotMatch(app,/sf-platform-settings-action|sf-course-platform-settings-action/);
 });

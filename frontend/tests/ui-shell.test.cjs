@@ -55,7 +55,7 @@ test("platform task and original runtime APIs are retained", () => {
   assert.doesNotMatch(app,/<ZhidaoOfficialPlayerPanel/);
   assert.match(app,/<LegacyPlaybackPanel platform="zhidao"/);
   assert.match(app,/<YuketangTaskArea courses=\{platforms\.yuketang\.courses\}/);
-  assert.match(app,/expanded=\{platformLoginExpanded\[platform\]\}/);
+  assert.match(app,/!selected&&platformLoginExpanded\[platform\]&&<PlatformCard/);
   assert.match(app,/onToggleLogin=\{\(\)=>setPlatformLoginExpanded\(previous=>\(\{\.{3}previous,\[platform\]:!previous\[platform\]\}\)\)\}/);
   assert.doesNotMatch(app,/openLegacyZhidao|openZhidao\(/);
   const yuketang=read("src/components/YuketangTaskArea.tsx");
@@ -92,26 +92,24 @@ test("Zhidao QR dialog stays themed and platform-owned",()=>{
   assert.match(app,/if\(platform==="zhidao"\)return <><ZhidaoLoginPanel/);
 });
 
-test("platform login is available first and worker status stays distinct from course totals",()=>{
+test("platform login is available inline before course selection and worker status stays distinct from course totals",()=>{
   const app=read("src/App.tsx");
   const playback=read("src/components/LegacyPlaybackPanel.tsx");
   const start=app.indexOf("const renderPlatformDetail=");
   const end=app.indexOf("async function configureFromPanel",start);
   const detail=app.slice(start,end);
   assert.ok(start>=0&&end>start);
-  const settings=app.slice(app.indexOf("const renderPlatformSettings="),start);
-  assert.match(settings,/<PlatformCard/);
-  assert.doesNotMatch(settings,/<RuntimeTaskList/,"Platform settings must not mount a second task manager");
-  assert.match(settings,/打开学习任务/);
-  assert.doesNotMatch(detail,/<PlatformCard|<RuntimeTaskList|<YuketangContentPanel/);
-  assert.match(detail, /renderCourses\(platform\)/);
+  assert.match(detail,/<PlatformCard[\s\S]*variant="account"/);
+  assert.match(detail,/<YuketangContentPanel/);
+  assert.match(detail,/renderCourses\(platform\)/);
+  assert.doesNotMatch(detail,/<RuntimeTaskList/,"Platform landing must not mount a second task manager");
+  assert.doesNotMatch(app,/platform-settings|renderPlatformSettings/);
+  assert.match(app,/function openPlatformAccount\(platform:Platform\)/);
   assert.match(playback,/sf-live-progress-summary/);
   assert.match(playback,/workerSlots\.map/);
   assert.doesNotMatch(playback,/sf-live-course-progress/);
   assert.doesNotMatch(playback,/Math\.random\(\)|setInterval\([^,]+,\s*[1-9]\)/);
 });
-
-
 test("StudyFlow shared controls keep their own accessible interaction contracts",()=>{
   const toggle=read("src/ui/Switch.tsx");
   const empty=read("src/ui/EmptyState.tsx");
@@ -149,7 +147,7 @@ test("platform controls keep independent settings and per-platform login expansi
   const progress=read("src/components/ZhidaoProgressPanel.tsx");
   const yuketang=read("src/components/YuketangTaskArea.tsx");
   assert.match(app,/Record<Platform,boolean>/);
-  assert.match(app,/expanded=\{platformLoginExpanded\[platform\]\}/);
+  assert.match(app,/!selected&&platformLoginExpanded\[platform\]&&<PlatformCard/);
   assert.match(app,/\[platform\]:!previous\[platform\]/);
   assert.match(progress,/onChange=\{checked=>onAutoVerifyChange\(selected,checked\)\}/);
   assert.match(yuketang,/update\(id,event\.currentTarget\.checked\)/);
