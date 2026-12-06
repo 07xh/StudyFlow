@@ -20,7 +20,7 @@ export function RuntimeGuardrailsSettings({desktop,consentAccepted,tasks,loading
   const autoCourse=courses.find(course=>course.platform==="zhidao"&&course.course_id===autoVerify.courseId);
   const consent=desktop?(consentAccepted?"已确认":"尚未确认"):"浏览器预览 · 不启动本机任务";
   const monitor=desktop?(loading?"正在读取任务状态":String(running)+" 个运行中 · "+String(unavailable)+" 个状态待刷新"):"仅 Windows 桌面端提供";
-  return <section className="settings-card sf-t1 sf-guardrails-2030" aria-label="心跳与护栏">
+  return <section className="sf-t1 sf-system-card-2030 sf-guardrails-2030" aria-label="心跳与护栏">
     <div className="section-head"><h3>运行状态与核验边界</h3><span>只读状态</span></div>
     <p className="sf-guardrails-intro">展示当前应用实际读取到的本机运行状态与进度核验规则；本页不会启动任务或修改平台协议。</p>
     <div className="sf-settings-line">
