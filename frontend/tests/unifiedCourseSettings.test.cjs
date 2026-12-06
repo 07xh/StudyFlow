@@ -29,7 +29,7 @@ test("selected course offers one parameter entry and hides duplicate ZHS entry",
   assert.match(runtime,/hideTrigger=\{detailMode\}/);
   assert.match(zhs,/!hideTrigger&&<button/);
   assert.doesNotMatch(course,/sf-course-platform-settings-action|>平台设置</);
-  assert.match(course,/course\.platform==="ucampus"\?"本课监控":course\.platform==="yuketang"\?"参数设置":"本课参数"/);
+  assert.match(course,/course\.platform==="ucampus"\?"本课监控":"参数设置"/);
   assert.match(course,/parametersOpen=\{zhsCourseSettingsOpen\}/);
   assert.match(zhs,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课参数设置" drawer/);
 });
