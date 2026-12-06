@@ -26,7 +26,7 @@ test("2.0.30 sidebar is persistent, collapsible and grouped around the real work
   for(const [platform,color] of [["xuexitong","#007AFF"],["zhidao","#34C759"],["yuketang","#5856D6"],["ucampus","#8E8E93"]])
     assert.match(tokens,new RegExp("--sf-brand-"+platform+":\\s*"+color));
   for(const [platform,glyph] of [["xuexitong","学"],["zhidao","知"],["yuketang","雨"],["ucampus","U"]])
-    assert.match(shell,new RegExp('"platform-'+platform+'":\{glyph:"'+glyph+'",bg:"var\(--sf-brand-'+platform+'\)",fg:"#FFFFFF"\}'));
+    assert.match(shell,new RegExp('"platform-'+platform+'":\\{glyph:"'+glyph+'",bg:"var\\(--sf-brand-'+platform+'\\)",fg:"#FFFFFF"\\}'));
   assert.ok(shell.includes('"sf-v2-nav-app-badge sf-brand-"+platform'));
   const app=read("src/App.tsx"),platformList=read("src/ui/PlatformCourseList.tsx");
   assert.match(shell,/import "\.\/foundation\.css";\s*import "\.\/shell-2\.0\.30\.css";/);
