@@ -1,4 +1,4 @@
-// Real empty-account UI regression: platform and system settings are workspace routes.
+// Real empty-account UI regression: platform parameters stay course-scoped and system settings is a workspace route.
 const {chromium}=require('playwright');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../dist'),output=path.resolve(__dirname,'../test-artifacts');
@@ -21,58 +21,7 @@ const server=http.createServer((req,res)=>{
    },theme);
    const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
-   await page.getByRole('button',{name:'知到',exact:true}).click();
-   const trigger=page.getByRole('button',{name:'平台设置',exact:true});await trigger.click();
-   await page.getByRole('button',{name:'高级管理',exact:true}).click();
-   const platformSettingsPage=page.locator('.sf-platform-settings-page');
-   await platformSettingsPage.waitFor({state:'visible'});
-   assert.equal(await page.locator('[aria-modal="true"]').count(),0,'Platform settings is a workspace route, not a dialog');
-   assert.equal(await page.locator('.sf-platform-courses').count(),0,'Platform settings replaces the course workspace');
-   assert.equal(await platformSettingsPage.getByRole('heading',{name:'知到设置',exact:true}).count(),1);
-   const content=platformSettingsPage.locator('.sf-system-settings-content');
-   assert.equal(await content.locator('.sf-zd-progress-grid').evaluate(e=>getComputedStyle(e).display),'grid','Progress layout must survive the platform settings route');
-   assert.equal(await content.locator('.sf-zd-progress-auto').evaluate(e=>getComputedStyle(e).display),'flex','Auto verification label and switch must occupy a row');
-   assert.equal(await content.locator('.sf-fold').first().evaluate(e=>getComputedStyle(e).borderTopStyle),'solid','Fold groups must retain their card border');
-   assert.equal(await content.locator('select').evaluate(e=>getComputedStyle(e).minHeight),'38px','Course selector uses shared control sizing');
-   assert.equal(await content.locator('select').isDisabled(),true);
-   assert.equal(await platformSettingsPage.getByRole('switch').isDisabled(),true);
-   assert.equal(await platformSettingsPage.getByRole('progressbar').count(),0,'No progress may be invented for an empty account');
-   const navigation=platformSettingsPage.getByRole('navigation',{name:'平台设置分类'});
-   const navLayout=await navigation.evaluate(e=>{
-     const style=getComputedStyle(e.parentElement);
-     return {position:style.position,display:style.display,overflowX:style.overflowX};
-   });
-   if(width<=760){
-     assert.equal(navLayout.position,'static','Narrow settings pages use the compact non-sticky category rail');
-     assert.equal(navLayout.display,'flex','Narrow settings categories remain in one horizontal row');
-     assert.equal(navLayout.overflowX,'auto','Narrow settings categories can scroll horizontally');
-   }else{
-     await page.locator('main').evaluate(e=>{e.scrollTop=e.scrollHeight;});
-     const after=await navigation.boundingBox();
-     const mainBox=await page.locator('main').boundingBox();
-     assert.equal(navLayout.position,'sticky','Desktop settings categories use sticky navigation');
-     assert.ok(after.y>=mainBox.y-1,'Platform settings categories remain inside the visible workspace while scrolling');
-     await page.locator('main').evaluate(e=>{e.scrollTop=0;});
-   }
-   await page.locator('main').evaluate(e=>{e.scrollTop=0;});
-   await navigation.getByRole('button',{name:'账号与连接',exact:true}).click();
-   assert.equal(await platformSettingsPage.locator('.sf-system-settings-heading').innerText(),'账号与连接','Category navigation updates the page content');
-   await navigation.getByRole('button',{name:'高级管理',exact:true}).click();
-   assert.equal(await platformSettingsPage.locator('.sf-system-settings-heading').innerText(),'高级管理');
-   const note=platformSettingsPage.getByText('课程缓存与官方网页会话分别清理，不影响官方服务器记录。',{exact:true});
-   assert.equal(await note.count(),1,'The local data maintenance note remains visible');
-   const noteColor=await note.evaluate(element=>getComputedStyle(element).color);
-   const shellColor=await page.locator('.sf-v2-shell').evaluate(element=>getComputedStyle(element).color);
-   assert.equal(noteColor,shellColor,'Dark and light settings notes inherit the shared application text color');
-   assert.equal(await platformSettingsPage.evaluate(e=>e.scrollWidth>e.clientWidth),false,'Platform settings page cannot overflow horizontally');
-   assert.equal(await content.evaluate(e=>e.scrollWidth>e.clientWidth),false,'Long platform settings content must fit');
-   await page.screenshot({path:path.join(output,'settings-'+theme+'-'+width+'.png')});
-   await page.keyboard.press('Escape');
-   assert.equal(await platformSettingsPage.count(),1,'Escape does not dismiss a non-modal platform settings page');
-   await platformSettingsPage.getByRole('button',{name:'返回知到',exact:true}).click();
-   assert.equal(await platformSettingsPage.count(),0);
-   await page.locator('.sf-platform-courses').waitFor();
-
+   await page.waitForSelector('.sf-v2-shell');
    const settingsButton=page.locator('.sf-settings-button');
    await settingsButton.click();
    const settingsPage=page.locator('.sf-system-settings-page');
