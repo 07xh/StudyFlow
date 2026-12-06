@@ -86,7 +86,7 @@
 .sf-shell .actions button,.sf-shell .primary,.sf-shell .secondary{
   display:inline-flex;align-items:center;justify-content:center;gap:7px;
   min-height:var(--sf-control-height);margin:0;padding:8px 12px;
-  border-radius:var(--sf-control-radius);font-size:11px;font-weight:650;line-height:1.25;
+  border-radius:var(--sf-control-radius);font-size:12px;font-weight:650;line-height:1.35;
   cursor:pointer;transition:transform .15s,background .15s,border-color .15s,box-shadow .15s;
 }
 .sf-shell .primary{
@@ -561,25 +561,15 @@
   line-height:1.4;
   font-weight:700;
 }
-.sf-shell :is(.main,.sf-settings-modal-body) p{font-size:12px;line-height:1.6}
-.sf-shell :is(.main,.sf-settings-modal-body) small{font-size:11px;line-height:1.5}
-.sf-shell :is(.main,.sf-settings-modal-body) button.primary,
-.sf-shell :is(.main,.sf-settings-modal-body) button.secondary,
-.sf-shell :is(.main,.sf-settings-modal-body) .actions button{
-  min-height:36px;
-  padding:8px 12px;
-  font-size:12px;
-  line-height:1.35;
-}
-.sf-shell :is(.main,.sf-settings-modal-body) input:not([type="checkbox"]):not([type="radio"]),
-.sf-shell :is(.main,.sf-settings-modal-body) select,
-.sf-shell :is(.main,.sf-settings-modal-body) textarea{
+/* Low-specificity defaults; authored component controls own their geometry. */
+:where(.sf-shell :is(.main,.sf-settings-modal-body) p){font-size:12px;line-height:1.6}
+:where(.sf-shell :is(.main,.sf-settings-modal-body) small){font-size:11px;line-height:1.5}
+:where(.sf-shell :is(.main,.sf-settings-modal-body) :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),select,textarea)){
   min-height:38px;
   font-size:12px;
   line-height:1.4;
 }
-.sf-shell :is(.main,.sf-settings-modal-body) .settings-card,
-.sf-shell :is(.main,.sf-settings-modal-body) .course-v2-detail{
+:where(.sf-shell :is(.main,.sf-settings-modal-body) :is(.settings-card,.course-v2-detail)){
   width:100%;
   min-width:0;
   box-sizing:border-box;
