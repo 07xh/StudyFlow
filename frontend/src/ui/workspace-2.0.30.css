@@ -513,3 +513,6 @@
 .sf-engine-overview-footer{display:flex;justify-content:flex-start;align-items:center;gap:12px;flex-wrap:wrap;color:var(--sf-ink-3);font-size:11px}
 @media(max-width:1100px){.sf-engine-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.sf-engine-overview-stats{grid-template-columns:1fr}.sf-engine-overview-event{grid-template-columns:auto minmax(0,1fr)}.sf-engine-overview-event>button{grid-column:2;justify-self:start}}
+/* Async feature surfaces keep a stable footprint while their route chunks load. */
+.sf-lazy-workspace-fallback{min-height:180px;display:grid;place-items:center;padding:24px;border:1px dashed var(--sf-border);border-radius:14px;background:var(--sf-surface-1);color:var(--sf-ink-2);font-size:12px;line-height:1.6;text-align:center}
+.sf-lazy-workspace-fallback.is-page{min-height:320px}

@@ -126,3 +126,16 @@ test("mastery status polling is single-flight and ignores timestamp-only updates
     else global.window=oldWindow;
   }
 });
+test("low-frequency mastery and question-bank panels are code-split behind stable Suspense boundaries",()=>{
+ const app=fs.readFileSync(path.join(__dirname,"../src/App.tsx"),"utf8");
+ const workspace=fs.readFileSync(path.join(__dirname,"../src/ui/workspace-2.0.30.css"),"utf8");
+ assert.match(app,/import \{lazy,Suspense,/);
+ assert.match(app,/const MasteryPanel=lazy\(\(\)=>import\("\.\/components\/MasteryPanel"\)/);
+ assert.match(app,/const MasteryAutoPanel=lazy\(\(\)=>import\("\.\/components\/MasteryAutoPanel"\)/);
+ assert.match(app,/const QuestionBankSettingsPanel=lazy\(\(\)=>import\("\.\/components\/QuestionBankSettingsPanel"\)/);
+ assert.doesNotMatch(app,/import \{(?:MasteryPanel|MasteryAutoPanel|QuestionBankSettingsPanel)\} from/);
+ assert.match(app,/<Suspense fallback=\{<div className="sf-lazy-workspace-fallback"/);
+ assert.match(workspace,/\.sf-lazy-workspace-fallback\{min-height:180px/);
+ assert.match(workspace,/\.sf-lazy-workspace-fallback\.is-page\{min-height:320px\}/);
+ assert.doesNotMatch(app,/GlobalSettingsModal/);
+});

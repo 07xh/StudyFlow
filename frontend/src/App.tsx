@@ -12,7 +12,7 @@ import {XuexitongHeartbeatPanel} from "./components/XuexitongHeartbeatPanel";
 import {UCampusLoginPanel} from "./components/UCampusLoginPanel";
 import {UCampusCourseDetailPanel} from "./components/UCampusCourseDetailPanel";
 import {UCampusProgressVerifyPanel} from "./components/UCampusProgressVerifyPanel";
-import {useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
+import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
 import {ArrowLeft,RefreshCw,SlidersHorizontal,Star} from "lucide-react";
 import {initialPlatforms} from "./platforms";
 import {invalidateCourseSync,newCourseSyncCheckpoint,shouldStartCourseSync} from "./courseAutoSync";
@@ -20,9 +20,6 @@ import {mergeZhidaoEvidence} from "./progressMerge";
 import {useZhidaoAutoVerify} from "./zhidaoAutoVerify";
 import ZhidaoQrDialog from "./ZhidaoQrDialog";
 import {LegacyPlaybackPanel} from "./components/LegacyPlaybackPanel";
-import {MasteryPanel} from "./components/MasteryPanel";
-import {QuestionBankSettingsPanel} from "./components/QuestionBankSettingsPanel";
-import {MasteryAutoPanel} from "./components/MasteryAutoPanel";
 import {YuketangTaskArea} from "./components/YuketangTaskArea";
 import {YuketangCourseDetailPanel,resetYuketangVerification,verifyYuketangPlayedVideo,verifyYuketangCourse,getYuketangVideoSummary,subscribeYuketangVerification,getYuketangVerificationRevision} from "./components/YuketangCourseDetailPanel";
 import {UpdatePanel} from "./components/UpdatePanel";
@@ -60,6 +57,10 @@ const emptyConfiguration:Config={session_id:"",csrf_token:"",classroom_id:"",uni
 const ACTIVITY_KEY="studyflow.activity.v1";
 const FAVORITE_COURSES_KEY="studyflow.favorite-courses.v1";
 const PLATFORM_LOGIN_EXPANDED_KEY="studyflow.platform-login.expanded.v1";
+const MasteryPanel=lazy(()=>import("./components/MasteryPanel").then(module=>({default:module.MasteryPanel})));
+const MasteryAutoPanel=lazy(()=>import("./components/MasteryAutoPanel").then(module=>({default:module.MasteryAutoPanel})));
+const QuestionBankSettingsPanel=lazy(()=>import("./components/QuestionBankSettingsPanel").then(module=>({default:module.QuestionBankSettingsPanel})));
+
 function favoriteCourseKey(course:Pick<Course,"platform"|"course_id">):string{
   return course.platform+":"+course.course_id;
 }
@@ -660,8 +661,12 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       {showMastery&&zhidaoWorkspaceMode==="mastery"
         ?course.course_type==="ai"
           ?<div className="sf-mastery-workspace-layout" aria-label="AI 掌握度双栏工作台">
-            <MasteryPanel key={"mastery:"+course.course_id} courseKey={course.course_id} courseTitle={course.title} desktop={desktop}/>
-            <MasteryAutoPanel key={"mastery-auto:"+course.course_id} courseKey={course.course_id} desktop={desktop}/>
+            <Suspense fallback={<div className="sf-lazy-workspace-fallback" role="status">正在加载掌握度面板…</div>}>
+              <MasteryPanel key={"mastery:"+course.course_id} courseKey={course.course_id} courseTitle={course.title} desktop={desktop}/>
+            </Suspense>
+            <Suspense fallback={<div className="sf-lazy-workspace-fallback" role="status">正在加载自动掌握度工具…</div>}>
+              <MasteryAutoPanel key={"mastery-auto:"+course.course_id} courseKey={course.course_id} desktop={desktop}/>
+            </Suspense>
           </div>
           :<div className="sf-mastery-workspace-empty" role="status">
             <h3>当前课程没有 AI 掌握度练习</h3>
@@ -932,7 +937,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
 
       {page==="records"&&<ExecutionRecordsView activity={activity} courses={courses} filter={recordFilter} onFilterChange={setRecordFilter} inspectCourse={inspectCourse}/>}
       {page==="logs"&&<OperationLogsView activity={activity} courses={courses} filter={logFilter} onFilterChange={setLogFilter} inspectCourse={inspectCourse} onClear={()=>setClearLogsOpen(true)}/>}
-      {page==="questionbank"&&<QuestionBankSettingsPanel desktop={desktop&&consentAccepted} dark={dark}/>}
+      {page==="questionbank"&&<Suspense fallback={<div className="sf-lazy-workspace-fallback is-page" role="status">正在加载题库中心…</div>}>
+        <QuestionBankSettingsPanel desktop={desktop&&consentAccepted} dark={dark}/>
+      </Suspense>}
       {page==="settings"&&<SystemSettingsView activeTab={systemSettingsTab} onTabChange={setSystemSettingsTab}>
         {systemSettingsTab==="appearance"&&<AppearanceSettings mode={mode} onModeChange={setMode} compactCards={compactCards} onCompactChange={setCompactCards} sidebarCollapsed={sidebarState[0]} onSidebarChange={sidebarState[1]}/>}
         {systemSettingsTab==="guardrails"&&<RuntimeGuardrailsSettings desktop={desktop} consentAccepted={consentAccepted}
