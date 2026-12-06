@@ -182,6 +182,7 @@ test("platform parameter controls follow their own 2.0.30 prototype interactions
  assert.match(ykt,/id:"balanced",label:"平衡效率"/);
  assert.match(ykt,/aria-label="视频倍速快捷值"/);
  assert.match(ykt,/aria-label="并发数量快捷值"/);
+ assert.equal((ykt.match(/className="sf-course-setting-number"/g)||[]).length,2);
  assert.match(ykt,/aria-label="当前课堂执行阈值"/);
  assert.doesNotMatch(zhs,/CourseParameterPresets/);
  assert.match(zhs,/aria-label="同课最大并行"/);

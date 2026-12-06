@@ -170,7 +170,7 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
           <div className="sf-course-setting-segment" role="group" aria-label="视频倍速快捷值">
             {[1,1.5,2].map(value=><button key={value} type="button" aria-pressed={options.video_speed===value}
               disabled={!desktop||busy!==null||!loaded} onClick={()=>update("video_speed",value)}>{value}×</button>)}
-            <input className="sf-input w-20 px-2 py-1 text-right tabular-nums" id={fieldId("video_speed")}
+            <input className="sf-course-setting-number" id={fieldId("video_speed")}
               type="number" min={0.1} max={4} step={0.1} value={options.video_speed}
               disabled={!desktop||busy!==null||!loaded}
               onChange={event=>update("video_speed",Number(event.target.value))}/>
@@ -185,7 +185,7 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
             {[1,2,3,4].map(value=><button key={value} type="button"
               aria-pressed={options.max_concurrent_videos===value} disabled={!desktop||busy!==null||!loaded}
               onClick={()=>update("max_concurrent_videos",value)}>{value}</button>)}
-            <input className="sf-input w-16 px-2 py-1 text-right tabular-nums" id={fieldId("max_concurrent_videos")}
+            <input className="sf-course-setting-number" id={fieldId("max_concurrent_videos")}
               type="number" min={1} max={32} step={1} value={options.max_concurrent_videos}
               disabled={!desktop||busy!==null||!loaded}
               onChange={event=>update("max_concurrent_videos",Number(event.target.value))}/>

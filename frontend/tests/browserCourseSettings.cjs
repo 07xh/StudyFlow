@@ -212,6 +212,9 @@ function legacyStatus(platform){
          assert.equal(await drawer.getByRole('button',{name:label,exact:true}).count(),1,
            'Yuketang speed shortcut: '+label);
        assert.equal(await drawer.getByRole('group',{name:'当前课堂执行阈值'}).count(),1);
+       const numberInputs=drawer.locator('.sf-course-setting-number');
+       assert.equal(await numberInputs.count(),2,'Yuketang numeric overrides use the shared prototype control style');
+       assert.equal(await numberInputs.first().evaluate(element=>getComputedStyle(element).borderRadius),'7px');
      }else if(provider.key==='xuexitong'){
        assert.equal(await drawer.locator('input[type="range"]').count(),1,'Xuexitong playback speed uses a range slider');
        for(const label of ['1 路','2 路','3 路','4 路','仅视频','仅音频'])
