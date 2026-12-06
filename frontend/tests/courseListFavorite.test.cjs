@@ -49,21 +49,37 @@ test("platform list receives persisted favorites from the app without adding fak
  assert.doesNotMatch(fs.readFileSync(path.join(__dirname,"../src/ui/CourseCard.tsx"),"utf8"),/data-toggle-course|启动本课|暂停本课/);
 });
 
-test("zero-course platform state preserves the reference copy and icon geometry",()=>{
+test("connected zero-course state distinguishes pending, verified empty and failed reads",()=>{
  const {PlatformCourseList}=load("ui/PlatformCourseList.tsx");
- let view;
- try{
-  act(()=>{view=create(React.createElement(PlatformCourseList,{
+ let view,syncs=0,accounts=0,logouts=0;
+ const props={
    platform:"zhidao",
-   state:{platform:"zhidao",status:"not_connected",message:"",courses:[]},
-   query:"",feedback:{phase:"idle",error:""},yuketangSummaries:{},
-   favoriteCourseIds:[],onToggleFavorite:()=>{},onQueryChange:()=>{},inspectCourse:()=>{}
-  }));});
-  const output=JSON.stringify(view.toJSON());
-  assert.match(output,/暂无真实课程数据/);
-  assert.match(output,/请使用上方「账号与连接」登录当前平台，登录通过后会自动同步真实课程。/);
-  assert.equal(view.root.findAllByType("svg").length,1);
-  assert.equal(view.root.findAllByType("button").length,0);
+   state:{platform:"zhidao",status:"connected",message:"",courses:[]},
+   query:"",yuketangSummaries:{},favoriteCourseIds:[],onToggleFavorite:()=>{},
+   onQueryChange:()=>{},inspectCourse:()=>{},onSync:()=>{syncs++;},onOpenAccount:()=>{accounts++;},onLogout:()=>{logouts++;}
+ };
+ const render=phase=>React.createElement(PlatformCourseList,{...props,feedback:{phase,error:phase==="failed"?"读取超时":""}});
+ try{
+  act(()=>{view=create(render("idle"));});
+  assert.match(JSON.stringify(view.toJSON()),/已登录 · 等待同步/);
+  assert.match(JSON.stringify(view.toJSON()),/课程数据尚未确认/);
+  const sync=view.root.findByProps({"aria-label":"知到同步课程列表"});
+  const account=view.root.findByProps({className:"sf-session-primary"});
+  const logout=view.root.findByProps({className:"sf-session-logout"});
+  assert.equal(sync.props.disabled,false);
+  assert.equal(logout.props.disabled,false);
+  act(()=>sync.props.onClick());act(()=>account.props.onClick());act(()=>logout.props.onClick());
+  assert.equal(syncs,1);assert.equal(accounts,1);assert.equal(logouts,1);
+  act(()=>view.update(render("syncing")));
+  assert.equal(view.root.findByProps({"aria-label":"知到同步课程列表"}).props.disabled,true);
+  assert.match(JSON.stringify(view.toJSON()),/正在同步课程/);
+  act(()=>view.update(render("synced")));
+  assert.match(JSON.stringify(view.toJSON()),/已登录 · 暂无课程/);
+  act(()=>view.update(render("failed")));
+  assert.match(JSON.stringify(view.toJSON()),/课程同步失败/);
+  assert.match(JSON.stringify(view.toJSON()),/读取超时/);
+  assert.equal(view.root.findByProps({"aria-label":"知到同步课程列表"}).props.disabled,false);
+  assert.equal(view.root.findAllByProps({className:"sf-empty-symbol"}).length,1);
   const css=fs.readFileSync(path.join(__dirname,"../src/ui/workspace-2.0.30.css"),"utf8");
   assert.match(css,/\.sf-master-pane \.sf-empty-symbol\{width:36px;height:36px/);
  }finally{if(view)act(()=>view.unmount());}

@@ -108,7 +108,7 @@ test("2.0.30 sidebar is permanent, collapsible, and retains native window settin
  assert.doesNotMatch(css,/sf-floating-nav__trigger|sf-floating-nav__panel/);
 });
 
-test("course details use one foldable workspace and show total progress only in the header",()=>{
+test("course details use one workspace and keep verified progress inside it",()=>{
  const app=source("App.tsx");
  const lesson=source("components/ZhidaoCourseDetailPanel.tsx");
  const server=source("components/ZhidaoProgressPanel.tsx");
@@ -120,7 +120,7 @@ test("course details use one foldable workspace and show total progress only in 
  assert.doesNotMatch(app,/sf-course-total-progress/);
  assert.match(app,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
  assert.match(app,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{null\}/);
- assert.match(app,/hideCourseContext=\{Boolean\(workspaceCourse\)\}/);
+ assert.doesNotMatch(app,/hideCourseContext|currentCourseTitle=|courseProgress=/);
  assert.match(app,/courseOptions=\{headerPlatform&&platforms\[headerPlatform\]\.status==="connected"\?platforms\[headerPlatform\]\.courses\.filter/);
  assert.doesNotMatch(app,/headerTitle=\{workspaceCourse\?"课程详情":undefined\}/);
  assert.match(app,/activeSelectedCourse/);

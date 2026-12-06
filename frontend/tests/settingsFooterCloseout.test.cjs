@@ -27,6 +27,9 @@ test("course diagnostics remain separate and the obsolete platform settings acti
  assert.doesNotMatch(app,/renderPlatformSettings|platform-settings|settingsDraft|sf-platform-settings-page/);
  assert.match(app,/openEngineTab\("logs"\)/);
  assert.match(app,/className="secondary sf-course-logs-action"/);
- assert.match(app,/className="sf-platform-toolbar actions"/);
+ assert.doesNotMatch(app,/className="sf-platform-toolbar actions"/);
+ const list=src("ui/PlatformCourseList.tsx");
+ assert.match(list,/sf-platform-sync-action/);
+ assert.match(list,/<PlatformSessionFooter/);
  assert.doesNotMatch(app,/sf-platform-settings-action|sf-course-platform-settings-action/);
 });

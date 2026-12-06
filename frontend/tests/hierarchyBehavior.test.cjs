@@ -4,19 +4,24 @@ const load=require('./helpers/load.cjs');
 const words=node=>typeof node==='string'?node:(node.children??[]).map(words).join('');
 function browser(){const before=global.window;global.window={localStorage:{getItem:()=>null,setItem:()=>{}},setInterval:()=>1,clearInterval:()=>{}};return ()=>{if(before===undefined)delete global.window;else global.window=before;};}
 
-test('global and unverified header contexts have no percentage track, verified metric keeps its actual meaning',()=>{
+test('global topbar is platform-scoped and course progress stays in the evidence component',()=>{
  const restore=browser();let view;
  const Shell=load('ui/AppShell.tsx').AppShell;
  const base={page:'settings',onNavigate:()=>{},dark:false,onThemeToggle:()=>{},onRefresh:()=>{},desktop:false,notice:'',onDismissNotice:()=>{},compact:false};
  try{
   act(()=>{view=create(React.createElement(Shell,base));});
   assert.equal(view.root.findAllByProps({role:'progressbar'}).length,0);
-  act(()=>view.update(React.createElement(Shell,{...base,page:'platform-zhidao',currentCourseTitle:'A',courseProgress:null,metricLabel:'满进度知识点占比',courseEvidence:'历史缓存待核验'})));
+  act(()=>view.update(React.createElement(Shell,{...base,page:'platform-zhidao',currentPlatform:'知到',currentPlatformStatus:'connected'})));
   assert.equal(view.root.findAllByProps({role:'progressbar'}).length,0);
-  assert.match(words(view.root),/满进度知识点占比.*历史缓存待核验/);
-  act(()=>view.update(React.createElement(Shell,{...base,page:'platform-zhidao',currentCourseTitle:'A',courseProgress:40,metricLabel:'满进度知识点占比',courseEvidence:'服务器已核验'})));
-  assert.equal(view.root.findByProps({role:'progressbar'}).props['aria-valuenow'],40);
-  assert.equal(view.root.findByProps({role:'progressbar'}).props['aria-label'],'满进度知识点占比');
+  assert.match(words(view.root),/知到.*已连接/);
+  const Progress=load('ui/DualTrackProgressBar.tsx').DualTrackProgressBar;
+  act(()=>view.update(React.createElement(Progress,{confirmedPct:null,sentPct:null,metricLabel:'满进度知识点占比'})));
+  assert.match(words(view.root),/暂无已核验百分比/);
+  assert.equal(view.root.findAll(n=>typeof n.props.className==='string'&&n.props.className.startsWith('sf-track-confirmed')).length,0);
+  act(()=>view.update(React.createElement(Progress,{confirmedPct:40,sentPct:null,metricLabel:'满进度知识点占比'})));
+  assert.match(view.root.findByProps({role:'img'}).props['aria-label'],/满进度知识点占比 40\.0%/);
+  const fill=view.root.findAll(n=>typeof n.props.className==='string'&&n.props.className.startsWith('sf-track-confirmed'));
+  assert.equal(fill.length,1);assert.equal(fill[0].props.style.width,'40%');
  }finally{if(view)act(()=>view.unmount());restore();}
 });
 test('retired official player settings are absent from the app entry',()=>{

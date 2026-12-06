@@ -20,9 +20,12 @@ test("zero-course platform pages retain an accessible empty state and master-pan
   assert.match(app,/<SettingsDialog open=\{platformLoginExpanded\[platform\]\} dark=\{dark\}/);
   assert.match(list,/sf-master-pane-empty/);
   assert.match(list,/sf-platform-sync-action/);
-  assert.match(list,/sf-master-account-action/);
-  assert.match(list,/请使用课程列表底部的账号与连接登录当前平台/);
+  assert.match(list,/<PlatformSessionFooter status=\{state.status\} onReauthenticate=\{onOpenAccount\} onLogout=\{onLogout\}/);
+  assert.match(app,/if\(state.status!=="connected"\)return <PlatformAuthView/);
+  assert.match(list,/已登录 · 暂无课程/);
+  assert.match(list,/已登录 · 等待同步/);
+  assert.match(list,/课程同步失败/);
   assert.match(css,/\.sf-platform-workspace-empty \.sf-platform-empty-layout/);
   assert.match(css,/\.sf-platform-workspace-empty \.sf-master-pane-empty \.sf-empty/);
-  assert.match(css,/\.sf-platform-workspace-empty \.sf-master-pane-empty \.sf-master-footer\{display:flex\}/);
+  assert.match(css,/\.sf-session-footer\{[^}]*display:flex/);
 });
