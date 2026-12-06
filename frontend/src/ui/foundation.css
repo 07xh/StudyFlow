@@ -1001,17 +1001,7 @@
 /* Information ownership: identity, task actions, content and maintenance. */
 .sf-shell .sf-header-evidence{font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-top:7px}
 .sf-shell .sf-connection-confirmed{color:var(--accent-text)!important}
-.sf-shell .sf-connection-pending{color:var(--muted)!important}.sf-shell .sf-platform-toolbar{
-  justify-content:flex-end;margin:0;flex-wrap:nowrap;min-width:0;gap:6px;
-  align-items:stretch
-}
-.sf-shell .sf-platform-toolbar>button{
-  white-space:nowrap;flex-shrink:0;height:38px;min-height:38px;
-  align-self:stretch;line-height:1.2
-}
-@media(max-width:760px){
-  .sf-shell .sf-platform-toolbar>button{padding:7px 9px;font-size:11px}
-}
+.sf-shell .sf-connection-pending{color:var(--muted)!important}
 .sf-shell .sf-muted{color:var(--muted);font-size:12px;line-height:1.6}
 .sf-shell .sf-task-context{padding:10px 12px;border-left:3px solid var(--accent);background:var(--soft-accent);font-size:12px;line-height:1.6}
 .sf-shell .sf-task-context .text-button{margin-left:8px}
@@ -1094,14 +1084,11 @@
   display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;
   border:1px solid var(--line);border-radius:15px;background:var(--panel-raised)
 }
-.sf-shell .sf-course-player-heading{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
-.sf-shell .sf-course-player-heading h3{margin:0;font-size:15px;font-weight:720}
 .sf-shell .sf-course-scope-note{margin:0;padding:10px 12px;border-radius:10px;background:var(--soft-accent);font-size:11px;line-height:1.65;color:var(--text)}
 .sf-shell .sf-course-scope-note strong{font-weight:700}
 .sf-shell .sf-course-playback-stage .sf-ykt-worker-grid{margin-top:10px}
 @media(max-width:700px){
   .sf-shell .sf-course-playback-stage{padding:12px}
-  .sf-shell .sf-course-player-heading{display:grid}
   .sf-shell .sf-course-context{flex-basis:100%;gap:9px}
   .sf-shell .sf-course-context h2{font-size:16px}
   .sf-shell .sf-course-top-actions{justify-content:flex-start}

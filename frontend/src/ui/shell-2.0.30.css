@@ -117,10 +117,6 @@
   border:0;border-radius:0;background:transparent!important;box-shadow:none;
 }
 .sf-v2-shell .main > .sf-page-surface{width:100%;max-width:1320px;margin-inline:auto}
-.sf-v2-shell .sf-context-progress-strip{
-  width:100%;max-width:1320px;margin:0 auto 16px;padding:13px 16px;
-  border:1px solid var(--line);border-radius:14px;background:var(--panel-raised);box-shadow:var(--sf-specular);
-}
 @media(max-width:900px){
   .app.sf-shell.sf-desktop-2030.sf-v2-shell:not(.sf-sidebar-collapsed){grid-template-columns:196px minmax(0,1fr)}
   .sf-v2-shell .main{padding:16px 16px 28px}

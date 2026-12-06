@@ -91,3 +91,11 @@ test("2.0.30 replaces obsolete navigation and overview presentation", () => {
   assert.match(overview, /sf-overview-stats/);
   assert.match(overview, /sf-overview-course-row/);
 });
+
+test("retired global progress strip and redundant course toolbar styles remain absent",()=>{
+  const names=["sf-platform-toolbar","sf-context-progress-strip","sf-course-player-heading"];
+  for(const file of ["style.css","ui/foundation.css","ui/shell-2.0.30.css","ui/workspace-2.0.30.css"]){
+    const css=readCss(file);
+    for(const name of names)assert.doesNotMatch(css,new RegExp("\\."+name+"(?![\\w-])"),file+" must not restore "+name);
+  }
+});
