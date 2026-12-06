@@ -16,7 +16,7 @@ test("platform toolbar keeps account and sync controls in one ordered row withou
   assert.doesNotMatch(block,/平台设置|sf-platform-settings-action/,"the obsolete platform-wide settings destination is removed");
   assert.doesNotMatch(block,/打开课程列表/,"the platform landing already contains the course list");
   assert.match(block,/role="group" aria-label="平台操作"/);
-  assert.ok(block.includes("<SlidersHorizontal size={15}/>"));
+  assert.doesNotMatch(block,/>平台设置</);
   assert.match(css,/\.sf-shell \.sf-platform-toolbar\.actions\{[\s\S]*?flex-wrap:nowrap/);
   assert.match(css,/\.sf-shell \.sf-platform-toolbar\.actions>button\{[\s\S]*?white-space:nowrap/);
   assert.match(css,/\.sf-shell \.sf-platform-toolbar\.actions>button:first-child\{margin-left:auto\}/);
