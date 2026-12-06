@@ -433,28 +433,31 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
           </>}
 
           {section==="advanced"&&<>
-            <div>
-              <h4 className="sf-course-setting-section-title">运行限制</h4>
-              <div className="sf-course-setting-group">
-                {settingRow("max-videos","本次最多安排视频数","填写 0 表示不限制单轮排队数量。",
-                  <input id={fieldId("max-videos")} type="number" min={0} max={1000} step={1} value={options.max_videos}
-                    disabled={!desktop||busy} onChange={event=>update("max_videos",Number(event.target.value))}/>)}
-                {settingRow("limit-minutes","单次任务时间限制（分钟）","填写 0 表示沿用原版时间限制。",
-                  <input id={fieldId("limit-minutes")} type="number" min={0} max={1440} step={1} value={options.limit_minutes}
-                    disabled={!desktop||busy} onChange={event=>update("limit_minutes",Number(event.target.value))}/>)}
-                {settingRow("completion-threshold","当前课程执行完成阈值","自动继承原版不同课程类型的执行规则。",
-                  <select id={fieldId("completion-threshold")} value={options.completion_threshold===null?"auto":"custom"}
-                    disabled={!desktop||busy}
-                    onChange={event=>update("completion_threshold",event.target.value==="auto"?null:100)}>
-                    <option value="auto">自动（沿用原版课程类型规则）</option>
-                    <option value="custom">手动设置（仅当前课程）</option>
-                  </select>)}
-                {options.completion_threshold!==null&&settingRow("completion-target","执行目标（1–100%）","仅控制当前课程的本地执行目标。",
-                  <input id={fieldId("completion-target")} type="number" min={1} max={100} step={1}
-                    value={options.completion_threshold} disabled={!desktop||busy}
-                    onChange={event=>update("completion_threshold",Number(event.target.value))}/>)}
+            <details className="sf-course-setting-advanced">
+              <summary>高级运行限制</summary>
+              <div>
+                <h4 className="sf-course-setting-section-title">运行限制</h4>
+                <div className="sf-course-setting-group">
+                  {settingRow("max-videos","本次最多安排视频数","填写 0 表示不限制单轮排队数量。",
+                    <input id={fieldId("max-videos")} type="number" min={0} max={1000} step={1} value={options.max_videos}
+                      disabled={!desktop||busy} onChange={event=>update("max_videos",Number(event.target.value))}/>)}
+                  {settingRow("limit-minutes","单次任务时间限制（分钟）","填写 0 表示沿用原版时间限制。",
+                    <input id={fieldId("limit-minutes")} type="number" min={0} max={1440} step={1} value={options.limit_minutes}
+                      disabled={!desktop||busy} onChange={event=>update("limit_minutes",Number(event.target.value))}/>)}
+                  {settingRow("completion-threshold","当前课程执行完成阈值","自动继承原版不同课程类型的执行规则。",
+                    <select id={fieldId("completion-threshold")} value={options.completion_threshold===null?"auto":"custom"}
+                      disabled={!desktop||busy}
+                      onChange={event=>update("completion_threshold",event.target.value==="auto"?null:100)}>
+                      <option value="auto">自动（沿用原版课程类型规则）</option>
+                      <option value="custom">手动设置（仅当前课程）</option>
+                    </select>)}
+                  {options.completion_threshold!==null&&settingRow("completion-target","执行目标（1–100%）","仅控制当前课程的本地执行目标。",
+                    <input id={fieldId("completion-target")} type="number" min={1} max={100} step={1}
+                      value={options.completion_threshold} disabled={!desktop||busy}
+                      onChange={event=>update("completion_threshold",Number(event.target.value))}/>)}
+                </div>
               </div>
-            </div>
+            </details>
             <details className="sf-course-setting-advanced">
               <summary>阈值与倍速说明</summary>
               <p className="sf-course-setting-note">本课程默认继承 ZHS 原版对不同课程类型的执行阈值。自定义百分比只控制本地执行目标，不代表平台已经确认完成；平台仍返回未完成时，界面不会标为完成。阈值随课程独立保存。“跳过已完成”由 ZHS 0.1.5 原版自动执行；共享课上游倍速含 ±0.15× 波动，学序会降低传入基准值以遵守上限。</p>
