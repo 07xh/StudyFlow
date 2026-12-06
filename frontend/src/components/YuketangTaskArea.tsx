@@ -1,6 +1,6 @@
 import type {ActivityEntry,TaskRecorder} from "../activity";
-import {useCallback,useEffect,useRef,useState} from "react";
-import {RefreshCw,Save,SlidersHorizontal} from "lucide-react";
+import {useCallback,useEffect,useId,useRef,useState} from "react";
+import {RefreshCw,Save} from "lucide-react";
 import {friendlyBridgeError,request,type YuketangScope} from "../bridge";
 import type {Course} from "../types";
 import {LegacyPlaybackPanel} from "./LegacyPlaybackPanel";
@@ -24,6 +24,8 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
   const [message,setMessage]=useState("");
   const [scope,setScope]=useState<YuketangScope|null>(null);
   const [thresholdOverride,setThresholdOverride]=useState<number|null>(null);
+  const idPrefix=useId().replace(/:/g,"");
+  const fieldId=(name:string)=>idPrefix+"-"+name;
   const onEventRef=useRef(onEvent);
   useEffect(()=>{onEventRef.current=onEvent;},[onEvent]);
 
@@ -100,102 +102,110 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
   if(view==="player")return <LegacyPlaybackPanel platform="yuketang" courses={courses} desktop={desktop}
     connected={connected} yuketangOptions={options} settingsReady={loaded}
     detailMode={detailMode} onEvent={onEvent} events={events}/>;
-  return <section className="legacy-playback-panel sf-yuketang-settings-panel sf-course-parameter-form">
-      <div className="section-head">
-        <div><h3><SlidersHorizontal size={17}/>雨课堂默认参数</h3></div>
-        <span className="legacy-run-state">{loaded?"已读取本机配置":"等待读取配置"}</span>
+  const numberRow=(id:string,label:string,description:string,min:number,max:number,step:number,value:number,onChange:(value:number)=>void)=>
+    <div className="sf-course-setting-row" key={id}>
+      <div className="sf-course-setting-copy">
+        <label htmlFor={fieldId(id)}>{label}</label>
+        <small>{description}</small>
       </div>
-      <div className="legacy-options">
-        <h4 className="sf-settings-section-title">常用播放参数</h4>
-        <div className="legacy-option-grid">
-          {([
-            ["video_speed","视频倍速",0.1,4,0.1],
-            ["max_concurrent_videos","并发数量",1,32,1],
-          ] as const).map(([id,label,min,max,step])=><label key={id}>
-            <span>{label}</span>
-            <input type="number" min={min} max={max} step={step}
-              value={options[id]} disabled={!desktop||busy!==null}
-              onChange={event=>update(id,Number(event.target.value))}/>
-          </label>)}
-        </div>
-        <h4 className="sf-settings-section-title">完成规则</h4>
-        <div className="legacy-option-grid">
-          <label><span>当前课堂执行阈值</span>
-            <select value={thresholdOverride===null?"auto":"custom"} disabled={!desktop||busy!==null||!scope}
-              onChange={e=>setThresholdOverride(e.target.value==="auto"?null:100)}>
+      <div className="sf-course-setting-control">
+        <input id={fieldId(id)} type="number" min={min} max={max} step={step}
+          value={value} disabled={!desktop||busy!==null}
+          onChange={event=>onChange(Number(event.target.value))}/>
+      </div>
+    </div>;
+  const flagRow=(id:string,label:string,description:string,checked:boolean,onChange:(value:boolean)=>void)=>
+    <div className="sf-course-setting-row" key={id}>
+      <div className="sf-course-setting-copy">
+        <strong>{label}</strong>
+        <small>{description}</small>
+      </div>
+      <label className="sf-course-setting-toggle">
+        <input type="checkbox" checked={checked} disabled={!desktop||busy!==null}
+          onChange={event=>onChange(event.currentTarget.checked)}/>
+        <span>{checked?"开启":"关闭"}</span>
+      </label>
+    </div>;
+
+  return <section className="sf-course-prototype-form sf-course-parameter-form sf-yuketang-settings-panel" aria-label="雨课堂参数设置">
+    <div className="sf-course-setting-heading">
+      <div className="sf-course-setting-copy">
+        <strong>雨课堂默认参数</strong>
+        <small>平台参数保存在本机配置中；课堂执行阈值按当前课堂单独保存。</small>
+      </div>
+      <span className="sf-course-readonly-status">{loaded?"已读取本机配置":busy==="load"?"正在读取":"等待读取配置"}</span>
+    </div>
+
+    <div>
+      <h4 className="sf-course-setting-section-title">常用播放参数</h4>
+      <div className="sf-course-setting-group">
+        {numberRow("video_speed","视频倍速","原版播放器请求的速度范围为 0.1–4.0×。",0.1,4,0.1,options.video_speed,value=>update("video_speed",value))}
+        {numberRow("max_concurrent_videos","并发数量","同时推进的视频路数，支持 1–32 路。",1,32,1,options.max_concurrent_videos,value=>update("max_concurrent_videos",value))}
+      </div>
+    </div>
+
+    <div>
+      <h4 className="sf-course-setting-section-title">完成规则</h4>
+      <div className="sf-course-setting-group">
+        <div className="sf-course-setting-row">
+          <div className="sf-course-setting-copy">
+            <label htmlFor={fieldId("threshold-mode")}>当前课堂执行阈值</label>
+            <small>只控制本机执行目标，不代表平台已经确认完成。</small>
+          </div>
+          <div className="sf-course-setting-control">
+            <select id={fieldId("threshold-mode")} value={thresholdOverride===null?"auto":"custom"}
+              disabled={!desktop||busy!==null||!scope}
+              onChange={event=>setThresholdOverride(event.target.value==="auto"?null:100)}>
               <option value="auto">自动 · 保守默认 100%</option>
               <option value="custom">自定义当前课堂阈值</option>
-            </select></label>
-          {thresholdOverride!==null&&<label><span>执行目标（1–100%）</span>
-            <input type="number" min={1} max={100} step={1} value={thresholdOverride}
-              disabled={!desktop||busy!==null||!scope}
-              onChange={e=>setThresholdOverride(Number(e.target.value))}/></label>}
-        </div>
-        {!scope&&<p className="sf-validation-error">请先连接课堂。</p>}
-        <details className="sf-ykt-advanced-options"><summary>阈值说明{scope?" · 当前课堂 "+scope.classroom_id:""}</summary>
-          <p className="sf-ykt-advanced-note">不同课堂可能要求不同进度。自动模式采用保守的 100% 本地执行目标；知道本课堂规则时可自定义。该数值只控制本地执行与跳过，不能替代平台实际完成状态；最终以服务器只读核验标志为准。</p>
-        </details>
-        <div className="legacy-flags">
-          {([
-            ["skip_completed","跳过已完成"],
-            ["use_concurrent","原版并发模式"],
-            ["auto_richtext","保留原版图文处理"],
-          ] as const).map(([id,label])=><label key={id}>
-            <input type="checkbox" checked={options[id]} disabled={!desktop||busy!==null}
-              onChange={event=>update(id,event.currentTarget.checked)}/>{label}
-          </label>)}
-        </div>
-        <details className="sf-ykt-advanced-options">
-          <summary>进阶与诊断参数</summary>
-          <div className="legacy-option-grid">
-            {([
-              ["heartbeat_interval","心跳间隔（秒）",1,120,1],
-              ["test_video_count","测试视频数量",1,10000,1],
-            ] as const).map(([id,label,min,max,step])=><label key={id}>
-              <span>{label}</span>
-              <input type="number" min={min} max={max} step={step}
-                value={options[id]} disabled={!desktop||busy!==null}
-                onChange={event=>update(id,Number(event.target.value))}/>
-            </label>)}
-            <label>
-              <span>每篇图文停留（秒）</span>
-              <input type="number" min={0} max={3600} step={1}
-                value={options.richtext_stay_seconds} disabled={!desktop||busy!==null}
-                onChange={event=>update("richtext_stay_seconds",Number(event.target.value))}/>
-            </label>
-            <label>
-              <span>图文间隔（秒）</span>
-              <input type="number" min={0} max={3600} step={0.1}
-                value={options.richtext_skip_delay} disabled={!desktop||busy!==null}
-                onChange={event=>update("richtext_skip_delay",Number(event.target.value))}/>
-            </label>
+            </select>
           </div>
-          <div className="legacy-flags">
-            <label>
-              <input type="checkbox" checked={options.test_mode} disabled={!desktop||busy!==null}
-                onChange={event=>update("test_mode",event.currentTarget.checked)}/>
-              仅运行测试视频数量
-            </label>
-            <label>
-              <input type="checkbox" checked={options.debug} disabled={!desktop||busy!==null}
-                onChange={event=>update("debug",event.currentTarget.checked)}/>
-              调试输出（仅本机日志）
-            </label>
-          </div>
-          <p className="sf-ykt-advanced-note">沿用原版 DEBUG、RICHTEXT_STAY_SECONDS、RICHTEXT_SKIP_DELAY 配置；调试日志可能包含课程和视频标识，分享前请检查日志内容。</p>
-        </details>
-        {!validateOriginalOptions(options)&&<p className="sf-validation-error" role="alert">
-          参数不在原版支持范围内，修正后才允许启动任务。
-        </p>}
-        <div className="actions">
-          <button className="secondary" type="button" disabled={!desktop||busy!==null}
-            onClick={()=>{void load();void loadScope();}}><RefreshCw size={15}/>{busy==="load"?"读取中…":"重新读取"}</button>
-          <button className="primary" type="button" disabled={!desktop||!loaded||busy!==null||!validateOriginalOptions(options)||!(thresholdOverride===null||
-              (Number.isInteger(thresholdOverride)&&thresholdOverride>=1&&thresholdOverride<=100))}
-            onClick={()=>void save()}><Save size={15}/>{busy==="save"?"保存中…":"保存参数与课堂阈值"}</button>
         </div>
+        {thresholdOverride!==null&&numberRow("threshold-value","执行目标","当前课堂本机执行目标（1–100%）。",1,100,1,thresholdOverride,value=>setThresholdOverride(value))}
+        {!scope&&<p className="sf-course-setting-feedback is-warning">请先连接课堂，再设置当前课堂的执行阈值。</p>}
       </div>
-      {message&&<p className="legacy-state-note" role="status">{message}</p>}
-      <details className="sf-technical-note"><summary>参数作用范围</summary><p className="legacy-disclaimer">设置单独保存在雨课堂平台配置中；启动任务时由学序透传给原版执行器，不修改原版心跳逻辑。</p></details>
-      </section>;
+      <details className="sf-course-setting-advanced">
+        <summary>阈值说明{scope?" · 当前课堂 "+scope.classroom_id:""}</summary>
+        <p className="sf-course-setting-note">不同课堂可能要求不同进度。自动模式采用保守的 100% 本地执行目标；知道本课堂规则时可自定义。该数值只控制本地执行与跳过，不能替代平台实际完成状态；最终以服务器只读核验标志为准。</p>
+      </details>
+    </div>
+
+    <div>
+      <h4 className="sf-course-setting-section-title">执行选项</h4>
+      <div className="sf-course-setting-group">
+        {flagRow("skip-completed","跳过已完成","启动时跳过已完成内容。",options.skip_completed,value=>update("skip_completed",value))}
+        {flagRow("use-concurrent","原版并发模式","沿用原版执行器支持的并发方式。",options.use_concurrent,value=>update("use_concurrent",value))}
+        {flagRow("auto-richtext","保留原版图文处理","按原版配置处理图文内容。",options.auto_richtext,value=>update("auto_richtext",value))}
+      </div>
+    </div>
+
+    <details className="sf-course-setting-advanced">
+      <summary>进阶与诊断参数</summary>
+      <div className="sf-course-setting-group">
+        {numberRow("heartbeat-interval","心跳间隔（秒）","原版心跳配置，范围 1–120 秒。",1,120,1,options.heartbeat_interval,value=>update("heartbeat_interval",value))}
+        {numberRow("test-video-count","测试视频数量","测试模式使用的视频数量上限。",1,10000,1,options.test_video_count,value=>update("test_video_count",value))}
+        {numberRow("richtext-stay-seconds","每篇图文停留（秒）","原版图文停留时间。",0,3600,1,options.richtext_stay_seconds,value=>update("richtext_stay_seconds",value))}
+        {numberRow("richtext-skip-delay","图文间隔（秒）","原版图文处理间隔。",0,3600,0.1,options.richtext_skip_delay,value=>update("richtext_skip_delay",value))}
+        {flagRow("test-mode","仅运行测试视频数量","启用后按上方测试视频数量限制本轮执行。",options.test_mode,value=>update("test_mode",value))}
+        {flagRow("debug-output","调试输出","调试信息仅写入本机日志。",options.debug,value=>update("debug",value))}
+      </div>
+      <p className="sf-course-setting-note">沿用原版 DEBUG、RICHTEXT_STAY_SECONDS、RICHTEXT_SKIP_DELAY 配置；调试日志可能包含课程和视频标识，分享前请检查日志内容。</p>
+    </details>
+
+    {!validateOriginalOptions(options)&&<p className="sf-course-setting-feedback is-warning" role="alert">
+      参数不在原版支持范围内，修正后才允许启动任务。
+    </p>}
+    <div className="sf-course-setting-actions actions">
+      <button className="secondary" type="button" disabled={!desktop||busy!==null}
+        onClick={()=>{void load();void loadScope();}}><RefreshCw size={15}/>{busy==="load"?"读取中…":"重新读取"}</button>
+      <button className="primary" type="button" disabled={!desktop||!loaded||busy!==null||!validateOriginalOptions(options)||!(thresholdOverride===null||
+          (Number.isInteger(thresholdOverride)&&thresholdOverride>=1&&thresholdOverride<=100))}
+        onClick={()=>void save()}><Save size={15}/>{busy==="save"?"保存中…":"保存参数与课堂阈值"}</button>
+    </div>
+    {message&&<p className="sf-course-setting-feedback" role="status">{message}</p>}
+    <details className="sf-course-setting-advanced">
+      <summary>参数作用范围</summary>
+      <p className="sf-course-setting-note">设置单独保存在雨课堂平台配置中；启动任务时由学序透传给原版执行器，不修改原版心跳逻辑。</p>
+    </details>
+  </section>;
 }
