@@ -2,9 +2,11 @@ const test=require("node:test"),assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const src=p=>fs.readFileSync(path.join(__dirname,"..","src",p),"utf8");
 
-test("only dedicated platform settings and selected course playback own Rain Classroom UI",()=>{
+test("only platform settings, selected-course playback and its parameter drawer own Rain Classroom UI",()=>{
  const app=src("App.tsx"),area=src("components/YuketangTaskArea.tsx");
- assert.equal((app.match(/<YuketangTaskArea\b/g)||[]).length,2);
+ assert.equal((app.match(/<YuketangTaskArea\b/g)||[]).length,3);
+ assert.equal((app.match(/<YuketangTaskArea[^>]+view="settings"/g)||[]).length,2);
+ assert.equal((app.match(/<YuketangTaskArea[^>]+view="player"/g)||[]).length,1);
  assert.match(app,/<YuketangTaskArea[^>]+view="settings"/);
  assert.match(app,/<YuketangTaskArea[^>]+view="player"/);
  assert.match(area,/view\?:"player"\|"settings"/);
@@ -13,7 +15,7 @@ test("only dedicated platform settings and selected course playback own Rain Cla
  assert.match(area,/yuketang\.settings\.get/);
  assert.match(area,/yuketang\.settings\.save/);
 });
-test("advanced management links to existing tasks page instead of mounting duplicate executors",()=>{
+test("advanced management links to the existing engine workspace instead of mounting duplicate executors",()=>{
  const app=src("App.tsx");
  const from=app.indexOf("const renderPlatformSettings=");
  const to=app.indexOf("const renderPlatformDetail=",from);
@@ -22,7 +24,7 @@ test("advanced management links to existing tasks page instead of mounting dupli
  assert.doesNotMatch(settings,/<RuntimeTaskList/);
  assert.doesNotMatch(settings,/<LegacyPlaybackPanel/);
  assert.doesNotMatch(settings,/id="platform:(zhidao|yuketang):tasks"/);
- assert.match(settings,/onClick=\{\(\)=>\{setPlatformSettingsOpen\(null\);setPage\("tasks"\);\}\}/);
+ assert.match(settings,/openEngineTab\("tasks"\)/);
  assert.match(app,/const renderTasks=\(\)=> <RuntimeTaskList/);
 });
 test("orphaned old inline player and route styles are removed",()=>{

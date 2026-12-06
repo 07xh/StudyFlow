@@ -243,7 +243,7 @@ test("prototype toolbar groups search, theme, activity-backed notifications, ref
  const toolbar=shell.slice(shell.indexOf('<div className="sf-header-actions sf-window-titlebar-actions"'),shell.indexOf('</header>'));
  const order=['className="sf-cmd-trigger"','aria-label={dark?','<NotificationCenter open={noticeOpen} events={activity}','aria-busy={refreshing}','className="sf-window-control-separator"'].map(value=>toolbar.indexOf(value));
  assert.ok(order.every((value,index)=>value>=0&&(index===0||value>order[index-1])));
- assert.doesNotMatch(toolbar,/全部暂停|演示模式|当前通知|sf-topbar-task-action/);
+ assert.doesNotMatch(toolbar,/全部暂停|演示模式|当前通知|sf-topbar-task-action|sf-topbar-primary-action/);
  assert.match(shell,/id:"engine",category:"功能页面" as const,title:"运行与诊断"/);
  assert.match(css,/\.sf-v2-shell \.sf-cmd-trigger\{[^}]*border-radius:999px/);
 });

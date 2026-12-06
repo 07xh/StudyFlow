@@ -24,7 +24,7 @@ test("question bank mirrors the prototype token ledger while preserving the encr
  assert.match(source,/questionBankSetRotation/);
  assert.match(source,/questionBankImportTokens/);
  assert.doesNotMatch(source,/token\.secret|showSecret|revealToken/);
- assert.match(css,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(css,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
  assert.match(css,/sf-qb-inline-token-row/);
  assert.match(css,/sf-qb-security/);
 });

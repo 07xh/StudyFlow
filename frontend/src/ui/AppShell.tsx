@@ -263,9 +263,6 @@ export function AppShell({
           onToggle={()=>setNoticeOpen(value=>!value)} onClose={()=>setNoticeOpen(false)}
           onDismissNotice={onDismissNotice}
           onOpenLogs={()=>{setNoticeOpen(false);onNavigate("logs");}}/>
-        <button className="sf-topbar-primary-action" type="button" title="打开运行与诊断工作区" aria-label="打开运行与诊断" onClick={()=>onNavigate("engine")}>
-          <Activity size={15}/><span>运行与诊断</span>
-        </button>
         <button className="theme-button sf-toolbar-icon" type="button" title={refreshing?"正在检测平台连接":"检测平台连接"}
           aria-label={refreshing?"正在检测平台连接":"检测平台连接"} aria-busy={refreshing} disabled={!desktop||refreshBusy} onClick={onRefresh}>
           <RefreshCw size={16}/>
