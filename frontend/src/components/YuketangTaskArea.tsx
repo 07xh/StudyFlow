@@ -173,9 +173,9 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
     <div>
       <h4 className="sf-course-setting-section-title">执行选项</h4>
       <div className="sf-course-setting-group">
-        {flagRow("skip_completed","跳过已完成","启动时跳过已完成内容。",options.skip_completed,value=>update("skip_completed",value))}
-        {flagRow("use_concurrent","原版并发模式","沿用原版执行器支持的并发方式。",options.use_concurrent,value=>update("use_concurrent",value))}
-        {flagRow("auto_richtext","保留原版图文处理","按原版配置处理图文内容。",options.auto_richtext,value=>update("auto_richtext",value))}
+        {flagRow("skip_completed","跳过已完成","启动时跳过已完成内容。",options.skip_completed)}
+        {flagRow("use_concurrent","原版并发模式","沿用原版执行器支持的并发方式。",options.use_concurrent)}
+        {flagRow("auto_richtext","保留原版图文处理","按原版配置处理图文内容。",options.auto_richtext)}
       </div>
     </div>
 
@@ -186,8 +186,8 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
         {numberRow("test-video-count","测试视频数量","测试模式使用的视频数量上限。",1,10000,1,options.test_video_count,value=>update("test_video_count",value))}
         {numberRow("richtext-stay-seconds","每篇图文停留（秒）","原版图文停留时间。",0,3600,1,options.richtext_stay_seconds,value=>update("richtext_stay_seconds",value))}
         {numberRow("richtext-skip-delay","图文间隔（秒）","原版图文处理间隔。",0,3600,0.1,options.richtext_skip_delay,value=>update("richtext_skip_delay",value))}
-        {flagRow("test_mode","仅运行测试视频数量","启用后按上方测试视频数量限制本轮执行。",options.test_mode,value=>update("test_mode",value))}
-        {flagRow("debug","调试输出","调试信息仅写入本机日志。",options.debug,value=>update("debug",value))}
+        {flagRow("test_mode","仅运行测试视频数量","启用后按上方测试视频数量限制本轮执行。",options.test_mode)}
+        {flagRow("debug","调试输出","调试信息仅写入本机日志。",options.debug)}
       </div>
       <p className="sf-course-setting-note">沿用原版 DEBUG、RICHTEXT_STAY_SECONDS、RICHTEXT_SKIP_DELAY 配置；调试日志可能包含课程和视频标识，分享前请检查日志内容。</p>
     </details>
