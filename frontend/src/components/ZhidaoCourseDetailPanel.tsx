@@ -191,8 +191,7 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
     {items.length>0&&<CourseRecordToolbar key={course.course_id}
       filters={options} activeFilter={statusFilter} onFilter={value=>setStatusFilter(value as StatusFilter)}
       search={search} onSearch={setSearch}
-      chapters={chapters} chapter={chapterFilter} onChapter={setChapterFilter}
-      visibleCount={filteredItems.length} totalCount={items.length} onExpandAll={toggleAll}/>}
+      chapters={chapters} chapter={chapterFilter} onChapter={setChapterFilter} onExpandAll={toggleAll}/>}
     <div className="sf-record-chapters">
       {busy&&!currentDetail&&<p role="status">正在读取课程章节记录…</p>}
       {items.length===0&&currentDetail&&<p>当前没有可展示的{label}明细。</p>}
