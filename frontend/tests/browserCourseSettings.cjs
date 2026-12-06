@@ -173,6 +173,7 @@ function legacyStatus(platform){
      function legacy(platform){return {platform,state:'idle',exit_code:null,run_id:null,
        course_id:null,zhs_progress:null,zhs_stale:false};}
      localStorage.setItem('studyflow.appearance.v2','light');
+     localStorage.setItem('studyflow.version.last-seen.v1','0.1.1-rc.68');
    });
    const page=await context.newPage();
    page.on('pageerror',error=>errors.push(error.message));
