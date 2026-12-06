@@ -16,7 +16,7 @@ import "./command-palette.css";
 import "./notification-center.css";
 
 export type Page="home"|"tasks"|"platforms"|"platform-zhidao"|
-  "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs"|"engine"|"questionbank"|"settings"|"platform-settings";
+  "platform-yuketang"|"platform-xuexitong"|"platform-ucampus"|"records"|"logs"|"engine"|"questionbank"|"settings";
 const workspaceNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
   {id:"home",label:"总览与并发",icon:LayoutDashboard}
 ];
@@ -29,7 +29,7 @@ const platformNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
 const titles:Record<Page,string>={
   home:"总览与并发",tasks:"学习任务",platforms:"全部平台",
   "platform-zhidao":"知到","platform-yuketang":"雨课堂","platform-xuexitong":"学习通","platform-ucampus":"U校园",
-  records:"学习记录",logs:"日志中心",engine:"运行与诊断",questionbank:"题库中心",settings:"系统设置","platform-settings":"平台设置"
+  records:"学习记录",logs:"日志中心",engine:"运行与诊断",questionbank:"题库中心",settings:"系统设置"
 };
 
 export function readSidebarCollapsed():boolean{

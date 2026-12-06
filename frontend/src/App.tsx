@@ -7,7 +7,7 @@ import {RuntimeTaskList} from "./components/RuntimeTaskList";
 import {EngineOverview,ExecutionRecordsView,OperationLogsView} from "./ui/ActivityViews";
 import {OverviewStats,RuntimeAttention,ActiveRuntimeOverview,RecentCourses,PlatformOverview} from "./ui/HomeViews";
 import {YuketangContentPanel} from "./components/YuketangContentPanel";
-import {XuexitongLoginPanel,XuexitongCourseDetailPanel,XuexitongSettingsPanel} from "./components/XuexitongPanels";
+import {XuexitongLoginPanel,XuexitongCourseDetailPanel} from "./components/XuexitongPanels";
 import {XuexitongHeartbeatPanel} from "./components/XuexitongHeartbeatPanel";
 import {UCampusLoginPanel} from "./components/UCampusLoginPanel";
 import {UCampusCourseDetailPanel} from "./components/UCampusCourseDetailPanel";
@@ -70,7 +70,6 @@ function readFavoriteCourseIds():string[]{
   }catch{return [];}
 }
 type CourseSyncPhase="idle"|"syncing"|"synced"|"failed";
-type PlatformSettingsSection="account"|"parameters"|"advanced";
 type CourseSyncFeedback={phase:CourseSyncPhase;error:string};
 function readPlatformLoginExpanded():Record<Platform,boolean>{
   try{
@@ -92,16 +91,11 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [zhidaoWorkspaceMode,setZhidaoWorkspaceMode]=useState<"video"|"mastery">("video");
   const [systemSettingsTab,setSystemSettingsTab]=useState<SystemSettingsTab>("appearance");
   function openSystemSettings(tab?:SystemSettingsTab){
-    const open=()=>{
-      if(tab)setSystemSettingsTab(tab);
-      else if(page!=="settings")setSystemSettingsTab("appearance");
-      setPlatformSettingsOpen(null);
-      setZhsCourseSettingsOpen(false);
-      setYuketangCourseSettingsOpen(false);
-      setPage("settings");
-    };
-    if(platformSettingsOpen)guardSettingsNavigation(open);
-    else open();
+    if(tab)setSystemSettingsTab(tab);
+    else if(page!=="settings")setSystemSettingsTab("appearance");
+    setZhsCourseSettingsOpen(false);
+    setYuketangCourseSettingsOpen(false);
+    setPage("settings");
   }
   const {dark,mode,setMode,toggleTheme}=useAppearance();
   const sidebarState=useState(readSidebarCollapsed);
@@ -153,15 +147,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [activity,setActivity]=useState<ActivityEntry[]>(readActivity);
   const [recordFilter,setRecordFilter]=useState<ActivityFilter>({platform:"all",result:"all",query:""});
   const [logFilter,setLogFilter]=useState<ActivityFilter>({platform:"all",result:"all",query:""});
-  const [platformSettingsOpen,setPlatformSettingsOpen]=useState<Platform|null>(null);
-  const [settingsDraft,setSettingsDraft]=useState({dirty:false,saving:false});
-  const pendingSettingsNavigation=useRef<(()=>void)|null>(null);
-  const [discardSettingsOpen,setDiscardSettingsOpen]=useState(false);
   // A course has ONE visible settings action. ZHS uses its course-scoped
   // editor; other platforms use the platform preset view.
   const [zhsCourseSettingsOpen,setZhsCourseSettingsOpen]=useState(false);
   const [yuketangCourseSettingsOpen,setYuketangCourseSettingsOpen]=useState(false);
-  const [platformSettingsSection,setPlatformSettingsSection]=useState<PlatformSettingsSection>("parameters");
   const [yuketangScopeJumpRequest,setYuketangScopeJumpRequest]=useState(0);
   const [courseLogsOpen,setCourseLogsOpen]=useState(false);
   const [platformLoginExpanded,setPlatformLoginExpanded]=useState<Record<Platform,boolean>>(readPlatformLoginExpanded);
@@ -502,37 +491,25 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     }finally{setBusy("");}
   }
 
-  function openPlatformSettings(platform:Platform,section:PlatformSettingsSection="parameters"){
-    setZhsCourseSettingsOpen(false);
-    setYuketangCourseSettingsOpen(false);
-    setYuketangScopeJumpRequest(0);
-    setCourseLogsOpen(false);
-    setPlatformSettingsSection(section);
-    setPlatformSettingsOpen(platform);
-    setPage("platform-settings");
+  function openPlatformAccount(platform:Platform){
+    enterCourses(platform);
+    setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));
   }
   function openYuketangScopeFields(){
-    // Preserve the in-memory session fields while navigating within the platform settings page.
-    setPlatformSettingsOpen("yuketang");
-    setPlatformSettingsSection("advanced");
     setYuketangScopeJumpRequest(previous=>previous+1);
-    setPage("platform-settings");
+    openPlatformAccount("yuketang");
   }
   function enterCourses(platform:Platform){
     setZhsCourseSettingsOpen(false);
     setYuketangCourseSettingsOpen(false);
     setCourseLogsOpen(false);
-    setPlatformSettingsOpen(null);
     setSelectedCourse(null);
     setPage("platform-"+platform as Page);
   }
 
   function goPlatform(platform:Platform,openLogin=false){
-    enterCourses(platform);
-    if(openLogin){
-      setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));
-      openPlatformSettings(platform,"account");
-    }
+    if(openLogin)openPlatformAccount(platform);
+    else enterCourses(platform);
   }
 
   function updateConfiguration(field:keyof Config,value:string){
@@ -551,7 +528,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     }
     setZhsCourseSettingsOpen(false);
     setYuketangCourseSettingsOpen(false);
-    setPlatformSettingsOpen(null);setCourseLogsOpen(false);setSelectedCourse(course);setPage("platform-"+course.platform as Page);
+    setCourseLogsOpen(false);setSelectedCourse(course);setPage("platform-"+course.platform as Page);
   }
   function renderPlatformLogin(platform:Platform){
     if(platform==="zhidao")return <><ZhidaoLoginPanel desktop={desktop} busy={Boolean(busy)}
@@ -573,131 +550,34 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     onRefresh={()=>void refresh()} onSync={platform=>void sync(platform,true)}
     onLogin={platform=>goPlatform(platform,true)} onEnterCourses={enterCourses}/>;
 
-  function guardSettingsNavigation(action:()=>void){
-    if(settingsDraft.saving)return;
-    if(settingsDraft.dirty){pendingSettingsNavigation.current=action;setDiscardSettingsOpen(true);return;}
-    action();
-  }
-  function closePlatformSettings(){
-    const platform=platformSettingsOpen;
-    guardSettingsNavigation(()=>{
-      setPlatformSettingsOpen(null);
-      if(platform)setPage("platform-"+platform as Page);
-    });
-  }
-  function resolveSettingsDiscard(discard:boolean){
-    const action=pendingSettingsNavigation.current;
-    pendingSettingsNavigation.current=null;
-    setDiscardSettingsOpen(false);
-    if(discard&&action){setSettingsDraft({dirty:false,saving:false});action();}
-  }
-  const renderSettingsNavigation=(platform:Platform)=>
-    <nav className="sf-settings-menu" aria-label="平台设置分类">
-      {([["account","账号与连接"],["parameters",platform==="ucampus"?"只读接口说明":"平台默认参数"],["advanced","高级管理"]] as const).map(([section,label])=>
-        <button type="button" key={section} aria-pressed={platformSettingsSection===section}
-          disabled={settingsDraft.saving} onClick={()=>{if(section!==platformSettingsSection)guardSettingsNavigation(()=>{setYuketangScopeJumpRequest(0);setPlatformSettingsSection(section);});}}>{label}</button>)}
-    </nav>;
-  const renderPlatformSettings=(platform:Platform)=> <section className="sf-platform-settings-view" aria-label={platformNames[platform]+"参数设置"}>
-    {platformSettingsSection==="account"&&<PlatformCard definition={platformInfo(platform)!} state={platforms[platform]}
-      desktop={desktop} busy={Boolean(busy)||syncFeedback[platform].phase==="syncing"} variant="account"
-      expanded={platformLoginExpanded[platform]} onSync={()=>void sync(platform,true)}
-      onEnterCourses={()=>enterCourses(platform)}
-      onToggleLogin={()=>setPlatformLoginExpanded(previous=>({...previous,[platform]:!previous[platform]}))}>
-      {renderPlatformLogin(platform)}
-    </PlatformCard>}
-    {platformSettingsSection!=="account"&&(platform==="zhidao"?<>
-      {platformSettingsSection==="parameters"&&<CollapsibleSection id="platform:zhidao:defaults" title="课程参数" defaultExpanded={true}>
-       <p className="sf-muted">请在对应课程页顶部打开「本课参数」。</p>
-      </CollapsibleSection>}
-      {platformSettingsSection==="advanced"&&<>
-      <CollapsibleSection id="platform:zhidao:progress" title="进度核验" defaultExpanded={true}>
-      <ZhidaoProgressPanel courses={platforms.zhidao.courses} desktop={desktop} connected={platforms.zhidao.status==="connected"}
-      autoVerifyCourseId={autoVerify.courseId} autoVerifyEnabled={autoVerify.enabled} autoVerifyError={autoVerifyError}
-      onAutoVerifyChange={configureAutoVerify}
-      onCoursesUpdated={list=>setPlatforms(previous=>({...previous,zhidao:{...previous.zhidao,courses:mergeZhidaoEvidence(previous.zhidao.courses,list)}}))}
-      onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>
-      </CollapsibleSection>
-      <CollapsibleSection id="platform:zhidao:data" title="本地数据维护" defaultExpanded={false}>
-      <ZhidaoAccountTools desktop={desktop} dark={dark} view="data" onDataChanged={()=>{invalidatePlatform("zhidao");void refresh();}}/>
-      </CollapsibleSection>
-
-      </>}
-    </>:platform==="xuexitong"?<>
-      {platformSettingsSection==="parameters"&&<XuexitongSettingsPanel desktop={desktop} onDraftChange={setSettingsDraft}/>}
-      {platformSettingsSection==="advanced"&&<p className="sf-muted">已保存的登录会话使用 Windows 凭据管理器；可在「账号与连接」清除。</p>}
-    </>:platform==="ucampus"?<>
-      {platformSettingsSection==="parameters"&&<p className="sf-muted">U校园5.0 目前只读接入：请在「账号与连接」配置已经核验的真实课程接口。尚未实现课程行为写入、播放、章节与进度核验。</p>}
-      {platformSettingsSection==="advanced"&&<p className="sf-muted">U校园会话保存在 Windows 凭据管理器。未确认的学习进度不会填充到课程进度条。</p>}
-    </>:<>
-      {platformSettingsSection==="parameters"&&<YuketangTaskArea courses={platforms.yuketang.courses} view="settings"
-        desktop={desktop} connected={platforms.yuketang.status==="connected"&&!scopeDirty}
-        events={activity} onEvent={(action,result,detail,context)=>recordEvent("雨课堂",action,result,detail,context)}/>}
-      {platformSettingsSection==="advanced"&&<>
-      <CollapsibleSection id="platform:yuketang:content" title="课堂范围与章节内容" defaultExpanded={false}
-        expandRequest={yuketangScopeJumpRequest}>
-        <YuketangContentPanel config={config} videos={videos} desktop={desktop}
-          busy={Boolean(busy)} connected={platforms.yuketang.status==="connected"}
-          dirty={scopeDirty} hasSession={hasYuketangSession} hasSign={hasYuketangSign}
-          onChange={updateConfiguration} onSave={()=>void saveYuketangScope()}
-          onShowVideos={()=>void showVideos()}/>
-      </CollapsibleSection>
-
-      </>}
-    </>)}
-    {platformSettingsSection==="advanced"&&<div className="actions">
-      <button className="secondary" type="button" onClick={()=>{setPlatformSettingsOpen(null);openEngineTab("tasks");}}>
-        打开学习任务
-      </button>
-    </div>}
-  </section>;
-
-  const renderPlatformSettingsPage=(platform:Platform)=> <section className="sf-system-settings-page sf-platform-settings-page" aria-label={platformNames[platform]+"设置"}>
-    <header className="sf-platform-settings-page-header">
-      <button type="button" className="secondary sf-platform-settings-back" onClick={closePlatformSettings}>
-        <ArrowLeft size={15}/>返回{platformNames[platform]}
-      </button>
-      <div className="sf-platform-settings-page-title">
-        <small>学习平台 / {platformNames[platform]}</small>
-        <h2>{platformNames[platform]}设置</h2>
-      </div>
-      <div className="sf-platform-settings-page-actions">
-        <button type="button" className="secondary" disabled={settingsDraft.saving}
-          onClick={()=>guardSettingsNavigation(()=>{setPlatformSettingsOpen(null);openEngineTab("logs");})}>日志与诊断</button>
-      </div>
-    </header>
-    <div className="sf-system-settings-layout">
-      <div className="sf-master-pane sf-system-settings-nav sf-platform-settings-nav">
-        {renderSettingsNavigation(platform)}
-      </div>
-      <section className="sf-system-settings-main" aria-label={platformNames[platform]+"设置内容"}>
-        <h2 className="sf-system-settings-heading">{platformSettingsSection==="account"?"账号与连接":platformSettingsSection==="parameters"?(platform==="ucampus"?"只读接口说明":"平台默认参数"):"高级管理"}</h2>
-        <div className="sf-system-settings-content sf-platform-settings-content">
-          {renderPlatformSettings(platform)}
-        </div>
-      </section>
-    </div>
-  </section>;
-
-  // Platform settings are a dedicated workspace route; course data is not replaced.
   const renderPlatformDetail=(platform:Platform)=>{
     if(!platformInfo(platform))return null;
     const selected=activeSelectedCourse?.platform===platform?activeSelectedCourse:null;
     const hasCourseData=platforms[platform].courses.length>0;
     return <div className={"sf-platform-workspace sf-platform-workspace-2030"+(!hasCourseData?" sf-platform-workspace-empty":"")}>
       {!selected&&<div className="sf-platform-toolbar actions" role="group" aria-label="平台操作">
-        <button type="button" className={platforms[platform].status==="connected"?"secondary":"primary"} onClick={()=>{
-          setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));
-          openPlatformSettings(platform,"account");
-        }}>账号与连接</button>
-        <button type="button" className="secondary sf-platform-settings-action"
-          onClick={()=>openPlatformSettings(platform,"parameters")}>
-          <SlidersHorizontal size={15}/>平台设置
-        </button>
+        <button type="button" className={platformLoginExpanded[platform]?"primary":"secondary"}
+          aria-expanded={platformLoginExpanded[platform]}
+          onClick={()=>setPlatformLoginExpanded(previous=>({...previous,[platform]:!previous[platform]}))}>账号与连接</button>
         {platforms[platform].status==="connected"&&<button type="button"
           className={hasCourseData?"secondary":"primary"}
           disabled={!desktop||Boolean(busy)||syncFeedback[platform].phase==="syncing"}
           onClick={()=>void sync(platform,true)}>{syncFeedback[platform].phase==="syncing"?"课程同步中…":"同步课程列表"}</button>}
       </div>}
+      {!selected&&platformLoginExpanded[platform]&&<PlatformCard definition={platformInfo(platform)!} state={platforms[platform]}
+        desktop={desktop} busy={Boolean(busy)||syncFeedback[platform].phase==="syncing"} variant="account"
+        expanded onSync={()=>void sync(platform,true)} onEnterCourses={()=>enterCourses(platform)}
+        onToggleLogin={()=>setPlatformLoginExpanded(previous=>({...previous,[platform]:false}))}>
+        {renderPlatformLogin(platform)}
+      </PlatformCard>}
+      {!selected&&platform==="yuketang"&&<CollapsibleSection id="platform:yuketang:content" title="课堂范围与章节内容" defaultExpanded={false}
+        expandRequest={yuketangScopeJumpRequest}>
+        <YuketangContentPanel config={config} videos={videos} desktop={desktop}
+          busy={Boolean(busy)} connected={platforms.yuketang.status==="connected"}
+          dirty={scopeDirty} hasSession={hasYuketangSession} hasSign={hasYuketangSign}
+          onChange={updateConfiguration} onSave={()=>void saveYuketangScope()}
+          onShowVideos={()=>void showVideos()}/>
+      </CollapsibleSection>}
       {hasCourseData
         ?<div className="sf-platform-split">
           {renderCourses(platform)}
@@ -712,7 +592,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   async function configureFromPanel(){
     const issues=yuketangScopeIssues(config);
     if(issues.length){
-      setNotice("雨课堂会话尚未保存："+issues.join("；")+"。请先打开高级管理中的课堂范围与章节内容。");return;
+      setNotice("雨课堂会话尚未保存："+issues.join("；")+"。请先填写课堂 ID、学校 ID，再保存会话。");return;
     }
     setBusy("configure");setNotice("");
     try{
@@ -804,7 +684,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             }}>
             <SlidersHorizontal size={15}/>{course.platform==="ucampus"?"本课监控":course.platform==="yuketang"?"参数设置":"本课参数"}
           </button>
-          {course.platform!=="yuketang"&&<button className="secondary sf-course-platform-settings-action" type="button" onClick={()=>openPlatformSettings(course.platform,"parameters")}>平台设置</button>}
           <button className="secondary sf-course-favorite-action" type="button"
             aria-label={isFavorite?"取消收藏":"收藏课程"} aria-pressed={isFavorite}
             onClick={()=>toggleFavoriteCourse(course)}>
@@ -914,7 +793,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     ||page==="platform-xuexitong"&&activeSelectedCourse?.platform==="xuexitong"
     ||page==="platform-ucampus"&&activeSelectedCourse?.platform==="ucampus")
     ?activeSelectedCourse:null;
-  const headerPlatform:Platform|null=page==="platform-settings"?platformSettingsOpen:page==="platform-zhidao"?"zhidao":page==="platform-yuketang"?"yuketang":page==="platform-xuexitong"?"xuexitong":page==="platform-ucampus"?"ucampus":null;
+  const headerPlatform:Platform|null=page==="platform-zhidao"?"zhidao":page==="platform-yuketang"?"yuketang":page==="platform-xuexitong"?"xuexitong":page==="platform-ucampus"?"ucampus":null;
   const activeMetric=workspaceCourse?courseMetric(workspaceCourse,workspaceCourse.platform==="yuketang"?yuketangSummaries[workspaceCourse.course_id]:undefined):null;
   const activeCourseProgress=activeMetric?.percent??null;
   const platformOverview=headerPlatform?platformProgressOverview(platforms[headerPlatform].courses,yuketangSummaries):null;
@@ -929,7 +808,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const renderTasks=()=> <RuntimeTaskList loading={runtime.loading} tasks={runtime.tasks} courses={courses} events={activity} desktop={desktop} onRefresh={runtime.refresh} onInspect={inspectCourse}
     onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;
   const openEngineTab=(tab:"tasks"|"records"|"logs")=>{
-    setEngineTab(tab);setPlatformSettingsOpen(null);setZhsCourseSettingsOpen(false);setYuketangCourseSettingsOpen(false);
+    setEngineTab(tab);setZhsCourseSettingsOpen(false);setYuketangCourseSettingsOpen(false);
     setSelectedCourse(null);setPage("engine");
   };
   const runtimeSnapshotComplete=desktop&&consentAccepted&&!runtime.loading&&runtime.tasks.length===3&&runtime.tasks.every(task=>!task.unavailable);
@@ -945,7 +824,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     :null;
 
   return <>
-    <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenUpdates={()=>openSystemSettings("updates")} onOpenQuestionBank={()=>guardSettingsNavigation(()=>{setPlatformSettingsOpen(null);setPage("questionbank");})}
+    <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenUpdates={()=>openSystemSettings("updates")} onOpenQuestionBank={()=>setPage("questionbank")}
       favoriteCourses={favoriteCourses.map(course=>({id:favoriteCourseKey(course),title:course.title}))}
       onFavoriteCourseSelect={id=>{const course=favoriteCourses.find(item=>favoriteCourseKey(item)===id);if(course)inspectCourse(course);}}
       engineStatus={!desktop?"desktop-only":!consentAccepted||runtime.loading||runtime.tasks.length!==3?"checking":runtime.tasks.some(task=>task.unavailable)?"unavailable":"ready"}
@@ -953,17 +832,17 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         runtime.tasks.length!==3?"执行器状态尚未完整返回":runtime.tasks.some(task=>task.unavailable)?"部分执行器状态不可用":runtime.tasks.length+" 个执行器已核验"}
       runningVideoCount={runningVideoCount}
       platformStatuses={{zhidao:platforms.zhidao.status,yuketang:platforms.yuketang.status,xuexitong:platforms.xuexitong.status,ucampus:platforms.ucampus.status}}
-      onNavigate={next=>guardSettingsNavigation(()=>{
+      onNavigate={next=>{
       if(next==="tasks"||next==="records"||next==="logs"){openEngineTab(next);return;}
       if(next==="platform-zhidao"){goPlatform("zhidao");return;}
       if(next==="platform-yuketang"){goPlatform("yuketang");return;}
       if(next==="platform-xuexitong"){goPlatform("xuexitong");return;}
       if(next==="platform-ucampus"){goPlatform("ucampus");return;}
-      setPlatformSettingsOpen(null);
       setZhsCourseSettingsOpen(false);
+      setYuketangCourseSettingsOpen(false);
       setSelectedCourse(null);
       setPage(next);
-    })}
+    }}
       dark={dark} onThemeToggle={toggleTheme} onRefresh={()=>void refresh()} refreshBusy={Boolean(busy)} refreshing={busy==="status"}
       desktop={desktop} activity={activity} notice={notice} onDismissNotice={()=>setNotice("")}
       compact={compactCards}
@@ -1021,7 +900,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       </section>}
       {page==="tasks"&&renderTasks()}
       {page==="platforms"&&renderPlatforms()}
-      {page==="platform-settings"&&platformSettingsOpen&&renderPlatformSettingsPage(platformSettingsOpen)}
       {page==="platform-zhidao"&&renderPlatformDetail("zhidao")}
       {page==="platform-yuketang"&&renderPlatformDetail("yuketang")}
       {page==="platform-xuexitong"&&renderPlatformDetail("xuexitong")}
@@ -1049,11 +927,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         invalidatePlatform("zhidao");
         recordEvent("知到","扫码登录","success","知到服务端验证通过");
         void refresh().then(()=>setNotice(previous=>previous||"知到登录已通过服务端核验。"));}}/>}
-    <ConfirmDialog open={discardSettingsOpen} dark={dark} danger
-      title="放弃尚未保存的修改？"
-      description="当前设置表单中的修改还没有保存。离开后将恢复为最近一次已确认的设置。"
-      confirmLabel="放弃修改" cancelLabel="继续编辑"
-      onConfirm={()=>resolveSettingsDiscard(true)} onCancel={()=>resolveSettingsDiscard(false)}/>
     <ConfirmDialog open={clearLogsOpen} dark={dark} danger
       title="清空本机操作记录？"
       description="将删除学序保存在本机的操作与核验记录。"
