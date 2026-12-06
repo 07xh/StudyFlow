@@ -86,10 +86,10 @@ export function AppShell({
     return()=>window.removeEventListener?.("keydown",openCommand);
   },[]);
 
-  const liveTaskStatus=runningTaskCount===null?"运行任务数待核验":
+  const liveTaskStatus=runningTaskCount===null?"运行状态待核验":
     runningTaskCount===0?"当前无运行任务":"正在运行 "+runningTaskCount+" 项";
-  const liveTaskAriaLabel=runningTaskCount===null?"运行状态待核验，打开学习任务列表":
-    runningTaskCount===0?"当前无运行任务，打开学习任务列表":"正在运行 "+runningTaskCount+" 项，打开学习任务列表";
+  const liveTaskAriaLabel=runningTaskCount===null?"运行状态待核验，返回学习总览":
+    runningTaskCount===0?"当前无运行任务，返回学习总览":"正在运行 "+runningTaskCount+" 项，打开学习任务列表";
   const commands:CommandEntry[]=[
     ...workspaceNavigation.concat(platformNavigation).map(item=>({id:item.id,category:"功能页面" as const,title:titles[item.id],description:"打开 "+item.label,onRun:()=>onNavigate(item.id)})),
     {id:"engine",category:"功能页面" as const,title:"运行与诊断",description:"查看状态概览、运行任务、执行记录和操作日志",onRun:()=>onNavigate("engine")},
@@ -244,11 +244,11 @@ export function AppShell({
         {isPlatformPage&&currentPlatform&&currentPlatformStatus==="connected"&&<span className="sf-topbar-status sf-connection-confirmed">
           {currentPlatformStatus==="connected"?"已连接":currentPlatformStatus==="error"?"连接异常":currentPlatformStatus==="connecting"?"连接中":"未连接"}
         </span>}
-        {(!isPlatformPage||currentPlatformStatus==="connected")&&runningTaskCount!==null&&runningTaskCount>0&&<span className="sf-live-pill" role="status" data-state="active"
-          title={runningVideoCount===null?"执行器任务数已核验，视频槽位快照尚未完整":"其中视频运行 "+runningVideoCount+" 项"}>
+        {(!isPlatformPage||currentPlatformStatus==="connected")&&(runningTaskCount===null||runningTaskCount>0)&&<span className="sf-live-pill" role="status" data-state={runningTaskCount===null?"pending":"active"}
+          title={runningTaskCount===null?"本地执行器状态待核验，不推断为正在运行":runningVideoCount===null?"执行器任务数已核验，视频槽位快照尚未完整":"其中视频运行 "+runningVideoCount+" 项"}>
           <span className="sf-live-pill-dot" aria-hidden="true"/>
-          <button className="sf-live-pill-text" type="button" title="查看正在运行的任务"
-            aria-label={liveTaskAriaLabel} onClick={()=>onNavigate("tasks")}>{liveTaskStatus}</button>
+          <button className="sf-live-pill-text" type="button" title={runningTaskCount===null?"返回学习总览":"查看正在运行的任务"}
+            aria-label={liveTaskAriaLabel} onClick={()=>onNavigate(runningTaskCount===null?"home":"tasks")}>{liveTaskStatus}</button>
         </span>}
       </div>
       <div className="sf-header-actions sf-window-titlebar-actions">

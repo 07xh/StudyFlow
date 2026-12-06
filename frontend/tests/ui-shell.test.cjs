@@ -230,11 +230,13 @@ test("sidebar follows overview / direct providers / tools and system grouping",(
  assert.match(shell,/sf-sidebar-brand-toggle/);
 });
 
-test("live task pill only shows verified active tasks and stays out of unconnected platform headers",()=>{
+test("live task pill preserves an unverified browser-preview state and links active tasks",()=>{
  const shell=read("src/ui/AppShell.tsx"),app=read("src/App.tsx");
- assert.ok(shell.includes('(!isPlatformPage||currentPlatformStatus==="connected")&&runningTaskCount!==null&&runningTaskCount>0'));
- assert.ok(shell.includes('className="sf-live-pill" role="status" data-state="active"'));
- assert.ok(shell.includes('onClick={()=>onNavigate("tasks")}'));
+ assert.ok(shell.includes('(!isPlatformPage||currentPlatformStatus==="connected")&&(runningTaskCount===null||runningTaskCount>0)'));
+ assert.ok(shell.includes('data-state={runningTaskCount===null?"pending":"active"}'));
+ assert.ok(shell.includes('运行状态待核验，返回学习总览'));
+ assert.ok(shell.includes('onClick={()=>onNavigate(runningTaskCount===null?"home":"tasks")}'));
+ assert.ok(shell.includes('"正在运行 "+runningTaskCount+" 项'));
  assert.ok(app.includes("runningTaskCount={desktop&&consentAccepted"));
  assert.ok(app.includes('runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable).length'));
 });
