@@ -31,8 +31,9 @@ test("platform-wide Rain Classroom executor is not presented as a selected-cours
 
 test("platform management toolbar is hidden only while viewing a selected course",()=>{
   const app=read("App.tsx");
-  const css=read("ui/foundation.css");
+  const workspace=read("ui/workspace-2.0.30.css");
   assert.match(app,/!selected&&<div className="sf-platform-toolbar actions"/);
-  assert.match(css,/\.sf-shell \.sf-course-playback-stage\{/);
-  assert.match(css,/\.sf-shell \.sf-course-playback-stage \.legacy-playback-panel\{/);
+  assert.match(workspace,/\.sf-course-playback-stage\{/);
+  assert.match(workspace,/\.sf-execution-panel\{/);
+  assert.doesNotMatch(workspace,/\.legacy-playback-panel/);
 });
