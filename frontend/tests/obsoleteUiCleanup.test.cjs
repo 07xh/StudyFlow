@@ -8,7 +8,8 @@ test("legacy platform settings route is removed; course parameter drawers remain
  assert.doesNotMatch(shell,/platform-settings/);
  assert.doesNotMatch(settings,/sf-platform-settings-page|sf-platform-settings-nav|sf-platform-settings-content/);
  assert.match(app,/function openPlatformAccount\(platform:Platform\)/);
- assert.match(app,/!selected&&platformLoginExpanded\[platform\]&&<PlatformCard/);
+ assert.match(app,/if\(state.status!=="connected"\)return <PlatformAuthView/);
+ assert.match(app,/<SettingsDialog open=\{platformLoginExpanded\[platform\]\} dark=\{dark\}/);
  assert.match(app,/id="platform:yuketang:content"/);
  assert.match(app,/className="secondary sf-course-settings-action"/);
  assert.doesNotMatch(app,/sf-course-platform-settings-action/);

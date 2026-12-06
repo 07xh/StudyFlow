@@ -9,7 +9,7 @@ const shell=read("ui/AppShell.tsx");
 test("UCampus participates in the shared platform header",()=>{
   assert.match(app,/headerPlatform:Platform\|null=.*page==="platform-ucampus"\?"ucampus":null/);
   assert.match(app,/currentPlatformStatus=\{headerPlatform\?platforms\[headerPlatform\]\.status/);
-  assert.match(app,/courseOptions=\{headerPlatform\?platforms\[headerPlatform\]\.courses\.filter/);
+  assert.match(app,/courseOptions=\{headerPlatform&&platforms\[headerPlatform\]\.status==="connected"\?platforms\[headerPlatform\]\.courses\.filter\(course=>!course.stale\)/);
 });
 
 test("course search is scoped to the platform and not reset by returning to its list",()=>{

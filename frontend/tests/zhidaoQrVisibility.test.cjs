@@ -9,13 +9,14 @@ const zIndex=(css,selector)=>{
   return Number(match[1]);
 };
 
-test("Zhidao QR login stays above confirmation dialogs while platform account remains inline",()=>{
+test("Zhidao QR login stays above confirmation dialogs and platform authentication surfaces",()=>{
   const qr=source("ZhidaoQrDialog.tsx");
   const app=source("App.tsx");
   const css=source("ui/foundation.css");
   assert.match(app,/onOpenNative=\{\(\)=>setQrOpen\(true\)\}/);
   assert.doesNotMatch(app,/platform-settings|renderPlatformSettings|sf-platform-settings-page/);
-  assert.match(app,/!selected&&platformLoginExpanded\[platform\]&&<PlatformCard/);
+  assert.match(app,/if\(state.status!=="connected"\)return <PlatformAuthView/);
+  assert.match(app,/<SettingsDialog open=\{platformLoginExpanded\[platform\]\}/);
   assert.match(qr,/import \{createPortal\} from "react-dom"/);
   assert.match(qr,/createPortal\(<div className="qr-backdrop"/);
   assert.match(qr,/<\/div>,document\.body\)/);

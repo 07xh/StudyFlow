@@ -50,7 +50,7 @@ test("each fold remembers its choice and keeps mounted content hidden rather tha
   try{
     act(()=>{tree=create(React.createElement(CollapsibleSection,{
       id:"course:zhidao:one:runtime",title:"当前任务",defaultExpanded:true
-    },React.createElement("span",{className:"keep-me-mounted"},"运行状态"));});
+    },React.createElement("span",{className:"keep-me-mounted"},"运行状态")));});
     let button=tree.root.findByType("button");
     assert.equal(button.props["aria-expanded"],true);
     act(()=>button.props.onClick());
