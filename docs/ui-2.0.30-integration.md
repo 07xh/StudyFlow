@@ -4,6 +4,16 @@
 
 The supplied HTML prototype and UI Kit are the visual reference. The ZIP contains tokens, ActivityRing, DualTrackProgressBar, ChapterDetailDrawer, ConfirmDialogV2 and CommandPalette. The accompanying integration-spec Markdown is referenced by the ZIP README but was not supplied. The production React/Tauri shell remains the owner of IPC, navigation, account state and evidence. Do not copy HTML demo data, simulated engine events, fabricated percentages or demo credential displays.
 
+## Single source of truth and branch policy
+
+- The supplied 2.0.30 HTML prototype, its UI Kit and this integration document are the only current UI design baseline.
+- The only active UI migration is PR #260 on branch `refactor/ui-2.0.30`. Do not create parallel redesign branches or competing UI PRs.
+- `main` is the pre-migration code line until PR #260 is merged. Its remaining old UI implementation and historical documents are not a visual specification and must not be copied into new work.
+- Retired directions include the LightC/graphite/mint visual system, the 34px three-region shell, the old global-settings modal route and the first-round UI foundation/interaction notes. Do not restore them through compatibility CSS or duplicate components.
+- Feature PRs may change real platform behavior, IPC contracts or data handling, but they are not UI references. Any feature UI must use the 2.0.30 shell, tokens, workspace and settings navigation; after this migration is merged, port feature UI into those canonical components rather than adding another visual system.
+- Preserve existing platform adapters, task lifecycle, IPC, persistence and evidence semantics. A visual cleanup is not permission to remove business behavior.
+- PR #260 remains Draft until the documented real-Windows populated-account visual check is complete. Passing CI alone does not mean the migration is merged or released.
+
 ## Implementation map
 
 | Surface | Owner |
