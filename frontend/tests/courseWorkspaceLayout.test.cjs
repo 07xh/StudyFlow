@@ -69,3 +69,21 @@ test("old card gradients and redundant direct-child toolbar rules are retired",(
  assert.match(shellCss,/\.sf-v2-shell \.sf-floating-nav\{[^}]*background:var\(--sf-sidebar\)[^}]*backdrop-filter:none/);
  assert.match(shellCss,/\.sf-v2-shell \.sf-workspace-header\{[^}]*background:var\(--sf-topbar\)[^}]*backdrop-filter:none/);
 });
+
+test("platform courses use the prototype 276px master-detail split at 1024px and stack below it",()=>{
+ const app=read("App.tsx");
+ const platformList=read("ui/PlatformCourseList.tsx");
+ const workspace=read("ui/workspace-2.0.30.css");
+ const detail=app.slice(app.indexOf("const renderPlatformDetail="),app.indexOf("async function configureFromPanel"));
+ assert.match(detail,/hasCourseData/);
+ assert.match(detail,/className="sf-platform-split"/);
+ assert.match(detail,/\{renderCourses\(platform\)\}/);
+ assert.match(detail,/className="sf-platform-detail-stage"/);
+ assert.match(detail,/selected\?renderCourseWorkspace\(selected\)/);
+ assert.match(app,/selectedCourseId=\{activeSelectedCourse\?\.platform===platform\?activeSelectedCourse\.course_id:undefined\}/);
+ assert.match(platformList,/className=\{[^\n]*sf-master-pane/);
+ assert.match(workspace,/\.sf-platform-workspace-2030 \.sf-platform-split\{display:grid;grid-template-columns:276px minmax\(0,1fr\);gap:20px/);
+ assert.match(workspace,/@media\(max-width:1023px\)\{\.sf-platform-workspace-2030 \.sf-platform-split\{grid-template-columns:minmax\(0,1fr\)\}/);
+ assert.doesNotMatch(workspace,/@media\(max-width:1150px\)[^}]*236px/);
+ assert.match(detail,/<div className="sf-platform-empty-layout">\{renderCourses\(platform\)\}<\/div>/);
+});
