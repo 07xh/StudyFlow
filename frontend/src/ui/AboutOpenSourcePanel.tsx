@@ -145,7 +145,7 @@ export function AboutOpenSourcePanel({desktop,onOpenDeveloper}:{
   }
 
   return <section ref={root} className="sf-about-workspace" aria-label="关于与开源">
-    <header className="sf-about-identity">
+    <header className="sf-t1 sf-about-identity">
       <span className="sf-about-identity-mark" aria-hidden="true"><Layers3 size={25}/></span>
       <div className="sf-about-identity-copy">
         <span className="sf-about-overline">STUDYFLOW · WINDOWS</span>
@@ -171,7 +171,7 @@ export function AboutOpenSourcePanel({desktop,onOpenDeveloper}:{
     </div>
 
     {viewer
-      ?<section className="sf-about-reader" role="tabpanel" id={sourcePanelId}
+      ?<section className="sf-t1 sf-about-reader" role="tabpanel" id={sourcePanelId}
         aria-labelledby={sourceTabId} aria-label="法律文档阅读"
         onKeyDown={event=>{
           if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeDocument();}
@@ -209,7 +209,7 @@ export function AboutOpenSourcePanel({desktop,onOpenDeveloper}:{
       </section>
       :section==="overview"
       ?<div className="sf-about-overview" role="tabpanel" id={overviewPanelId} aria-labelledby={overviewTabId}>
-        <section className="sf-about-section">
+        <section className="sf-t1 sf-about-section">
           <h3>关于项目</h3>
           <p>StudyFlow 是独立开发的 Windows 学习助手，整合知到、雨课堂、学习通与 U校园的相关功能。各平台的本地任务状态与服务器核验结果分别展示，不将本地执行等同于官方完成记录。</p>
           <dl className="sf-about-facts">
@@ -218,7 +218,7 @@ export function AboutOpenSourcePanel({desktop,onOpenDeveloper}:{
             <div><dt>开源许可</dt><dd>GNU GPL v3</dd></div>
           </dl>
         </section>
-        <section className="sf-about-section">
+        <section className="sf-t1 sf-about-section">
           <h3>项目入口</h3>
           <div className="sf-about-destinations">
             <a href={sourceLinks.repository} target="_blank" rel="noopener noreferrer"
@@ -237,7 +237,7 @@ export function AboutOpenSourcePanel({desktop,onOpenDeveloper}:{
         <p className="sf-about-disclaimer">独立第三方项目，不代表相关教学平台官方。开源项目来源和许可证详见「开源与许可」。</p>
       </div>
       :<div className="sf-about-source" role="tabpanel" id={sourcePanelId} aria-labelledby={sourceTabId}>
-        <section className="sf-about-section">
+        <section className="sf-t1 sf-about-section">
           <div className="sf-about-section-heading">
             <h3>源代码与第三方来源</h3><span>保留出处与许可</span>
           </div>
@@ -252,7 +252,7 @@ export function AboutOpenSourcePanel({desktop,onOpenDeveloper}:{
           </div>
           <p className="sf-about-hint">源码引用与修改记录以仓库中的来源登记为准；使用第三方项目不代表获得相应教学平台的官方授权。</p>
         </section>
-        <section className="sf-about-section">
+        <section className="sf-t1 sf-about-section">
           <h3>许可与说明文档</h3>
           <div className="sf-about-legal-list">
             {licenses.map(item=><button key={item.id} type="button" data-document-id={item.id}
