@@ -234,7 +234,7 @@ test("global live video pill distinguishes pending, idle and active runtime snap
 test("live pill belongs to the left title context, not a separate center toolbar item",()=>{
  const shell=read("src/ui/AppShell.tsx");
  const context=shell.slice(shell.indexOf('<div className="sf-topbar-context"'),shell.indexOf('<div className="sf-header-actions sf-window-titlebar-actions"'));
- assert.match(context,/<h1[^>]*>[\s\S]*?<span className="sf-live-pill" role="status"[\s\S]*?<\/span>\}\s*<\/div>\s*$/);
+ assert.match(context,/<h1[^>]*>[\s\S]*?<span className="sf-live-pill" role="status"[\s\S]*?<\/span>\s*<\/div>\s*$/);
 });
 
 
