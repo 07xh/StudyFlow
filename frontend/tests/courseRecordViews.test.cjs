@@ -85,6 +85,13 @@ test("Escape closes shared search and clears current filter on both platforms",a
   act(()=>view.unmount());
 });
 
+test("course detail filters follow the 2.0.30 tab order and labels",()=>{
+  const zhidao=fs.readFileSync(path.join(__dirname,"../src/components/ZhidaoCourseDetailPanel.tsx"),"utf8");
+  const yuketang=fs.readFileSync(path.join(__dirname,"../src/components/YuketangCourseDetailPanel.tsx"),"utf8");
+  assert.match(zhidao,/\{id:"incomplete",label:"待学",count:counts\.incomplete\},\s*\{id:"all",label:"全部",count:counts\.all\}/);
+  assert.match(yuketang,/\{id:"pending",label:"待学",count:pending\},\s*\{id:"all",label:"全部",count:videos\.length\}/);
+});
+
 test("course switches remount shared toolbar rather than leaking open search",()=>{
   for(const platform of ["ZhidaoCourseDetailPanel.tsx","YuketangCourseDetailPanel.tsx"]){
     const panel=fs.readFileSync(path.join(__dirname,"../src/components",platform),"utf8");
