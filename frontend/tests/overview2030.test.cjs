@@ -165,7 +165,7 @@ test("compact platform overview uses the unified four-cell strip and preserves r
   assert.deepEqual(synced,["xuexitong"]);
   assert.deepEqual(loggedIn,["zhidao"]);
   const badges=view.root.findAll(node=>String(node.props.className||"").includes("sf-strip-badge"));
-  assert.deepEqual(badges.map(node=>plain(node.props.children)),["学","知","雨","U"]);
+  assert.deepEqual(badges.map(node=>flattenText(node.props.children)),["学","知","雨","U"]);
  }finally{if(view)act(()=>view.unmount());}
 });
 
