@@ -47,12 +47,13 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-runtime-attention').count(),0,'Browser preview cannot invent desktop runtime alerts');
    await page.mouse.move(0,0);
    await page.screenshot({animations:'disabled',path:path.join(output,'home-overview-'+width+'.png'),fullPage:true});
-   await page.getByRole('button',{name:'学习平台',exact:true}).click();
    const platformNav=page.locator('.sf-platform-nav');
-   assert.equal(await platformNav.locator('.nav.active').count(),1,
-     'The learning-platform landing must highlight its group heading without highlighting a provider');
-   assert.equal(await platformNav.getByRole('button',{name:'学习平台',exact:true}).getAttribute('aria-current'),'page');
-   assert.equal(await platformNav.locator('.sf-platform-list .nav.active').count(),0);
+   assert.equal(await platformNav.getByText('学习平台',{exact:true}).count(),1,
+     'The platform group label remains a non-interactive heading, as in the prototype');
+   assert.equal(await platformNav.getByRole('button',{name:'学习平台',exact:true}).count(),0,
+     'The group heading is not an extra navigation destination');
+   assert.equal(await platformNav.locator('.sf-platform-list .nav.active').count(),0,
+     'The overview must not highlight a provider before one is selected');
    await page.getByRole('button',{name:'总览与并发',exact:true}).click();
    await page.getByRole('button',{name:'收起侧边栏',exact:true}).first().click();
    await page.waitForFunction(()=>{
