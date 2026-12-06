@@ -167,7 +167,7 @@ const server=http.createServer((req,res)=>{
      await page.screenshot({animations:'disabled',
        path:path.join(output,'engine-overview-'+width+'.png'),fullPage:true});
    }
-   await page.getByRole('button',{name:'运行任务',exact:true}).click();
+   await page.getByRole('tab',{name:'运行任务',exact:true}).click();
    assert.equal(await page.locator('.sf-task-shortcuts,.sf-runtime-task').count(),0);
    await page.locator('.sf-settings-button').click();
    const settingsPage=page.locator('.sf-system-settings-page');
@@ -225,7 +225,7 @@ const server=http.createServer((req,res)=>{
    }
 
    await page.getByRole('button',{name:'运行与诊断',exact:true}).click();
-   await page.getByRole('button',{name:'执行记录',exact:true}).click();
+   await page.getByRole('tab',{name:'执行记录',exact:true}).click();
    await page.locator('.sf-system-records').waitFor({state:'visible'});
    assert.equal(await page.getByRole('heading',{name:'执行与核验记录',exact:true}).count(),1,
      'Execution records must be a tab in the shared Engine workspace');
@@ -237,7 +237,7 @@ const server=http.createServer((req,res)=>{
        path:path.join(output,'execution-records-'+width+'.png'),fullPage:true});
    }
 
-   await page.getByRole('button',{name:'操作日志',exact:true}).click();
+   await page.getByRole('tab',{name:'操作日志',exact:true}).click();
    await page.locator('.sf-system-records').waitFor({state:'visible'});
    assert.equal(await page.getByRole('heading',{name:'本机操作记录',exact:true}).count(),1,
      'Operation logs must be a tab in the shared Engine workspace');
@@ -295,7 +295,7 @@ const server=http.createServer((req,res)=>{
      'Clearing notifications hides them from this view');
    await page.locator('.sf-topbar-notices > button').click();
    await page.getByRole('button',{name:'运行与诊断',exact:true}).click();
-   await page.getByRole('button',{name:'操作日志',exact:true}).click();
+   await page.getByRole('tab',{name:'操作日志',exact:true}).click();
    assert.equal(await page.getByText('视觉验收示例',{exact:true}).count(),1,
      'Clearing notifications must preserve the underlying operation log');
    await page.getByRole('button',{name:'清空记录',exact:true}).click();
