@@ -675,11 +675,11 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             onClick={()=>{
               setCourseLogsOpen(false);
               if(course.platform!=="yuketang"){
-                setPlatformSettingsOpen(null);
+                
                 setYuketangCourseSettingsOpen(false);
                 setZhsCourseSettingsOpen(true);
               }else{
-                setPlatformSettingsOpen(null);
+                
                 setYuketangCourseSettingsOpen(true);
               }
             }}>
@@ -691,7 +691,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             <Star size={15} fill={isFavorite?"currentColor":"none"}/>{isFavorite?"已收藏":"收藏课程"}
           </button>
           <button className="secondary sf-course-logs-action" type="button"
-            onClick={()=>{setPlatformSettingsOpen(null);setCourseLogsOpen(true);}}>日志与诊断</button>
+            onClick={()=>{setCourseLogsOpen(true);}}>日志与诊断</button>
           {!catalogOnly&&<button className="secondary" onClick={()=>{setCourseLogsOpen(false);openEngineTab("tasks");}}>运行任务</button>}
         </div>
       </div>

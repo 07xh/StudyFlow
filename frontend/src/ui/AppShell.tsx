@@ -157,7 +157,7 @@ export function AppShell({
     const platform=item.id.startsWith("platform-")?item.id.slice("platform-".length) as Platform:undefined;
     const status=platform?platformStatuses?.[platform]:undefined;
     const statusClass=status==="connected"?"is-connected":status==="error"?"is-error":status==="connecting"?"is-connecting":"";
-    const active=page===item.id||(page==="platform-settings"&&Boolean(style)&&item.label===currentPlatform);
+    const active=page===item.id;
     return <button key={item.id} type="button" title={item.label} aria-label={item.label}
       aria-current={active?"page":undefined}
       className={["nav","sf-nav-btn",active?"active":"",platform?"sf-platform-nav-item":""].filter(Boolean).join(" ")}
