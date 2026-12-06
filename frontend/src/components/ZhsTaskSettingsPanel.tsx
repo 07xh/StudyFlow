@@ -37,7 +37,6 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
   const [message,setMessage]=useState("");
   const [internalOpened,setInternalOpened]=useState(false);
   const opened=settingsOpen??internalOpened;
-  const [section,setSection]=useState<"parameters"|"scope"|"advanced">("parameters");
   const wasExternallyOpen=useRef(false);
   const [detail,setDetail]=useState<ZhidaoCourseDetail|null>(null);
   const [scopeMode,setScopeMode]=useState<ScopeMode>("all");
@@ -152,7 +151,6 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
     else setInternalOpened(false);
   }
   function openSettings(){
-    setSection("parameters");
     setInternalOpened(true);
     // A fresh backend and browser-storage read is required on every clean open.
     if(!dirty){loadScope();void load();}
@@ -161,8 +159,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
   // Retain this component mounted so the runner still has its validated onReady state.
   useEffect(()=>{
     if(settingsOpen&&!wasExternallyOpen.current){
-      setSection("parameters");
-      if(!dirty){loadScope();void load();}
+        if(!dirty){loadScope();void load();}
     }
     wasExternallyOpen.current=Boolean(settingsOpen);
   },[settingsOpen,loadScope,load]);
@@ -234,7 +231,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
       当前课程参数已修改但尚未保存，请在设置中保存后启动。
     </p>}
     {selectedScopeUnavailable&&<div className="sf-task-context" role="status">
-      <span>上次选择的资源范围暂时无法在当前课程目录中核验；请从{hideTrigger?"页面顶部「参数设置」→「课程范围」":"课程参数设置"}调整，或刷新课程目录。</span>
+      <span>上次选择的资源范围暂时无法在当前课程目录中核验；请从{hideTrigger?"本课参数设置 → 课程范围与资源选择":"本课参数设置 → 课程范围与资源选择"}调整，或刷新课程目录。</span>
       {!hideTrigger&&<button className="secondary" type="button" disabled={busy}
         onClick={()=>{updateScope("all",[]);setInternalOpened(true);}}>改为整门课程</button>}
     </div>}
@@ -247,12 +244,6 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
     <SettingsDialog open={opened} dark={dark} title="本课参数设置" drawer
       kicker={courseTitle?"知到 · "+courseTitle:"知到 · 当前课程"}
       onClose={closeSettings}
-      navigation={<nav className="sf-settings-menu" aria-label="课程参数分类">
-        {([["parameters","运行参数"],["scope","课程范围"],["advanced","高级参数"]] as const).map(([id,label])=>
-          <button type="button" key={id} aria-pressed={section===id}
-            onClick={()=>setSection(id)}>{label}</button>)}
-      </nav>}
-      contentKey={section}
       footer={<div className="actions">
         <button className="secondary" type="button" disabled={!desktop||busy}
           onClick={()=>void load()}><RefreshCw size={15}/>重新读取</button>
@@ -292,7 +283,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
             </span>
           </div>
 
-          {section==="parameters"&&<>
+          <>
             <div>
               <h4 className="sf-course-setting-section-title">执行参数</h4>
               <div className="sf-course-setting-group">
@@ -363,9 +354,11 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
               <summary>阈值与倍速说明</summary>
               <p className="sf-course-setting-note">本课程默认继承 ZHS 原版对不同课程类型的执行阈值。自定义百分比只控制本地执行目标，不代表平台已经确认完成；平台仍返回未完成时，界面不会标为完成。阈值随课程独立保存。“跳过已完成”由 ZHS 0.1.5 原版自动执行；共享课上游倍速含 ±0.15× 波动，学序会降低传入基准值以遵守上限。</p>
             </details>
-          </>}
+          </>
 
-          {section==="scope"&&<>
+          <details className="sf-course-setting-advanced">
+            <summary>课程范围与资源选择</summary>
+            <div className="sf-course-setting-advanced-content">
             <div>
               <h4 className="sf-course-setting-section-title">执行范围</h4>
               <div className="sf-course-setting-group">
@@ -439,9 +432,12 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
                   {groups.length===0&&<p className="sf-course-setting-feedback">当前记录没有可识别的原始项目 ID，无法启动指定范围任务。</p>}
                 </div>}
             </div>}
-          </>}
+            </div>
+          </details>
 
-          {section==="advanced"&&<>
+          <details className="sf-course-setting-advanced">
+            <summary>高级参数与播放器设置</summary>
+            <div className="sf-course-setting-advanced-content">
             <details className="sf-course-setting-advanced">
               <summary>高级运行限制</summary>
               <div>
@@ -478,7 +474,8 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
               <summary>心跳与进度说明</summary>
               <p className="sf-course-setting-note">原版 ZHS 负责心跳实现；学序仅限制运行范围和次数。本地运行、任务退出、服务器已核验进度分别呈现，达到数量限制不代表课程完成。</p>
             </details>
-          </>}
+            </div>
+          </details>
 
           {!valid&&<p className="sf-course-setting-feedback is-warning" role="alert">参数不在 ZHS 0.1.5 支持范围内。</p>}
           {scopeMode==="selected"&&!ready&&<p className="sf-course-setting-feedback is-warning">指定范围须至少选择一项真实、当前可核验的项目。</p>}

@@ -103,10 +103,11 @@ test("controlled ZHS drawer open from course toolbar and leave runner settings m
     assert.ok(view.root.findAllByType("input").some(node=>node.props.type==="range"),
       "ZHS request speed should be a native range control");
     assert.doesNotMatch(textOf(view.root),/快捷预设/);
-    const scope=buttons.find(n=>textOf(n)==="课程范围");
-    assert.ok(scope);
-    await act(async()=>scope.props.onClick());
+    assert.equal(view.root.findAllByType("nav").length,0,"the prototype drawer has no tabbed settings navigation");
+    assert.ok(!buttonLabels.includes("课程范围"),"scope is part of the continuous drawer, not a navigation tab");
+    assert.match(textOf(view.root),/课程范围与资源选择/);
     assert.match(textOf(view.root),/本次选择的资源类型/);
+    assert.match(textOf(view.root),/高级参数与播放器设置/);
     assert.equal(view.root.findByProps({id:"controlled-dialog"}).props["data-drawer"],true);
     await act(async()=>view.root.findByProps({id:"close-dialog"}).props.onClick());
     assert.equal(closes,1);

@@ -205,8 +205,15 @@ function legacyStatus(platform){
        assert.equal(await drawer.locator('input[type="range"]').count(),1,'ZHS request speed uses a range slider');
        await page.screenshot({animations:'disabled',
          path:path.join(output,'course-parameters-zhidao-main-'+width+'.png')});
-       await drawer.getByRole('button',{name:'高级参数',exact:true}).click();
-       assert.equal(await drawer.getByText('高级运行限制',{exact:true}).count(),1,'ZHS advanced limits remain folded until the advanced tab is selected');
+       assert.equal(await drawer.locator('.sf-settings-modal-navigation').count(),0,'ZHS settings use one continuous prototype drawer');
+       assert.equal(await drawer.locator('summary').filter({hasText:'课程范围与资源选择'}).count(),1);
+       assert.equal(await drawer.locator('summary').filter({hasText:'高级参数与播放器设置'}).count(),1);
+       await drawer.locator('summary').filter({hasText:'课程范围与资源选择'}).click();
+       assert.equal(await drawer.getByText('本次选择的资源类型',{exact:true}).count(),1,'course scope remains available inside the same drawer');
+       await drawer.locator('summary').filter({hasText:'高级参数与播放器设置'}).click();
+       assert.equal(await drawer.getByText('高级运行限制',{exact:true}).count(),1,'advanced controls remain collapsed until requested');
+       assert.equal(await drawer.locator('summary').filter({hasText:'高级运行限制'}).evaluate(element=>element.parentElement.open),false,
+         'the advanced limits accordion stays folded until explicitly expanded');
      }else if(provider.key==='yuketang'){
        const scenePresets=drawer.locator('.sf-course-quick-presets');
        for(const label of ['保守稳妥','平衡效率','自定义'])
