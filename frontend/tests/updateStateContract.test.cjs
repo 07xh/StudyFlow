@@ -41,3 +41,12 @@ test("mirror controls expose only packaged sources and safe failover",()=>{
   assert.ok(code.includes('id="update-fallback"'));
   assert.ok(code.includes('<option value="proxy" disabled={!sources.proxy}>国内公共 GitHub 代理</option>'));
 });
+
+
+test("individual approved proxy choices are exposed without changing official metadata flow",()=>{
+  assert.ok(code.includes('<option value="gh-proxy.org" disabled={!sources.proxy}>'));
+  assert.ok(code.includes('<option value="ghfast.top" disabled={!sources.proxy}>'));
+  assert.ok(code.includes("校验值始终来自 GitHub 官方"));
+  const bridge = fs.readFileSync(path.join(__dirname, "../src/bridge.ts"), "utf8");
+  assert.ok(bridge.includes('"gh-proxy.org"|"ghfast.top"'));
+});
