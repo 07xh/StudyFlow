@@ -239,7 +239,7 @@ export function AppShell({
           {currentPlatformStatus==="connected"?"已连接":currentPlatformStatus==="error"?"连接异常":currentPlatformStatus==="connecting"?"连接中":"未连接"}
         </span>}
         {runningTaskCount!==null&&runningTaskCount>0&&<span className="sf-live-pill" role="status"
-          title="当前已接入执行器确认的真实运行任务数" aria-label={liveTaskStatus}>
+          title="当前已观测到的真实运行视频槽位数量" aria-label={liveTaskStatus}>
           <span className="sf-live-pill-dot is-active" aria-hidden="true"/>
           <span className="sf-live-pill-text" aria-live="polite">{liveTaskStatus}</span>
         </span>}
@@ -255,6 +255,9 @@ export function AppShell({
           onToggle={()=>setNoticeOpen(value=>!value)} onClose={()=>setNoticeOpen(false)}
           onDismissNotice={onDismissNotice}
           onOpenLogs={()=>{setNoticeOpen(false);onNavigate("logs");}}/>
+        <button className="sf-topbar-primary-action" type="button" title="打开运行与诊断工作区" aria-label="打开运行与诊断" onClick={()=>onNavigate("engine")}>
+          <Activity size={15}/><span>运行与诊断</span>
+        </button>
         <button className="theme-button sf-toolbar-icon" type="button" title={refreshing?"正在检测平台连接":"检测平台连接"}
           aria-label={refreshing?"正在检测平台连接":"检测平台连接"} aria-busy={refreshing} disabled={!desktop||refreshBusy} onClick={onRefresh}>
           <RefreshCw size={16}/>
