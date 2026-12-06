@@ -1,4 +1,4 @@
-import {BookOpen,Search} from "lucide-react";
+import {BookOpen,RefreshCw,Search} from "lucide-react";
 import type {Course,Platform,PlatformState} from "../types";
 import type {RuntimeTask} from "../runtimeTasks";
 import {platformNames,type YuketangVideoSummary} from "../presentation";
@@ -18,13 +18,15 @@ type Props={
   favoriteCourseIds?:string[];
   onToggleFavorite?:(course:Course)=>void;
   onQueryChange:(value:string)=>void;
+  onSync:()=>void;
+  onOpenAccount:()=>void;
   inspectCourse:(course:Course)=>void;
 };
 
 /** Controlled course search and evidence-only course rows for every platform. */
 export function PlatformCourseList({
   platform,state,query,selectedCourseId,feedback,yuketangSummaries,
-  runtimeTasks=[],runtimeLoading=false,favoriteCourseIds=[],onToggleFavorite,onQueryChange,inspectCourse
+  runtimeTasks=[],runtimeLoading=false,favoriteCourseIds=[],onToggleFavorite,onQueryChange,onSync,onOpenAccount,inspectCourse
 }:Props){
   const platformCourses=state.courses;
   const search=query.trim().toLocaleLowerCase();
@@ -56,12 +58,16 @@ export function PlatformCourseList({
   const showSearch=platformCourses.length>2||query.trim().length>0;
 
   return <section className={"sf-platform-courses sf-master-pane"+(platformCourses.length===0?" sf-master-pane-empty":"")} aria-label={platformNames[platform]+"课程列表"}>
-    <div className="section-head">
+    <div className="section-head sf-platform-course-heading">
       <h3>{platformNames[platform]}课程（{platformCourses.length}）</h3>
-      <span className={"sf-master-sync-status"+(feedback.phase==="failed"?" is-error":"")}
-        role="status" aria-live="polite" title={feedback.phase==="failed"?feedback.error:undefined}>
-        {syncStatus}
-      </span>
+      <div className="sf-platform-course-heading-actions">
+        <span className={"sf-master-sync-status"+(feedback.phase==="failed"?" is-error":"")}
+          role="status" aria-live="polite" title={feedback.phase==="failed"?feedback.error:undefined}>{syncStatus}</span>
+        <button type="button" className="sf-platform-sync-action" title="同步课程列表"
+          aria-label={platformNames[platform]+"同步课程列表"}
+          disabled={state.status!=="connected"||feedback.phase==="syncing"}
+          onClick={onSync}><RefreshCw size={14}/></button>
+      </div>
     </div>
     {showSearch&&<div className="sf-search-toolbar">
       <label className="sf-search"><Search size={16}/><input type="search"
@@ -87,13 +93,16 @@ export function PlatformCourseList({
           :state.status==="connected"
             ?feedback.phase==="syncing"?"正在自动读取课程，请稍候。"
             :feedback.phase==="failed"
-              ?"读取失败："+feedback.error+"；请使用上方「同步课程列表」重试。"
-              :"已尝试自动读取当前平台课程；如课程尚未出现，请使用上方「同步课程列表」重试。"
+              ?"读取失败："+feedback.error+"；请使用课程列表标题旁的同步按钮重试。"
+              :"已尝试自动读取当前平台课程；如课程尚未出现，请使用课程列表标题旁的同步按钮重试。"
             :state.status==="connecting"
               ?"正在验证平台连接，验证通过后会自动同步真实课程。"
               :state.status==="error"
-                ?"平台连接异常，请使用上方「账号与连接」重新检查登录状态。"
-                :"请使用上方「账号与连接」登录当前平台，登录通过后会自动同步真实课程。"}/>}
-    <div className="sf-master-footer"><span role="status"><i className={state.status==="connected"?"is-connected":""}/>{state.status==="connected"?"已连接":state.status==="connecting"?"连接中":state.status==="error"?"连接异常":"未连接"}</span></div>
+                ?"平台连接异常，请使用课程列表底部的账号与连接重新检查登录状态。"
+                :"请使用课程列表底部的账号与连接登录当前平台，登录通过后会自动同步真实课程。"}/>}
+    <div className="sf-master-footer">
+      <span role="status"><i className={state.status==="connected"?"is-connected":""}/>{state.status==="connected"?"已连接":state.status==="connecting"?"连接中":state.status==="error"?"连接异常":"未连接"}</span>
+      <button type="button" className="sf-master-account-action" onClick={onOpenAccount}>账号与连接</button>
+    </div>
   </section>;
 }

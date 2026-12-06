@@ -112,7 +112,7 @@ export function LegacyPlaybackPanel({
       !selectedCourse?"当前课程未在已同步课程列表中；请重新同步课程。":
       selectedCourse.stale?"当前课程数据已过期；请重新同步课程。":
       !playableCourses.some(course=>course.course_id===selection)?"当前课程缺少原版执行器支持的课程类型；请同步课程后确认课程类型，或使用官方播放器。":
-      !zhsOptions?"当前课程 ZHS 参数尚未就绪；请通过下方「ZHS 原版 · 观看控制」重试读取。若保存的参数损坏，可在设置中确认恢复默认值（不清除登录）。":null:
+      !zhsOptions?"当前课程 ZHS 参数尚未就绪；请打开本课参数检查 ZHS 设置。若保存的参数损坏，可在设置中确认恢复默认值（不清除登录）。":null:
       !settingsReady?"雨课堂默认参数尚未读取；请打开当前课程的参数抽屉检查。":
       !validateOriginalOptions(options)?"雨课堂参数不在支持范围内；请打开当前课程的参数抽屉修正。":null;
   const workerCount=platform==="yuketang"
@@ -333,7 +333,52 @@ export function LegacyPlaybackPanel({
     }
   }
 
-  return <section className="sf-execution-panel" aria-label={platform==="zhidao"?"知到原版任务执行":"雨课堂批量任务执行"}>
+  return  if(detailMode&&platform==="zhidao"){
+    const compactStatus=statusReadFailed?"状态待核实":status
+      ?(!ownsStatus&&status.state==="running"?"其他课程任务运行中":labels[status.state])
+      :desktop?"状态未确认":"仅 Windows 可运行";
+    const resourceTitle=zhsContent?.resource_name??(status?.state==="running"&&ownsStatus
+      ?"等待识别当前内容":status?.state==="exited"?"本次任务已结束":"当前没有正在播放的内容");
+    return <section className="sf-course-runtime-control sf-zhs-runtime-control" aria-label="知到 ZHS 执行状态">
+      <div className="sf-course-runtime-row">
+        <div className="sf-course-runtime-state">
+          <span className={"sf-course-runtime-dot"+(statusReadFailed?" is-error":status?.state==="running"?" is-running":"")} aria-hidden="true"/>
+          <div><strong>{compactStatus}</strong><small>{resourceTitle}{zhsSegment!=null?" · 本机片段 "+zhsSegment.toFixed(1)+"%":""}</small></div>
+        </div>
+        <div className="sf-course-runtime-actions">
+          <button className="primary" type="button" disabled={startUnavailableReason!==null}
+            aria-describedby={startUnavailableReason?startHintId:undefined} title={startUnavailableReason??undefined}
+            onClick={()=>void start()}><Play size={14}/>启动 ZHS</button>
+          <button className="secondary" type="button" disabled={!desktop||busy||!ownsStatus||!status?.run_id||status?.state!=="running"}
+            onClick={()=>void stop()}><Square size={14}/>停止</button>
+          <button className="sf-runtime-icon-action" type="button" disabled={!desktop||busy}
+            title="查询运行状态" aria-label="查询运行状态" onClick={()=>void updateStatus()}><RefreshCw size={14}/></button>
+          {onOpenTasks&&<button className="secondary" type="button" onClick={onOpenTasks}>运行详情</button>}
+        </div>
+      </div>
+      {startUnavailableReason&&<p id={startHintId} className="sf-course-runtime-message" role="status">暂不能启动：{startUnavailableReason}</p>}
+      {statusReadFailed&&<p className="sf-course-runtime-message is-error" role="alert">当前运行状态读取失败；过期采样不会作为实时进度显示。</p>}
+      {message&&<p className="sf-course-runtime-message" role="status">{message}</p>}
+      {ownsStatus&&verificationState!=="idle"&&<p className="sf-course-runtime-message" role="status">
+        {verificationState==="checking"?"正在只读核验当前课程的服务器记录…":
+          verificationState==="verified"?"已读取当前课程的服务器学习记录；请以核验值判断是否完成。":
+          "未确认当前课程的最新服务器记录；请在进度核验区手动重试。"}
+      </p>}
+      {ownsStatus&&connected&&verificationState==="unknown"&&
+        <button className="secondary" type="button" onClick={()=>setVerificationRetry(previous=>previous+1)}>
+          <RefreshCw size={14}/>重试服务器核验
+        </button>}
+      <ZhsTaskSettingsPanel desktop={desktop} dark={dark} courseId={selection}
+        courseTitle={selectedCourse?.title} courseType={selectedCourse?.course_type}
+        settingsOpen={courseSettingsOpen} onSettingsClose={onCourseSettingsClose} hideTrigger
+        onReady={setZhsOptions} onEvent={onEvent}/>
+      {status?.run_id&&ownsStatus&&<RunParameters parameters={events.find(event=>
+        event.runner==="zhs"&&event.runId===status.run_id&&event.parameters)?.parameters}/>}
+      <small className="sf-course-runtime-footnote">本机运行状态、采样位置与服务器课程进度分开显示；课程完成状态以服务器核验为准。</small>
+    </section>;
+  }
+
+ <section className="sf-execution-panel" aria-label={platform==="zhidao"?"知到原版任务执行":"雨课堂批量任务执行"}>
     <header className="sf-execution-header">
       <div className="sf-execution-title">
         <span className="sf-execution-mark" aria-hidden="true"><Activity size={16}/></span>

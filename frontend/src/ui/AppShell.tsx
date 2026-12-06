@@ -1,6 +1,5 @@
 import type {ConnectionStatus,Platform} from "../types";
 import type {ActivityEntry} from "../activity";
-import type {PlatformProgressOverview} from "../presentation";
 import {useEffect,useState,type ReactNode,type Dispatch,type SetStateAction} from "react";
 import {
   Activity,BookOpen,LayoutDashboard,Maximize2,Minus,Moon,PanelLeftClose,PanelLeftOpen,RefreshCw,Search,Settings,Star,Sun,X
@@ -61,18 +60,14 @@ interface Props {
   runningVideoCount?:number|null;
   platformStatuses?:Record<Platform,ConnectionStatus>;
   currentPlatform?:string;
-  currentCourseTitle?:string;
-  courseProgress?:number|null;platformOverview?:PlatformProgressOverview|null;selectedCourseId?:string;
   courseOptions?:{id:string;title:string}[];onCourseSelect?:(id:string)=>void;
-  metricLabel?:string;courseEvidence?:string;courseVerifiedAt?:string|null;currentPlatformStatus?:ConnectionStatus;
-  hideCourseContext?:boolean;
+  currentPlatformStatus?:ConnectionStatus;
 }
 export function AppShell({
   page,onNavigate,onOpenSettings,onOpenQuestionBank,onOpenUpdates,favoriteCourses=[],onFavoriteCourseSelect,
   engineStatus="checking",engineDetail="",sidebarState,dark,onThemeToggle,onRefresh,
   refreshBusy=false,refreshing=false,desktop,activity=[],notice,onDismissNotice,compact,children,headerTitle,runningTaskCount=null,runningVideoCount=null,platformStatuses,
-  currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],
-  onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus,hideCourseContext=false
+  currentPlatform,courseOptions=[],onCourseSelect,currentPlatformStatus
 }:Props){
   const localSidebarState=useState(readSidebarCollapsed);
   const [sidebarCollapsed,setSidebarCollapsed]=sidebarState??localSidebarState;
@@ -152,8 +147,6 @@ export function AppShell({
   },[commandOpen,onNavigate,onOpenQuestionBank,onOpenSettings,setSidebarCollapsed]);
 
   const isPlatformPage=page.startsWith("platform-");
-  const isPlatformCoursePage=page==="platform-zhidao"||page==="platform-yuketang"||page==="platform-xuexitong"||page==="platform-ucampus";
-  const progressValue=currentCourseTitle?courseProgress:platformOverview?.percent;
 
   const renderItem=(item:{id:Page;label:string;icon:LucideIcon})=>{
     const style=platformStyle[item.id];
@@ -287,38 +280,8 @@ export function AppShell({
     </header>
 
     <main className="main" id="main-content">
-      {isPlatformCoursePage&&!hideCourseContext&&(Boolean(currentCourseTitle)||courseOptions.length>0)&&<section className="sf-context-progress-strip" aria-label={currentCourseTitle?"当前课程进度":"平台进度概览"}>
-        <div className="sf-workspace-progress-layout">
-          <div className="sf-workspace-progress-summary">
-            <div className="sf-workspace-progress-head">
-              <div className="sf-workspace-progress-course">
-                <small>{currentCourseTitle?metricLabel??"当前课程进度":platformOverview?.label??"平台课程进度概览"}</small>
-                <strong title={currentCourseTitle??currentPlatform??""}>{currentCourseTitle??"全部课程"}</strong>
-              </div>
-              <strong className="sf-workspace-progress-value">{progressValue==null?"—":progressValue.toFixed(1)+"%"}</strong>
-            </div>
-            {progressValue!=null&&<div className="sf-workspace-progress-track sf-v2-track" role="progressbar"
-              aria-label={currentCourseTitle?metricLabel??"当前课程进度":platformOverview?.label??"平台课程进度"}
-              aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressValue}>
-              <span className={"sf-v2-track-confirmed"+(progressValue>=100?" is-done":"")} style={{width:progressValue+"%"}}/>
-            </div>}
-            <div className="sf-header-evidence">
-              <span>{currentCourseTitle?courseEvidence??"待核验":platformOverview?.detail??"暂无课程进度数据"}</span>
-              {currentCourseTitle&&<time>{courseVerifiedAt&&Number.isFinite(Date.parse(courseVerifiedAt))
-                ?new Date(courseVerifiedAt).toLocaleString():"暂无核验时间"}</time>}
-            </div>
-          </div>
-          <label className="sf-header-course-picker">选择课程
-            <select aria-label="选择课程或全部课程" value={selectedCourseId}
-              disabled={!courseOptions.length} onChange={event=>onCourseSelect?.(event.target.value)}>
-              <option value="">{courseOptions.length?"全部课程":"请先同步课程"}</option>
-              {courseOptions.map(course=><option key={course.id} value={course.id}>{course.title}</option>)}
-            </select>
-          </label>
-        </div>
-      </section>}
       <div className="sf-page-heading sf-sr-only"><h1>{headerTitle??titles[page]}</h1></div>
-      <NoticeBanner message={notice} onDismiss={onDismissNotice}/>
+      {!isPlatformPage&&<NoticeBanner message={notice} onDismiss={onDismissNotice}/>}
       <PageSurface page={page}>{children}</PageSurface>
     </main>
     <CommandPalette open={commandOpen} items={commands} onClose={()=>setCommandOpen(false)}/>
