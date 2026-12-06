@@ -287,9 +287,13 @@ const server=http.createServer((req,res)=>{
    await notificationPanel.getByRole('button',{name:'重要',exact:true}).click();
    assert.equal(await notificationPanel.getByText('视觉验收示例',{exact:true}).count(),1,
      'Warning events belong to the important filter');
-   await notificationPanel.getByRole('button',{name:'已读',exact:true}).click();
+   await notificationPanel.getByRole('button',{name:'全部已读',exact:true}).click();
+   await page.locator('.sf-topbar-notice-count').waitFor({state:'detached'});
    assert.equal(await page.locator('.sf-topbar-notice-count').count(),0,
      'Mark all read clears the unread count');
+   await notificationPanel.getByRole('button',{name:'已读',exact:true}).click();
+   assert.equal(await notificationPanel.getByText('视觉验收示例',{exact:true}).count(),1,
+     'The read filter shows the event after it has been marked read');
    await notificationPanel.getByRole('button',{name:'清空',exact:true}).click();
    assert.equal(await notificationPanel.getByText('视觉验收示例',{exact:true}).count(),0,
      'Clearing notifications hides them from this view');
