@@ -35,7 +35,7 @@
 .sf-shell .eyebrow{
   display:block;color:var(--accent-text);font-size:9px;font-weight:750;
   letter-spacing:1.8px;line-height:1.3;
-}.sf-shell .main section{margin:0 0 22px}
+}:where(.sf-shell .main section){margin:0 0 22px}
 .sf-shell .section-head{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
   margin:0 0 12px;
@@ -931,7 +931,7 @@
 .sf-shell .sf-header-evidence{font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-top:7px}
 .sf-shell .sf-connection-confirmed{color:var(--accent-text)!important}
 .sf-shell .sf-connection-pending{color:var(--muted)!important}
-.sf-shell .sf-muted{color:var(--muted);font-size:12px;line-height:1.6}
+:where(.sf-shell .sf-muted){color:var(--sf-ink-2);font-size:12px;line-height:1.6}
 .sf-shell .sf-task-context{padding:10px 12px;border-left:3px solid var(--accent);background:var(--soft-accent);font-size:12px;line-height:1.6}
 .sf-shell .sf-task-context .text-button{margin-left:8px}
 .sf-shell .sf-runtime-list{display:grid;gap:12px;min-width:0}
