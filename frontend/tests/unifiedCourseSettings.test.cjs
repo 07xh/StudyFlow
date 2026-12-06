@@ -34,6 +34,19 @@ test("selected course offers one parameter entry and hides duplicate ZHS entry",
   assert.match(zhs,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课参数设置" drawer/);
 });
 
+test("Yuketang and ZHS parameter editors use the 2.0.30 setting rows instead of legacy LightC form markup",()=>{
+ const ykt=fs.readFileSync(path.join(root,"components/YuketangTaskArea.tsx"),"utf8");
+ const zhs=fs.readFileSync(path.join(root,"components/ZhsTaskSettingsPanel.tsx"),"utf8");
+ const css=fs.readFileSync(path.join(root,"ui/settingsDialog.css"),"utf8");
+ assert.match(ykt,/sf-course-prototype-form sf-course-parameter-form sf-yuketang-settings-panel/);
+ assert.match(zhs,/sf-course-prototype-form sf-course-parameter-form sf-zhs-settings-panel/);
+ assert.doesNotMatch(ykt,/legacy-option-grid|legacy-flags|legacy-playback-panel sf-yuketang-settings-panel/);
+ assert.doesNotMatch(zhs,/legacy-option-grid|legacy-flags|legacy-playback-panel/);
+ assert.match(css,/\\.sf-course-setting-control/);
+ assert.match(css,/\\.sf-course-setting-toggle/);
+ assert.match(css,/\\.sf-course-setting-feedback/);
+});
+
 test("controlled ZHS drawer open from course toolbar and leave runner settings mounted when closed",async()=>{
   const previous=global.window;
   const storage=new Map();
