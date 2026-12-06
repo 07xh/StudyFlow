@@ -1,5 +1,5 @@
 import {AuthSecretInput} from "../ui/AuthSecretInput";
-import {useState,type FormEvent} from "react";
+import type {FormEvent} from "react";
 import {ShieldCheck,Trash2} from "lucide-react";
 import type {Config} from "../bridge";
 import {yuketangScopeIssues} from "../yuketangScopeValidation";
