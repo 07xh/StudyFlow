@@ -395,8 +395,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
     {videos.length>0&&<CourseRecordToolbar key={course.course_id}
       filters={filters} activeFilter={filter} onFilter={value=>setFilter(value as ProgressFilter)}
       search={search} onSearch={setSearch}
-      chapters={chapters.map(([name])=>name)} chapter={chapterFilter} onChapter={setChapterFilter}
-      visibleCount={visibleCount} totalCount={videos.length} onExpandAll={toggleAll}/>}
+      chapters={chapters.map(([name])=>name)} chapter={chapterFilter} onChapter={setChapterFilter} onExpandAll={toggleAll}/>}
     {(state==="ready"||videos.length>0)&&<div className="sf-ykt-videos sf-record-chapters">
       {videos.length===0
         ?<p className="sf-muted">当前课堂没有可识别的视频章节，或课程尚未发布视频。</p>
