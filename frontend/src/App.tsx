@@ -810,7 +810,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     query={courseQueries[platform]} feedback={syncFeedback[platform]} yuketangSummaries={yuketangSummaries}
     runtimeTasks={runtime.tasks} runtimeLoading={runtime.loading}
     favoriteCourseIds={favoriteCourseIds} onToggleFavorite={toggleFavoriteCourse}
-    onOpenAccount={()=>openPlatformAccount(platform)}
     selectedCourseId={activeSelectedCourse?.platform===platform?activeSelectedCourse.course_id:undefined}
     onQueryChange={value=>setCourseQueries(previous=>({...previous,[platform]:value}))}
     inspectCourse={inspectCourse}/>;
