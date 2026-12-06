@@ -40,7 +40,7 @@ test("Zhidao and Rain Classroom both use the shared chapter presentation policy"
 const defaults={
   filters:[{id:"all",label:"全部",count:2},{id:"done",label:"已完成",count:1}],
   activeFilter:"all",onFilter:()=>{},chapters:["第一章"],chapter:"",onChapter:()=>{},
-  visibleCount:2,totalCount:2,onExpandAll:()=>{}
+  onExpandAll:()=>{}
 };
 
 test("chapter search is visible by default and filters through one controlled field",async()=>{
