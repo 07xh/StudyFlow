@@ -59,8 +59,8 @@ test("ZHS scope is a draft: save, close, reopen and new panel mount reload exact
   const close=()=>view.root.findByProps({id:"close-zhs"});
   const scopeTab=()=>view.root.findAllByType("button").find(n=>textOf(n)==="课程范围");
   const chooseScope=async()=>act(async()=>{scopeTab().props.onClick();});
-  const mode=()=>view.root.findAllByType("label")
-    .find(n=>textOf(n).includes("本次选择的资源类型")).findByType("select");
+  const mode=()=>view.root.findAllByType("select")
+    .find(n=>String(n.props.id).endsWith("resource-mode"));
   const save=()=>view.root.findAllByType("button")
     .find(n=>textOf(n).includes("保存参数"));
   try{
@@ -151,8 +151,8 @@ test("AI-only resource mode is saved per course and survives reopening",async()=
   let view;
   const open=()=>view.root.findAllByType("button").find(n=>textOf(n).includes("点击设置"));
   const scopeTab=()=>view.root.findAllByType("button").find(n=>textOf(n)==="课程范围");
-  const mode=()=>view.root.findAllByType("label")
-    .find(n=>textOf(n).includes("AI 任务类型")).findByType("select");
+  const mode=()=>view.root.findAllByType("select")
+    .find(n=>String(n.props.id).endsWith("requirement-mode"));
   const save=()=>view.root.findAllByType("button").find(n=>textOf(n).includes("保存参数"));
   try{
     await act(async()=>{view=create(React.createElement(Panel,props));});
