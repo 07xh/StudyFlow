@@ -68,11 +68,15 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/studyflow-browser-tools/node_modules
         run: node tests/browserSettings.cjs
-      - name: Upload empty-account UI captures
+      - name: Verify populated course parameter drawers at desktop and tablet widths
+        env:
+          NODE_PATH: ${{ runner.temp }}/studyflow-browser-tools/node_modules
+        run: node tests/browserCourseSettings.cjs
+      - name: Upload UI visual acceptance captures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: StudyFlow-UI-Hierarchy-Captures
+          name: StudyFlow-UI-Visual-Acceptance
           path: frontend/test-artifacts/*.png
           if-no-files-found: ignore
           retention-days: 7
