@@ -81,10 +81,10 @@ test("selected course uses one in-workspace evidence card without duplicating th
   const app=read("App.tsx");
   assert.match(app,/const metric=courseMetric\(course,courseSummary\)/);
   assert.match(app,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{null\}/);
-  assert.match(app,/courseOptions=\{workspaceCourse\?\[\]:headerPlatform\?/);
+  assert.match(app,/hideCourseContext=\{Boolean\(workspaceCourse\)\}/);
+  assert.match(app,/currentCourseTitle=\{workspaceCourse\?\.title\}/);
+  assert.match(app,/courseProgress=\{activeCourseProgress\}/);
   assert.doesNotMatch(app,/headerTitle=\{workspaceCourse\?"课程详情":undefined\}/);
-  assert.doesNotMatch(app,/currentCourseTitle=\{workspaceCourse\?\.title\}/);
-  assert.doesNotMatch(app,/courseProgress=\{activeCourseProgress\}/);
   assert.match(app,/const scope="course:"\+course\.platform\+":"\+course\.course_id\+":";/);
   assert.doesNotMatch(app,/sf-course-total-progress/);
   assert.match(app,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
