@@ -353,7 +353,6 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
       })
       :filtered;
   },[chapters,filter,search,chapterFilter]);
-  const visibleCount=visibleChapters.reduce((n,[,items])=>n+items.length,0);
   const toggleAll=(open:boolean)=>{
     setExpanded(Object.fromEntries(chapters.map(([name])=>[name,open])));
   };
