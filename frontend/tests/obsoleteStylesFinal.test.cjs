@@ -38,7 +38,7 @@ test("shared controls and server-evidence styles stay available", () => {
   ]) {
     assert.match(foundation, new RegExp("\\." + live + "(?![\\w-])"), live);
   }
-  assert.match(foundation, /:is\(\.main,\.sf-settings-modal-body\)/);
+  assert.doesNotMatch(foundation, /^\.sf-shell :is\(\.main,\.sf-settings-modal-body\) (?:p|small|button\.primary|input:not|\.settings-card)(?:[,{]|\s*\{)/m, "component geometry must not be overridden by legacy workspace selectors");
 });
 
 test("retired WPF palette does not override the active desktop shell", () => {
