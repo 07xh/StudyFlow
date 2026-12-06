@@ -34,14 +34,14 @@ export function ZhidaoLoginPanel({desktop,busy,onOpenNative,onImported}:{
     <div className="sf-auth-content">
       {cookieMode?<div className="sf-auth-fields">
         <label className="sf-auth-field">知到 Cookie 请求头
+          <small>保存前内存核验</small>
           <AuthSecretInput type="password" spellCheck={false} autoComplete="off"
-            aria-label="本人的知到 Cookie 请求头" placeholder="粘贴本人 Cookie 请求头"
+            aria-label="本人的知到 Cookie 请求头" placeholder="粘贴本人有效的 Cookie 请求头"
             value={cookie} disabled={locked} onChange={event=>setCookie(event.target.value)}/>
         </label>
-        <p className="sf-auth-hint">保存前核验会话，失败不会覆盖本机原有登录。</p>
       </div>:<div className="sf-auth-visual">
         <span className="sf-auth-glyph"><ScanLine size={28}/></span>
-        <p className="sf-auth-hint">打开学序扫码窗口，使用知到 App 扫码并确认登录。</p>
+        <p className="sf-auth-hint">使用知到 App 扫一扫，扫码后临时图片自动清除</p>
       </div>}
       <div className="sf-auth-actions">
         {message&&<p role="status" className="sf-auth-hint">{message}</p>}
@@ -49,7 +49,7 @@ export function ZhidaoLoginPanel({desktop,busy,onOpenNative,onImported}:{
           onClick={()=>void importCookie(cookie,"text")}>{importing?"核验中":"验证并连接"}</button>
           <button className="sf-auth-link" type="button" disabled={locked}
             onClick={()=>fileInput.current?.click()}><FileJson2 size={15}/>或导入本机 Cookie JSON 文件</button></>:
-          <button className="primary sf-auth-main-action" type="button" disabled={locked} onClick={onOpenNative}><ScanLine size={16}/>学序内扫码登录</button>}
+          <button className="primary sf-auth-main-action" type="button" disabled={locked} onClick={onOpenNative}><ScanLine size={16}/>开始扫码登录</button>}
       </div>
     </div>
         <input ref={fileInput} type="file" accept=".json,application/json"

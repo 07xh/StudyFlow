@@ -86,7 +86,7 @@ test("U校园 read-only UI keeps unit selection and account copy precise",()=>{
   assert.doesNotMatch(detail,/search\.toLowerCase\(\)/);
   assert.match(login,/const clearSensitiveInputs=\(\)=>/);
   assert.ok((login.match(/clearSensitiveInputs\(\);/g)||[]).length>=2);
-  assert.match(login,/>保存会话<\/button>/);
+  assert.match(login,/>保存并连接<\/button>/);
   assert.match(login,/>验证课程读取<\/button>/);
   assert.match(login,/>账号密码登录<\/button>/);
   assert.match(login,/operation:"ucampus.session.login"/);
@@ -109,7 +109,7 @@ test("U校园 read-only UI keeps unit selection and account copy precise",()=>{
     assert.match(bridge,new RegExp(code));
   }
   assert.match(login,/保存成功不表示已登录或接口可用/);
-  assert.match(login,/服务器进度只读核验已接入/);
+  assert.doesNotMatch(login,/接口来源：Zzj-klwgxdz|服务器进度只读核验已接入/);
   assert.doesNotMatch(login,/暂不支持课程学习运行与服务器进度/);
 });
 
@@ -140,11 +140,11 @@ test("U校园官方扫码入口与 Cookie 导入有明确的会话边界",()=>{
   const style=read("style.css");
   assert.match(login,/https:\/\/sso\.unipus\.cn\/sso\/login/);
   assert.match(login,/https:\/\/uai\.unipus\.cn\//);
-  assert.match(login,/系统浏览器登录不能直接同步到学序/);
+  assert.match(login,/在内置官方窗口完成账号或扫码登录后/);
   assert.match(login,/ucampus_login_window_start/);
   assert.match(login,/ucampus_login_window_import/);
   assert.match(login,/launchEmbedded\("qr"\)/);
-  assert.match(login,/>打开二维码登录<\/button>/);
+  assert.match(login,/>官方扫码页<\/a>/);
   assert.match(login,/\("ucampus_login_window_import",\{mode:embeddedMode\}\)/);
   assert.match(login,/窗口中尚未检测到 U校园AI 的 JWT/);
   const native=fs.readFileSync(path.join(__dirname,"..","..","src-tauri","src","lib.rs"),"utf8");
@@ -155,10 +155,10 @@ test("U校园官方扫码入口与 Cookie 导入有明确的会话边界",()=>{
 
   assert.match(login,/ucampus_login_window_close/);
   assert.match(login,/完成验证，导入并验证会话/);
-  assert.match(login,/U校园要求图片或数字验证码/);
+  assert.match(login,/需要验证码/);
   assert.match(login,/error\.message==="UCAMPUS_LOGIN_VERIFICATION_REQUIRED"/);
-  assert.match(login,/请在官方页面重新输入账号密码、查看验证码并手动填写/);
-  assert.match(login,/扫码属于另一种登录方式，不是短信验证码/);
+  assert.match(login,/需要验证码，请在官方登录窗口完成验证后导入会话/);
+  assert.match(login,/前端不接触明文凭据/);
   assert.doesNotMatch(login,/图形、短信或其他验证/);
   assert.match(read("bridge.ts"),/图片或数字验证码，请在官方登录窗口查看并手动填写/);
   assert.match(login,/className="sf-auth-method-bar"/);

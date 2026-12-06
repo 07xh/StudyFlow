@@ -16,7 +16,7 @@ test('required scope reports each missing or malformed ID, and no private sessio
   assert.doesNotMatch(yuketangScopeIssues(empty).join(';'),/sample-session|sample-csrf/);
 });
 
-test('account form blocks save and renders missing scope fields inline',async()=>{
+test('account form keeps required scope fields visible and blocks incomplete save',async()=>{
   const {YuketangLoginPanel}=load('components/YuketangLoginPanel.tsx');
   let saves=0;
   let view;
@@ -29,9 +29,8 @@ test('account form blocks save and renders missing scope fields inline',async()=
     await act(async()=>view.root.findByType('form').props.onSubmit({preventDefault(){}}));
     assert.equal(saves,0,'missing IDs must never reach backend save');
     const snapshot=JSON.stringify(view.toJSON());
-    assert.match(snapshot,/尚未保存：课堂信息不完整/);
-    assert.match(snapshot,/未填写课堂 ID/);
-    assert.match(snapshot,/未填写学校 ID/);
+    assert.doesNotMatch(snapshot,/尚未保存：课堂信息不完整|未填写课堂 ID|未填写学校 ID/);
+    assert.equal(view.root.findAllByType("button").find(n=>words(n)==="保存并连接").props.disabled,true);
     assert.doesNotMatch(snapshot,/href.*sf-ykt-content/,'the old inert anchor must be removed');
     for(const label of ['课堂 ID','学校 ID'])assert.ok(view.root.findAllByType('label').some(n=>words(n)===label));
   }finally{act(()=>view.unmount());}
@@ -87,7 +86,8 @@ test('inline scope fields preserve entered session fields regardless of old coll
     });
     await act(async()=>view.root.findByType('form').props.onSubmit({preventDefault(){}}));
     assert.equal(sent.length,0);
-    assert.match(JSON.stringify(view.toJSON()),/未填写课堂 ID/);
+    assert.doesNotMatch(JSON.stringify(view.toJSON()),/未填写课堂 ID|未填写学校 ID/);
+    assert.equal(view.root.findAllByType("button").find(n=>words(n)==="保存并连接").props.disabled,true);
     assert.equal(view.root.findAllByProps({className:'sf-auth-field-row'}).length,1);
     const field=label=>view.root.findAllByType('label').find(n=>words(n).includes(label)).findByType('input');
     await act(async()=>{

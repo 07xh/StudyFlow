@@ -539,11 +539,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     if(platform==="zhidao")return <>{mode!=="logout"&&<ZhidaoLoginPanel desktop={desktop} busy={Boolean(busy)}
       onOpenNative={()=>setQrOpen(true)}
       onImported={()=>{invalidatePlatform("zhidao");recordEvent("知到","导入 Cookie","success","服务器已确认会话");void refresh();}}/>}
-      {mode==="auth"?<details className="sf-auth-extra"><summary>连接诊断与本机会话</summary><ZhidaoAccountTools desktop={desktop} dark={dark} onDataChanged={()=>{invalidatePlatform("zhidao",true);void refresh();}}/></details>:
-        <ZhidaoAccountTools desktop={desktop} dark={dark} onDataChanged={()=>{invalidatePlatform("zhidao",true);void refresh();}}/>}</>;
+      {mode!=="auth"&&<ZhidaoAccountTools desktop={desktop} dark={dark} onDataChanged={()=>{invalidatePlatform("zhidao",true);void refresh();}}/>}</>;
     if(platform==="yuketang")return <YuketangLoginPanel config={config}
       desktop={desktop} busy={Boolean(busy)}
-      connected={platforms.yuketang.status==="connected"}
       onChange={updateConfiguration}
       onSubmit={()=>void configureFromPanel()} mode={mode}
       onClear={()=>setClearDialogOpen(true)}/>;

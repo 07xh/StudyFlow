@@ -75,28 +75,31 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
     onChanged();
     const feedback={
       official:{
-        ok:"已从官方登录窗口将会话保存到本机。",
-        fail:"已从官方登录窗口保存会话，但课程读取失败：",
-        suffix:"学习进度仍需独立核验。",
+        ok:"已连接 U校园。",
+        fail:"会话已保存，但课程读取失败：",
+        suffix:"",
         failSuffix:""
       },
       password:{
-        ok:"U校园 SSO 会话已保存。",
+        ok:"已连接 U校园。",
         fail:"U校园 SSO 会话已保存，但课程读取失败：",
-        suffix:"单元和学习进度仍需分别核验。",
+        suffix:"",
         failSuffix:""
       },
       manual:{
-        ok:"会话已在本机保存。",
+        ok:"已连接 U校园。",
         fail:"会话已保存，但课程读取失败：",
-        suffix:"课程读取成功不等于学习进度已核验。",
+        suffix:"",
         failSuffix:"。保存成功不表示已登录或接口可用。"
       }
     }[method];
     const resetWarning=monitorReset===false?"旧自动核验记录未能清除，请检查本机存储权限。":"";
     try{
       const summary=await verifyCatalog();
-      setNotice(feedback.ok+summary+feedback.suffix+resetWarning);
+      const concise=summary.startsWith("课程接口返回空列表")?"暂未读取到课程。":
+        summary.includes("内容侧单元核验失败")?"课程目录已读取，内容侧核验未通过。":
+        summary.includes("没有返回可识别单元")?"课程目录已读取，暂未返回可识别单元。":"课程目录已读取。";
+      setNotice(feedback.ok+concise+resetWarning);
     }catch(error){
       setNotice(feedback.fail+friendlyBridgeError(error)+feedback.failSuffix+resetWarning);
     }
@@ -129,10 +132,8 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
     try{
       await openEmbeddedWindow(
         mode,
-        mode==="qr"
-          ?"已打开 U校园官方二维码登录页面。如果二维码尚未显示，请使用网页内的“刷新二维码”，或通过下方系统浏览器入口登录。扫码完成后返回学序导入并验证会话。"
-          :"已打开 U校园官方账号登录窗口。图片或数字验证码请直接在官方网页查看并手动输入。登录后返回学序导入并验证会话。",
-        "内置登录窗口打开失败或系统 WebView2 不兼容。学序会保持运行，请使用下方系统浏览器入口，并在本机手动导入有效 Cookie。"
+        mode==="qr"?"已打开官方扫码页。扫码完成后返回学序导入会话。":"已打开官方登录窗口。完成登录后返回学序导入会话。",
+        "无法打开官方登录窗口，请使用系统浏览器备用入口。"
       );
     }finally{setEmbeddedBusy(false);}
   };
@@ -148,12 +149,12 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
       if(error==="UCAMPUS_LOGIN_WINDOW_MISSING")setEmbeddedMode(null);
       const message=typeof error==="string"?error:"";
       setNotice(message==="UCAMPUS_LOGIN_COOKIE_EXPIRED"
-        ?"官方窗口里的 U校园 JWT 自报已经过期。请在官方窗口重新登录后再导入，旧 Cookie 不会覆盖本机已保存的会话。"
+        ?"官方会话已过期，请重新登录后导入。"
         :message==="UCAMPUS_LOGIN_COOKIE_MISSING"
-          ?"窗口中尚未检测到 U校园AI 的 JWT。二维码显示或扫码成功并不保证 SSO 已向 AI 版签发会话；请确认后续页面跳转，或在下方手动导入本人有效 Cookie。"
+          ?"尚未检测到有效会话，请完成官方登录后再导入。"
         :message==="UCAMPUS_LOGIN_WINDOW_MISSING"
-          ?"官方登录窗口已经关闭，请重新打开。"
-          :"官方窗口会话导入失败。请确认已登录 U校园AI，或使用下方手动 Cookie 导入。");
+          ?"官方登录窗口已关闭，请重新打开。"
+          :"会话导入失败，请重新登录后再试。");
     }finally{setBusy(false);}
   };
   const closeEmbedded=async()=>{
@@ -182,8 +183,8 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
         // Let the user enter image/numeric CAPTCHA on the actual provider page.
         await openEmbeddedWindow(
           "ai",
-          "U校园要求图片或数字验证码。已打开官方登录窗口，请在官方页面重新输入账号密码、查看验证码并手动填写。完成登录后返回学序，点击“导入并验证会话”。",
-          "U校园要求图片或数字验证码，且官方登录窗口打开失败。请使用上方“打开 U校园官方网站”完成验证，再通过本机 Cookie 导入。"
+          "需要验证码，请在官方登录窗口完成验证后导入会话。",
+          "需要验证码，但官方登录窗口未能打开，请使用系统浏览器完成验证后手动导入 Cookie。"
         );
       }else{
         setNotice(friendlyBridgeError(error));
@@ -248,36 +249,34 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
       </div>
       <div className="sf-auth-content">
     {status?.configured&&status.jwt_lifetime==="expired"&&
-      <p className="sf-ucampus-session-warning" role="status">本机 U校园 JWT 自报已过期，请重新完成官方登录。课程与进度读取不会继续使用该过期令牌。</p>}
+      <p className="sf-ucampus-session-warning" role="status">会话已过期，请重新登录。</p>}
     {status?.configured&&status.jwt_lifetime==="expiring"&&
-      <p className="sf-ucampus-session-warning" role="status">本机 U校园 JWT 自报即将过期，建议重新登录。实际是否可用仍以服务器读取为准。</p>}
+      <p className="sf-ucampus-session-warning" role="status">会话即将过期，建议重新登录。</p>}
 
         {tab==="window"?<>
           <div className="sf-auth-visual">
             <span className="sf-auth-glyph"><PanelTop size={28}/></span>
-            <p className="sf-auth-hint">在官方页面完成登录验证。扫码属于另一种登录方式，不是短信验证码。验证码请在官方页面手动填写。</p>
-            <p className="sf-auth-hint">系统浏览器登录不能直接同步到学序。</p>
+            <p className="sf-auth-hint">在内置官方窗口完成账号或扫码登录后，由本机底层直接提取 U校园 AI 版 JWT，前端不接触明文凭据。</p>
           </div>
           <div className="sf-auth-actions">
             {embeddedMode?<button type="button" className="primary sf-auth-main-action" disabled={locked}
               onClick={()=>void importEmbedded()}>完成验证，导入并验证会话</button>:
               <button type="button" className="primary sf-auth-main-action" disabled={locked} onClick={()=>void launchEmbedded("ai")}>打开 U校园官方登录窗口</button>}
-            <button type="button" className="sf-auth-link" disabled={locked} onClick={()=>void launchEmbedded("qr")}>打开二维码登录</button>
             {embeddedMode?<button type="button" className="sf-auth-link" disabled={locked} onClick={()=>void closeEmbedded()}>关闭官方登录窗口</button>:
               <a className="sf-auth-link" href="https://uai.unipus.cn/" target="_blank" rel="noopener noreferrer" onClick={event=>openOfficial(event,"ai")}>系统浏览器备用</a>}
-            <a className="sf-auth-link" href="https://sso.unipus.cn/sso/login" target="_blank" rel="noopener noreferrer" onClick={event=>openOfficial(event,"qr")}>浏览器扫码页</a>
+            <a className="sf-auth-link" href="https://sso.unipus.cn/sso/login" target="_blank" rel="noopener noreferrer" onClick={event=>openOfficial(event,"qr")}>官方扫码页</a>
           </div>
         </>:tab==="password"?<>
           <div className="sf-auth-fields">
             <label className="sf-auth-field" htmlFor="ucampus-username">账号 / 手机号</label>
             <input id="ucampus-username" type="text" autoComplete="username" spellCheck={false}
         value={username} onChange={e=>setUsername(e.target.value)} disabled={!desktop||busy}
-        maxLength={128} placeholder="输入本人 U校园账号"/>
-            <label className="sf-auth-field" htmlFor="ucampus-password">登录密码</label>
+        maxLength={128} placeholder="输入 U校园 AI 版账号"/>
+            <label className="sf-auth-field" htmlFor="ucampus-password">登录密码 <small>不落盘明文密码</small></label>
             <AuthSecretInput id="ucampus-password" type="password" autoComplete="current-password"
         value={password} onChange={e=>setPassword(e.target.value)} disabled={!desktop||busy}
-        maxLength={256} placeholder="密码仅用于本次认证"/>
-            <p className="sf-auth-hint">实验性账号认证，不保存明文密码。如需验证码，将打开官方窗口手动验证。</p>
+        maxLength={256} placeholder="仅向官方 SSO 换取 JWT 会话"/>
+            <p className="sf-auth-hint">如触发图片或数字验证码，学序会自动打开官方登录窗口供手动验证。</p>
           </div>
           <div className="sf-auth-actions">
             <button type="button" className="primary sf-auth-main-action" disabled={locked||!username.trim()||!password}
@@ -286,46 +285,43 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
         </>:<>
           <div className="sf-auth-fields">
             {variant==="classic"&&<><label className="sf-auth-field" htmlFor="ucampus-catalog-url">普通版课程接口 URL</label><input id="ucampus-catalog-url" type="url" autoComplete="off" spellCheck={false}
-      placeholder="仅支持 U校园官方 HTTPS JSON 接口" value={url}
+      placeholder="https://u.unipus.cn/..." value={url}
       onChange={e=>setUrl(e.target.value)} disabled={!desktop||busy}/></>}
-            <label className="sf-auth-field" htmlFor="ucampus-cookie">当前有效会话 Cookie</label>
+            <label className="sf-auth-field" htmlFor="ucampus-cookie">{variant==="classic"?"普通版会话 Cookie":"U校园 AI 版会话 Cookie"}</label>
             <AuthSecretInput id="ucampus-cookie" type="password" autoComplete="off" spellCheck={false}
-      placeholder="仅在学序本机配置，不发送到聊天或仓库" value={cookie}
+      placeholder="粘贴含 jwt=... 的 Cookie" value={cookie}
       onChange={e=>setCookie(e.target.value)} disabled={!desktop||busy}/>
             <details className="sf-auth-extra">
               <summary>高级配置（可选令牌）</summary>
               <div className="sf-auth-fields">
                 {variant==="ai"&&<><label className="sf-auth-field" htmlFor="ucampus-catalog-url">课程接口 URL（可选）</label><input id="ucampus-catalog-url" type="url" autoComplete="off" spellCheck={false}
-      placeholder="默认使用 U校园AI版首页课程接口" value={url}
+      placeholder="https://uai.unipus.cn/..." value={url}
       onChange={e=>setUrl(e.target.value)} disabled={!desktop||busy}/></>}
                 <label className="sf-auth-field" htmlFor="ucampus-auth">Authorization（可选）</label><AuthSecretInput id="ucampus-auth" type="password" autoComplete="off" spellCheck={false}
-      placeholder="仅实际请求确实需要时填写" value={authorization}
+      placeholder="仅接口需要时填写" value={authorization}
       onChange={e=>setAuthorization(e.target.value)} disabled={!desktop||busy}/>
                 {variant==="ai"&&<>
                   <label className="sf-auth-field" htmlFor="ucampus-annotator">内容授权令牌（可选）</label><AuthSecretInput id="ucampus-annotator" type="password" autoComplete="off" spellCheck={false}
-        placeholder="仅内容接口要求时填写，保存在本机" value={annotator}
+        placeholder="可选" value={annotator}
         onChange={e=>setAnnotator(e.target.value)} disabled={!desktop||busy}/>
                   <label className="sf-auth-field" htmlFor="ucampus-school">学校编号（可选）</label><input id="ucampus-school" type="text" autoComplete="off" inputMode="numeric"
-        placeholder="仅内容接口要求时填写" value={schoolId}
+        placeholder="可选" value={schoolId}
         onChange={e=>setSchoolId(e.target.value)} disabled={!desktop||busy}/>
                 </>}
               </div>
             </details>
-            <p className="sf-auth-hint">服务器进度只读核验已接入。会话仅在本机保存。</p>
           </div>
           <div className="sf-auth-actions">
-            <button type="button" className="primary sf-auth-main-action" disabled={locked||(variant==="classic"&&!url.trim())||!cookie.trim()} onClick={()=>void save()}>保存会话</button>
+            <button type="button" className="primary sf-auth-main-action" disabled={locked||(variant==="classic"&&!url.trim())||!cookie.trim()} onClick={()=>void save()}>保存并连接</button>
             <button type="button" className="sf-auth-link" disabled={locked} onClick={()=>{setVariant(variant==="ai"?"classic":"ai");clearSensitiveInputs();setUrl("");}}>{variant==="ai"?"使用 U校园普通版（手动接口）":"切回 U校园 AI 版导入"}</button>
           </div>
         </>}
       </div>
     </>}
     {mode!=="auth"&&<div className="sf-auth-actions">
-      <p className="sf-auth-hint">{status?.configured?"本机已有会话配置（不代表接口已登录成功）":"本机尚未配置 U校园会话"}</p>
       {mode==="reauth"&&<button type="button" className="secondary" disabled={locked||!status?.configured} onClick={()=>void verify()}>验证课程读取</button>}
       <button type="button" className="secondary" disabled={locked||!status?.configured} onClick={()=>void clear()}>退出并清除</button>
     </div>}
     {notice&&<p className="sf-auth-hint" role="status">{notice}</p>}
-    {mode!=="logout"&&<p className="sf-auth-hint">接口来源：Zzj-klwgxdz/UnipusAI（GPL-3.0）。课程与进度以真实服务器响应为准。</p>}
   </div>;
 }

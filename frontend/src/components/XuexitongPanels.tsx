@@ -50,11 +50,11 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
       <div className="sf-auth-method-bar single"><span>Cookie 会话登录</span><small>当前支持方式</small></div>
       <div className="sf-auth-content">
         <div className="sf-auth-fields">
-          <label className="sf-auth-field" htmlFor="xuexitong-session-cookie">学习通 Cookie</label>
+          <label className="sf-auth-field" htmlFor="xuexitong-session-cookie">学习通 Cookie <small>需包含 _uid 或 UID</small></label>
           <AuthSecretInput id="xuexitong-session-cookie" type="password" autoComplete="off" spellCheck={false}
             placeholder="粘贴本人当前有效的学习通 Cookie" value={cookie}
             onChange={event=>setCookie(event.target.value)} disabled={!desktop||busy}/>
-          <p className="sf-auth-hint">登录会话使用 Windows 凭据管理器保存，不写入浏览器本地存储或操作日志。</p>
+          <p className="sf-auth-hint">在浏览器登录学习通网页版后复制请求头中的 Cookie；变更凭据前会自动停止旧心跳任务。</p>
         </div>
         <div className="sf-auth-actions">
           {message&&<p className="sf-auth-hint" role="status">{message}</p>}
@@ -65,7 +65,6 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
         </div>
       </div>
     </>:<div className="sf-auth-actions">
-      <p className="sf-auth-hint">仅清除学序保存在本机的会话。</p>
       <button type="button" className="secondary" disabled={!desktop||busy} onClick={()=>void clear()}>退出并清除</button>
       {message&&<p role="status">{message}</p>}
     </div>}
