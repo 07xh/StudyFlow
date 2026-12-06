@@ -192,7 +192,7 @@ test("Rain Classroom filters only fetched verified states and supports chapter e
     button.props["aria-pressed"]!==undefined&&
     String(button.props.children[0]).trim()===label);
   assert.match(JSON.stringify(view.toJSON()),/视频done/);
-  await act(async()=>{pick("待完成").props.onClick();});
+  await act(async()=>{pick("待学").props.onClick();});
   let out=JSON.stringify(view.toJSON());
   assert.match(out,/视频pending/);
   assert.doesNotMatch(out,/视频done/);
