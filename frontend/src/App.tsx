@@ -4,7 +4,7 @@ import {TaskRecoveryPanel} from "./taskRecovery";
 import {getYuketangLiveProgress} from "./legacyPlayback";
 import {yuketangScopeIssues} from "./yuketangScopeValidation";
 import {RuntimeTaskList} from "./components/RuntimeTaskList";
-import {ExecutionRecordsView,OperationLogsView} from "./ui/ActivityViews";
+import {EngineOverview,ExecutionRecordsView,OperationLogsView} from "./ui/ActivityViews";
 import {OverviewStats,RuntimeAttention,ActiveRuntimeOverview,RecentCourses,PlatformOverview} from "./ui/HomeViews";
 import {YuketangContentPanel} from "./components/YuketangContentPanel";
 import {XuexitongLoginPanel,XuexitongCourseDetailPanel,XuexitongSettingsPanel} from "./components/XuexitongPanels";
@@ -88,7 +88,7 @@ function readActivity():ActivityEntry[]{
 
 export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [page,setPage]=useState<Page>("home");
-  const [engineTab,setEngineTab]=useState<"tasks"|"records"|"logs">("tasks");
+  const [engineTab,setEngineTab]=useState<"overview"|"tasks"|"records"|"logs">("overview");
   const [zhidaoWorkspaceMode,setZhidaoWorkspaceMode]=useState<"video"|"mastery">("video");
   const [systemSettingsTab,setSystemSettingsTab]=useState<SystemSettingsTab>("appearance");
   function openSystemSettings(tab?:SystemSettingsTab){
@@ -1005,10 +1005,16 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       </>}
       {page==="engine"&&<section className="sf-engine-workspace" aria-label="运行与诊断工作区">
         <div className="sf-engine-tabs" role="tablist" aria-label="运行与诊断分类">
+          <button type="button" role="tab" aria-selected={engineTab==="overview"} className={engineTab==="overview"?"is-active":""} onClick={()=>setEngineTab("overview")}>状态概览</button>
           <button type="button" role="tab" aria-selected={engineTab==="tasks"} className={engineTab==="tasks"?"is-active":""} onClick={()=>setEngineTab("tasks")}>运行任务</button>
           <button type="button" role="tab" aria-selected={engineTab==="records"} className={engineTab==="records"?"is-active":""} onClick={()=>setEngineTab("records")}>执行记录</button>
           <button type="button" role="tab" aria-selected={engineTab==="logs"} className={engineTab==="logs"?"is-active":""} onClick={()=>setEngineTab("logs")}>操作日志</button>
         </div>
+        {engineTab==="overview"&&<EngineOverview tasks={runtime.tasks} platforms={platforms}
+          activity={activity} courses={courses} desktop={desktop} consentAccepted={consentAccepted}
+          loading={runtime.loading} runningVideoCount={runningVideoCount}
+          onOpenTasks={()=>openEngineTab("tasks")} onOpenLogs={()=>openEngineTab("logs")}
+          inspectCourse={inspectCourse}/>}
         {engineTab==="tasks"&&renderTasks()}
         {engineTab==="records"&&<ExecutionRecordsView activity={activity} courses={courses} filter={recordFilter} onFilterChange={setRecordFilter} inspectCourse={inspectCourse}/>}
         {engineTab==="logs"&&<OperationLogsView activity={activity} courses={courses} filter={logFilter} onFilterChange={setLogFilter} inspectCourse={inspectCourse} onClear={()=>setClearLogsOpen(true)}/>}
