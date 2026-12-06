@@ -182,21 +182,24 @@ test("command palette exposes a complete accessible combobox and listbox contrac
   assert.match(palette,/isComposing/);
 });
 
-test("sidebar keeps workspace navigation grouped and platform destinations expandable",()=>{
+test("sidebar follows the prototype groups and keeps utility routes discoverable",()=>{
   const shell=read("src/ui/AppShell.tsx");
   const navStart=shell.indexOf('<nav className="sf-floating-nav__nav" aria-label="主导航">');
   const footerStart=shell.indexOf('<div className="sf-sidebar-footer">');
   assert.ok(navStart>=0&&footerStart>navStart);
   const navigation=shell.slice(navStart,footerStart);
   const footer=shell.slice(footerStart);
-  assert.match(navigation,/workspaceNavigation\.map/);
-  assert.match(navigation,/item\.id==="platforms"/);
+  assert.match(navigation,/renderItem\(workspaceNavigation\[0\]\)/);
   assert.match(navigation,/sf-platform-nav/);
+  assert.match(navigation,/学习平台/);
+  assert.match(navigation,/sf-platform-list/);
   assert.match(navigation,/platformNavigation\.map\(child=>renderItem\(child,true\)\)/);
-  assert.match(navigation,/aria-label="平台二级页面"/);
-  assert.match(footer,/onOpenQuestionBank/);
-  assert.match(footer,/sf-settings-button/);
-  assert.match(footer,/sf-sidebar-collapse-btn/);
+  assert.match(navigation,/diagnosticNavigation\.map\(child=>renderItem\(child,true\)\)/);
+  assert.match(navigation,/favoriteCourses\.map/);
+  assert.match(navigation,/工具与系统/);
+  assert.match(navigation,/sf-settings-button/);
+  assert.match(footer,/sf-engine-status-card/);
+  assert.match(shell,/sf-sidebar-brand-toggle/);
   for(const page of ["home","tasks","platforms","platform-zhidao","platform-yuketang","platform-xuexitong","platform-ucampus","records","logs","questionbank","settings"])
     assert.ok(shell.includes('id:"'+page+'"')||page==="questionbank"||page==="settings");
 });

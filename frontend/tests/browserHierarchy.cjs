@@ -41,12 +41,12 @@ const server=http.createServer((req,res)=>{
    assert.equal(await page.locator('.sf-runtime-attention').count(),0,'Browser preview cannot invent desktop runtime alerts');
    await page.mouse.move(0,0);
    await page.screenshot({animations:'disabled',path:path.join(output,'home-overview-'+width+'.png'),fullPage:true});
-   await page.getByRole('button',{name:'全部平台',exact:true}).click();
+   await page.getByRole('button',{name:'学习平台',exact:true}).click();
    const platformNav=page.locator('.sf-platform-nav');
    assert.equal(await platformNav.locator('.nav.active').count(),1,
-     'The all-platforms route must have one active parent and no active provider child');
-   assert.equal(await platformNav.getByRole('button',{name:'全部平台',exact:true}).getAttribute('aria-current'),'page');
-   assert.equal(await platformNav.locator('.sf-subnav .nav.active').count(),0);
+     'The learning-platform landing must highlight its group heading without highlighting a provider');
+   assert.equal(await platformNav.getByRole('button',{name:'学习平台',exact:true}).getAttribute('aria-current'),'page');
+   assert.equal(await platformNav.locator('.sf-platform-list .nav.active').count(),0);
    await page.getByRole('button',{name:'总览与并发',exact:true}).click();
    await page.getByRole('button',{name:'收起侧边栏',exact:true}).first().click();
    await page.waitForFunction(()=>{
@@ -102,7 +102,7 @@ const server=http.createServer((req,res)=>{
    const platformSettingsPage=page.locator('.sf-platform-settings-page');
    assert.equal(await platformNav.locator('.nav.active').count(),1,
      'Platform settings must keep one active provider item without highlighting the parent');
-   assert.equal(await platformNav.getByRole('button',{name:'全部平台',exact:true}).getAttribute('aria-current'),null);
+   assert.equal(await platformNav.getByRole('button',{name:'学习平台',exact:true}).getAttribute('aria-current'),null);
    assert.equal(await platformNav.getByRole('button',{name:'雨课堂',exact:true}).getAttribute('aria-current'),'page');
    await platformSettingsPage.waitFor({state:'visible'});
    assert.equal(await page.locator('[aria-modal="true"]').count(),0,'Platform settings is a workspace route, not a modal');
@@ -149,6 +149,7 @@ const server=http.createServer((req,res)=>{
      'Escape does not dismiss a non-modal platform settings page');
    await page.getByRole('button',{name:'返回雨课堂',exact:true}).click();
    assert.equal(await page.locator('.sf-platform-settings-page').count(),0);
+   await page.getByRole('button',{name:'运行与诊断',exact:true}).click();
    await page.getByRole('button',{name:'学习任务',exact:true}).click();
    assert.equal(await page.locator('.sf-task-shortcuts,.sf-runtime-task').count(),0);
    await page.locator('.sf-settings-button').click();
@@ -183,7 +184,7 @@ const server=http.createServer((req,res)=>{
      await page.locator('.sf-platform-workspace-2030').waitFor({state:'visible'});
      assert.equal(await platformNav.locator('.nav.active').count(),1,
        provider.label+' must be the only active item in the platform navigation group');
-     assert.equal(await platformNav.getByRole('button',{name:'全部平台',exact:true}).getAttribute('aria-current'),null);
+     assert.equal(await platformNav.getByRole('button',{name:'学习平台',exact:true}).getAttribute('aria-current'),null);
      assert.equal(await platformNav.getByRole('button',{name:provider.label,exact:true}).getAttribute('aria-current'),'page');
      assert.equal(await page.locator('.sf-platform-empty-layout').count(),1,
        provider.label+' without courses must use the shared centered empty layout');

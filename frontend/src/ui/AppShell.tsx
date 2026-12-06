@@ -3,7 +3,7 @@ import type {PlatformProgressOverview} from "../presentation";
 import {useEffect,useState,type ReactNode,type Dispatch,type SetStateAction} from "react";
 import {
   Activity,Bell,BookOpen,ChevronDown,History,LayoutDashboard,Layers3,ListChecks,
-  Maximize2,Minus,Moon,PanelLeftClose,PanelLeftOpen,RefreshCw,Search,Settings,Sun,X
+  Maximize2,Minus,Moon,PanelLeftClose,PanelLeftOpen,RefreshCw,Search,Settings,Star,Sun,X
 } from "lucide-react";
 import type {LucideIcon} from "lucide-react";
 import {getCurrentWindow} from "@tauri-apps/api/window";
@@ -23,10 +23,15 @@ const workspaceNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
   {id:"logs",label:"日志中心",icon:Activity}
 ];
 const platformNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
+  {id:"platform-xuexitong",label:"学习通",icon:BookOpen},
   {id:"platform-zhidao",label:"知到",icon:BookOpen},
   {id:"platform-yuketang",label:"雨课堂",icon:BookOpen},
-  {id:"platform-xuexitong",label:"学习通",icon:BookOpen},
   {id:"platform-ucampus",label:"U校园",icon:BookOpen}
+];
+const diagnosticNavigation:{id:Page;label:string;icon:LucideIcon}[]=[
+  {id:"tasks",label:"学习任务",icon:ListChecks},
+  {id:"records",label:"学习记录",icon:History},
+  {id:"logs",label:"日志中心",icon:Activity}
 ];
 const titles:Record<Page,string>={
   home:"总览与并发",tasks:"学习任务",platforms:"全部平台",
@@ -37,6 +42,10 @@ const titles:Record<Page,string>={
 function readPlatformExpanded():boolean{
   try{return window.localStorage.getItem("studyflow.nav.platform-expanded")!=="false";}
   catch{return true;}
+}
+function readDiagnosticsExpanded():boolean{
+  try{return window.localStorage.getItem("studyflow.nav.diagnostics-expanded")==="true";}
+  catch{return false;}
 }
 export function readSidebarCollapsed():boolean{
   try{return window.localStorage.getItem("studyflow.nav.sidebar-collapsed")==="true";}
@@ -51,6 +60,10 @@ const platformStyle:Partial<Record<Page,{glyph:string;bg:string;fg:string}>>={
 
 interface Props {
   onOpenQuestionBank?:()=>void;
+  favoriteCourses?:{id:string;title:string}[];
+  onFavoriteCourseSelect?:(id:string)=>void;
+  engineStatus?:"ready"|"checking"|"unavailable"|"desktop-only";
+  engineDetail?:string;
   sidebarState?:[boolean,Dispatch<SetStateAction<boolean>>];
   page:Page;onNavigate:(next:Page)=>void;onOpenSettings:()=>void;dark:boolean;onThemeToggle:()=>void;
   onRefresh:()=>void;refreshBusy?:boolean;refreshing?:boolean;desktop:boolean;notice:string;onDismissNotice:()=>void;
@@ -64,7 +77,8 @@ interface Props {
   metricLabel?:string;courseEvidence?:string;courseVerifiedAt?:string|null;currentPlatformStatus?:ConnectionStatus;
 }
 export function AppShell({
-  page,onNavigate,onOpenSettings,onOpenQuestionBank,sidebarState,dark,onThemeToggle,onRefresh,
+  page,onNavigate,onOpenSettings,onOpenQuestionBank,favoriteCourses=[],onFavoriteCourseSelect,
+  engineStatus="checking",engineDetail="",sidebarState,dark,onThemeToggle,onRefresh,
   refreshBusy=false,refreshing=false,desktop,notice,onDismissNotice,compact,children,headerTitle,runningTaskCount=null,
   currentPlatform,currentCourseTitle,courseProgress,platformOverview,selectedCourseId="",courseOptions=[],
   onCourseSelect,metricLabel,courseEvidence,courseVerifiedAt,currentPlatformStatus
@@ -72,6 +86,7 @@ export function AppShell({
   const localSidebarState=useState(readSidebarCollapsed);
   const [sidebarCollapsed,setSidebarCollapsed]=sidebarState??localSidebarState;
   const [platformExpanded,setPlatformExpanded]=useState(readPlatformExpanded);
+  const [diagnosticsExpanded,setDiagnosticsExpanded]=useState(readDiagnosticsExpanded);
   const [commandOpen,setCommandOpen]=useState(false);
   const [noticeOpen,setNoticeOpen]=useState(false);
   useEffect(()=>{setNoticeOpen(false);},[page]);
@@ -104,7 +119,12 @@ export function AppShell({
     catch{/* session remains usable */}
   },[platformExpanded]);
   useEffect(()=>{
-    if(page.startsWith("platform-"))setPlatformExpanded(true);
+    try{window.localStorage.setItem("studyflow.nav.diagnostics-expanded",String(diagnosticsExpanded));}
+    catch{/* session remains usable */}
+  },[diagnosticsExpanded]);
+  useEffect(()=>{
+    if(page==="platforms"||page.startsWith("platform-"))setPlatformExpanded(true);
+    if(page==="tasks"||page==="records"||page==="logs")setDiagnosticsExpanded(true);
   },[page]);
 
   useEffect(()=>{
@@ -171,54 +191,86 @@ export function AppShell({
   return <div className={["app","sf-shell","sf-desktop-2030","sf-v2-shell",dark?"dark":"",compact?"sf-compact":"",sidebarCollapsed?"sf-sidebar-collapsed":""].filter(Boolean).join(" ")}>
     <aside className="sf-sidebar-shell sf-sidebar-bg sf-floating-nav" aria-label="主导航">
       <div className="sf-sidebar-brand" data-tauri-drag-region>
-        <button className="sf-sidebar-brand-mark" type="button"
-          title={sidebarCollapsed?"展开侧边栏":"收起侧边栏"}
-          aria-label={sidebarCollapsed?"展开侧边栏":"收起侧边栏"}
-          aria-expanded={!sidebarCollapsed} onClick={()=>setSidebarCollapsed(value=>!value)}>学</button>
+        <div className="sf-sidebar-brand-mark" aria-hidden="true">学</div>
         <div className="sf-sidebar-brand-copy" data-tauri-drag-region>
           <strong data-tauri-drag-region>学序</strong><small data-tauri-drag-region>StudyFlow 2.0</small>
         </div>
-      </div>
-
-      <nav className="sf-floating-nav__nav" aria-label="主导航">
-        {workspaceNavigation.map(item=>item.id==="platforms"
-          ?<div className="sf-platform-nav" key={item.id}>
-            <div className="sf-platform-nav-parent">
-              <button type="button" title="全部平台" aria-label="全部平台"
-                className={["nav","sf-nav-btn",platformActive?"active":""].filter(Boolean).join(" ")}
-                aria-current={page==="platforms"?"page":undefined}
-                onClick={()=>{setPlatformExpanded(true);onNavigate("platforms");}}>
-                <Layers3 size={18}/><span className="nav-label sf-nav-label">全部平台</span>
-                {page==="platforms"&&<span className="sf-floating-nav__active-dot" aria-hidden="true"/>}
-              </button>
-              <button type="button" className="sf-nav-expand"
-                aria-label={platformExpanded?"收起学习平台":"展开学习平台"}
-                aria-expanded={platformExpanded} title={platformExpanded?"收起":"展开"}
-                onClick={()=>setPlatformExpanded(value=>!value)}>
-                <ChevronDown size={15} className={platformExpanded?"":"sf-chevron-closed"}/>
-              </button>
-            </div>
-            {platformExpanded&&<div className="sf-subnav" role="group" aria-label="平台二级页面">
-              {platformNavigation.map(child=>renderItem(child,true))}
-            </div>}
-          </div>
-          :renderItem(item))}
-      </nav>
-
-      <div className="sf-sidebar-footer">
-        {onOpenQuestionBank&&<button type="button"
-          className={["nav","sf-nav-btn",page==="questionbank"?"active":""].filter(Boolean).join(" ")}
-          title="题库中心" aria-label="题库中心" aria-current={page==="questionbank"?"page":undefined}
-          onClick={onOpenQuestionBank}><BookOpen size={17}/><span className="nav-label sf-nav-label">题库中心</span></button>}
-        <button type="button" className={["nav","sf-nav-btn","sf-settings-button",page==="settings"?"active is-active":""] .filter(Boolean).join(" ")}
-          title="系统设置" aria-label="系统设置" aria-current={page==="settings"?"page":undefined}
-          onClick={onOpenSettings}><Settings size={17}/><span className="nav-label sf-nav-label">系统设置</span></button>
-        <button type="button" className="nav sf-nav-btn sf-sidebar-collapse-btn"
+        <button type="button" className="sf-sidebar-brand-toggle sf-sidebar-collapse-btn"
           title={sidebarCollapsed?"展开侧边栏":"收起侧边栏"}
           aria-label={sidebarCollapsed?"展开侧边栏":"收起侧边栏"}
           aria-expanded={!sidebarCollapsed} onClick={()=>setSidebarCollapsed(value=>!value)}>
-          {sidebarCollapsed?<PanelLeftOpen size={17}/>:<PanelLeftClose size={17}/>}
-          <span className="nav-label sf-nav-label">{sidebarCollapsed?"展开侧边栏":"收起侧边栏"}</span>
+          {sidebarCollapsed?<PanelLeftOpen size={16}/>:<PanelLeftClose size={16}/>}
+        </button>
+      </div>
+
+      <nav className="sf-floating-nav__nav" aria-label="主导航">
+        {renderItem(workspaceNavigation[0])}
+        <section className="sf-sidebar-nav-section sf-platform-nav" aria-label="学习平台">
+          <div className="sf-sidebar-section-heading">
+            <button type="button" className={["sf-sidebar-group-link","nav",page==="platforms"?"active":""] .filter(Boolean).join(" ")}
+              title="学习平台" aria-label="学习平台" aria-current={page==="platforms"?"page":undefined}
+              onClick={()=>{setPlatformExpanded(true);onNavigate("platforms");}}>
+              <span className="sf-sidebar-section-title-text">学习平台</span>
+            </button>
+            <button type="button" className="sf-nav-expand"
+              aria-label={platformExpanded?"收起学习平台":"展开学习平台"} aria-expanded={platformExpanded}
+              title={platformExpanded?"收起学习平台":"展开学习平台"}
+              onClick={()=>setPlatformExpanded(value=>!value)}>
+              <ChevronDown size={14} className={platformExpanded?"":"sf-chevron-closed"}/>
+            </button>
+          </div>
+          {platformExpanded&&<div className="sf-platform-list" role="group" aria-label="学习平台入口">
+            {platformNavigation.map(child=>renderItem(child,true))}
+          </div>}
+        </section>
+
+        {favoriteCourses.length>0&&<section className="sf-sidebar-nav-section sf-favorites-section" aria-label="收藏课程">
+          <div className="sf-sidebar-section-label">收藏课程</div>
+          <div className="sf-favorites-list">
+            {favoriteCourses.map(course=><button type="button" key={course.id}
+              className="sf-favorite-course" title={course.title} aria-label={"打开收藏课程 "+course.title}
+              onClick={()=>onFavoriteCourseSelect?.(course.id)}>
+              <Star size={14} aria-hidden="true"/><span className="nav-label">{course.title}</span>
+            </button>)}
+          </div>
+        </section>}
+
+        <section className="sf-sidebar-nav-section sf-tools-section" aria-label="工具与系统">
+          <div className="sf-sidebar-section-label">工具与系统</div>
+          {onOpenQuestionBank&&<button type="button"
+            className={["nav","sf-nav-btn",page==="questionbank"?"active":""] .filter(Boolean).join(" ")}
+            title="题库中心" aria-label="题库中心" aria-current={page==="questionbank"?"page":undefined}
+            onClick={onOpenQuestionBank}><BookOpen size={17}/><span className="nav-label sf-nav-label">题库中心</span></button>}
+          <div className="sf-diagnostics-nav">
+            <button type="button" className="sf-diagnostics-toggle"
+              title="运行与诊断" aria-label="运行与诊断" aria-expanded={diagnosticsExpanded}
+              onClick={()=>setDiagnosticsExpanded(value=>!value)}>
+              <Activity size={17}/><span className="nav-label">运行与诊断</span>
+              <ChevronDown size={14} className={diagnosticsExpanded?"":"sf-chevron-closed"}/>
+            </button>
+            {diagnosticsExpanded&&<div className="sf-subnav sf-diagnostics-subnav" role="group" aria-label="运行与诊断页面">
+              {diagnosticNavigation.map(child=>renderItem(child,true))}
+            </div>}
+          </div>
+          <button type="button" className={["nav","sf-nav-btn","sf-settings-button",page==="settings"?"active is-active":""] .filter(Boolean).join(" ")}
+            title="系统设置" aria-label="系统设置" aria-current={page==="settings"?"page":undefined}
+            onClick={onOpenSettings}><Settings size={17}/><span className="nav-label sf-nav-label">系统设置</span></button>
+        </section>
+      </nav>
+
+      <div className="sf-sidebar-footer">
+        <button type="button" className={"sf-engine-status-card is-"+engineStatus}
+          title="查看真实运行任务与诊断" aria-label={"运行与诊断："+(
+            engineStatus==="ready"?"本地引擎正常":engineStatus==="unavailable"?"执行器状态异常":
+            engineStatus==="desktop-only"?"Windows 桌面端可用":"正在核验本地引擎")}
+          onClick={()=>onNavigate("tasks")}>
+          <span className="sf-engine-status-head">
+            <span className={"sf-engine-status-dot is-"+engineStatus} aria-hidden="true"/>
+            <strong>{engineStatus==="ready"?"本地引擎正常":engineStatus==="unavailable"?"执行器状态异常":
+              engineStatus==="desktop-only"?"Windows 桌面端可用":"正在核验本地引擎"}</strong>
+            <span className="sf-engine-status-count">{runningTaskCount===null?"待核验":runningTaskCount+" 项"}</span>
+          </span>
+          {engineDetail&&<small>{engineDetail}</small>}
         </button>
       </div>
     </aside>

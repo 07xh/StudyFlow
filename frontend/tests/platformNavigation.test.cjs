@@ -4,18 +4,22 @@ const fs=require("node:fs");
 const path=require("node:path");
 const source=p=>fs.readFileSync(path.join(__dirname,"..","src",p),"utf8");
 
-test("2.0.30 shell keeps dedicated sidebar pages in an expandable platform group",()=>{
- const shell=source("ui/AppShell.tsx");
- assert.match(shell,/platformNavigation/);
- assert.match(shell,/"platform-zhidao"/);
- assert.match(shell,/"platform-yuketang"/);
- assert.match(shell,/sf-floating-nav__nav/);
+test("2.0.30 sidebar follows the prototype groups while retaining every real route",()=>{
+ const shell=source("ui/AppShell.tsx"),app=source("App.tsx");
  assert.match(shell,/sf-platform-nav/);
- assert.match(shell,/setSidebarCollapsed/);
- assert.match(shell,/label:"全部平台"/);
+ assert.match(shell,/学习平台/);
+ assert.match(shell,/sf-platform-list/);
  assert.match(shell,/platformNavigation\.map\(child=>renderItem\(child,true\)\)/);
- assert.match(shell,/aria-label="平台二级页面"/);
- assert.doesNotMatch(shell,/id:"courses",label:"课程中心"/);
+ assert.match(shell,/diagnosticNavigation\.map\(child=>renderItem\(child,true\)\)/);
+ assert.match(shell,/收藏课程/);
+ assert.match(shell,/sf-engine-status-card/);
+ assert.match(shell,/sf-sidebar-brand-toggle/);
+ assert.match(app,/studyflow\.favorite-courses\.v1/);
+ assert.match(app,/function toggleFavoriteCourse/);
+ assert.match(app,/aria-label=\{isFavorite\?"取消收藏":"收藏课程"\}/);
+ assert.match(app,/onFavoriteCourseSelect=/);
+ assert.doesNotMatch(shell,/aria-label="平台二级页面"/);
+ assert.doesNotMatch(shell,/全部平台<\/span>/);
 });
 
 test("new dashboard keeps platform-owned login and task panels",()=>{

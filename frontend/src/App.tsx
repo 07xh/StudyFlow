@@ -15,7 +15,7 @@ import {UCampusProgressVerifyPanel} from "./components/UCampusProgressVerifyPane
 import {UCampusFabricatedPanel} from "./components/UCampusFabricatedPanel";
 import {useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
 import {
-  ArrowLeft,ListChecks,SlidersHorizontal
+  ArrowLeft,ListChecks,SlidersHorizontal,Star
 } from "lucide-react";
 import {initialPlatforms} from "./platforms";
 import {invalidateCourseSync,newCourseSyncCheckpoint,shouldStartCourseSync} from "./courseAutoSync";
@@ -60,7 +60,17 @@ import {AboutOpenSourcePanel} from "./ui/AboutOpenSourcePanel";
 
 const emptyConfiguration:Config={session_id:"",csrf_token:"",classroom_id:"",university_id:"",sign:""};
 const ACTIVITY_KEY="studyflow.activity.v1";
+const FAVORITE_COURSES_KEY="studyflow.favorite-courses.v1";
 const PLATFORM_LOGIN_EXPANDED_KEY="studyflow.platform-login.expanded.v1";
+function favoriteCourseKey(course:Pick<Course,"platform"|"course_id">):string{
+  return course.platform+":"+course.course_id;
+}
+function readFavoriteCourseIds():string[]{
+  try{
+    const value=JSON.parse(window.localStorage.getItem(FAVORITE_COURSES_KEY)||"[]");
+    return Array.isArray(value)?[...new Set(value.filter((item):item is string=>typeof item==="string"&&item.length>0))]:[];
+  }catch{return [];}
+}
 type CourseSyncPhase="idle"|"syncing"|"synced"|"failed";
 type PlatformSettingsSection="account"|"parameters"|"advanced";
 type CourseSyncFeedback={phase:CourseSyncPhase;error:string};
@@ -104,6 +114,11 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   },[compactCards]);
 
   const [platforms,setPlatforms]=useState<Record<Platform,PlatformState>>(initialPlatforms);
+  const [favoriteCourseIds,setFavoriteCourseIds]=useState<string[]>(readFavoriteCourseIds);
+  useEffect(()=>{
+    try{window.localStorage.setItem(FAVORITE_COURSES_KEY,JSON.stringify(favoriteCourseIds));}
+    catch{/* Favorites remain available for this session. */}
+  },[favoriteCourseIds]);
   const yuketangRevision=useSyncExternalStore(
     subscribeYuketangVerification,getYuketangVerificationRevision,getYuketangVerificationRevision);
   const platformsRef=useRef(platforms);
@@ -284,8 +299,16 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       courseId,enabled,preferences:{...previous.preferences,[courseId]:enabled}
     }));
   }
+  function toggleFavoriteCourse(course:Course){
+    const key=favoriteCourseKey(course);
+    setFavoriteCourseIds(previous=>previous.includes(key)
+      ?previous.filter(item=>item!==key):[...previous,key]);
+  }
 
   const courses=useMemo(()=>Object.values(platforms).flatMap(item=>item.courses),[platforms]);
+  const favoriteCourses=useMemo(()=>courses.filter(course=>
+    !course.stale&&favoriteCourseIds.includes(favoriteCourseKey(course))
+  ),[courses,favoriteCourseIds]);
   const yuketangSummaries=useMemo(()=>{
     const results:Record<string,YuketangVideoSummary>={};
     for(const course of platforms.yuketang.courses){
@@ -739,6 +762,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         ?mergeZhidaoEvidence(previous.zhidao.courses,list):list}}));
     const scope="course:"+course.platform+":"+course.course_id+":";
     const catalogOnly=course.platform==="xuexitong"||course.platform==="ucampus";
+    const isFavorite=favoriteCourseIds.includes(favoriteCourseKey(course));
     return <section className="sf-course-workspace" aria-label={course.title+" · 课程工作台"}>
       <div className="sf-course-detail-topline">
         <div className="sf-course-context">
@@ -765,6 +789,11 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             <SlidersHorizontal size={15}/>{course.platform==="ucampus"?"本课监控":course.platform==="yuketang"?"平台设置":"本课参数"}
           </button>
           {course.platform!=="yuketang"&&<button className="secondary sf-course-platform-settings-action" type="button" onClick={()=>openPlatformSettings(course.platform,"parameters")}>平台设置</button>}
+          <button className="secondary sf-course-favorite-action" type="button"
+            aria-label={isFavorite?"取消收藏":"收藏课程"} aria-pressed={isFavorite}
+            onClick={()=>toggleFavoriteCourse(course)}>
+            <Star size={15} fill={isFavorite?"currentColor":"none"}/>{isFavorite?"已收藏":"收藏课程"}
+          </button>
           <button className="secondary sf-course-logs-action" type="button"
             onClick={()=>{setPlatformSettingsOpen(null);setCourseLogsOpen(true);}}>日志与诊断</button>
           {!catalogOnly&&<button className="secondary" onClick={()=>{setCourseLogsOpen(false);setPage("tasks");}}>运行任务</button>}
@@ -916,7 +945,13 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;
 
   return <>
-    <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenQuestionBank={()=>guardSettingsNavigation(()=>{setPlatformSettingsOpen(null);setPage("questionbank");})} onNavigate={next=>guardSettingsNavigation(()=>{
+    <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenQuestionBank={()=>guardSettingsNavigation(()=>{setPlatformSettingsOpen(null);setPage("questionbank");})}
+      favoriteCourses={favoriteCourses.map(course=>({id:favoriteCourseKey(course),title:course.title}))}
+      onFavoriteCourseSelect={id=>{const course=favoriteCourses.find(item=>favoriteCourseKey(item)===id);if(course)inspectCourse(course);}}
+      engineStatus={!desktop?"desktop-only":!consentAccepted||runtime.loading||runtime.tasks.length!==3?"checking":runtime.tasks.some(task=>task.unavailable)?"unavailable":"ready"}
+      engineDetail={!desktop?"仅 Windows 桌面端可用":!consentAccepted?"等待首次授权":runtime.loading?"正在读取执行器状态":
+        runtime.tasks.length!==3?"执行器状态尚未完整返回":runtime.tasks.some(task=>task.unavailable)?"部分执行器状态不可用":runtime.tasks.length+" 个执行器已核验"}
+      onNavigate={next=>guardSettingsNavigation(()=>{
       if(next==="platform-zhidao"){goPlatform("zhidao");return;}
       if(next==="platform-yuketang"){goPlatform("yuketang");return;}
       if(next==="platform-xuexitong"){goPlatform("xuexitong");return;}
