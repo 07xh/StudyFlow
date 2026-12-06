@@ -12,7 +12,6 @@ import {XuexitongHeartbeatPanel} from "./components/XuexitongHeartbeatPanel";
 import {UCampusLoginPanel} from "./components/UCampusLoginPanel";
 import {UCampusCourseDetailPanel} from "./components/UCampusCourseDetailPanel";
 import {UCampusProgressVerifyPanel} from "./components/UCampusProgressVerifyPanel";
-import {UCampusFabricatedPanel} from "./components/UCampusFabricatedPanel";
 import {useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
 import {ArrowLeft,RefreshCw,SlidersHorizontal,Star} from "lucide-react";
 import {initialPlatforms} from "./platforms";
@@ -715,7 +714,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
               onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>
         </>:course.platform==="ucampus"?<>
           <UCampusProgressVerifyPanel course={course} desktop={desktop}/>
-          <UCampusFabricatedPanel course={course} desktop={desktop}/>
         </>:course.platform==="xuexitong"?<>
           <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
         </>:<>
