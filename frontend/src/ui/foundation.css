@@ -1836,3 +1836,12 @@
 .sf-v2-shell.sf-sidebar-collapsed .sf-diagnostics-toggle{justify-content:center;padding-inline:4px}
 .sf-v2-shell.sf-sidebar-collapsed .sf-engine-status-card{align-items:center;padding:10px 4px}
 .sf-v2-shell.sf-sidebar-collapsed .sf-engine-status-head{justify-content:center}
+
+/* Keep the group-link geometry independent of generic nav button sizing. */
+.sf-v2-shell .sf-floating-nav .sf-sidebar-group-link{
+  width:auto;min-height:29px;flex:1;padding:4px 10px;font-size:13px;font-weight:550;
+}
+.sf-v2-shell .sf-floating-nav .sf-sidebar-group-link:hover{color:var(--text);background:var(--sf-surface-hover)}
+.sf-v2-shell .sf-floating-nav .sf-sidebar-group-link.active{color:var(--sf-accent-text);background:var(--sf-accent-soft);font-weight:650}
+.sf-v2-shell .sf-sidebar-brand-toggle.sf-sidebar-collapse-btn{margin:0;color:var(--muted)}
+.sf-v2-shell .sf-sidebar-brand-mark{cursor:default}
