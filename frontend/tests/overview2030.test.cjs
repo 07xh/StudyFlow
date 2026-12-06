@@ -184,3 +184,13 @@ test("active cards group same-course runners and disclose observed resource stat
   assert.doesNotMatch(JSON.stringify(view.toJSON()),/真实资源/);
  }finally{if(view)act(()=>view.unmount());}
 });
+
+
+test("single-platform control glyph badges use the prototype square geometry and provider colors",()=>{
+ const css=require("node:fs").readFileSync(require("node:path").join(__dirname,"..","src","ui","overview-2.0.30.css"),"utf8");
+ assert.match(css, /\.sf-app-badge\{[\s\S]*?width:22px;height:22px;border-radius:6px;display:inline-flex/);
+ assert.match(css, /\.sf-strip-badge\.xuexitong\{background:var\(--sf-brand-xuexitong\);color:#fff\}/);
+ assert.match(css, /\.sf-strip-badge\.zhidao\{background:var\(--sf-brand-zhidao\);color:#fff\}/);
+ assert.match(css, /\.sf-strip-badge\.yuketang\{background:var\(--sf-brand-yuketang\);color:#fff\}/);
+ assert.match(css, /\.sf-strip-badge\.ucampus\{background:var\(--sf-brand-ucampus\);color:#fff\}/);
+});

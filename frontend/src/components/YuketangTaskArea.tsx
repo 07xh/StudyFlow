@@ -57,7 +57,7 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
   },[desktop]);
   const courseScopeSignature=courses.map(c=>c.course_id).join("|");
   useEffect(()=>{void loadScope();},[loadScope,courseScopeSignature]);
-  // Settings are also editable in the platform modal while a course task stays mounted.
+  // Settings are edited in the selected-course parameter drawer while the course player stays mounted.
   // Re-read persisted options after a successful save so the next launch cannot use stale values.
   const latestSettingsSave=events.find(entry=>entry.platform==="雨课堂"&&
     entry.action==="保存原版参数"&&entry.result==="success")?.id;
@@ -96,7 +96,7 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
     }finally{setBusy(null);}
   }
 
-  // The course workspace owns execution; the platform settings overlay owns configuration.
+  // The selected-course workspace owns execution and its parameter drawer owns configuration.
   if(view==="player")return <LegacyPlaybackPanel platform="yuketang" courses={courses} desktop={desktop}
     connected={connected} yuketangOptions={options} settingsReady={loaded}
     detailMode={detailMode} onEvent={onEvent} events={events}/>;

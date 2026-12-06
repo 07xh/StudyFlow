@@ -270,7 +270,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         </div>
         <details className="sf-course-setting-advanced">
           <summary>高级参数与播放器设置</summary>
-          <p className="sf-course-settings-draft-note">其他运行参数请在现有平台设置中核对。</p>
+          <p className="sf-course-settings-draft-note">其他参数以本课执行器实际支持项为准；未接入的选项不会显示为可编辑。</p>
         </details>
       </section>
     </SettingsDialog>:parametersOpen&&<section className="sf-course-inline-params" aria-label="本课参数">
