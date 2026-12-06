@@ -10,12 +10,22 @@ test("platform account and sync actions are integrated into the master-detail co
   const css=source("ui/workspace-2.0.30.css");
   assert.doesNotMatch(app,/sf-platform-toolbar/);
   assert.match(app,/onSync=\{\(\)=>void sync\(platform,true\)\}/);
-  assert.match(app,/onOpenAccount=\{\(\)=>setPlatformLoginExpanded/);
+  assert.match(app,/onOpenAccount=\{\(\)=>\{setPlatformAccountIntent\("reauth"\)/);
   assert.match(list,/sf-platform-course-heading/);
   assert.match(list,/sf-platform-sync-action/);
-  assert.match(list,/sf-master-account-action/);
+  assert.match(list,/<PlatformSessionFooter/);
+  assert.doesNotMatch(list,/sf-master-account-action|sf-master-footer/);
   assert.match(css,/\.sf-platform-course-heading/);
-  assert.match(css,/\.sf-master-account-action/);
+  assert.match(css,/\.sf-session-footer\{[^}]*flex-direction:column/);
+  assert.match(css,/\.sf-shell \.sf-session-actions button\{[^}]*white-space:nowrap/);
+  const footer=source("ui/PlatformSessionFooter.tsx");
+  assert.match(footer,/sf-session-status/);
+  assert.match(footer,/sf-session-actions/);
+  assert.match(footer,/onClick=\{onReauthenticate\}/);
+  assert.match(footer,/onClick=\{onLogout\}/);
+  assert.doesNotMatch(footer,/演示会话|模拟状态/);
+  assert.match(app,/onLogout=\{\(\)=>\{setPlatformAccountIntent\("logout"\)/);
+  assert.match(app,/<PlatformAuthView/);
   assert.doesNotMatch(source("style.css"),/sf-platform-toolbar/);
 });
 

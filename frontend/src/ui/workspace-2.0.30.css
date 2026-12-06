@@ -17,11 +17,22 @@
 .sf-master-course-copy strong{color:var(--sf-ink);font-size:14px;line-height:1.35;font-weight:550;overflow-wrap:anywhere}
 .sf-master-course-copy small{font-size:12px;color:var(--sf-ink-2)}
 .sf-master-course-row>svg{flex:none}
-.sf-master-footer{margin-top:12px;padding-top:12px;border-top:1px solid var(--sf-border);display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:12px}
-.sf-master-footer>span{display:flex;align-items:center;gap:5px;color:var(--sf-ink-2)}
-.sf-master-footer i{width:6px;height:6px;background:var(--sf-ink-3);border-radius:999px}
-.sf-master-footer i.is-connected{background:var(--sf-ok)}
-.sf-master-footer button{padding:4px 10px}
+/* Prototype (7): two-row session footer, shared by all platform workspaces. */
+.sf-session-footer{margin-top:12px;padding-top:12px;border-top:1px solid var(--sf-border);display:flex;flex-direction:column;gap:8px;min-width:0}
+.sf-session-status{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;line-height:1.3}
+.sf-session-status>span:first-child{display:inline-flex;align-items:center;gap:6px;color:var(--sf-ink-2);min-width:0}
+.sf-session-status i{width:6px;height:6px;flex:none;border-radius:999px;background:var(--sf-ink-3)}
+.sf-session-status[data-status="connected"] i{background:var(--sf-ok)}
+.sf-session-status[data-status="error"] i{background:var(--sf-warn)}
+.sf-session-meta{font-size:11px;color:var(--sf-ink-3);text-align:right}
+.sf-session-actions{display:flex;align-items:center;gap:6px}
+.sf-shell .sf-session-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;flex-shrink:0;min-height:28px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:500;line-height:1.3}
+.sf-shell .sf-session-actions .sf-session-primary{flex:1;min-width:0;border:1px solid var(--sf-border-strong);background:transparent;color:var(--sf-ink-2)}
+.sf-shell .sf-session-actions .sf-session-logout{border:1px solid transparent;background:transparent;color:var(--sf-ink-2)}
+.sf-shell .sf-session-actions button:hover:not(:disabled){background:var(--sf-surface-hover);color:var(--sf-ink)}
+.sf-shell .sf-session-actions button:disabled{opacity:.45;cursor:not-allowed}
+.sf-session-actions svg{width:14px;height:14px;flex:none}
+@media(max-width:360px){.sf-session-actions{flex-wrap:wrap}.sf-session-actions .sf-session-primary{flex:1 0 auto}}
 .sf-platform-detail-stage{min-width:0}
 .sf-platform-select-hint{padding:24px;color:var(--sf-ink-2)}
 .sf-platform-select-hint h2{margin:0 0 8px;font-size:16px;color:var(--sf-ink)}
@@ -283,7 +294,6 @@
 .sf-shell .sf-platform-workspace-empty .sf-master-pane-empty .sf-empty>span{
   max-width:52ch;line-height:1.65;
 }
-.sf-shell .sf-platform-workspace-empty .sf-master-pane-empty .sf-master-footer{display:flex}
 @media(max-width:650px){
   .sf-shell .sf-platform-workspace-empty .sf-platform-empty-layout .sf-master-pane-empty{padding:12px}
   .sf-shell .sf-platform-workspace-empty .sf-master-pane-empty .sf-empty{min-height:190px;padding:24px 14px}
@@ -624,18 +634,14 @@
 .sf-desktop-2030 .main .sf-platform-course-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
 .sf-desktop-2030 .main .sf-platform-course-heading>h3{min-width:0}
 .sf-desktop-2030 .main .sf-platform-course-heading-actions{display:flex;align-items:center;gap:7px;min-width:0}
-.sf-desktop-2030 .main .sf-platform-sync-action,
-.sf-desktop-2030 .main .sf-master-account-action{
+.sf-desktop-2030 .main .sf-platform-sync-action{
   display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:28px;
   padding:4px 8px;border:1px solid var(--sf-border);border-radius:8px;
   background:var(--sf-surface-1);color:var(--sf-ink-2);font-size:11px;cursor:pointer;
 }
 .sf-desktop-2030 .main .sf-platform-sync-action{width:29px;padding:0}
-.sf-desktop-2030 .main .sf-platform-sync-action:hover,
-.sf-desktop-2030 .main .sf-master-account-action:hover{border-color:var(--sf-border-strong);background:var(--sf-surface-hover);color:var(--sf-ink)}
+.sf-desktop-2030 .main .sf-platform-sync-action:hover{border-color:var(--sf-border-strong);background:var(--sf-surface-hover);color:var(--sf-ink)}
 .sf-desktop-2030 .main .sf-platform-sync-action:disabled{opacity:.45;cursor:not-allowed}
-.sf-desktop-2030 .main .sf-master-footer{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.sf-desktop-2030 .main .sf-master-footer>span{min-width:0}
 
 /* Compact execution controls replace the retired full-width legacy player panels. */
 .sf-desktop-2030 .main .sf-course-runtime-area{display:grid;gap:8px;min-width:0}

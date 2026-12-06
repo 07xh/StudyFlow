@@ -4,6 +4,7 @@ import type {RuntimeTask} from "../runtimeTasks";
 import {platformNames,type YuketangVideoSummary} from "../presentation";
 import {CourseCard} from "./CourseCard";
 import {EmptyState} from "./EmptyState";
+import {PlatformSessionFooter} from "./PlatformSessionFooter";
 import "./workspace-2.0.30.css";
 
 type Props={
@@ -20,13 +21,14 @@ type Props={
   onQueryChange:(value:string)=>void;
   onSync:()=>void;
   onOpenAccount:()=>void;
+  onLogout:()=>void;
   inspectCourse:(course:Course)=>void;
 };
 
 /** Controlled course search and evidence-only course rows for every platform. */
 export function PlatformCourseList({
   platform,state,query,selectedCourseId,feedback,yuketangSummaries,
-  runtimeTasks=[],runtimeLoading=false,favoriteCourseIds=[],onToggleFavorite,onQueryChange,onSync,onOpenAccount,inspectCourse
+  runtimeTasks=[],runtimeLoading=false,favoriteCourseIds=[],onToggleFavorite,onQueryChange,onSync,onOpenAccount,onLogout,inspectCourse
 }:Props){
   const platformCourses=state.courses;
   const search=query.trim().toLocaleLowerCase();
@@ -94,9 +96,6 @@ export function PlatformCourseList({
             :feedback.phase==="failed"?"读取失败："+feedback.error+"；请使用课程列表标题旁的同步按钮重试。"
             :feedback.phase==="synced"?"课程接口已返回空列表；可使用同步按钮重新读取。"
             :"连接已验证，课程数据尚未确认。请使用同步按钮读取课程。"}/>}
-    <div className="sf-master-footer">
-      <span role="status"><i className={state.status==="connected"?"is-connected":""}/>{state.status==="connected"?"已连接":state.status==="connecting"?"连接中":state.status==="error"?"连接异常":"未连接"}</span>
-      <button type="button" className="sf-master-account-action" onClick={onOpenAccount}>账号与连接</button>
-    </div>
+    <PlatformSessionFooter status={state.status} onReauthenticate={onOpenAccount} onLogout={onLogout}/>
   </section>;
 }

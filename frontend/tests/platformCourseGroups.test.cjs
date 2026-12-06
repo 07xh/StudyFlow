@@ -11,7 +11,7 @@ const course=(id,platform="zhidao",extra={})=>({
 const base={
  platform:"zhidao",state:{status:"connected",courses:[course("active-course"),course("other-course")]},
  query:"",feedback:{phase:"synced",error:""},yuketangSummaries:{},
- onQueryChange:()=>{},inspectCourse:()=>{},onLogin:()=>{}
+ onQueryChange:()=>{},inspectCourse:()=>{},onOpenAccount:()=>{},onLogout:()=>{}
 };
 const plain=node=>Array.isArray(node)?node.map(plain).join(""):node&&typeof node==="object"?plain(node.children??[]):typeof node==="string"?node:"";
 test("directory separates confirmed running courses from verified non-running courses",()=>{
@@ -112,4 +112,20 @@ test("course type remains visible as a quiet label without changing course ident
   act(()=>view.update(React.createElement(CourseCard,{course:course("shared-course","zhidao",{course_type:"shared"}),onInspect:()=>{}})));
   assert.match(plain(view.toJSON()),/共享课程/);
  }finally{if(view)act(()=>view.unmount());}
+});
+
+
+test("shared session footer dispatches separate account intents on all four platforms",()=>{
+ for(const platform of ["zhidao","yuketang","xuexitong","ucampus"]){
+  let view,reauth=0,logout=0;
+  try{
+   act(()=>{view=create(React.createElement(PlatformCourseList,{...base,platform,state:{status:"connected",courses:[]},onOpenAccount:()=>reauth++,onLogout:()=>logout++}));});
+   const status=view.root.findByProps({className:"sf-session-status"});
+   assert.equal(status.props["data-status"],"connected");
+   assert.match(plain(view.toJSON()),/已登录/);
+   act(()=>view.root.findByProps({className:"sf-session-primary"}).props.onClick());
+   act(()=>view.root.findByProps({className:"sf-session-logout"}).props.onClick());
+   assert.equal(reauth,1);assert.equal(logout,1);
+  }finally{if(view)act(()=>view.unmount());}
+ }
 });

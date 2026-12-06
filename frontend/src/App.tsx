@@ -156,6 +156,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [yuketangScopeJumpRequest,setYuketangScopeJumpRequest]=useState(0);
   const [courseLogsOpen,setCourseLogsOpen]=useState(false);
   const [platformLoginExpanded,setPlatformLoginExpanded]=useState<Record<Platform,boolean>>(readPlatformLoginExpanded);
+  const [platformAccountIntent,setPlatformAccountIntent]=useState<"reauth"|"logout">("reauth");
   useEffect(()=>{
     try{window.localStorage.setItem(PLATFORM_LOGIN_EXPANDED_KEY,JSON.stringify(platformLoginExpanded));}
     catch{/* Local visual preference only. */}
@@ -499,6 +500,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   }
 
   function openPlatformAccount(platform:Platform){
+    setPlatformAccountIntent("reauth");
     enterCourses(platform);
     setPlatformLoginExpanded(previous=>({...previous,[platform]:platforms[platform].status==="connected"}));
   }
@@ -589,10 +591,11 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         </div>
         :<div className="sf-platform-empty-layout">{renderCourses(platform)}</div>}
       <SettingsDialog open={platformLoginExpanded[platform]} dark={dark}
-        title="账号与连接" kicker={platformNames[platform]}
+        title={platformAccountIntent==="logout"?"退出登录":"重新登录 · 账号与连接"} kicker={platformNames[platform]}
         onClose={()=>setPlatformLoginExpanded(previous=>({...previous,[platform]:false}))}
         footer={<><span className="sf-course-settings-draft-note">登录会话由学序安全保存在本机。</span>
           <button type="button" className="primary" onClick={()=>setPlatformLoginExpanded(previous=>({...previous,[platform]:false}))}>完成</button></>}>
+        {platformAccountIntent==="logout"&&<p className="sf-muted" role="note">请使用下方对应平台的退出或清除学序凭据操作。确认完成前，当前登录状态不会改变。</p>}
         {accountContent}
       </SettingsDialog>
     </div>;
@@ -828,7 +831,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     selectedCourseId={activeSelectedCourse?.platform===platform?activeSelectedCourse.course_id:undefined}
     onQueryChange={value=>setCourseQueries(previous=>({...previous,[platform]:value}))}
     onSync={()=>void sync(platform,true)}
-    onOpenAccount={()=>setPlatformLoginExpanded(previous=>({...previous,[platform]:true}))}
+    onOpenAccount={()=>{setPlatformAccountIntent("reauth");setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));}}
+    onLogout={()=>{setPlatformAccountIntent("logout");setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));}}
     inspectCourse={inspectCourse}/>;
 
   const renderTasks=()=> <RuntimeTaskList loading={runtime.loading} tasks={runtime.tasks} courses={courses} events={activity} desktop={desktop} onRefresh={runtime.refresh} onInspect={inspectCourse}
