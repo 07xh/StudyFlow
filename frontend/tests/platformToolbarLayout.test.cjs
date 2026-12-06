@@ -13,7 +13,7 @@ test("platform toolbar keeps account and sync controls in one ordered row withou
   assert.ok(block.length>0);
   const account=block.indexOf("账号与连接"),sync=block.indexOf("同步课程列表");
   assert.ok(account>=0&&sync>account,"account and synchronization remain together");
-  assert.doesNotMatch(block,/平台设置|SlidersHorizontal/,"the obsolete platform-wide settings destination is removed");
+  assert.doesNotMatch(block,/平台设置|sf-platform-settings-action/,"the obsolete platform-wide settings destination is removed");
   assert.doesNotMatch(block,/打开课程列表/,"the platform landing already contains the course list");
   assert.match(block,/role="group" aria-label="平台操作"/);
   assert.ok(block.includes("<SlidersHorizontal size={15}/>"));
