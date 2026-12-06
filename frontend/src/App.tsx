@@ -153,7 +153,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   // editor; other platforms use the platform preset view.
   const [zhsCourseSettingsOpen,setZhsCourseSettingsOpen]=useState(false);
   const [yuketangCourseSettingsOpen,setYuketangCourseSettingsOpen]=useState(false);
-  const [yuketangScopeJumpRequest,setYuketangScopeJumpRequest]=useState(0);
   const [courseLogsOpen,setCourseLogsOpen]=useState(false);
   const [platformLoginExpanded,setPlatformLoginExpanded]=useState<Record<Platform,boolean>>(readPlatformLoginExpanded);
   const [platformAccountIntent,setPlatformAccountIntent]=useState<"reauth"|"logout">("reauth");
@@ -504,10 +503,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     enterCourses(platform);
     setPlatformLoginExpanded(previous=>({...previous,[platform]:platforms[platform].status==="connected"}));
   }
-  function openYuketangScopeFields(){
-    setYuketangScopeJumpRequest(previous=>previous+1);
-    openPlatformAccount("yuketang");
-  }
   function enterCourses(platform:Platform){
     setZhsCourseSettingsOpen(false);
     setYuketangCourseSettingsOpen(false);
@@ -550,10 +545,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       desktop={desktop} busy={Boolean(busy)}
       connected={platforms.yuketang.status==="connected"}
       onChange={updateConfiguration}
-      onSubmit={()=>void configureFromPanel()} onOpenScope={openYuketangScopeFields}
+      onSubmit={()=>void configureFromPanel()} mode={mode}
       onClear={()=>setClearDialogOpen(true)}/>;
     if(platform==="xuexitong")return <XuexitongLoginPanel desktop={desktop} mode={mode} onConnected={()=>{invalidatePlatform("xuexitong",true);void refresh();}}/>;
-    if(platform==="ucampus")return <UCampusLoginPanel desktop={desktop} onChanged={()=>{invalidatePlatform("ucampus",true);void refresh();}}/>;
+    if(platform==="ucampus")return <UCampusLoginPanel desktop={desktop} mode={mode} onChanged={()=>{invalidatePlatform("ucampus",true);void refresh();}}/>;
     return null;
   }
 
@@ -568,8 +563,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const state=platforms[platform];
     const accountContent=<>
       {renderPlatformLogin(platform,state.status!=="connected"?"auth":platformAccountIntent==="logout"?"logout":"reauth")}
-        {platform==="yuketang"&&<CollapsibleSection id="platform:yuketang:content" title="课堂范围与章节内容" defaultExpanded={false}
-          expandRequest={yuketangScopeJumpRequest}>
+        {platform==="yuketang"&&state.status==="connected"&&platformAccountIntent!=="logout"&&<CollapsibleSection id="platform:yuketang:content" title="课堂范围与章节内容" defaultExpanded={false}>
           <YuketangContentPanel config={config} videos={videos} desktop={desktop}
             busy={Boolean(busy)} connected={platforms.yuketang.status==="connected"}
             dirty={scopeDirty} hasSession={hasYuketangSession} hasSign={hasYuketangSign}

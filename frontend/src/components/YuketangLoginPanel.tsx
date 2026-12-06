@@ -1,5 +1,5 @@
 import {useState,type FormEvent} from "react";
-import {KeyRound,ShieldCheck,Trash2} from "lucide-react";
+import {ShieldCheck,Trash2} from "lucide-react";
 import type {Config} from "../bridge";
 import {yuketangScopeIssues} from "../yuketangScopeValidation";
 
@@ -16,11 +16,11 @@ type Props={
   connected:boolean;
   onChange:(field:FieldId,value:string)=>void;
   onSubmit:()=>void;
-  onOpenScope:()=>void;
+  mode?:"auth"|"reauth"|"logout";
   onClear:()=>void;
 };
 
-export function YuketangLoginPanel({config,desktop,busy,connected,onChange,onSubmit,onOpenScope,onClear}:Props){
+export function YuketangLoginPanel({config,desktop,busy,connected,onChange,onSubmit,onClear,mode="auth"}:Props){
   const [attempted,setAttempted]=useState(false);
   const issues=yuketangScopeIssues(config);
   function submit(event:FormEvent<HTMLFormElement>){
@@ -32,40 +32,50 @@ export function YuketangLoginPanel({config,desktop,busy,connected,onChange,onSub
     setAttempted(false);
     onSubmit();
   }
-  return <div className="sf-platform-login">
-    <div className="sf-login-panel-main">
-      <div className="sf-login-panel-heading">
-        <span className="sf-login-symbol"><KeyRound size={19}/></span>
-        <div><h4>会话凭据</h4>
-          <p>凭据保存到 Windows 凭据管理器</p>
-        </div>
-        <span className={connected?"sf-login-state connected":"sf-login-state"}>
-          <ShieldCheck size={14}/>{connected?"接口验证通过":"等待验证"}
-        </span>
-      </div>
-      <form className="sf-ykt-form" onSubmit={submit}>
-        {fields.map(field=><label key={field.id}>
+  if(mode==="logout")return <div className="sf-auth-actions">
+    <p className="sf-auth-hint">清除学序保存在本机的雨课堂会话。</p>
+    <button className="secondary" type="button" disabled={!desktop||busy} onClick={onClear}><Trash2 size={16}/>清除学序凭据</button>
+  </div>;
+  return <div className="sf-auth-form">
+    <div className="sf-auth-method-bar single"><span>会话凭据与课堂配置</span><small>{connected?"已连接":"当前支持方式"}</small></div>
+    <form className="sf-auth-content" onSubmit={submit}>
+      <div className="sf-auth-fields">
+        {fields.map(field=><label className="sf-auth-field" key={field.id}>
           <span>{field.label}</span>
-          <input type={field.secret?"password":"text"} required={field.required}
+          <input type="password" required={field.required} disabled={!desktop||busy}
             autoComplete="off" spellCheck={false} value={config[field.id]}
             onChange={event=>onChange(field.id,event.target.value)}/>
         </label>)}
-        {issues.length>0&&<div className={"sf-ykt-scope-prerequisite"+(attempted?" is-invalid":"")}
-          role={attempted?"alert":"status"}>
+        <div className="sf-auth-field-row">
+          <label className="sf-auth-field">课堂 ID
+            <input type="text" inputMode="numeric" value={config.classroom_id} disabled={!desktop||busy}
+              onChange={event=>onChange("classroom_id",event.target.value)}/>
+          </label>
+          <label className="sf-auth-field">学校 ID
+            <input type="text" inputMode="numeric" value={config.university_id} disabled={!desktop||busy}
+              onChange={event=>onChange("university_id",event.target.value)}/>
+          </label>
+        </div>
+        <details className="sf-auth-extra">
+          <summary>高级配置（可选签名）</summary>
+          <label className="sf-auth-field">课堂 Sign 签名
+            <input type="password" autoComplete="off" spellCheck={false} value={config.sign}
+              disabled={!desktop||busy} onChange={event=>onChange("sign",event.target.value)}/>
+          </label>
+        </details>
+        <p className="sf-auth-hint">凭据保存到 Windows 凭据管理器。</p>
+      </div>
+      <div className="sf-auth-actions">
+        {issues.length>0&&<div className="sf-auth-hint" role={attempted?"alert":"status"}>
           <strong>{attempted?"尚未保存：课堂信息不完整":"保存前需要补齐课堂信息"}</strong>
           <p>{issues.join("；")}。当前输入的 Session ID 和 CSRF Token 会保留。</p>
-          <button className="secondary" type="button" disabled={!desktop||busy}
-            onClick={onOpenScope}>前往填写课堂 ID、学校 ID</button>
         </div>}
-        <div className="sf-login-actions">
-          <button className="primary" type="submit" disabled={!desktop||busy}>
-            <ShieldCheck size={16}/>保存会话与课堂配置
-          </button>
-          <button className="secondary" type="button" disabled={!desktop||busy}
-            onClick={onClear}><Trash2 size={16}/>清除学序凭据</button>
-        </div>
-      </form>
-    </div>
-
+        <button className="primary sf-auth-main-action" type="submit" disabled={!desktop||busy}>
+          <ShieldCheck size={16}/>保存会话与课堂配置
+        </button>
+        {mode==="reauth"&&<button className="secondary" type="button" disabled={!desktop||busy}
+          onClick={onClear}><Trash2 size={16}/>清除学序凭据</button>}
+      </div>
+    </form>
   </div>;
 }

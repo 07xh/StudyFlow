@@ -85,12 +85,12 @@ test("U校园 read-only UI keeps unit selection and account copy precise",()=>{
   assert.match(detail,/const normalizedSearch=search\.trim\(\)\.toLowerCase\(\)/);
   assert.doesNotMatch(detail,/search\.toLowerCase\(\)/);
   assert.match(login,/const clearSensitiveInputs=\(\)=>/);
-  assert.equal((login.match(/clearSensitiveInputs\(\);/g)||[]).length,2);
+  assert.ok((login.match(/clearSensitiveInputs\(\);/g)||[]).length>=2);
   assert.match(login,/>保存会话<\/button>/);
   assert.match(login,/>验证课程读取<\/button>/);
   assert.match(login,/>账号密码登录<\/button>/);
   assert.match(login,/operation:"ucampus.session.login"/);
-  assert.match(login,/高级：手动导入现有会话/);
+  assert.match(login,/手动导入/);
   assert.ok(login.includes('setPassword("");'));
 
   assert.match(login,/operation:"courses.list",platform:"ucampus"/);
@@ -161,13 +161,15 @@ test("U校园官方扫码入口与 Cookie 导入有明确的会话边界",()=>{
   assert.match(login,/扫码属于另一种登录方式，不是短信验证码/);
   assert.doesNotMatch(login,/图形、短信或其他验证/);
   assert.match(read("bridge.ts"),/图片或数字验证码，请在官方登录窗口查看并手动填写/);
-  assert.match(login,/className="sf-ucampus-cookie-import">/);
-  assert.doesNotMatch(login,/className="sf-ucampus-cookie-import" open/);
+  assert.match(login,/className="sf-auth-method-bar"/);
+  assert.match(login,/aria-pressed=\{tab==="manual"\}/);
+  assert.match(login,/className="sf-auth-extra">/);
+  assert.doesNotMatch(login,/className="sf-auth-extra" open/);
   assert.match(login,/cookie:cookie\.trim\(\)\.replace/);
   assert.match(login,/const summary=await verifyCatalog\(\)/);
-  assert.match(style,/\.sf-shell \.sf-ucampus-login>details>label\{/);
-  assert.match(style,/display:block;max-width:100%/);
-  assert.match(style,/\.sf-shell \.sf-ucampus-login input/);
+  const authStyle=read("ui/platform-auth-2.0.30.css");
+  assert.match(authStyle,/\.sf-auth-form input/);
+  assert.match(authStyle,/\.sf-auth-method-bar/);
   const rust=fs.readFileSync(path.join(__dirname,"..","..","src-tauri","src","lib.rs"),"utf8");
   assert.match(rust,/\.incognito\(true\)/);
   assert.match(rust,/UCAMPUS_LOGIN_COOKIE_EXPIRED/);

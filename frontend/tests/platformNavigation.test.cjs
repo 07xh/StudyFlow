@@ -27,7 +27,7 @@ test("new dashboard keeps platform-owned login and task panels in the platform w
  const app=source("App.tsx");
  assert.match(app,/page==="platform-zhidao"&&renderPlatformDetail\("zhidao"\)/);
  assert.match(app,/page==="platform-yuketang"&&renderPlatformDetail\("yuketang"\)/);
- assert.match(app,/renderPlatformLogin\(platform\)/);
+ assert.match(app,/renderPlatformLogin\(platform,state\.status/);
  const landing=app.slice(app.indexOf("const renderPlatformDetail="),app.indexOf("async function configureFromPanel"));
  assert.match(landing,/<PlatformAuthView/);
   assert.match(landing,/<SettingsDialog open=/);

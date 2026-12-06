@@ -99,7 +99,7 @@ test("Zhidao QR dialog stays themed and platform-owned",()=>{
   const qr=read("src/ZhidaoQrDialog.tsx");
   assert.match(app,/ZhidaoQrDialog dark=\{dark\}/);
   assert.match(qr,/data-theme=\{dark\?"dark":"light"\}/);
-  assert.match(app,/if\(platform==="zhidao"\)return <><ZhidaoLoginPanel/);
+  assert.match(app,/if\(platform==="zhidao"\)return <>\{mode!=="logout"&&<ZhidaoLoginPanel/);
 });
 
 test("platform login is available inline before course selection and worker status stays distinct from course totals",()=>{

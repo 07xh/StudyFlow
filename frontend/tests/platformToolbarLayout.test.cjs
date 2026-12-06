@@ -35,7 +35,7 @@ test("platform account and classroom scope stay in a connection dialog; course p
   const landing=app.slice(app.indexOf("const renderPlatformDetail="),app.indexOf("async function configureFromPanel"));
   assert.match(app,/function openPlatformAccount\(platform:Platform\)/);
   assert.match(landing,/<SettingsDialog open=\{platformLoginExpanded\[platform\]\} dark=\{dark\}/);
-  assert.match(landing,/renderPlatformLogin\(platform\)/);
+  assert.match(landing,/renderPlatformLogin\(platform,state\.status/);
   assert.match(landing,/<YuketangContentPanel/);
   assert.match(landing,/id="platform:yuketang:content"/);
   assert.match(landing,/\{renderCourses\(platform\)\}/);

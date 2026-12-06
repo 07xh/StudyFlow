@@ -41,3 +41,9 @@
 .sf-auth-form .sf-auth-extra{border-top:1px solid var(--sf-border);padding-top:10px;font-size:13px;color:var(--sf-ink-2)}
 .sf-auth-extra summary{cursor:pointer}
 @media(max-width:780px){.sf-shell .sf-auth-stage{min-height:0;padding:16px 0 28px;align-items:flex-start}.sf-shell .sf-auth-card{padding:24px 18px 18px;border-radius:16px}.sf-auth-content{min-height:220px}}
+
+.sf-auth-field-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sf-auth-form .sf-auth-extra{border-top:1px solid var(--sf-border);padding-top:10px}
+.sf-auth-form .sf-auth-extra[open] summary{margin-bottom:10px}
+.sf-auth-form .sf-auth-content form{min-width:0}
+@media(max-width:780px){.sf-auth-field-row{grid-template-columns:1fr}}
