@@ -34,6 +34,7 @@ test("U校园 read-only progress panel replaces local practice UI",()=>{
   const synthetic=read("components/UCampusFabricatedPanel.tsx");
   const bridge=read("bridge.ts");
   assert.ok(app.includes("<UCampusProgressVerifyPanel course={course} desktop={desktop}/>"));
+  assert.doesNotMatch(app,/UCampusFabricatedPanel/,"experimental simulated events must not appear in the read-only course workspace");
   assert.doesNotMatch(app,/UCampusHeartbeatPanel/);
   assert.match(panel,/aria-label="U校园服务器只读核验"/);
   assert.match(panel,/只读 · 不发送学习事件/);
