@@ -14,9 +14,11 @@ test("Xuexitong runtime has dedicated, responsive, shell-scoped styles",()=>{
   const component=fs.readFileSync(componentPath,"utf8");
   const css=fs.readFileSync(cssPath,"utf8");
   assert.match(component,/import "\.\/XuexitongHeartbeatPanel\.css"/);
-  assert.match(component,/sf-platform-settings-view sf-xxt-runtime/);
-  for(const selector of [".sf-settings-row",".sf-actions",".sf-stat-grid",".sf-task-table",".sf-xxt-table-scroll",".sf-xxt-log"]){
-    assert.ok(css.includes(".sf-shell .sf-xxt-runtime "+selector),selector+" must be scoped to Xuexitong");
+  assert.match(component,/sf-platform-settings-view sf-xxt-runtime sf-execution-panel/);
+  assert.match(component,/sf-execution-header/);
+  assert.match(component,/sf-execution-status/);
+  for(const selector of [".sf-settings-row",".sf-execution-actions",".sf-stat-grid",".sf-task-table",".sf-xxt-table-scroll",".sf-xxt-log"]){
+    assert.ok(css.includes(".sf-shell .sf-execution-panel.sf-xxt-runtime "+selector),selector+" must be scoped to Xuexitong");
   }
   assert.match(css,/@media\(max-width:850px\)/);
   assert.match(css,/@media\(max-width:620px\)/);
@@ -64,4 +66,14 @@ test("Xuexitong empty course avoids a blank table and live tasks retain columns"
   }finally{
     if(view)await act(async()=>{view.unmount();});
   }
+});
+
+
+test("UCampus read-only verifier uses the same 2.0.30 execution surface without a runner",()=>{
+  const component=read("components/UCampusProgressVerifyPanel.tsx");
+  assert.match(component,/sf-platform-settings-view sf-xxt-runtime sf-execution-panel/);
+  assert.match(component,/sf-execution-header/);
+  assert.match(component,/只读模式/);
+  assert.match(component,/核验服务器进度/);
+  assert.doesNotMatch(component,/heartbeat\.start|sf-actions/);
 });

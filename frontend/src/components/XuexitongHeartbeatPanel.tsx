@@ -2,6 +2,7 @@
 // 通过 frontend/src/bridge.ts 的 IPC 访问 Tauri 长驻 Python Sidecar。
 // 本组件只显示本地任务与服务器返回值，不把本地申报计为平台已完成。
 import {useCallback,useEffect,useRef,useState} from "react";
+import {Activity} from "lucide-react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
 import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
@@ -220,6 +221,9 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const tasks=currentStatus?.tasks||[];
   const queue=currentStatus?.queue;
   const controls=currentStatus?.queue_controls;
+  const executionStatus=statusError?"状态待核实":!currentStatus?"状态未读取":
+    running?(paused?"已暂停":"运行中"):tasks.length?"最近任务已结束":"待命";
+  const executionTone=statusError?" is-warning":running&&!paused?" is-running":"";
 
   const parameterFields=(<div className="sf-settings-row sf-course-inline-fields">
       <label>速度
@@ -247,8 +251,21 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
       </label>
     </div>);
 
-  return <section className="sf-platform-settings-view sf-xxt-runtime" aria-label="学习通本地心跳任务">
-    <p className="sf-hint">
+  return <section className="sf-platform-settings-view sf-xxt-runtime sf-execution-panel" aria-label="学习通本地心跳任务">
+    <header className="sf-execution-header">
+      <div className="sf-execution-title">
+        <span className="sf-execution-mark" aria-hidden="true"><Activity size={16}/></span>
+        <div className="sf-execution-title-copy">
+          <h3>学习通任务执行</h3>
+          <p>本地执行记录与学习通返回状态分开展示</p>
+        </div>
+      </div>
+      <span className={"sf-execution-status"+executionTone}>
+        <span className="sf-execution-status-dot" aria-hidden="true"/>
+        {executionStatus}
+      </span>
+    </header>
+    <p className="sf-execution-notice">
       本地计时不代表学习通已确认完成。运行章节数来自执行器实时状态，排队任务不会算作正在运行；启动前读取最新预设，仅主动修改的参数会同步保存。
     </p>
 
@@ -330,16 +347,16 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
       {parameterFields}
     </section>}
 
-    <div className="sf-actions actions">
-      <button type="button" className="primary" disabled={busy||!desktop||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>开始</button>
-      <button type="button" className="secondary" disabled={busy||!desktop||!controls?.pause} onClick={()=>void control("pause")}>暂停</button>
-      <button type="button" className="secondary" disabled={busy||!desktop||!controls?.resume} onClick={()=>void control("resume")}>继续</button>
-      <button type="button" className="secondary" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}>停止</button>
-      <button type="button" className="secondary" disabled={busy} onClick={()=>void refresh()}>刷新</button>
+    <div className="sf-execution-actions">
+      <button type="button" className="sf-btn-primary sf-execution-button" disabled={busy||!desktop||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>开始</button>
+      <button type="button" className="sf-btn-ghost sf-execution-button" disabled={busy||!desktop||!controls?.pause} onClick={()=>void control("pause")}>暂停</button>
+      <button type="button" className="sf-btn-ghost sf-execution-button" disabled={busy||!desktop||!controls?.resume} onClick={()=>void control("resume")}>继续</button>
+      <button type="button" className="sf-btn-ghost sf-execution-button" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}>停止</button>
+      <button type="button" className="sf-btn-ghost sf-execution-button" disabled={busy} onClick={()=>void refresh()}>刷新</button>
     </div>
 
-    {message?<p className="sf-message">{message}</p>:null}
-    {statusError?<p role="alert">后台状态待核实，已隐藏过期数据；请刷新后操作。{statusError}</p>:null}
+    {message?<p className="sf-execution-note">{message}</p>:null}
+    {statusError?<p role="alert" className="sf-execution-feedback is-warning">后台状态待核实，已隐藏过期数据；请刷新后操作。{statusError}</p>:null}
 
     <h4 className="sf-xxt-section-heading">运行概览</h4>
     <dl className="sf-stat-grid">
