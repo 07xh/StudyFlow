@@ -146,7 +146,8 @@ test("U校园官方扫码入口与 Cookie 导入有明确的会话边界",()=>{
   assert.match(login,/openOfficial\(event,"qr"\)/);
   assert.match(login,/>官方扫码页<\/a>/);
   assert.match(login,/>系统浏览器备用<\/a>/);
-  assert.match(login,/高级配置（可选令牌与版本）/);
+  assert.match(login,/高级配置（可选令牌）/);
+  assert.match(login,/aria-label="U校园会话版本"/);
   assert.match(login,/\("ucampus_login_window_import",\{mode:embeddedMode\}\)/);
   assert.match(login,/尚未检测到有效会话，请完成官方登录后再导入/);
   const native=fs.readFileSync(path.join(__dirname,"..","..","src-tauri","src","lib.rs"),"utf8");

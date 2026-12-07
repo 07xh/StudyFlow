@@ -13,7 +13,7 @@ test("course workspace has one compact content heading and a back action",()=>{
  assert.match(workspace,/<h2 title=\{course.title\}>\{course.title\}<\/h2>/);
  assert.match(workspace,/sf-course-context-meta/);
  assert.match(workspace,/sf-course-evidence-chip is-\"\+metric\.status/);
- assert.match(workspace,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{null\}/);
+ assert.match(workspace,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{sentPct\}/);
  assert.match(workspace,/className="secondary sf-course-back"/);
  assert.doesNotMatch(workspace,/sf-course-playback-heading/);
  assert.match(css,/\.sf-course-context\{display:flex/);

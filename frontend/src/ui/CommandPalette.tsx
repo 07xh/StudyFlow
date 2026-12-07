@@ -67,7 +67,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, items, onC
             aria-activedescendant={filtered[focusIdx] ? listId+"-option-"+focusIdx : undefined}
             aria-expanded="true" value={query}
             onChange={(e) => { setQuery(e.target.value); setFocusIdx(0); }}
-            placeholder="搜索当前平台课程、功能或界面偏好…"/>
+            placeholder="搜索课程、功能或批量操作…"/>
           <button type="button" onClick={onClose} className="sf-command-escape" aria-label="关闭快捷指令面板">Esc</button>
         </div>
         <div id={listId} className="sf-command-results" role="listbox" aria-label="快捷指令结果">

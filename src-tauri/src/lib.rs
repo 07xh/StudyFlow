@@ -773,7 +773,7 @@ async fn ucampus_login_window_import(app: tauri::AppHandle, mode: Option<String>
             "UCAMPUS_LOGIN_COOKIE_MISSING" }.to_string())
     }).await.map_err(|_| "UCAMPUS_LOGIN_COOKIE_UNAVAILABLE".to_string())??;
     // No JWT/Cookie is sent to the frontend. It is forwarded solely to the
-    // already validated local sidecar which persists into Credential Manager.
+    // already validated local sidecar which persists the session using current-user DPAPI.
     let request = serde_json::json!({
         "id": uuid::Uuid::new_v4().to_string(), "version": 1,
         "operation": "ucampus.session.configure",

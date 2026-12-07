@@ -89,7 +89,8 @@ function legacyStatus(platform){
  const errors=[];
  try{
   for(const width of [1280,720]){
-   const context=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:1.25,
+   const height=width===1280?720:900;
+   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1.5,
      colorScheme:'light',reducedMotion:'reduce'});
    await context.addInitScript(()=>{
      const testPlatforms=[
@@ -112,7 +113,13 @@ function legacyStatus(platform){
        const platform=testPlatforms.find(item=>item.key===req.platform);
        switch(req.operation){
          case 'platform.status':return testPlatforms.map(item=>({platform:item.key,connected:true,message:'视觉验收样例'}));
-         case 'courses.list':return platform?[syntheticCourse(platform)]:[];
+         case 'courses.list':{
+           if(!platform)return [];
+           const first=syntheticCourse(platform);
+           return platform.key==='ucampus'?[first,...Array.from({length:20},(_,i)=>({
+             ...first,course_id:'uc-visual-extra-'+i,title:'长课程目录验收样例 '+i
+           }))]:[first];
+         }
          case 'ping':return {ok:true};
          case 'updates.check':return {release:null};
          case 'updates.changelog':return {entries:[]};
@@ -184,6 +191,16 @@ function legacyStatus(platform){
    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
    await page.waitForSelector('.sf-workspace-header');
    await page.waitForFunction(()=>document.querySelector('.sf-platform-nav')!==null);
+   await page.keyboard.press('Control+k');
+   const palette=page.getByRole('dialog',{name:'快捷指令面板'});
+   await palette.getByRole('combobox').fill('全平台连接检测');
+   await palette.getByRole('option',{name:/全平台连接检测/}).click();
+   await palette.waitFor({state:'detached'});
+   await page.keyboard.press('Control+k');
+   await palette.getByRole('combobox').fill('视觉验收样例 · U校园');
+   await palette.getByRole('option',{name:/视觉验收样例 · U校园/}).click();
+   await page.locator('.sf-course-workspace').getByRole('heading',{name:'视觉验收样例 · U校园',exact:true}).waitFor();
+   await page.getByRole('button',{name:'总览与并发',exact:true}).click();
    for(const provider of platforms){
      const nav=page.locator('.sf-platform-nav').getByRole('button',{name:provider.label,exact:true});
      await nav.click();
@@ -204,7 +221,22 @@ function legacyStatus(platform){
      assert.equal(layout.vertical,'column');
      assert.ok(layout.actionTop>=layout.statusBottom+7&&layout.fits&&layout.nowrap&&layout.sameRow,
        provider.label+' session footer fits on two rows without button wrapping');
-     if(width>=1024)assert.ok(Math.abs(layout.paneWidth-276)<2,'Desktop master pane stays 276px wide');
+     if(width>=1024){
+       assert.ok(Math.abs(layout.paneWidth-276)<2,'Desktop master pane stays 276px wide');
+       const buttonBounds=await footer.getByRole('button',{name:'退出登录'}).boundingBox();
+       assert.ok(buttonBounds.y>=0&&buttonBounds.y+buttonBounds.height<=height,'Account actions remain visible at 720px height');
+       await page.locator('.sf-course-workspace').getByRole('heading',{name:provider.title,exact:true}).waitFor();
+       if(provider.key==='ucampus'){
+         const list=page.locator('.sf-master-course-groups');
+         assert.equal(await list.evaluate(e=>e.scrollHeight>e.clientHeight&&getComputedStyle(e).overflowY==='auto'),true);
+         await list.evaluate(e=>{e.scrollTop=e.scrollHeight;});
+         assert.ok(await list.evaluate(e=>e.scrollTop>0),'The long course list scrolls independently');
+         assert.deepEqual(await footer.getByRole('button',{name:'退出登录'}).boundingBox(),buttonBounds);
+         await list.evaluate(e=>{e.scrollTop=0;});
+       }
+     }else{
+       assert.equal(await page.locator('.sf-course-workspace').count(),0,'Narrow platform entry keeps the course list visible');
+     }
      await page.screenshot({animations:'disabled',path:path.join(output,'provider-session-'+provider.key+'-'+width+'.png')});
      const courseButton=page.getByRole('button',{name:'打开课程 '+provider.title,exact:true});
      await courseButton.waitFor({state:'visible',timeout:10000});
@@ -221,6 +253,9 @@ function legacyStatus(platform){
          assert.equal(await drawer.getByRole('button',{name:label,exact:true}).count(),1,
            'ZHS prototype control: '+label);
        assert.equal(await drawer.locator('input[type="range"]').count(),1,'ZHS request speed uses a range slider');
+       const presets=drawer.getByRole('group',{name:'参数快捷预设'});
+       await presets.getByRole('button',{name:'平衡效率',exact:true}).waitFor();
+       assert.equal(await presets.getByRole('button',{name:'平衡效率',exact:true}).getAttribute('aria-pressed'),'true');
        await page.screenshot({animations:'disabled',
          path:path.join(output,'course-parameters-zhidao-main-'+width+'.png')});
        assert.equal(await drawer.locator('.sf-settings-modal-navigation').count(),0,'ZHS settings use one continuous prototype drawer');
@@ -303,6 +338,6 @@ function legacyStatus(platform){
    assert.deepEqual(errors,[]);
    await context.close();
   }
-  console.log('Course parameter drawer browser checks passed: all four platforms at 1280px and 720px.');
+  console.log('Course parameter drawer browser checks passed: all four platforms at 1280×720 and 720×900, 150% scale.');
  }finally{await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

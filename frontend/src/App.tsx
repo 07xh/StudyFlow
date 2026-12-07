@@ -130,6 +130,12 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [busy,setBusy]=useState("");
   const [statusCheckFailed,setStatusCheckFailed]=useState(false);
   const [selectedCourse,setSelectedCourse]=useState<Course|null>(null);
+  const [xuexitongProgress,setXuexitongProgress]=useState<{courseId:string;percent:number}|null>(null);
+  const captureXuexitongProgress=useCallback((courseId:string,percent:number|null)=>{
+    setXuexitongProgress(previous=>percent===null
+      ?previous?.courseId===courseId?null:previous
+      :previous?.courseId===courseId&&previous.percent===percent?previous:{courseId,percent});
+  },[]);
   // One monitored course across the entire app, with explicit per-course off/on choices.
   // No session credentials or polling preferences are persisted on disk.
   const [autoVerify,setAutoVerify]=useState<{
@@ -155,6 +161,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [yuketangCourseSettingsOpen,setYuketangCourseSettingsOpen]=useState(false);
   const [courseLogsOpen,setCourseLogsOpen]=useState(false);
   const [platformLoginExpanded,setPlatformLoginExpanded]=useState<Record<Platform,boolean>>(readPlatformLoginExpanded);
+  const [yuketangScopeOpen,setYuketangScopeOpen]=useState(false);
   const [platformAccountIntent,setPlatformAccountIntent]=useState<"reauth"|"logout">("reauth");
   useEffect(()=>{
     try{window.localStorage.setItem(PLATFORM_LOGIN_EXPANDED_KEY,JSON.stringify(platformLoginExpanded));}
@@ -296,6 +303,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   }
 
   const courses=useMemo(()=>Object.values(platforms).flatMap(item=>item.courses),[platforms]);
+  const commandCourses=courses.filter(course=>!course.stale&&platforms[course.platform].status==="connected");
   const favoriteCourses=useMemo(()=>courses.filter(course=>
     !course.stale&&favoriteCourseIds.includes(favoriteCourseKey(course))
   ),[courses,favoriteCourseIds]);
@@ -495,6 +503,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   }
 
   function openPlatformAccount(platform:Platform){
+    if(platform==="yuketang")setYuketangScopeOpen(false);
     setPlatformAccountIntent("reauth");
     enterCourses(platform);
     setPlatformLoginExpanded(previous=>({...previous,[platform]:platforms[platform].status==="connected"}));
@@ -539,7 +548,13 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       desktop={desktop} busy={Boolean(busy)}
       onChange={updateConfiguration}
       onSubmit={()=>void configureFromPanel()} mode={mode}
-      onClear={()=>setClearDialogOpen(true)}/>;
+      onClear={()=>setClearDialogOpen(true)}
+      scopeOpen={yuketangScopeOpen} onScopeOpenChange={setYuketangScopeOpen}
+      scopeContent={mode==="reauth"?<YuketangContentPanel config={config} videos={videos} desktop={desktop}
+        busy={Boolean(busy)} connected={platforms.yuketang.status==="connected"}
+        dirty={scopeDirty} hasSession={hasYuketangSession} hasSign={hasYuketangSign}
+        onChange={updateConfiguration} onSave={()=>void saveYuketangScope()}
+        onShowVideos={()=>void showVideos()}/>:undefined}/>;
     if(platform==="xuexitong")return <XuexitongLoginPanel desktop={desktop} mode={mode} onConnected={()=>{invalidatePlatform("xuexitong",true);void refresh();}}/>;
     if(platform==="ucampus")return <UCampusLoginPanel desktop={desktop} mode={mode} onChanged={()=>{invalidatePlatform("ucampus",true);void refresh();}}/>;
     return null;
@@ -554,16 +569,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const definition=platformInfo(platform);
     if(!definition)return null;
     const state=platforms[platform];
-    const accountContent=<>
-      {renderPlatformLogin(platform,state.status!=="connected"?"auth":platformAccountIntent==="logout"?"logout":"reauth")}
-        {platform==="yuketang"&&state.status==="connected"&&platformAccountIntent!=="logout"&&<CollapsibleSection id="platform:yuketang:content" title="课堂范围与章节内容" defaultExpanded={false}>
-          <YuketangContentPanel config={config} videos={videos} desktop={desktop}
-            busy={Boolean(busy)} connected={platforms.yuketang.status==="connected"}
-            dirty={scopeDirty} hasSession={hasYuketangSession} hasSign={hasYuketangSign}
-            onChange={updateConfiguration} onSave={()=>void saveYuketangScope()}
-            onShowVideos={()=>void showVideos()}/>
-        </CollapsibleSection>}
-    </>;
+    const accountContent=renderPlatformLogin(platform,state.status!=="connected"?"auth":platformAccountIntent==="logout"?"logout":"reauth");
     // Only verified connections enter the course workspace.
     if(state.status!=="connected")return <PlatformAuthView key={platform} definition={definition}
       state={state} checking={busy==="status"} checkFailed={statusCheckFailed}
@@ -602,7 +608,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       configurationRevision.current++;
       setHasYuketangSession(true);setHasYuketangSign(Boolean(config.sign));setSignDirty(false);
       setConfig(previous=>({...previous,session_id:"",csrf_token:"",sign:""}));
-      recordEvent("雨课堂","保存登录会话","success","凭据已写入 Windows 凭据管理器");
+      recordEvent("雨课堂","保存登录会话","success","会话已使用 Windows DPAPI 加密并保存在本机");
       setScopeDirty(false);
       await refresh();
       setNotice("雨课堂会话已保存；连接验证通过后会自动同步真实课程。");
@@ -648,6 +654,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const showMastery=course.platform==="zhidao";
     const courseSummary=course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined;
     const metric=courseMetric(course,courseSummary);
+    const zhsRun=course.platform==="zhidao"?runtime.tasks.find(task=>task.runner==="zhs"&&
+      task.platform===course.platform&&task.courseId===course.course_id&&task.runId&&task.state==="running"&&!task.unavailable):undefined;
+    const sentPct=zhsRun?.localVideoPct??(course.platform==="xuexitong"&&xuexitongProgress?.courseId===course.course_id
+      ?xuexitongProgress.percent:null);
     const completedUnits=courseSummary?.complete&&!course.stale?courseSummary.completed:undefined;
     const totalUnits=courseSummary?.complete&&!course.stale?courseSummary.total:undefined;
     const progressTone=course.platform==="ucampus"?"readonly":metric.status==="cached"?"warn":"default";
@@ -707,8 +717,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           {!catalogOnly&&<button className="secondary" onClick={()=>{setCourseLogsOpen(false);openEngineTab("tasks");}}>运行任务</button>}
         </div>
       </div>
-      <div className="sf-course-progress-evidence" aria-label="当前课程服务器进度">
-        <DualTrackProgressBar confirmedPct={metric.percent} sentPct={null}
+      <div className="sf-course-progress-evidence" aria-label="当前课程进度">
+        <DualTrackProgressBar confirmedPct={metric.percent} sentPct={sentPct} sentLabel="当前资源本机进度"
           metricLabel={metric.label} lastSyncAt={metric.verifiedAt??undefined}
           completedUnits={completedUnits} totalUnits={totalUnits} tone={progressTone}/>
         <p className="sf-course-progress-note">{metric.detail}</p>
@@ -734,7 +744,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           </>:course.platform==="ucampus"?<>
             <UCampusProgressVerifyPanel course={course} desktop={desktop}/>
           </>:course.platform==="xuexitong"?<>
-            <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
+            <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen}
+              onRuntimePercent={captureXuexitongProgress} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
           </>:<>
             
             <YuketangTaskArea courses={platforms.yuketang.courses} view="player" detailMode
@@ -878,10 +889,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         ?runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable).length:null}
       currentPlatform={headerPlatform?platformNames[headerPlatform]:undefined}
       currentPlatformStatus={headerPlatform?platforms[headerPlatform].status:undefined}
-      courseOptions={headerPlatform&&platforms[headerPlatform].status==="connected"?platforms[headerPlatform].courses.filter(course=>!course.stale).map(course=>({id:course.course_id,title:course.title})):[]}
+      courseOptions={commandCourses.map(course=>({id:favoriteCourseKey(course),title:course.title,platform:course.platform}))}
       onCourseSelect={id=>{
-        if(!id)return;
-        const course=courses.find(course=>course.platform===headerPlatform&&course.course_id===id&&!course.stale);
+        const course=commandCourses.find(item=>favoriteCourseKey(item)===id);
         if(course)inspectCourse(course);
       }}>
       <TaskRecoveryPanel desktop={desktop} consentAccepted={consentAccepted}
@@ -956,7 +966,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       onCancel={()=>setClearLogsOpen(false)}/>
     <ConfirmDialog open={clearDialogOpen} dark={dark} danger busy={busy==="clear"}
       title="清除学序保存的雨课堂凭据？"
-      description="此操作将清除学序在 Windows 凭据管理器中保存的雨课堂登录会话。"
+      description="此操作将清除学序保存在本机的雨课堂登录会话。"
       warning="需要重新配置会话才能继续读取课程；不会删除原版雨课堂文件或课程记录。"
       confirmLabel="确认清除" cancelLabel="保留登录"
       onConfirm={()=>void clear()} onCancel={()=>setClearDialogOpen(false)}/>

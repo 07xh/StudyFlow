@@ -1,4 +1,5 @@
 import type {ConnectionStatus,Platform} from "../types";
+import {platformNames} from "../presentation";
 import type {ActivityEntry} from "../activity";
 import {useEffect,useState,type ReactNode,type Dispatch,type SetStateAction} from "react";
 import {
@@ -60,7 +61,7 @@ interface Props {
   runningVideoCount?:number|null;
   platformStatuses?:Record<Platform,ConnectionStatus>;
   currentPlatform?:string;
-  courseOptions?:{id:string;title:string}[];onCourseSelect?:(id:string)=>void;
+  courseOptions?:{id:string;title:string;platform:Platform}[];onCourseSelect?:(id:string)=>void;
   currentPlatformStatus?:ConnectionStatus;
 }
 export function AppShell({
@@ -95,7 +96,9 @@ export function AppShell({
     {id:"engine",category:"功能页面" as const,title:"运行与诊断",description:"查看状态概览、运行任务、执行记录和操作日志",onRun:()=>onNavigate("engine")},
     ...(onOpenQuestionBank?[{id:"questionbank",category:"功能页面" as const,title:"题库中心",description:"打开已有题库管理界面",onRun:onOpenQuestionBank}]:[]),
     {id:"settings",category:"功能页面",title:"应用设置",description:"打开系统设置页面",onRun:onOpenSettings},
-    ...(onCourseSelect?courseOptions.map(course=>({id:"course:"+course.id,category:"课程直达" as const,title:course.title,description:currentPlatform??"当前平台",onRun:()=>onCourseSelect(course.id)})):[]),
+    ...(onCourseSelect?courseOptions.map(course=>({id:"course:"+course.id,category:"课程直达" as const,title:course.title,description:platformNames[course.platform],onRun:()=>onCourseSelect(course.id)})):[]),
+    ...(desktop&&!refreshBusy?[{id:"connection-check",category:"批量操作" as const,
+      title:"全平台连接检测",description:"重新检测已接入平台的登录会话",onRun:onRefresh}]:[]),
     {id:"theme",category:"界面偏好",title:dark?"切换浅色主题":"切换深色主题",description:"改变应用外观",onRun:onThemeToggle}
   ];
 

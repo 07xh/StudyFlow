@@ -1,12 +1,21 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
-import {getLegacyStatus,stopLegacy,type LegacyTaskState,type ZhsQueueSnapshot,type YuketangLiveProgress} from './legacyPlayback';
+import {getLegacyStatus,stopLegacy,type LegacyTaskState,type LegacyTaskStatus,type ZhsQueueSnapshot,type YuketangLiveProgress} from './legacyPlayback';
 import {discardTaskRecovery,readTaskRecovery} from './taskRecovery';
 type LegacyPlatform = 'zhidao' | 'yuketang';
 import type {Runner} from './activity';
 export type ObservedSlot={id:string;name:string;kind:"video"|"resource";state:"running"|"preparing"|"paused"|"queued"};
 export type ObservedSlots={items:ObservedSlot[];capacity:number|null};
-export type RuntimeTask={runner:Runner;platform:LegacyPlatform;state:LegacyTaskState;courseId:string|null;runId:string|null;exitCode:number|null;unavailable?:boolean;slots?:ObservedSlots};
+export type RuntimeTask={runner:Runner;platform:LegacyPlatform;state:LegacyTaskState;courseId:string|null;runId:string|null;exitCode:number|null;unavailable?:boolean;slots?:ObservedSlots;localVideoPct?:number|null};
+/** A course header can show one current video sample, never an estimate across lanes. */
+export function observedZhsVideoPercent(status:LegacyTaskStatus):number|null{
+ if(status.platform!=="zhidao"||status.state!=="running"||!status.run_id||!status.course_id||status.zhs_stale)return null;
+ const queue=status.zhs_queue;
+ if(queue&&(queue.stale||!Array.isArray(queue.tasks)))return null;
+ const videos=queue?.tasks.filter(task=>task.kind==="video"&&task.state==="running"&&!task.stale);
+ const percent=videos?videos.length===1?videos[0].percent:null:status.zhs_progress?.video_segment_percent;
+ return typeof percent==="number"&&Number.isFinite(percent)&&percent>=0&&percent<=100?percent:null;
+}
 export function observeZhsSlots(queue:ZhsQueueSnapshot|null|undefined):ObservedSlots|undefined{
  if(!queue||queue.stale||!Array.isArray(queue.tasks))return undefined;
  return {capacity:Number.isInteger(queue.concurrency)&&queue.concurrency>0?queue.concurrency:null,
@@ -34,7 +43,8 @@ function sameRuntimeTask(left:RuntimeTask,right:RuntimeTask):boolean{
  return left.runner===right.runner && left.platform===right.platform &&
    left.state===right.state && left.courseId===right.courseId &&
    left.runId===right.runId && left.exitCode===right.exitCode &&
-   Boolean(left.unavailable)===Boolean(right.unavailable) && JSON.stringify(left.slots)===JSON.stringify(right.slots);
+   Boolean(left.unavailable)===Boolean(right.unavailable) && left.localVideoPct===right.localVideoPct &&
+   JSON.stringify(left.slots)===JSON.stringify(right.slots);
 }
 function upsertRuntimeTask(previous:RuntimeTask[], next:RuntimeTask):RuntimeTask[]{
  const current=previous.find(task=>task.runner===next.runner);
@@ -91,6 +101,7 @@ export function useRuntimeTasks(desktop:boolean){
     const next:RuntimeTask='courseKey' in value
       ?{runner,platform,state:value.state,courseId:value.courseKey,runId:value.runId,exitCode:value.exitCode}
       :{runner,platform,state:value.state,courseId:value.course_id,runId:value.run_id??null,exitCode:value.exit_code,
+        ...(runner==="zhs"?{localVideoPct:observedZhsVideoPercent(value)}:{}),
         ...(runner==="zhs"&&value.state==="running"&&value.run_id&&value.zhs_queue?{slots:observeZhsSlots(value.zhs_queue)}:{})};
     publish(next);
    }catch{

@@ -48,8 +48,9 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
-export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false}:{
+export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent}:{
   course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;dark?:boolean;
+  onRuntimePercent?:(courseId:string,percent:number|null)=>void;
 }){
   const [speed,setSpeed]=useState(1);
   const [jobs,setJobs]=useState(2);
@@ -165,6 +166,14 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     &&Number.isInteger(jobs)&&jobs>=1&&jobs<=4;
   // Do not expose controls for a previous course during navigation.
   const currentStatus=status?.course_key===course.course_id?status:null;
+  const activeReports=desktop&&onRuntimePercent&&currentStatus?.ok&&currentStatus.running&&!currentStatus.paused&&currentStatus.run_id
+    ?currentStatus.tasks.filter(task=>task.state==="running"&&task.course_key===course.course_id&&task.run_id===currentStatus.run_id)
+    :[];
+  const reportedPercent=activeReports.length===1&&activeReports[0].sent_count>0?localPercent(activeReports[0]):null;
+  useEffect(()=>{
+    onRuntimePercent?.(course.course_id,reportedPercent);
+  },[course.course_id,onRuntimePercent,reportedPercent]);
+  useEffect(()=>()=>onRuntimePercent?.(course.course_id,null),[course.course_id,onRuntimePercent]);
   const control=async(action:"start"|"pause"|"resume"|"stop")=>{
     if(busy||!desktop)return;
     const actionCourse=course.course_id;

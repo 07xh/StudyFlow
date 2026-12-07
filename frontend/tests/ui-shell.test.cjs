@@ -50,7 +50,7 @@ test("dashboard only shows real course and server-verified live progress", () =>
   assert.match(app,/course\.progress_evidence==="server_verified"/);
   assert.match(app,/verified_at/);
   assert.match(app,/const metric=courseMetric\(course,courseSummary\)/);
-  assert.match(app,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{null\}/);
+  assert.match(app,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{sentPct\}/);
   assert.doesNotMatch(app,/62%|8 门|5 门|3 门|\*\*\*\*1234/);
   assert.doesNotMatch(app,/studyflow-footer|让学习井然有序/);
 });
@@ -115,7 +115,7 @@ test("platform login is available inline before course selection and worker stat
   assert.ok(start>=0&&end>start);
   assert.match(detail,/<PlatformAuthView/);
   assert.match(detail,/<SettingsDialog open=/);
-  assert.match(detail,/<YuketangContentPanel/);
+  assert.match(app,/scopeContent=\{mode==="reauth"\?<YuketangContentPanel/);
   assert.match(detail,/renderCourses\(platform\)/);
   assert.doesNotMatch(detail,/<RuntimeTaskList/,"Platform landing must not mount a second task manager");
   assert.doesNotMatch(app,/platform-settings|renderPlatformSettings/);

@@ -25,8 +25,9 @@ test('a hanging official-player request cannot freeze ZHS or YKT status polling'
    getLegacyStatus:async platform=>{
     if(platform==='zhidao'){
      zhsReads++;
-     return {state:'running',course_id:'course-zhs',
-       run_id:'zhs-'+zhsReads,exit_code:null};
+     return {platform,state:'running',course_id:'course-zhs',
+       run_id:'zhs-1',exit_code:null,zhs_stale:zhsReads===3,
+       zhs_progress:{video_segment_percent:zhsReads===1?0:34}};
     }
     yktReads++;
     return {state:'running',course_id:'class-ykt',
@@ -49,14 +50,17 @@ test('a hanging official-player request cannot freeze ZHS or YKT status polling'
   assert.equal(yktReads,1);
   assert.equal(current.loading,false,'successful providers must render without waiting for hung IPC');
   assert.equal(current.tasks.find(t=>t.runner==='zhs').runId,'zhs-1');
+  assert.equal(current.tasks.find(t=>t.runner==='zhs').localVideoPct,0);
   assert.equal(current.tasks.find(t=>t.runner==='yuketang').runId,'ykt-1');
 
   await act(async()=>{interval();});
+  assert.equal(current.tasks.find(t=>t.runner==='zhs').localVideoPct,34,'fresh samples update the same run');
   await act(async()=>{interval();});
   assert.equal(officialReads,1,'never overlap requests for the same blocked provider');
   assert.equal(zhsReads,3,'other providers still refresh independently');
   assert.equal(yktReads,3);
-  assert.equal(current.tasks.find(t=>t.runner==='zhs').runId,'zhs-3');
+  assert.equal(current.tasks.find(t=>t.runner==='zhs').runId,'zhs-1');
+  assert.equal(current.tasks.find(t=>t.runner==='zhs').localVideoPct,null,'expired samples cannot appear in the course header');
 
   await act(async()=>{official.resolve({state:'idle',courseKey:null,runId:null,exitCode:null});});
   await act(async()=>{interval();});

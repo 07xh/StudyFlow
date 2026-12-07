@@ -33,8 +33,8 @@ test("new dashboard keeps platform-owned login and task panels in the platform w
   assert.match(landing,/<SettingsDialog open=/);
  assert.match(landing,/platformLoginExpanded\[platform\]/);
  assert.match(landing,/onClose=\{\(\)=>setPlatformLoginExpanded/);
- assert.match(landing,/<YuketangContentPanel/);
- assert.match(landing,/id="platform:yuketang:content"/);
+ assert.match(app,/scopeContent=\{mode==="reauth"\?<YuketangContentPanel/);
+ assert.match(landing,/\{accountContent\}/);
  assert.match(landing,/\{renderCourses\(platform\)\}/);
  assert.match(landing,/selected\?renderCourseWorkspace\(selected\):/);
  assert.doesNotMatch(app,/platform-settings|renderPlatformSettings|sf-platform-settings-page/);
@@ -119,9 +119,9 @@ test("course details use one workspace and keep verified progress inside it",()=
  assert.match(app,/renderCourseWorkspace/);
  assert.doesNotMatch(app,/sf-course-total-progress/);
  assert.match(app,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
- assert.match(app,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{null\}/);
+ assert.match(app,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{sentPct\}/);
  assert.doesNotMatch(app,/hideCourseContext|currentCourseTitle=|courseProgress=/);
- assert.match(app,/courseOptions=\{headerPlatform&&platforms\[headerPlatform\]\.status==="connected"\?platforms\[headerPlatform\]\.courses\.filter/);
+  assert.match(app,/const commandCourses=courses\.filter\(course=>!course\.stale&&platforms\[course\.platform\]\.status==="connected"\)/);
  assert.doesNotMatch(app,/headerTitle=\{workspaceCourse\?"课程详情":undefined\}/);
  assert.match(app,/activeSelectedCourse/);
  assert.match(app,/<ZhidaoActivityPanel embedded events=/);

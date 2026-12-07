@@ -48,8 +48,8 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
   };
   return <div className="sf-auth-form" aria-label="学习通账号与连接">
     {mode!=="logout"?<>
-      <div className="sf-auth-method-bar single"><span>Cookie 会话登录</span><small>当前支持方式</small></div>
-      <div className="sf-auth-content">
+      <div className="sf-auth-method-bar single">Cookie 会话登录</div>
+      <form className="sf-auth-content" onSubmit={event=>{event.preventDefault();void save();}}>
         <div className="sf-auth-fields">
           <label className="sf-auth-field" htmlFor="xuexitong-session-cookie">学习通 Cookie <small>需包含 _uid 或 UID</small></label>
           <AuthSecretInput id="xuexitong-session-cookie" type="password" autoComplete="off" spellCheck={false}
@@ -59,12 +59,12 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
         </div>
         <div className="sf-auth-actions">
           {message&&<p className="sf-auth-hint" role="status">{message}</p>}
-          <button className="primary sf-auth-main-action" type="button" disabled={!desktop||busy||!cookie.trim()} onClick={()=>void save()}>
+          <button className="primary sf-auth-main-action" type="submit" disabled={!desktop||busy||!cookie.trim()}>
             {busy?"处理中…":"保存并连接"}
           </button>
           {mode==="reauth"&&<button type="button" className="secondary" disabled={!desktop||busy} onClick={()=>void clear()}>退出并清除</button>}
         </div>
-      </div>
+      </form>
     </>:<div className="sf-auth-actions">
       <button type="button" className="secondary" disabled={!desktop||busy} onClick={()=>void clear()}>退出并清除</button>
       {message&&<p role="status">{message}</p>}

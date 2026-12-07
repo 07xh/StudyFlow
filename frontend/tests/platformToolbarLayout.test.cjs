@@ -36,8 +36,8 @@ test("platform account and classroom scope stay in a connection dialog; course p
   assert.match(app,/function openPlatformAccount\(platform:Platform\)/);
   assert.match(landing,/<SettingsDialog open=\{platformLoginExpanded\[platform\]\} dark=\{dark\}/);
   assert.match(landing,/renderPlatformLogin\(platform,state\.status/);
-  assert.match(landing,/<YuketangContentPanel/);
-  assert.match(landing,/id="platform:yuketang:content"/);
+  assert.match(app,/scopeContent=\{mode==="reauth"\?<YuketangContentPanel/);
+  assert.match(landing,/\{accountContent\}/);
   assert.match(landing,/\{renderCourses\(platform\)\}/);
   assert.match(landing,/selected\?renderCourseWorkspace\(selected\):/);
   assert.doesNotMatch(landing,/sf-platform-settings-action|>平台设置</);

@@ -9,7 +9,7 @@ test("platform account and course parameters use their owning workspace; no lega
  assert.match(app,/function openPlatformAccount\(platform:Platform\)/);
  assert.match(app,/<PlatformAuthView/);
   assert.match(app,/<SettingsDialog open=\{platformLoginExpanded\[platform\]\}/);
- assert.match(app,/id="platform:yuketang:content"/);
+ assert.match(app,/scopeContent=\{mode==="reauth"\?<YuketangContentPanel/);
  assert.match(app,/className="secondary sf-course-settings-action"/);
  assert.doesNotMatch(app,/sf-course-platform-settings-action/);
 });

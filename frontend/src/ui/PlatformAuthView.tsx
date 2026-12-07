@@ -43,8 +43,8 @@ export function PlatformAuthView({definition,state,checking,checkFailed,desktop,
       <div className="sf-auth-body">{children}</div>
       {feedback&&<p className={"sf-auth-feedback is-"+phase} role="status"
         title={phase==="failed"?state.message:undefined}>{feedback}</p>}
-      <footer className="sf-auth-footer"><ShieldCheck size={15}/><span>{storageNotes[definition.id]}</span>
-        <button type="button" className="sf-auth-retry" disabled={!desktop||checking} onClick={onRetry}><RefreshCw size={13}/>重新检测</button>
+      <footer className="sf-auth-footer"><ShieldCheck size={15} aria-hidden="true"/><span>{storageNotes[definition.id]}</span>
+        <button type="button" className="sf-auth-retry" disabled={!desktop||checking} onClick={onRetry}><RefreshCw size={13} aria-hidden="true"/>重新检测</button>
       </footer>
     </section>
   </div>;

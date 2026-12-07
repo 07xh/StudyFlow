@@ -1,10 +1,19 @@
 import {useCallback,useEffect,useId,useMemo,useRef,useState,type ReactNode} from "react";
 import {RefreshCw,Save,SlidersHorizontal} from "lucide-react";
+import {CourseParameterPresets} from "../ui/CourseParameterPresets";
 import {SettingsDialog} from "../ui/SettingsDialog";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail} from "../bridge";
 import {originalZhsDefaults,validateZhsOptions,validateZhsStoredOptions,
   type OriginalZhsOptions,type ZhsStoredOptions} from "../legacyPlayback";
 import type {TaskRecorder} from "../activity";
+
+const zhsPresets=[
+  {id:"safe",label:"保守稳妥",description:"1× 倍速、单路执行",values:{speed:1,speed_cap:1,concurrency:1,parallel_mode:"chapters"}},
+  {id:"balanced",label:"平衡效率",description:"默认倍速和跨章节并发",values:{
+    speed:originalZhsDefaults.speed,speed_cap:originalZhsDefaults.speed_cap,
+    concurrency:originalZhsDefaults.concurrency,parallel_mode:originalZhsDefaults.parallel_mode
+  }}
+] as const;
 
 type ScopeMode="all"|"selected";
 type ResourceMode="all"|"video"|"reading";
@@ -62,6 +71,9 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
   const scopeDirty=JSON.stringify(scopeDraft)!==JSON.stringify(savedScope);
   const dirty=saved!==null&&(JSON.stringify(options)!==JSON.stringify(saved)||scopeDirty);
   const valid=validateZhsStoredOptions(options);
+  const activePreset=zhsPresets.find(({values})=>options.speed===values.speed&&
+    options.speed_cap===values.speed_cap&&(options.concurrency??2)===values.concurrency&&
+    (options.parallel_mode??"chapters")===values.parallel_mode);
   const selectedScopeUnavailable=loadState==="ready"&&scopeMode==="selected"&&
     (!items.length||!selectedIds.length||!selectedIds.every(id=>idsAvailable.has(id)));
 
@@ -282,6 +294,16 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
               {loadState==="ready"?"本机参数已加载":loadState==="loading"?"正在读取":"读取失败"}
             </span>
           </div>
+
+          <CourseParameterPresets
+            presets={[...zhsPresets,{id:"custom",label:"自定义",description:"当前执行参数与预设不同",disabled:true}]}
+            activeId={activePreset?.id??"custom"}
+            disabled={!desktop||busy||loadState!=="ready"||loadedFor!==courseId}
+            description="套用倍速与并发参数，保存后生效。"
+            onSelect={id=>{
+              const preset=zhsPresets.find(item=>item.id===id);
+              if(preset)setOptions(previous=>({...previous,...preset.values}));
+            }}/>
 
           <>
             <div>

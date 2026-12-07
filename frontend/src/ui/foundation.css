@@ -955,7 +955,7 @@
 .sf-shell .sf-history-list strong,.sf-shell .sf-history-list span{display:block}
 .sf-shell .sf-history-list p{font-size:12px;line-height:1.5;overflow-wrap:anywhere;margin:6px 0}
 .sf-shell .sf-fold-body>.settings-card{border:0;background:transparent;box-shadow:none;padding:8px 2px;margin:0}
-.sf-shell .sf-destructive-action{color:var(--danger,#e98a8a)}
+.sf-shell .sf-destructive-action{color:var(--sf-danger)}
 .sf-shell .main .sf-fold-toggle strong{font-size:14px}
 @media(max-width:800px){.sf-shell .sf-history-list article{flex-wrap:wrap}.sf-shell .sf-history-list article>time{flex-basis:100%}}
 

@@ -1,7 +1,7 @@
 """Real Xuexitong course, chapter and video task discovery.
 
 The adapter returns no preview courses. Authentication stays in Windows
-Credential Manager; video tokens are kept inside the packaged Python process.
+DPAPI session store; video tokens are kept inside the packaged Python process.
 """
 from __future__ import annotations
 

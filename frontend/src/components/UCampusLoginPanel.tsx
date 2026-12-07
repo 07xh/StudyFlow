@@ -240,6 +240,10 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
     setTab(next);setPassword("");setNotice("");
     if(next!=="manual")setVariant("ai");
   };
+  const chooseVariant=(next:"ai"|"classic")=>{
+    if(busy||embeddedBusy||variant===next)return;
+    setVariant(next);clearSensitiveInputs();setUrl("");setNotice("");
+  };
   return <div className="sf-auth-form" aria-label="U校园账号与连接">
     {mode!=="logout"&&<>
       <div className="sf-auth-method-bar" role="group" aria-label="U校园登录方式">
@@ -266,7 +270,7 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
             {embeddedMode?<button type="button" className="sf-auth-link" disabled={locked} onClick={()=>void closeEmbedded()}>关闭官方登录窗口</button>:
               <a className="sf-auth-link" href="https://uai.unipus.cn/" target="_blank" rel="noopener noreferrer" onClick={event=>openOfficial(event,"ai")}>系统浏览器备用</a>}
           </div>
-        </>:tab==="password"?<>
+        </>:tab==="password"?<form className="sf-auth-content" onSubmit={event=>{event.preventDefault();void login();}}>
           <div className="sf-auth-fields">
             <label className="sf-auth-field" htmlFor="ucampus-username">账号 / 手机号</label>
             <input id="ucampus-username" type="text" autoComplete="username" spellCheck={false}
@@ -279,11 +283,14 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
             <p className="sf-auth-hint">如触发图片或数字验证码，学序会自动打开官方登录窗口供手动验证。</p>
           </div>
           <div className="sf-auth-actions">
-            <button type="button" className="primary sf-auth-main-action" disabled={locked||!username.trim()||!password}
-              onClick={()=>void login()}>账号密码登录</button>
+            <button type="submit" className="primary sf-auth-main-action" disabled={locked||!username.trim()||!password}>账号密码登录</button>
           </div>
-        </>:<>
+        </form>:<form className="sf-auth-content" onSubmit={event=>{event.preventDefault();void save();}}>
           <div className="sf-auth-fields">
+            <div className="sf-auth-method-bar" role="group" aria-label="U校园会话版本">
+              <button type="button" aria-pressed={variant==="ai"} disabled={busy||embeddedBusy} onClick={()=>chooseVariant("ai")}>AI 版</button>
+              <button type="button" aria-pressed={variant==="classic"} disabled={busy||embeddedBusy} onClick={()=>chooseVariant("classic")}>普通版</button>
+            </div>
             {variant==="classic"&&<><label className="sf-auth-field" htmlFor="ucampus-catalog-url">普通版课程接口 URL</label><input id="ucampus-catalog-url" type="url" autoComplete="off" spellCheck={false}
       placeholder="https://u.unipus.cn/..." value={url}
       onChange={e=>setUrl(e.target.value)} disabled={!desktop||busy}/></>}
@@ -292,7 +299,7 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
       placeholder="粘贴含 jwt=... 的 Cookie" value={cookie}
       onChange={e=>setCookie(e.target.value)} disabled={!desktop||busy}/>
             <details className="sf-auth-extra">
-              <summary>高级配置（可选令牌与版本）</summary>
+              <summary>高级配置（可选令牌）</summary>
               <div className="sf-auth-fields">
                 {variant==="ai"&&<><label className="sf-auth-field" htmlFor="ucampus-catalog-url">课程接口 URL <small>留空用默认首页接口</small></label><input id="ucampus-catalog-url" type="url" autoComplete="off" spellCheck={false}
       placeholder="https://uai.unipus.cn/..." value={url}
@@ -312,10 +319,9 @@ export function UCampusLoginPanel({desktop,onChanged,mode="auth"}:{desktop:boole
             </details>
           </div>
           <div className="sf-auth-actions">
-            <button type="button" className="primary sf-auth-main-action" disabled={locked||(variant==="classic"&&!url.trim())||!cookie.trim()} onClick={()=>void save()}>保存并连接</button>
-            <button type="button" className="sf-auth-link" disabled={locked} onClick={()=>{setVariant(variant==="ai"?"classic":"ai");clearSensitiveInputs();setUrl("");}}>{variant==="ai"?"使用 U校园普通版（手动接口）":"切回 U校园 AI 版导入"}</button>
+            <button type="submit" className="primary sf-auth-main-action" disabled={locked||(variant==="classic"&&!url.trim())||!cookie.trim()}>保存并连接</button>
           </div>
-        </>}
+        </form>}
       </div>
     </>}
     {mode!=="auth"&&<div className="sf-auth-actions">

@@ -34,13 +34,17 @@ test('classroom scope saves in its own section without resending credentials or 
   const accountAction=view.root.findAllByType('button').find(n=>words(n)==='重新登录');
   assert.ok(accountAction,'Account controls are opened from the platform workspace');
   act(()=>accountAction.props.onClick());
+  const scopeTab=view.root.findAllByType('button').find(n=>words(n)==='课堂范围与章节内容');
+  assert.ok(scopeTab,'scope-only save has its own view in the account form');
+  act(()=>scopeTab.props.onClick());
+  assert.equal(view.root.findAllByType('input').filter(n=>n.props.value==='11').length,1);
   assert.equal(view.root.findAllByType('input').find(n=>n.props.value==='11').props.type,'text',
     'classroom scope is nested inside the account dialog');
   act(()=>view.root.findAllByType('input').find(n=>n.props.value==='11').props.onChange({target:{value:'33'}}));
   const button=label=>view.root.findAllByType('button').find(n=>words(n)===label);
   assert.equal(button('保存课堂范围').props.disabled,false);
   assert.equal(button('读取已配置课堂的章节视频').props.disabled,true);
-  await act(async()=>button('保存课堂范围').props.onClick());
+  await act(async()=>view.root.findByType('form').props.onSubmit({preventDefault(){}}));
   assert.deepEqual(writes,[{operation:'yuketang.scope.save',scope:{classroom_id:'33',university_id:'22'}}]);
   assert.equal(button('保存课堂范围').props.disabled,true);
   assert.equal(button('读取已配置课堂的章节视频').props.disabled,false);

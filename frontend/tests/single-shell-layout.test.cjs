@@ -78,7 +78,7 @@ test("each fold remembers its choice and keeps mounted content hidden rather tha
 test("selected course keeps progress evidence in its detail workspace without a duplicate global strip",()=>{
   const app=read("App.tsx");
   assert.match(app,/const metric=courseMetric\(course,courseSummary\)/);
-  assert.match(app,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{null\}/);
+  assert.match(app,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{sentPct\}/);
   assert.doesNotMatch(app,/hideCourseContext|currentCourseTitle=|courseProgress=|platformProgressOverview/);
   assert.doesNotMatch(app,/headerTitle=\{workspaceCourse\?"课程详情":undefined\}/);
   assert.match(app,/const scope="course:"\+course\.platform\+":"\+course\.course_id\+":";/);

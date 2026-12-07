@@ -15,7 +15,7 @@ Rust 桌面壳使用固定路径启动随 Windows 安装程序打包的 \`bin/st
 | \`platform.status\` | 无 | 知到 / 雨课堂服务端状态 |
 | \`courses.list\` | \`platform\` | 真实课程记录 |
 | \`videos.list\` | \`platform:"yuketang"\` | 当前课堂的真实章节视频 |
-| \`yuketang.configure\` | \`configuration\` | 保存会话到 Windows 凭据管理器 |
+| \`yuketang.configure\` | \`configuration\` | 使用当前 Windows 用户的 DPAPI 加密并在本机保存会话 |
 | \`yuketang.clear\` | 无 | 仅清除学序保存的会话 |
 
 知到扫码由前端经 `bridge_request` 调用内置 Python sidecar 的 `zhidao.qr.start`、`zhidao.qr.status`、`zhidao.qr.cancel`，无需启动旧版 WPF。保留只读课程查询与连接诊断，不更改旧版本。
@@ -24,7 +24,7 @@ Rust 桌面壳使用固定路径启动随 Windows 安装程序打包的 \`bin/st
 
 - Rust 限制操作白名单、输入大小和 sidecar 路径；UI 不能执行任意 shell 命令。
 - 响应仅提供公开错误码，不输出原始异常、Session ID、Cookie 或网络 URL。
-- \`yuketang.configure\` 仅接受当前用户主动输入的会话配置；存储在 Windows Credential Manager。
+- \`yuketang.configure\` 仅接受当前用户主动输入的会话配置；在本机使用当前 Windows 用户的 DPAPI 加密存储。
 - Python 子进程的 stdout 只用于 JSON 协议，不允许业务日志混入。
 - 课程进度只有真实平台返回才可展示；未知为 \`null\`。
 - 运行时路径、身份、有效会话和 Windows 安装包仍需端到端测试。不存在假登录或假课程。

@@ -14,10 +14,11 @@ test('navigation preserves valid selection without leaking its heading to anothe
  let width=1280;
  global.window={matchMedia:query=>({matches:query==="(min-width: 1024px)"&&width>=1024}),localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}};
  const course={platform:'zhidao',course_id:'test-course',title:'test course',progress_percent:25,progress_evidence:'server_verified',verified_at:'2026-11-14T12:00:00Z',course_type:'shared'};
- const yuketangCourse={platform:'yuketang',course_id:'ykt-course',title:'other platform course',progress_percent:null};
+ const yuketangCourse={platform:'yuketang',course_id:'running-course',title:'other platform course',progress_percent:null};
  const runningCourse={platform:'zhidao',course_id:'running-course',title:'running course',progress_percent:72,progress_evidence:'server_verified',verified_at:'2026-11-14T12:00:00Z'};
  let shell,detail,view;
  const workspaceTitles=()=>view.root.findAllByType('h2').map(node=>node.props.title).filter(Boolean);
+ const sentEvidence=()=>view.root.findAllByProps({'data-course-evidence':true}).map(node=>node.props['data-sent-pct']);
  const courseEvidence=()=>view.root.findAllByProps({'data-course-evidence':true}).map(node=>node.props['data-confirmed-pct']);
  const Null=()=>null;
  const presentation=evaluate(compile('presentation.ts'),require);
@@ -27,7 +28,7 @@ test('navigation preserves valid selection without leaking its heading to anothe
   if(name==='./progressMerge')return evaluate(compile('progressMerge.ts'),require);
   if(name==='./activity')return require('./helpers/load.cjs')('activity.ts');
   if(name==='./runtimeTasks')return {
-   useRuntimeTasks:()=>({tasks:[{runner:'zhs',platform:'zhidao',state:'running',courseId:'running-course',runId:'run-1',exitCode:null}],loading:false,refresh:()=>{}}),
+   useRuntimeTasks:()=>({tasks:[{runner:'zhs',platform:'zhidao',state:'running',courseId:'running-course',runId:'run-1',exitCode:null,localVideoPct:34}],loading:false,refresh:()=>{}}),
    observeYuketangSlots:()=>undefined
   };
   if(name==='./bridge')return {isDesktop:()=>false,friendlyBridgeError:String,request:async()=>({})};
@@ -35,7 +36,7 @@ test('navigation preserves valid selection without leaking its heading to anothe
   if(name==='./ui/useAppearance')return {useAppearance:()=>({dark:false,mode:'light',setMode:()=>{},toggleTheme:()=>{}})};
   if(name==='./useReleaseChangelog')return {useReleaseChangelog:()=>({dialog:null,close:()=>{},openHistory:()=>{}})};
   if(name==='./ui/AppShell')return {AppShell:props=>{shell=props;return props.children;}};
-  if(name==='./ui/DualTrackProgressBar')return {DualTrackProgressBar:props=>React.createElement('div',{'data-course-evidence':true,'data-confirmed-pct':props.confirmedPct})};
+  if(name==='./ui/DualTrackProgressBar')return {DualTrackProgressBar:props=>React.createElement('div',{'data-course-evidence':true,'data-confirmed-pct':props.confirmedPct,'data-sent-pct':props.sentPct})};
   if(name==='./ui/PlatformCourseList')return evaluate(compile('ui/PlatformCourseList.tsx'),dependency=>{
    if(dependency.endsWith('.css'))return {};
    if(dependency==='../presentation')return presentation;
@@ -66,6 +67,13 @@ test('navigation preserves valid selection without leaking its heading to anothe
   act(()=>shell.onNavigate('platform-zhidao'));
   assert.deepEqual(workspaceTitles(),['running course'],'entering a platform auto-selects the confirmed running course');
   assert.deepEqual(courseEvidence(),[72]);
+  assert.deepEqual(sentEvidence(),[34]);
+  assert.ok(shell.courseOptions.some(item=>item.id==='zhidao:running-course'));
+  assert.ok(shell.courseOptions.some(item=>item.id==='yuketang:running-course'));
+  act(()=>shell.onCourseSelect('yuketang:running-course'));
+  assert.deepEqual(workspaceTitles(),['other platform course']);
+  assert.deepEqual(sentEvidence(),[null],'the same ID on another platform cannot inherit a local sample');
+  act(()=>shell.onCourseSelect('zhidao:running-course'));
   act(()=>view.root.findAllByProps({'data-select-course':true}).find(node=>node.props['data-course-id']==='running-course').props.onClick());
   assert.deepEqual(workspaceTitles(),['running course']);
   assert.deepEqual(courseEvidence(),[72]);
@@ -91,7 +99,7 @@ test('navigation preserves valid selection without leaking its heading to anothe
   width=1023;
   act(()=>shell.onNavigate('platform-yuketang'));
   assert.deepEqual(workspaceTitles(),[],'narrow entry stays on the course list');
-  act(()=>view.root.findAllByProps({'data-select-course':true}).find(node=>node.props['data-course-id']==='ykt-course').props.onClick());
+  act(()=>view.root.findAllByProps({'data-select-course':true}).find(node=>node.props['data-course-id']==='running-course').props.onClick());
   assert.deepEqual(workspaceTitles(),['other platform course'],'a manual selection still opens the detail at a narrow width');
   width=1280;
   act(()=>shell.onNavigate('platform-zhidao'));
