@@ -424,7 +424,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
               meta={completedGroup?`已完成 ${allItems.length} 节`:""}
               completedGroup={completedGroup}
               expanded={isExpanded} onToggle={()=>setExpanded(previous=>({...previous,[chapter]:!isExpanded}))}>
-              {items.map(video=><CourseRecordRow key={video.id} className="sf-zd-detail-item sf-record-item"
+              {items.map(video=><CourseRecordRow key={video.id} rowClassName="sf-zd-detail-item sf-record-item"
                 leading={video.progress_percent!==null
                   ?<span role="progressbar" aria-label={video.name+"服务器进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={video.progress_percent}><ActivityRing pct={video.progress_percent} size={36}/></span>
                   :<span role="img" aria-label={video.name+"暂无服务器进度"}><ActivityRing pct={null} size={36}/></span>}
