@@ -121,6 +121,7 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
     {!busy&&!error&&units.length>0&&visibleUnits.length===0&&<p role="status" className="sf-muted">没有符合搜索条件的单元。</p>}
     <div className="sf-xxt-chapters">
       {visibleUnits.map(({unit,title})=><CourseChapterGroup key={unit.id} title={title}
+        toggleLabel={title+"："+(expanded===unit.id?"收起任务":"查看任务")}
         leading={<span role="img" aria-label={unit.completed===null?"U 校园未返回单元完成状态":"U 校园单元状态来自服务器返回"}><ActivityRing pct={null} size={34}/></span>}
         meta={unit.completed===true?"已通过":unit.completed===false?"未通过":"单元状态待核验"}
         metaClassName={"sf-xxt-state "+(unit.completed===true?"completed":unit.completed===false?"pending":"unknown")}

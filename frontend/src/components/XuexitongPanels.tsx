@@ -286,6 +286,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
       <p className="sf-muted" role="status">没有符合当前筛选条件的章节。</p>}
     <div className="sf-xxt-chapters">
       {visibleChapters.map(item=><CourseChapterGroup key={item.id} title={item.title}
+        toggleLabel={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")}
         leading={<span role="img" aria-label="学习通未提供可确认的章节进度"><ActivityRing pct={null} size={34}/></span>}
         meta={item.locked?"未解锁":item.completed?"已标记完成":"待学习"}
         metaClassName={"sf-xxt-state "+(item.locked?"locked":item.completed?"completed":"pending")}
