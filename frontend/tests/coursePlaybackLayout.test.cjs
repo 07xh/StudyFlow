@@ -7,7 +7,9 @@ const read=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 test("course detail renders compact provider execution controls and preserves chapter workspaces",()=>{
   const app=read("App.tsx");
   const part=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
-  assert.match(part,/aria-label=\{course\.title\+" · 课程工作台"\}/);
+  const workspace=read("ui/PlatformCourseWorkspace.tsx");
+  assert.match(part,/<PlatformCourseWorkspace course=\{course\}>/);
+  assert.match(workspace,/aria-label=\{course\.title\+" · 课程工作台"\}/);
   assert.match(part,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
   assert.match(part,/sf-course-runtime-area/);
   assert.equal((part.match(/<LegacyPlaybackPanel/g)||[]).length,1);

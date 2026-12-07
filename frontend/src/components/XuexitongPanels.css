@@ -11,7 +11,7 @@
   border-radius:10px;background:var(--sf-surface-control);color:var(--sf-ink);font-size:12px
 }
 .sf-shell .sf-xxt-filters input:focus-visible,.sf-shell .sf-xxt-filters select:focus-visible{
-  outline:2px solid var(--sf-accent);outline-offset:2px
+  outline:var(--sf-focus-width) solid var(--sf-accent);outline-offset:var(--sf-focus-offset)
 }
 .sf-shell .sf-xxt-chapters{display:grid;gap:8px;min-width:0}
 .sf-shell .sf-xxt-state{

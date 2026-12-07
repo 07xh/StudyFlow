@@ -27,5 +27,5 @@ test("switching resource groups clears old tasks synchronously",()=>{
 test("catalog rows support required status and compact responsive layout",()=>{
  assert.match(css,/\.sf-xxt-task-item:has\(>small\)\{grid-template-columns:minmax\(64px,auto\) minmax\(0,1fr\) auto auto\}/);
  assert.match(css,/\.sf-xxt-task-item>small\{grid-column:2;justify-self:start\}/);
- assert.match(css,/border-bottom:1px solid var\(--line\)/);
+ assert.match(css,/border-bottom:1px solid var\(--sf-border\)/);
 });

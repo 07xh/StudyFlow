@@ -49,6 +49,7 @@ test('navigation preserves valid selection without leaking its heading to anothe
     subscribeYuketangVerification:()=>()=>{},
     getYuketangVerificationRevision:()=>0
   };
+  if(name==='./ui/PlatformCourseWorkspace')return {PlatformCourseWorkspace:props=>React.createElement('section',props,props.children)};
   if(name==='./ui/CollapsibleSection')return {CollapsibleSection:props=>props.children};
   if(name==='./components/ZhidaoCourseDetailPanel')return {ZhidaoCourseDetailPanel:props=>{detail=props;return null;}};
   if(name==='lucide-react')return new Proxy({},{get:()=>Null});

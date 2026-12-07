@@ -344,6 +344,66 @@
 .sf-desktop-2030 .main .sf-unified-records .sf-record-chapter button:disabled{
   opacity:.55;cursor:not-allowed;
 }
+
+/* Xuexitong and UCampus use the same inset chapter list as the 2.0.30 prototype. */
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-xxt-chapters{
+  display:grid;gap:0;min-width:0;overflow:hidden;
+  border:1px solid var(--sf-border);border-radius:12px;
+  background:var(--sf-surface-1);
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-record-chapter{
+  padding:0;border:0;border-bottom:1px solid var(--sf-border);
+  border-radius:0;background:transparent;overflow:visible;
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-record-chapter:last-child{
+  border-bottom:0;
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-ykt-chapter-toggle{
+  min-height:54px;padding:12px 14px;border-radius:0;
+  background:transparent;color:var(--sf-ink);
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-ykt-chapter-toggle:hover{
+  background:var(--sf-surface-2);
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-ykt-chapter-name{
+  gap:10px;align-items:center;color:var(--sf-ink);
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-ykt-chapter-name strong{
+  color:var(--sf-ink);font-size:14px;font-weight:560;line-height:1.45;
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-xxt-state{
+  color:var(--sf-ink-2);background:var(--sf-surface-2);
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-xxt-state.completed{
+  color:var(--sf-ok);background:var(--sf-ok-soft);
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-xxt-state.locked{
+  color:var(--sf-warn);background:var(--sf-warn-soft);
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-record-chapter-rows{
+  margin:0;padding:10px 14px 14px;border-top:1px solid var(--sf-border);
+  background:var(--sf-surface-2);
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-xxt-task-panel{
+  padding:0;border:0;background:transparent;gap:9px;
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-xxt-task-item{
+  padding:10px 4px;border-bottom:1px solid var(--sf-border);
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-xxt-task-item .sf-chapter-detail-link{
+  color:var(--sf-ink);font-size:14px;font-weight:550;
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-xxt-task-item .sf-chapter-detail-link:hover{
+  color:var(--sf-accent-text);
+}
+@media(max-width:650px){
+  .sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-ykt-chapter-toggle{
+    min-height:48px;padding:10px 12px;
+  }
+  .sf-desktop-2030 .main .sf-platform-course-workspace .sf-xxt-catalog.sf-unified-records .sf-record-chapter-rows{
+    padding:9px 12px 12px;
+  }
+}
 .sf-desktop-2030 .main .sf-unified-records .sf-record-chapter.is-completed-group{
   padding:10px 12px;border:1px solid var(--sf-border);
   border-radius:11px;background:var(--sf-surface-2);

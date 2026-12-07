@@ -9,6 +9,8 @@ import {
 import "./XuexitongPanels.css";
 import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
 import {ActivityRing} from "../ui/ActivityRing";
+import {CourseChapterGroup} from "../ui/CourseRecordViews";
+import {CourseWorkspaceSection} from "../ui/CourseWorkspaceSection";
 
 type Chapter = XuexitongChapter;
 const initialSettings:XuexitongSettings={
@@ -143,7 +145,7 @@ export function XuexitongSettingsPanel({desktop,onDraftChange}:{
       </button>
     </div>
     {notice&&<p role="status">{notice}</p>}
-  </section>;
+  </CourseWorkspaceSection>;
 }
 
 export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
@@ -254,17 +256,14 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
     return ()=>{live=false;};
   },[desktop,course.course_id,expanded,revision]);
 
-  return <section aria-label="学习通章节与任务点" className="sf-xxt-catalog">
-    <div className="section-head sf-xxt-heading">
-      <div>
-        <h3>章节与任务点</h3>
-        <p className="sf-muted">
-          {loading?"正在读取章节…":chapterError?"章节读取失败":!desktop?"请在 Windows 桌面版读取":`显示 ${visibleChapters.length} / ${overview.total} 个章节 · 标记完成 ${overview.completed} · 待学习 ${overview.pending} · 未解锁 ${overview.locked}`}
-        </p>
-      </div>
-      <button type="button" className="secondary" disabled={!desktop||loading}
-        onClick={()=>{setLoading(true);setExpanded(null);setTasks([]);setTaskError("");setChapterError("");taskCache.current.clear();setRevision(value=>value+1);}}>{loading?"读取中…":"刷新章节"}</button>
-    </div>
+  return <CourseWorkspaceSection label="学习通章节与任务点"
+    className="sf-xxt-catalog sf-unified-records"
+    eyebrow="学习通 · 真实章节目录" title="章节与任务点"
+    description={loading?"正在读取章节…":chapterError?"章节读取失败":!desktop?"请在 Windows 桌面版读取":`显示 ${visibleChapters.length} / ${overview.total} 个章节 · 标记完成 ${overview.completed} · 待学习 ${overview.pending} · 未解锁 ${overview.locked}`}
+    action={<button type="button" className="secondary" disabled={!desktop||loading}
+      onClick={()=>{setLoading(true);setExpanded(null);setTasks([]);setTaskError("");setChapterError("");taskCache.current.clear();setRevision(value=>value+1);}}>
+      {loading?"读取中…":"刷新章节"}
+    </button>}>
     <div className="sf-xxt-filters" role="group" aria-label="章节筛选">
       <label className="sf-xxt-search"><span>搜索章节</span>
         <input type="search" value={chapterSearch} placeholder="章节名称或 ID"
@@ -286,26 +285,18 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
     {!loading&&chapters.length>0&&visibleChapters.length===0&&
       <p className="sf-muted" role="status">没有符合当前筛选条件的章节。</p>}
     <div className="sf-xxt-chapters">
-      {visibleChapters.map(item=><article key={item.id} className="sf-xxt-chapter">
-        <div className="sf-xxt-chapter-head">
-              <span role="img" aria-label="学习通未提供可确认的章节进度"><ActivityRing pct={null} size={34}/></span>
-          <div className="sf-xxt-chapter-title">
-            <strong title={item.title+" · ID: "+item.id}>{item.title}</strong>
-          </div>
-          <span className={"sf-xxt-state "+(item.locked?"locked":item.completed?"completed":"pending")}>
-            {item.locked?"未解锁":item.completed?"已标记完成":"待学习"}
-          </span>
-          <button type="button" className="secondary" disabled={!desktop||loading||item.locked}
-            aria-expanded={expanded===item.id} aria-label={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")}
-            onClick={()=>{
-              const next=expanded===item.id?null:item.id;
-              setTasks([]);setTaskError("");setTaskLoading(next!==null);setExpanded(next);
-              setTaskSearch("");setTaskFilter("all");setTaskCompletion("all");
-            }}>
-            {expanded===item.id?"收起":"查看任务点"}
-          </button>
-        </div>
-        {expanded===item.id&&<div className="sf-xxt-task-panel" data-chapter-queue aria-label={item.title+"的任务点"}>
+      {visibleChapters.map(item=><CourseChapterGroup key={item.id} title={item.title}
+        leading={<span role="img" aria-label="学习通未提供可确认的章节进度"><ActivityRing pct={null} size={34}/></span>}
+        meta={item.locked?"未解锁":item.completed?"已标记完成":"待学习"}
+        metaClassName={"sf-xxt-state "+(item.locked?"locked":item.completed?"completed":"pending")}
+        trailing={item.locked?undefined:expanded===item.id?"收起":"查看任务点"}
+        expanded={expanded===item.id} disabled={!desktop||loading||item.locked}
+        onToggle={()=>{
+          const next=expanded===item.id?null:item.id;
+          setTasks([]);setTaskError("");setTaskLoading(next!==null);setExpanded(next);
+          setTaskSearch("");setTaskFilter("all");setTaskCompletion("all");
+        }}>
+        <div className="sf-xxt-task-panel" data-chapter-queue aria-label={item.title+"的任务点"}>
           <div className="sf-xxt-filters sf-xxt-task-filters" role="group" aria-label="任务点筛选">
             <label className="sf-xxt-search"><span>搜索任务</span>
               <input type="search" data-chapter-search value={taskSearch} placeholder="任务名称"
@@ -354,8 +345,8 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
               </span>
             </li>)}
           </ul>
-        </div>}
-      </article>)}
+        </div>
+      </CourseChapterGroup>)}
     </div>
     <ChapterDetailDrawer item={drawer} dark={dark} onClose={()=>setDrawer(null)}
       onRecheck={id=>void recheckTask(id)} recheckBusy={recheckingTask===drawer?.id}/>
