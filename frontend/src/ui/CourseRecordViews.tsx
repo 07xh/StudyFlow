@@ -136,7 +136,7 @@ export function CourseRecordWorkspace({
 
 type CourseRecordRowProps={
   as?:"article"|"li";
-  className?:string;
+  rowClassName?:string;
   leading?:ReactNode;
   title:string;
   titleLabel?:string;
@@ -148,13 +148,13 @@ type CourseRecordRowProps={
 
 /** Shared accessible row for video, knowledge-point, and lazy-loaded task records. */
 export function CourseRecordRow({
-  as="article",className="",leading,title,titleLabel,onOpen,status,meta,actions
+  as="article",rowClassName="",leading,title,titleLabel,onOpen,status,meta,actions
 }:CourseRecordRowProps){
   const Element=as;
   const titleAction=<button type="button" className="sf-chapter-detail-link"
     data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter"
     aria-label={titleLabel??title} title={titleLabel??title} onClick={onOpen}>{title}</button>;
-  return <Element className={className} data-record-row="true">
+  return <Element className={rowClassName} data-record-row="true">
     {as==="article"
       ?<div className="sf-zd-detail-item-head sf-record-row-main">
         {leading}{titleAction}{status}
