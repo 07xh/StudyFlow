@@ -91,6 +91,22 @@ test("course record filters use prototype text tabs while retaining accessible c
  }finally{if(view)act(()=>view.unmount());}
 });
 
+test("provider toolbars can replace chapter selectors and expand controls with native refresh actions",async()=>{
+ let refreshed=0;
+ let view;
+ try{
+  act(()=>{view=create(React.createElement(Toolbar,{
+   ...defaults,search:"",onSearch:()=>{},showChapterSelect:false,showExpandAll:false,
+   extraActions:React.createElement("button",{type:"button",onClick:()=>refreshed++},"刷新章节")
+  }));});
+  assert.equal(view.root.findAllByType("select").length,0);
+  assert.equal(view.root.findAllByType("button").some(node=>node.props.children==="展开全部"),false);
+  assert.equal(view.root.findAllByType("button").some(node=>node.props.children==="刷新章节"),true);
+  await act(async()=>{view.root.findAllByType("button").find(node=>node.props.children==="刷新章节").props.onClick();});
+  assert.equal(refreshed,1);
+ }finally{if(view)act(()=>view.unmount());}
+});
+
 test("completed chapter groups receive the prototype completion badge and check icon",()=>{
  const Group=views.CourseChapterGroup;
  let view;
