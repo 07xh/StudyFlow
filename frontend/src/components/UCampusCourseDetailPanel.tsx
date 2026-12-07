@@ -164,7 +164,7 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
           {taskError&&<p role="alert">{taskError}</p>}
           {!taskBusy&&!taskError&&tasks.length===0&&<p className="sf-muted" role="status">本单元未返回任务。</p>}
           <ul className="sf-xxt-task-list">
-            {!taskBusy&&!taskError&&visible.map(t=><CourseRecordRow as="li" key={t.id} className="sf-xxt-task-item"
+            {!taskBusy&&!taskError&&visible.map(t=><CourseRecordRow as="li" key={t.id} rowClassName="sf-xxt-task-item"
               leading={<span className="sf-xxt-task-type">{labelType(t.type)}</span>}
               title={t.title||t.id}
               status={<span className={"sf-xxt-state "+(t.completed===true?"completed":t.completed===false?"pending":"unknown")}>
