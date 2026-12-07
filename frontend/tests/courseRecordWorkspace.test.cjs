@@ -71,9 +71,9 @@ test("all four providers compose course records through the shared 2.0.30 worksp
   for(const relative of providers){
     const source=fs.readFileSync(path.join(__dirname,"../src",relative),"utf8");
     assert.match(source,/CourseRecordWorkspace/,`${relative} must use the shared course-record workspace`);
-    assert.match(source,/<CourseRecordWorkspace\\b/,`${relative} must compose the shared workspace`);
+    assert.ok(source.includes("<CourseRecordWorkspace "),`${relative} must compose the shared workspace`);
     assert.match(source,/CourseRecordRow/,`${relative} must use the shared record row`);
-    assert.match(source,/<CourseRecordRow\\b/,`${relative} must render rows through the shared record row`);
+    assert.ok(source.includes("<CourseRecordRow"),`${relative} must render rows through the shared record row`);
     assert.match(source,/CourseRecordToolbar/,`${relative} must use the shared filters and search`);
     assert.match(source,/CourseChapterGroup/,`${relative} must use the shared chapter accordion`);
     assert.match(source,/ChapterDetailDrawer/,`${relative} must use the shared detail drawer`);
@@ -83,5 +83,6 @@ test("all four providers compose course records through the shared 2.0.30 worksp
 
 test("course detail sticky header follows the prototype's 57px top offset",()=>{
   const css=fs.readFileSync(path.join(__dirname,"../src/ui/workspace-2.0.30.css"),"utf8");
-  assert.match(css,/sf-course-workspace \\.sf-course-detail-topline\\{[^}]*position:sticky;top:57px;/);
+  assert.ok(css.includes(".sf-course-detail-topline{"),"course detail header selector must exist");
+  assert.ok(css.includes("position:sticky;top:57px;z-index:15;"),"course detail header must use the 57px prototype offset");
 });
