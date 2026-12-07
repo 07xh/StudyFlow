@@ -122,7 +122,7 @@
   background:var(--sf-surface-1);box-shadow:var(--sf-shadow-card);
 }
 .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-workspace .sf-course-detail-topline{
-  position:sticky;top:0;z-index:15;
+  position:sticky;top:57px;z-index:15;
   backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);
   align-items:center;justify-content:space-between;gap:12px;
   margin:-20px -20px 0;padding:14px 20px;
@@ -172,6 +172,9 @@
 .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-scope-note{
   border:1px solid var(--sf-border);background:var(--sf-surface-2);
   color:var(--sf-ink-2);border-radius:11px;
+}
+@media(max-width:1023px){
+  .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-workspace .sf-course-detail-topline{position:static;backdrop-filter:none;-webkit-backdrop-filter:none}
 }
 @media(max-width:700px){
   .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-workspace{padding:14px;gap:12px}
@@ -690,3 +693,15 @@
   .sf-desktop-2030 .main .sf-course-runtime-row{align-items:flex-start;flex-direction:column}
   .sf-desktop-2030 .main .sf-course-runtime-actions{justify-content:flex-start}
 }
+
+
+/* Canonical 2.0.30 record workspace: stable summary/status/toolbar/groups/footer/drawer slots. */
+.sf-shell .sf-course-record-workspace{display:grid;gap:13px;min-width:0}
+.sf-shell .sf-course-record-workspace-inner{display:grid;gap:13px;min-width:0}
+.sf-shell .sf-course-record-summary,.sf-shell .sf-course-record-status,
+.sf-shell .sf-course-record-toolbar,.sf-shell .sf-course-record-groups,
+.sf-shell .sf-course-record-footer,.sf-shell .sf-course-record-drawer{min-width:0}
+.sf-shell .sf-course-record-groups{display:grid;gap:13px;min-width:0}
+.sf-shell .sf-course-record-drawer{display:contents}
+.sf-shell .sf-record-row{min-width:0}
+.sf-shell .sf-record-row-main{min-width:0}
