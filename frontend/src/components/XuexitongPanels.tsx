@@ -274,9 +274,10 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
         {loading?"读取中…":"刷新章节"}
       </button>}
     />
-    {loading&&<p role="status" className="sf-muted">正在读取真实章节…</p>}
+    <p className="sf-record-verification-meta" role="status">
+      {loading?"正在读取章节…":chapterError?"章节读取失败":!desktop?"请在 Windows 桌面版读取":`显示 ${visibleChapters.length} / ${overview.total} 个章节`}
+    </p>
     {chapterError&&<p role="alert">{chapterError}</p>}
-    {!desktop&&<p role="status" className="sf-muted">请在 Windows 桌面版读取真实章节。</p>}
     {!loading&&!chapterError&&message&&<p role="status" className="sf-muted">{message}</p>}
     {!loading&&chapters.length>0&&visibleChapters.length===0&&
       <p className="sf-muted" role="status">没有符合当前筛选条件的章节。</p>}
