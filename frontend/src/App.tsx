@@ -848,7 +848,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     :null;
 
   return <>
-    <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenEngineLogs={()=>openEngineTab("logs")} onOpenUpdates={()=>openSystemSettings("updates")} onOpenQuestionBank={()=>setPage("questionbank")}
+    <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenUpdates={()=>openSystemSettings("updates")} onOpenQuestionBank={()=>setPage("questionbank")}
       favoriteCourses={favoriteCourses.map(course=>({id:favoriteCourseKey(course),title:course.title}))}
       onFavoriteCourseSelect={id=>{const course=favoriteCourses.find(item=>favoriteCourseKey(item)===id);if(course)inspectCourse(course);}}
       engineStatus={!desktop?"desktop-only":!consentAccepted||runtime.loading||runtime.tasks.length!==3?"checking":runtime.tasks.some(task=>task.unavailable)?"unavailable":"ready"}

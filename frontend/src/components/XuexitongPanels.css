@@ -1,66 +1,48 @@
 /* Learning-platform chapter/task view. Uses the existing StudyFlow shell tokens. */
 .sf-shell .sf-xxt-catalog{display:grid;gap:13px;min-width:0}
-.sf-shell .sf-xxt-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.sf-shell .sf-xxt-heading h3{margin:0 0 4px;font-size:14px}
-.sf-shell .sf-xxt-heading .sf-muted{margin:0}
-.sf-shell .sf-xxt-heading>.secondary{flex:none}
 .sf-shell .sf-xxt-filters{display:flex;flex-wrap:wrap;align-items:end;gap:8px;min-width:0}
 .sf-shell .sf-xxt-search,.sf-shell .sf-xxt-select{
-  display:grid;gap:4px;min-width:0;color:var(--muted);font-size:11px;line-height:1.4
+  display:grid;gap:4px;min-width:0;color:var(--sf-ink-2);font-size:11px;line-height:1.4
 }
 .sf-shell .sf-xxt-search{flex:1 1 190px}
 .sf-shell .sf-xxt-select{flex:0 1 158px}
 .sf-shell .sf-xxt-filters input,.sf-shell .sf-xxt-filters select{
-  width:100%;min-width:0;min-height:var(--sf-filter-height);padding:7px 10px;border:1px solid var(--line);
-  border-radius:var(--sf-control-radius);background:var(--panel-raised);color:var(--text);font-size:12px
+  width:100%;min-width:0;min-height:32px;padding:7px 10px;border:1px solid var(--sf-border);
+  border-radius:10px;background:var(--sf-surface-control);color:var(--sf-ink);font-size:12px
 }
 .sf-shell .sf-xxt-filters input:focus-visible,.sf-shell .sf-xxt-filters select:focus-visible{
-  outline:var(--sf-focus-width) solid var(--accent);outline-offset:var(--sf-focus-offset)
+  outline:2px solid var(--sf-accent);outline-offset:2px
 }
 .sf-shell .sf-xxt-chapters{display:grid;gap:8px;min-width:0}
-.sf-shell .sf-xxt-chapter{
-  min-width:0;border:1px solid var(--sf-border);border-radius:11px;
-  background:var(--sf-surface-2);overflow:hidden
-}
-.sf-shell .sf-xxt-chapter-head{
-  display:flex;gap:10px;align-items:center;min-width:0;padding:9px 11px
-}
-.sf-shell .sf-xxt-chapter-title{display:flex;gap:8px;align-items:baseline;min-width:0;flex:1}
-.sf-shell .sf-xxt-chapter-title strong{font-size:14px;font-weight:550;overflow-wrap:anywhere;min-width:0}
-.sf-shell .sf-xxt-chapter-head>.secondary{font-size:11px;min-height:30px;flex:none}
 .sf-shell .sf-xxt-state{
   display:inline-flex;align-items:center;justify-content:center;flex:none;
   padding:3px 8px;border-radius:999px;font-size:12px;white-space:nowrap;
   color:var(--sf-ink-2);background:var(--sf-surface-control)
 }
-.sf-shell .sf-xxt-state.completed{color:var(--success);background:var(--success-bg)}
-.sf-shell .sf-xxt-state.locked{color:var(--warning);background:var(--warning-bg)}
+.sf-shell .sf-xxt-state.completed{color:var(--sf-ok);background:var(--sf-ok-soft)}
+.sf-shell .sf-xxt-state.locked{color:var(--sf-warn);background:var(--sf-warn-soft)}
 .sf-shell .sf-xxt-task-panel{
-  padding:12px;border-top:1px solid var(--line);
+  padding:12px;border-top:1px solid var(--sf-border);
   background:var(--sf-surface-1);display:grid;gap:10px;min-width:0
 }
 .sf-shell .sf-xxt-task-summary{
-  margin:0;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums
+  margin:0;color:var(--sf-ink-2);font-size:11px;font-variant-numeric:tabular-nums
 }
-.sf-shell .sf-xxt-task-list{display:grid;gap:0;list-style:none;margin:0;padding:0;min-width:0;border-top:1px solid var(--line)}
+.sf-shell .sf-xxt-task-list{display:grid;gap:0;list-style:none;margin:0;padding:0;min-width:0;border-top:1px solid var(--sf-border)}
 .sf-shell .sf-xxt-task-item{
   display:grid;align-items:center;grid-template-columns:minmax(64px,auto) minmax(0,1fr) auto;
-  gap:10px;padding:9px 4px;border-bottom:1px solid var(--line);
+  gap:10px;padding:9px 4px;border-bottom:1px solid var(--sf-border);
   background:transparent;min-width:0
 }
 .sf-shell .sf-xxt-task-type{
   font-size:12px;color:var(--sf-accent-text);padding:4px 7px;border-radius:8px;
-  background:var(--soft-accent);text-align:center;white-space:nowrap
+  background:var(--sf-accent-soft);text-align:center;white-space:nowrap
 }
 .sf-shell .sf-xxt-task-item strong{min-width:0;overflow-wrap:anywhere;font-size:12px;font-weight:600}
 .sf-shell .sf-xxt-task-item:has(>small){grid-template-columns:minmax(64px,auto) minmax(0,1fr) auto auto}
-.sf-shell .sf-xxt-task-item>small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}
+.sf-shell .sf-xxt-task-item>small{font-size:11px;color:var(--sf-ink-2);overflow-wrap:anywhere}
 .sf-shell .sf-xxt-evidence-note{margin:0}
 @media(max-width:650px){
-  .sf-shell .sf-xxt-heading{align-items:flex-start}
-  .sf-shell .sf-xxt-chapter-head{flex-wrap:wrap}
-  .sf-shell .sf-xxt-chapter-title{flex-basis:100%}
-  .sf-shell .sf-xxt-chapter-head>.secondary{margin-left:auto}
   .sf-shell .sf-xxt-select{flex:1 1 145px}
   .sf-shell .sf-xxt-task-item,.sf-shell .sf-xxt-task-item:has(>small){grid-template-columns:auto minmax(0,1fr)}
   .sf-shell .sf-xxt-task-item>small{grid-column:2;justify-self:start}
@@ -73,6 +55,6 @@
 
 /* Shared keyboard-focus contract for platform connection controls. */
 .sf-shell :is(button,input,select,textarea):focus-visible{
-  outline:var(--sf-focus-width) solid var(--sf-accent);
-  outline-offset:var(--sf-focus-offset);
+  outline:2px solid var(--sf-accent);
+  outline-offset:2px;
 }

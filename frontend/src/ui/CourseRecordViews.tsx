@@ -76,23 +76,26 @@ export function CourseRecordToolbar({
 }
 
 type ChapterGroupProps={
-  title:string;meta?:ReactNode;metaClassName?:string;leading?:ReactNode;trailing?:ReactNode;
-  expanded:boolean;onToggle:()=>void;disabled?:boolean;completedGroup?:boolean;children:ReactNode;
+  title:string;
+  meta:string;
+  expanded:boolean;
+  onToggle:()=>void;
+  completedGroup?:boolean;
+  children:ReactNode;
 };
 
 /** Same chapter accordion across providers, retaining provider-specific lesson rows. */
-export function CourseChapterGroup({title,meta,metaClassName,leading,trailing,expanded,onToggle,disabled=false,completedGroup=false,children}:ChapterGroupProps){
+export function CourseChapterGroup({title,meta,expanded,onToggle,completedGroup=false,children}:ChapterGroupProps){
   const detailId=useId();
   return <section className={"sf-ykt-chapter-group sf-record-chapter"+(completedGroup?" is-completed-group":"")}>
-    <button type="button" className="sf-ykt-chapter-toggle" disabled={disabled}
+    <button type="button" className="sf-ykt-chapter-toggle"
       aria-expanded={expanded} aria-controls={detailId} onClick={onToggle}>
       <span className="sf-ykt-chapter-name">
-        {leading??(completedGroup?<CheckCircle2 size={16}/>:expanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>)}
+        {completedGroup?<CheckCircle2 size={16}/>:expanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>}
         <strong>{title}</strong>
       </span>
-      {meta&&<span className={metaClassName??(completedGroup?"sf-record-completed-pill":"sf-ykt-chapter-stats")}>{meta}</span>}
-      {trailing&&<span className="sf-record-chapter-trailing">{trailing}</span>}
-      {(completedGroup||trailing)&&(expanded?<ChevronDown size={16} aria-hidden="true"/>:<ChevronRight size={16} aria-hidden="true"/>)}
+      {meta&&<span className={completedGroup?"sf-record-completed-pill":"sf-ykt-chapter-stats"}>{meta}</span>}
+      {completedGroup&&(expanded?<ChevronDown size={16} aria-hidden="true"/>:<ChevronRight size={16} aria-hidden="true"/>)}
     </button>
     {expanded&&<div className="sf-zd-detail-list sf-zd-detail-list-expanded sf-record-chapter-rows"
       id={detailId}>{children}</div>}

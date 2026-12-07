@@ -66,68 +66,6 @@
 .sf-shell .sf-master-pane .sf-search{min-width:0;max-width:100%}
 .sf-shell .sf-platform-select-hint p{margin:0;max-width:50ch;line-height:1.55}
 
-/* Provider catalog parity: use the prototype's inset-list hierarchy without
-   flattening provider-specific read-only task semantics. */
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-chapters{
-  display:grid;gap:0;min-width:0;overflow:hidden;
-  border:1px solid var(--sf-border);border-radius:12px;
-  background:var(--sf-surface-1);
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-chapter{
-  border:0;border-bottom:1px solid var(--sf-border);
-  border-radius:0;background:transparent;overflow:visible;
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-chapter:last-child{border-bottom:0}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-chapter-head{
-  padding:12px 14px;background:transparent;
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-chapter-title strong{
-  color:var(--sf-ink);font-size:14px;font-weight:560;line-height:1.45;
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-state{
-  color:var(--sf-ink-2);background:var(--sf-surface-2);
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-state.completed{
-  color:var(--sf-ok);background:var(--sf-ok-soft);
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-state.locked{
-  color:var(--sf-warn);background:var(--sf-warn-soft);
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-task-panel{
-  padding:10px 14px 14px;border-top:1px solid var(--sf-border);
-  background:var(--sf-surface-2);gap:9px;
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-task-list{
-  border-top:1px solid var(--sf-border);
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-task-item{
-  padding:10px 4px;border-bottom:1px solid var(--sf-border);
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-task-type{
-  color:var(--sf-ink-2);background:var(--sf-surface-2);
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-task-item .sf-chapter-detail-link{
-  color:var(--sf-ink);font-size:14px;font-weight:550;
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-task-item .sf-chapter-detail-link:hover{
-  color:var(--sf-accent-text);
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-task-item>small{
-  color:var(--sf-ink-2);font-size:12px;
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-heading h3{
-  color:var(--sf-ink);font-size:15px;font-weight:630;
-}
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-filters input,
-.sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-filters select{
-  border-color:var(--sf-border);background:var(--sf-surface-control);
-  color:var(--sf-ink);font-size:13px;
-}
-@media(max-width:650px){
-  .sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-chapter-head{padding:11px 12px}
-  .sf-desktop-2030 .main .sf-course-workspace .sf-xxt-catalog .sf-xxt-task-panel{padding:9px 12px 12px}
-}
-
 /* Course directory grouping: only confirmed runtime tasks receive the active treatment. */
 .sf-master-course-group-head small{font-size:10px;color:var(--sf-ink-3);text-align:right}
 .sf-master-course-group-empty{padding:8px 9px;color:var(--sf-ink-3);font-size:11px}
@@ -395,6 +333,16 @@
 }
 .sf-desktop-2030 .main .sf-unified-records .sf-ykt-chapter-stats{
   font-size:11px;color:var(--sf-ink-3);
+}
+.sf-desktop-2030 .main .sf-unified-records .sf-record-chapter-trailing{
+  display:inline-flex;align-items:center;gap:5px;color:var(--sf-ink-3);
+  font-size:11px;white-space:nowrap;
+}
+.sf-desktop-2030 .main .sf-unified-records .sf-record-chapter-trailing svg{
+  width:14px;height:14px;flex:none;
+}
+.sf-desktop-2030 .main .sf-unified-records .sf-record-chapter button:disabled{
+  opacity:.55;cursor:not-allowed;
 }
 .sf-desktop-2030 .main .sf-unified-records .sf-record-chapter.is-completed-group{
   padding:10px 12px;border:1px solid var(--sf-border);

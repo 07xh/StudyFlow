@@ -5,7 +5,6 @@ import {friendlyBridgeError,request,type YuketangCourseProgress,
 import type {Course} from "../types";
 import type {YuketangVideoSummary} from "../presentation";
 import {CourseChapterGroup,CourseRecordToolbar,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
-import {CourseWorkspaceSection} from "../ui/CourseWorkspaceSection";
 import {ChapterDetailDrawer} from "../ui/ChapterDetailDrawer";
 import {ActivityRing} from "../ui/ActivityRing";
 
@@ -359,13 +358,19 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
   };
 
   const drawerVideo=videos.find(video=>video.id===drawerId);
-  return <CourseWorkspaceSection label="雨课堂章节学习进度"
-    className="sf-ykt-course-chapters course-v2-detail sf-zhidao-course-detail sf-unified-records"
-    eyebrow="雨课堂 · 服务器记录" title="章节进度"
-    action={<button type="button" className="secondary"
-      disabled={!desktop||!connected||scopeDirty||state==="loading"} onClick={refresh}>
-      <RefreshCw size={14}/>{state==="loading"?"核验全课中…":"重新核验全课"}
-    </button>}>
+  return <section className="sf-ykt-course-chapters course-v2-detail sf-zhidao-course-detail sf-unified-records" data-chapter-queue
+    aria-label="雨课堂章节学习进度">
+    <div className="sf-zd-detail-heading">
+      <div>
+        <span className="eyebrow">雨课堂 · 服务器记录</span>
+        <h3>章节进度</h3>
+      </div>
+      <button type="button" className="secondary"
+        disabled={!desktop||!connected||scopeDirty||state==="loading"}
+        onClick={refresh}>
+        <RefreshCw size={14}/>{state==="loading"?"核验全课中…":"重新核验全课"}
+      </button>
+    </div>
     {(checkedAt!==null||lastPlaybackAt!==null)&&!blocked&&<div className="sf-record-verification-meta" role="status">
       {checkedAt!==null&&<span>上次全课核验：{new Date(checkedAt).toLocaleString()}</span>}
       {lastPlaybackAt!==null&&<span>最近播放视频复核：{new Date(lastPlaybackAt).toLocaleString()}</span>}
@@ -464,5 +469,5 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
       <p className="sf-muted">首次进入或手动刷新时逐批核验全课（每批最多 {PAGE_SIZE} 节）；播放中仅按唯一名称定位的视频进行单节服务器只读复核，结束后有限补查，也可手动复核某一节。完成状态优先使用服务器明确返回的完成标志；观看率可能不是 100%，但不影响已确认完成的归类。统计只包括真实服务端记录。
         未核验不等于 0%，本地播放位置和任务日志不等于服务器学习进度。</p>
     </details>
-  </CourseWorkspaceSection>;
+  </section>;
 }
