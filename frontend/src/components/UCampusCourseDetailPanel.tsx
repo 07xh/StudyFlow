@@ -124,9 +124,10 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
         {busy?"读取中…":"刷新单元"}
       </button>}
     />
-    {busy&&<p role="status">正在读取课程单元…</p>}
+    <p className="sf-record-verification-meta" role="status">
+      {busy?"正在读取单元…":error?"单元读取失败":!desktop?"请在 Windows 桌面版读取":`显示 ${visibleUnits.length} / ${units.length} 个单元`}
+    </p>
     {error&&<p role="alert">{error}</p>}
-    {!desktop&&<p role="status" className="sf-muted">请在 Windows 桌面版读取真实课程单元。</p>}
     {desktop&&!busy&&!error&&units.length===0&&<p role="status" className="sf-muted">服务器未返回可识别的课程单元。</p>}
     {!busy&&!error&&units.length>0&&visibleUnits.length===0&&<p role="status" className="sf-muted">没有符合搜索条件的单元。</p>}
     <div className="sf-xxt-chapters">

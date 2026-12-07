@@ -385,7 +385,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
       filters={filters} activeFilter={filter} onFilter={value=>setFilter(value as ProgressFilter)}
       search={search} onSearch={setSearch}
       chapters={chapters.map(([name])=>name)} chapter={chapterFilter} onChapter={setChapterFilter} onExpandAll={toggleAll}
-      extraActions={<button type="button" className="secondary sf-record-refresh"
+      extraActions={<button type="button" className="secondary"
         disabled={!desktop||!connected||scopeDirty||state==="loading"} onClick={refresh}>
         <RefreshCw size={14}/>{state==="loading"?"核验全课中…":"重新核验全课"}
       </button>}/>

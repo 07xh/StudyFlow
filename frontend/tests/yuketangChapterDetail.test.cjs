@@ -79,7 +79,10 @@ test("failed manual refresh preserves last server verified rows",async()=>{
   });
   let view;
   await act(async()=>{view=create(React.createElement(Panel,props));});
-  const button=view.root.findAllByType("button")[0];
+  const button=view.root.findAllByType("button").find(button=>
+    button.props.className==="secondary"&&
+    button.props.children?.some?.(item=>item==="重新核验全课"));
+  assert.ok(button,"manual full-course refresh remains available in the shared toolbar");
   await act(async()=>{button.props.onClick();});
   assert.match(JSON.stringify(view.toJSON()),/手动刷新未成功/);
   assert.match(JSON.stringify(view.toJSON()),/视频12/);
