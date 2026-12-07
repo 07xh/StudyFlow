@@ -20,7 +20,8 @@ test("shared course workspace renders slots in the original 2.0.30 order",()=>{
       drawer:slot("drawer"),
       children:slot("groups")
     }));});
-    const root=view.root.findByProps({"data-record-workspace":true});
+    const root=view.root.findByProps({"data-record-workspace":"true"});
+    assert.match(root.parent.props.className,/sf-course-record-workspace/);
     const order=root.findAll(node=>node.props["data-record-slot"])
       .map(node=>node.props["data-record-slot"]);
     assert.deepEqual(order,["summary","status","toolbar","groups","footer","drawer"]);
@@ -44,11 +45,11 @@ test("shared course record row supports article and list-item semantics with an 
       }));
     });
     const articleRoot=article.root.findByType("article");
-    assert.ok(articleRoot.findByProps({"data-record-row":true}));
+    assert.ok(articleRoot.findByProps({"data-record-row":"true"}));
     assert.equal(article.root.findByType("button").props["aria-keyshortcuts"],"ArrowUp ArrowDown Enter");
     act(()=>article.root.findByType("button").props.onClick());
     assert.equal(opened,1);
-    assert.equal(task.root.findByType("li").props["data-record-row"],true);
+    assert.equal(task.root.findByType("li").props["data-record-row"],"true");
     act(()=>task.root.findByType("button").props.onClick());
     assert.equal(opened,2);
   }finally{
