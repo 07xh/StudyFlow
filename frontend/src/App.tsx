@@ -682,7 +682,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         ?mergeZhidaoEvidence(previous.zhidao.courses,list):list}}));
     const scope="course:"+course.platform+":"+course.course_id+":";
     const catalogOnly=course.platform==="xuexitong"||course.platform==="ucampus";
-    const isFavorite=favoriteCourseIds.includes(favoriteCourseKey(course));
     const showMastery=course.platform==="zhidao";
     const courseSummary=course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined;
     const metric=courseMetric(course,courseSummary);
@@ -741,18 +740,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             }}>
             <SlidersHorizontal size={15}/>{course.platform==="ucampus"?"本课监控":"本课参数"}
           </button>
-          <button className="secondary sf-course-sync-action" type="button"
-            aria-label="同步当前平台课程列表"
-            title={platforms[course.platform].status==="connected"?"同步当前平台课程列表":"请先完成平台连接"}
-            disabled={!desktop||platforms[course.platform].status!=="connected"||busy!==null||syncFeedback[course.platform].phase==="syncing"}
-            onClick={()=>void sync(course.platform,true)}>
-            <RefreshCw size={15}/>{syncFeedback[course.platform].phase==="syncing"?"课程同步中…":"同步课程列表"}
-          </button>
-          <button className="secondary sf-course-favorite-action" type="button"
-            aria-label={isFavorite?"取消收藏":"收藏课程"} aria-pressed={isFavorite}
-            onClick={()=>toggleFavoriteCourse(course)}>
-            <Star size={15} fill={isFavorite?"currentColor":"none"}/>{isFavorite?"已收藏":"收藏课程"}
-          </button>
           <button className="secondary sf-course-logs-action" type="button"
             onClick={()=>{setCourseLogsOpen(true);}}>日志与诊断</button>
           {!catalogOnly&&<button className="secondary" onClick={()=>{setCourseLogsOpen(false);openEngineTab("tasks");}}>运行任务</button>}
@@ -764,6 +751,45 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           completedUnits={completedUnits} totalUnits={totalUnits} tone={progressTone}/>
         <p className="sf-course-progress-note">{metric.detail}</p>
       </div>
+      {course.platform==="yuketang"&&<div className="sf-course-scope-note" role="note">
+        <span>当前课堂范围可能包含其他课程。</span>
+        <details><summary>范围说明</summary><p>当前范围与「{course.title}」不一定相同。请在雨课堂平台页的「课堂范围与章节内容」中核对。</p></details>
+      </div>}
+      <details className="sf-course-runtime-disclosure">
+        <summary>
+          <span>运行与监控</span>
+          <small>{catalogOnly?"只读状态与课程核验":"播放控制与运行状态"}</small>
+        </summary>
+        <div className="sf-course-runtime-disclosure-body">
+      <section className="sf-course-playback-stage" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
+        <div className="sf-course-runtime-area">
+          {course.platform==="zhidao"?<>
+            <LegacyPlaybackPanel platform="zhidao" key={"zhs:"+course.course_id} dark={dark} courses={platforms.zhidao.courses} courseId={course.course_id} detailMode
+                courseSettingsOpen={zhsCourseSettingsOpen}
+                onCourseSettingsClose={()=>setZhsCourseSettingsOpen(false)}
+                onCourseVerified={updateVerifiedZhidaoCourse} desktop={desktop} connected={platforms.zhidao.status==="connected"} events={activity} onOpenTasks={()=>openEngineTab("tasks")}
+                onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>
+          </>:course.platform==="ucampus"?<>
+            <UCampusProgressVerifyPanel course={course} desktop={desktop}/>
+          </>:course.platform==="xuexitong"?<>
+            <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
+          </>:<>
+            
+            <YuketangTaskArea courses={platforms.yuketang.courses} view="player" detailMode
+              desktop={desktop} connected={platforms.yuketang.status==="connected"&&!scopeDirty}
+              events={activity}
+              onEvent={(action,result,detail,context)=>recordEvent("雨课堂",action,result,detail,context)}/>
+          </>}
+        </div>
+      </section>
+        <CollapsibleSection id={scope+"server"} title="服务器进度核验" defaultExpanded={false}>
+          <ZhidaoProgressPanel key={"server:"+course.course_id} courses={platforms.zhidao.courses} desktop={desktop} connected={platforms.zhidao.status==="connected"} onCoursesUpdated={updateCourses} courseId={course.course_id} courseTitle={course.title} detailMode
+            autoVerifyCourseId={autoVerify.courseId} autoVerifyEnabled={autoVerify.enabled} autoVerifyError={autoVerifyError}
+            onAutoVerifyChange={configureAutoVerify}
+            onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>
+        </CollapsibleSection>
+        </div>
+      </details>
       <section className="sf-course-playback-stage" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
         <div className="sf-course-runtime-area">
           {course.platform==="zhidao"?<>
@@ -793,12 +819,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             onCoursesUpdated={updateCourses}
             autoVerifyActive={autoVerify.enabled&&autoVerify.courseId===course.course_id&&
               platforms.zhidao.status==="connected"}/>
-        <CollapsibleSection id={scope+"server"} title="服务器进度核验" defaultExpanded={false}>
-          <ZhidaoProgressPanel key={"server:"+course.course_id} courses={platforms.zhidao.courses} desktop={desktop} connected={platforms.zhidao.status==="connected"} onCoursesUpdated={updateCourses} courseId={course.course_id} courseTitle={course.title} detailMode
-            autoVerifyCourseId={autoVerify.courseId} autoVerifyEnabled={autoVerify.enabled} autoVerifyError={autoVerifyError}
-            onAutoVerifyChange={configureAutoVerify}
-            onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>
-        </CollapsibleSection>
+
       </>:course.platform==="ucampus"?<>
         <UCampusCourseDetailPanel key={"ucampus-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}/>
       </>:course.platform==="xuexitong"?<>

@@ -174,12 +174,10 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
   const drawerLesson=drawerIndex===null?undefined:items[drawerIndex];
   return <CourseWorkspaceSection label="课程章节进度"
     className="course-v2-detail sf-zhidao-course-detail sf-unified-records">
-    {currentDetail?.verified_at&&<p className="sf-record-verification-meta">最近核验：{new Date(currentDetail.verified_at).toLocaleString()}</p>}
-    {currentDetail&&<div className="sf-zd-detail-summary sf-record-summary">
-      <div><span>已读取{label}</span><strong>{items.length} 条</strong></div>
-      <div><span>{completeLabel}</span><strong>{currentDetail.done} / {currentDetail.total}</strong></div>
-      <div><span>数据来源</span><strong>{evidence}</strong></div>
-    </div>}
+    {currentDetail&&<p className="sf-record-verification-meta" role="status">
+      已读取 {items.length} 条 · {evidence}
+      {currentDetail.verified_at&&" · 最近核验 "+new Date(currentDetail.verified_at).toLocaleString()}
+    </p>}
     <CourseRecordToolbar key={course.course_id}
       filters={options} activeFilter={statusFilter} onFilter={value=>setStatusFilter(value as StatusFilter)}
       search={search} onSearch={setSearch}
