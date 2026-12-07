@@ -145,7 +145,7 @@ export function XuexitongSettingsPanel({desktop,onDraftChange}:{
       </button>
     </div>
     {notice&&<p role="status">{notice}</p>}
-  </CourseWorkspaceSection>;
+  </section>;
 }
 
 export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
@@ -351,5 +351,5 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
     <ChapterDetailDrawer item={drawer} dark={dark} onClose={()=>setDrawer(null)}
       onRecheck={id=>void recheckTask(id)} recheckBusy={recheckingTask===drawer?.id}/>
     <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">章节与任务状态来自学习通页面返回的标记，不等于官方课程总进度。</p></details>
-  </section>;
+  </CourseWorkspaceSection>;
 }
