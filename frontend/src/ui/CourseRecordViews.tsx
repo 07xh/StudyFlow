@@ -151,10 +151,10 @@ export function CourseRecordRow({
   as="article",className="",leading,title,titleLabel,onOpen,status,meta,actions
 }:CourseRecordRowProps){
   const Element=as;
-  const titleAction=<button type="button" className="sf-chapter-detail-link sf-record-row-title"
+  const titleAction=<button type="button" className="sf-chapter-detail-link"
     data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter"
     aria-label={titleLabel??title} title={titleLabel??title} onClick={onOpen}>{title}</button>;
-  return <Element className={"sf-record-row "+className} data-record-row="true">
+  return <Element className={className} data-record-row="true">
     {as==="article"
       ?<div className="sf-zd-detail-item-head sf-record-row-main">
         {leading}{titleAction}{status}
