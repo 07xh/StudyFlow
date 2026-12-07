@@ -1,6 +1,8 @@
 const test=require("node:test");
 const assert=require("node:assert/strict");
 const React=require("react");
+const fs=require("node:fs");
+const path=require("node:path");
 const {act,create}=require("react-test-renderer");
 const load=require("./helpers/load.cjs");
 
@@ -56,4 +58,30 @@ test("shared course record row supports article and list-item semantics with an 
     if(article)act(()=>article.unmount());
     if(task)act(()=>task.unmount());
   }
+});
+
+
+test("all four providers compose course records through the shared 2.0.30 workspace and row",()=>{
+  const providers=[
+    "components/ZhidaoCourseDetailPanel.tsx",
+    "components/YuketangCourseDetailPanel.tsx",
+    "components/UCampusCourseDetailPanel.tsx",
+    "components/XuexitongPanels.tsx"
+  ];
+  for(const relative of providers){
+    const source=fs.readFileSync(path.join(__dirname,"../src",relative),"utf8");
+    assert.match(source,/CourseRecordWorkspace/,`${relative} must use the shared course-record workspace`);
+    assert.match(source,/<CourseRecordWorkspace\\b/,`${relative} must compose the shared workspace`);
+    assert.match(source,/CourseRecordRow/,`${relative} must use the shared record row`);
+    assert.match(source,/<CourseRecordRow\\b/,`${relative} must render rows through the shared record row`);
+    assert.match(source,/CourseRecordToolbar/,`${relative} must use the shared filters and search`);
+    assert.match(source,/CourseChapterGroup/,`${relative} must use the shared chapter accordion`);
+    assert.match(source,/ChapterDetailDrawer/,`${relative} must use the shared detail drawer`);
+    assert.doesNotMatch(source,/CourseWorkspaceSection/,`${relative} must not bypass the shared workspace`);
+  }
+});
+
+test("course detail sticky header follows the prototype's 57px top offset",()=>{
+  const css=fs.readFileSync(path.join(__dirname,"../src/ui/workspace-2.0.30.css"),"utf8");
+  assert.match(css,/sf-course-workspace \\.sf-course-detail-topline\\{[^}]*position:sticky;top:57px;/);
 });
