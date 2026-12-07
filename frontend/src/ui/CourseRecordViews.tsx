@@ -29,11 +29,15 @@ type RecordToolbarProps={
   chapter:string;
   onChapter:(value:string)=>void;
   onExpandAll:(open:boolean)=>void;
+  showChapterSelect?:boolean;
+  showExpandAll?:boolean;
+  extraActions?:ReactNode;
 };
 
 /** Shared, platform-neutral course-record controls. No IO or inferred progress. */
 export function CourseRecordToolbar({
-  filters,activeFilter,onFilter,search,onSearch,chapters,chapter,onChapter,onExpandAll
+  filters,activeFilter,onFilter,search,onSearch,chapters,chapter,onChapter,onExpandAll,
+  showChapterSelect=true,showExpandAll=true,extraActions
 }:RecordToolbarProps){
   const inputId=useId();
   return <div className="sf-record-toolbar" aria-label="章节学习记录筛选">
@@ -49,13 +53,14 @@ export function CourseRecordToolbar({
         </button>)}
       </div>
       <div className="sf-record-toolbar-actions">
-        <label className="sf-record-chapter-select">
+        {extraActions&&<div className="sf-record-toolbar-extra-actions">{extraActions}</div>}
+        {showChapterSelect&&<label className="sf-record-chapter-select">
           <span className="sf-visually-hidden">章节筛选</span>
           <select aria-label="章节筛选" value={chapter} onChange={event=>onChapter(event.target.value)}>
             <option value="">全部章节</option>
             {chapters.map(name=><option value={name} key={name}>{name}</option>)}
           </select>
-        </label>
+        </label>}
         <div className="sf-record-search-field">
           <label className="sf-visually-hidden" htmlFor={inputId}>搜索章节与学习内容</label>
           <Search size={14} aria-hidden="true"/>
@@ -66,10 +71,10 @@ export function CourseRecordToolbar({
           {search&&<button className="secondary" type="button" aria-label="清除搜索"
             onClick={()=>onSearch("")}><X size={15}/></button>}
         </div>
-        <div className="sf-ykt-expand-actions">
+        {showExpandAll&&<div className="sf-ykt-expand-actions">
           <button type="button" className="secondary" onClick={()=>onExpandAll(true)}>展开全部</button>
           <button type="button" className="secondary" onClick={()=>onExpandAll(false)}>收起全部</button>
-        </div>
+        </div>}
       </div>
     </div>
   </div>;

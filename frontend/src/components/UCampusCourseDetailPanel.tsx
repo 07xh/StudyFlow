@@ -4,7 +4,7 @@ import {friendlyBridgeError,request,type UCampusTask,type UCampusUnit} from "../
 import "./XuexitongPanels.css";
 import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
 import {ActivityRing} from "../ui/ActivityRing";
-import {CourseChapterGroup} from "../ui/CourseRecordViews";
+import {CourseChapterGroup,CourseRecordToolbar} from "../ui/CourseRecordViews";
 import {CourseWorkspaceSection} from "../ui/CourseWorkspaceSection";
 
 /** Read-only U校园 task directory in the shared StudyFlow course workspace.
@@ -29,12 +29,13 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
   const [filter,setFilter]=useState<"all"|"pending"|"completed"|"unknown">("all");
   const [search,setSearch]=useState("");
   const [unitSearch,setUnitSearch]=useState("");
+  const [unitFilter,setUnitFilter]=useState<"all"|"pending"|"completed"|"unknown">("all");
 
   useEffect(()=>{
     recheckRevision.current++;
     setRecheckingTask(null);
     let active=true;
-    setUnits([]);setExpanded(null);setTasks([]);setError("");setDrawer(null);
+    setUnits([]);setExpanded(null);setTasks([]);setError("");setDrawer(null);setUnitSearch("");setUnitFilter("all");
     if(!desktop){setBusy(false);return()=>{active=false;};}
     setBusy(true);
     void request<UCampusUnit[]>({operation:"ucampus.units.list",course_id:course.course_id})
@@ -91,7 +92,17 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
 
   const unitQuery=unitSearch.trim().toLowerCase();
   const visibleUnits=units.map((unit,index)=>({unit,title:unit.title||"单元 "+(index+1)}))
-    .filter(({unit,title})=>title.toLowerCase().includes(unitQuery)||unit.id.toLowerCase().includes(unitQuery));
+    .filter(({unit,title})=>(unitFilter==="all"||
+      (unitFilter==="pending"&&unit.completed===false)||
+      (unitFilter==="completed"&&unit.completed===true)||
+      (unitFilter==="unknown"&&unit.completed===null))&&
+      (title.toLowerCase().includes(unitQuery)||unit.id.toLowerCase().includes(unitQuery)));
+  const unitFilters=[
+    {id:"pending",label:"未通过",count:units.filter(unit=>unit.completed===false).length},
+    {id:"all",label:"全部",count:units.length},
+    {id:"completed",label:"已通过",count:units.filter(unit=>unit.completed===true).length},
+    {id:"unknown",label:"待核验",count:units.filter(unit=>unit.completed===null).length}
+  ];
   const normalizedSearch=search.trim().toLowerCase();
   const visible=tasks.filter(t=>(filter==="all"||
     (filter==="completed"&&t.completed===true)||
@@ -102,18 +113,17 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
      labelType(t.type).toLowerCase().includes(normalizedSearch)));
 
   return <CourseWorkspaceSection label="U校园真实单元与任务"
-    className="sf-xxt-catalog sf-unified-records"
-    eyebrow="U校园 · 只读目录" title="单元与任务"
-    description={busy?"正在读取单元…":error?"单元读取失败":!desktop?"请在 Windows 桌面版读取":`显示 ${visibleUnits.length} / ${units.length} 个单元`}
-    action={<button type="button" className="secondary" disabled={!desktop||busy}
-      onClick={()=>{setBusy(true);setExpanded(null);setTasks([]);setError("");setRevision(v=>v+1);}}>
-      {busy?"读取中…":"刷新单元"}
-    </button>}>
-    <div className="sf-xxt-filters" role="group" aria-label="单元筛选">
-      <label className="sf-xxt-search"><span>搜索单元</span>
-        <input type="search" value={unitSearch} onChange={e=>setUnitSearch(e.target.value)} placeholder="单元名称或 ID"/>
-      </label>
-    </div>
+    className="sf-xxt-catalog sf-unified-records">
+    <CourseRecordToolbar filters={unitFilters} activeFilter={unitFilter}
+      onFilter={value=>setUnitFilter(value as typeof unitFilter)}
+      search={unitSearch} onSearch={setUnitSearch}
+      chapters={[]} chapter="" onChapter={()=>{}} onExpandAll={()=>{}}
+      showChapterSelect={false} showExpandAll={false}
+      extraActions={<button type="button" className="secondary sf-record-refresh" disabled={!desktop||busy}
+        onClick={()=>{setBusy(true);setExpanded(null);setTasks([]);setError("");setRevision(v=>v+1);}}>
+        {busy?"读取中…":"刷新单元"}
+      </button>}
+    />
     {busy&&<p role="status">正在读取课程单元…</p>}
     {error&&<p role="alert">{error}</p>}
     {!desktop&&<p role="status" className="sf-muted">请在 Windows 桌面版读取真实课程单元。</p>}

@@ -173,21 +173,20 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
   const completeLabel=currentDetail?.verified&&!currentDetail.stale?"服务端已完成":"记录已完成";
   const drawerLesson=drawerIndex===null?undefined:items[drawerIndex];
   return <CourseWorkspaceSection label="课程章节进度"
-    className="course-v2-detail sf-zhidao-course-detail sf-unified-records"
-    eyebrow={kind==="ai"?"智慧课程":"共享课程"} title="章节进度"
-    meta={currentDetail?.verified_at?"最近核验："+new Date(currentDetail.verified_at).toLocaleString():undefined}
-    action={<button className="secondary" type="button" disabled={!desktop||busy} onClick={()=>void load(true)}>
-      <RefreshCw size={14}/>{busy?"核验中…":"刷新章节"}
-    </button>}>
+    className="course-v2-detail sf-zhidao-course-detail sf-unified-records">
+    {currentDetail?.verified_at&&<p className="sf-record-verification-meta">最近核验：{new Date(currentDetail.verified_at).toLocaleString()}</p>}
     {currentDetail&&<div className="sf-zd-detail-summary sf-record-summary">
       <div><span>已读取{label}</span><strong>{items.length} 条</strong></div>
       <div><span>{completeLabel}</span><strong>{currentDetail.done} / {currentDetail.total}</strong></div>
       <div><span>数据来源</span><strong>{evidence}</strong></div>
     </div>}
-    {items.length>0&&<CourseRecordToolbar key={course.course_id}
+    <CourseRecordToolbar key={course.course_id}
       filters={options} activeFilter={statusFilter} onFilter={value=>setStatusFilter(value as StatusFilter)}
       search={search} onSearch={setSearch}
-      chapters={chapters} chapter={chapterFilter} onChapter={setChapterFilter} onExpandAll={toggleAll}/>}
+      chapters={chapters} chapter={chapterFilter} onChapter={setChapterFilter} onExpandAll={toggleAll}
+      extraActions={<button type="button" className="secondary sf-record-refresh" disabled={!desktop||busy} onClick={()=>void load(true)}>
+        <RefreshCw size={14}/>{busy?"核验中…":"刷新章节"}
+      </button>}/>
     <div className="sf-record-chapters">
       {busy&&!currentDetail&&<p role="status">正在读取课程章节记录…</p>}
       {items.length===0&&currentDetail&&<p>当前没有可展示的{label}明细。</p>}

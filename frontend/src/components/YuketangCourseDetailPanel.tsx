@@ -360,12 +360,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
 
   const drawerVideo=videos.find(video=>video.id===drawerId);
   return <CourseWorkspaceSection label="雨课堂章节学习进度"
-    className="sf-ykt-course-chapters course-v2-detail sf-zhidao-course-detail sf-unified-records"
-    eyebrow="雨课堂 · 服务器记录" title="章节进度"
-    action={<button type="button" className="secondary"
-      disabled={!desktop||!connected||scopeDirty||state==="loading"} onClick={refresh}>
-      <RefreshCw size={14}/>{state==="loading"?"核验全课中…":"重新核验全课"}
-    </button>}>
+    className="sf-ykt-course-chapters course-v2-detail sf-zhidao-course-detail sf-unified-records">
     {(checkedAt!==null||lastPlaybackAt!==null)&&!blocked&&<div className="sf-record-verification-meta" role="status">
       {checkedAt!==null&&<span>上次全课核验：{new Date(checkedAt).toLocaleString()}</span>}
       {lastPlaybackAt!==null&&<span>最近播放视频复核：{new Date(lastPlaybackAt).toLocaleString()}</span>}
@@ -386,10 +381,14 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
     </>}
     {message&&<p className="sf-zd-progress-message" role="status">{message}</p>}
     {singleCheckMessage&&<p className="sf-ykt-scan-state" role="status">{singleCheckMessage}</p>}
-    {videos.length>0&&<CourseRecordToolbar key={course.course_id}
+    <CourseRecordToolbar key={course.course_id}
       filters={filters} activeFilter={filter} onFilter={value=>setFilter(value as ProgressFilter)}
       search={search} onSearch={setSearch}
-      chapters={chapters.map(([name])=>name)} chapter={chapterFilter} onChapter={setChapterFilter} onExpandAll={toggleAll}/>}
+      chapters={chapters.map(([name])=>name)} chapter={chapterFilter} onChapter={setChapterFilter} onExpandAll={toggleAll}
+      extraActions={<button type="button" className="secondary sf-record-refresh"
+        disabled={!desktop||!connected||scopeDirty||state==="loading"} onClick={refresh}>
+        <RefreshCw size={14}/>{state==="loading"?"核验全课中…":"重新核验全课"}
+      </button>}/>
     {(state==="ready"||videos.length>0)&&<div className="sf-ykt-videos sf-record-chapters">
       {videos.length===0
         ?<p className="sf-muted">当前课堂没有可识别的视频章节，或课程尚未发布视频。</p>

@@ -257,27 +257,23 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
   },[desktop,course.course_id,expanded,revision]);
 
   return <CourseWorkspaceSection label="学习通章节与任务点"
-    className="sf-xxt-catalog sf-unified-records"
-    eyebrow="学习通 · 真实章节目录" title="章节与任务点"
-    description={loading?"正在读取章节…":chapterError?"章节读取失败":!desktop?"请在 Windows 桌面版读取":`显示 ${visibleChapters.length} / ${overview.total} 个章节 · 标记完成 ${overview.completed} · 待学习 ${overview.pending} · 未解锁 ${overview.locked}`}
-    action={<button type="button" className="secondary" disabled={!desktop||loading}
-      onClick={()=>{setLoading(true);setExpanded(null);setTasks([]);setTaskError("");setChapterError("");taskCache.current.clear();setRevision(value=>value+1);}}>
-      {loading?"读取中…":"刷新章节"}
-    </button>}>
-    <div className="sf-xxt-filters" role="group" aria-label="章节筛选">
-      <label className="sf-xxt-search"><span>搜索章节</span>
-        <input type="search" value={chapterSearch} placeholder="章节名称或 ID"
-          onChange={event=>setChapterSearch(event.target.value)}/>
-      </label>
-      <label className="sf-xxt-select"><span>章节状态</span>
-        <select value={chapterFilter} onChange={event=>setChapterFilter(event.target.value as ChapterFilter)}>
-          <option value="all">全部章节</option>
-          <option value="pending">待学习</option>
-          <option value="completed">已标记完成</option>
-          <option value="locked">未解锁</option>
-        </select>
-      </label>
-    </div>
+    className="sf-xxt-catalog sf-unified-records">
+    <CourseRecordToolbar
+      filters={[
+        {id:"pending",label:"待学",count:overview.pending},
+        {id:"all",label:"全部",count:overview.total},
+        {id:"completed",label:"已完成",count:overview.completed},
+        {id:"locked",label:"未解锁",count:overview.locked}
+      ]}
+      activeFilter={chapterFilter} onFilter={value=>setChapterFilter(value as ChapterFilter)}
+      search={chapterSearch} onSearch={setChapterSearch}
+      chapters={[]} chapter="" onChapter={()=>{}} onExpandAll={()=>{}}
+      showChapterSelect={false} showExpandAll={false}
+      extraActions={<button type="button" className="secondary sf-record-refresh" disabled={!desktop||loading}
+        onClick={()=>{setLoading(true);setExpanded(null);setTasks([]);setTaskError("");setChapterError("");taskCache.current.clear();setRevision(value=>value+1);}}>
+        {loading?"读取中…":"刷新章节"}
+      </button>}
+    />
     {loading&&<p role="status" className="sf-muted">正在读取真实章节…</p>}
     {chapterError&&<p role="alert">{chapterError}</p>}
     {!desktop&&<p role="status" className="sf-muted">请在 Windows 桌面版读取真实章节。</p>}
