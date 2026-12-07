@@ -3,20 +3,10 @@ const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
 const React=require("react");
-const ts=require("typescript");
+const load=require("./helpers/load.cjs");
 const {act,create}=require("react-test-renderer");
 
-function loadToolbar(){
-  const code=ts.transpileModule(
-    fs.readFileSync(path.join(__dirname,"../src/ui/CourseRecordViews.tsx"),"utf8"),{
-      fileName:"CourseRecordViews.tsx",
-      compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}
-    }).outputText;
-  const mod={exports:{}};
-  new Function("module","exports","require",code)(mod,mod.exports,require);
-  return mod.exports;
-}
-const views=loadToolbar();
+const views=load("ui/CourseRecordViews.tsx");
 const Toolbar=views.CourseRecordToolbar;
 
 test("chapter groups follow the 2.0.30 default expansion and priority rules",()=>{
