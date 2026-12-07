@@ -260,7 +260,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
     summary={<p className="sf-record-verification-meta" role="status">
       {loading?"正在读取章节…":chapterError?"章节读取失败":!desktop?"请在 Windows 桌面版读取":`显示 ${visibleChapters.length} / ${overview.total} 个章节`}
     </p>}
-    status={<>
+    status={Boolean(chapterError||(!loading&&!chapterError&&message)||(!loading&&chapters.length>0&&visibleChapters.length===0))&&<>
       {chapterError&&<p role="alert">{chapterError}</p>}
     {!loading&&!chapterError&&message&&<p role="status" className="sf-muted">{message}</p>}
     {!loading&&chapters.length>0&&visibleChapters.length===0&&
