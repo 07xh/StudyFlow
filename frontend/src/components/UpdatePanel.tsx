@@ -128,7 +128,7 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
         <option value="proxy" disabled={!sources.proxy}>国内公共 GitHub 代理</option>
       </select>
     </div>
-    <div className="sf-settings-line">
+    <div className="sf-settings-line sf-update-final-row">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-blue"><ShieldCheck size={16} aria-hidden="true"/></span>
         <div><label htmlFor="update-fallback">故障切换</label><p className="sf-muted">下载失败时自动尝试另一下载源</p></div>

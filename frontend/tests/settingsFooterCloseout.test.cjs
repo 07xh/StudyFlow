@@ -33,3 +33,14 @@ test("course diagnostics remain separate and the obsolete platform settings acti
  assert.match(list,/<PlatformSessionFooter/);
  assert.doesNotMatch(app,/sf-platform-settings-action|sf-course-platform-settings-action/);
 });
+
+test("update and runtime guardrails panels keep a single separator before their footer actions",()=>{
+ const update=src("components/UpdatePanel.tsx");
+ const guardrails=src("ui/RuntimeGuardrailsSettings.tsx");
+ const css=src("ui/system-surfaces-2.0.30.css");
+ assert.match(update,/className="sf-settings-line sf-update-final-row"/);
+ assert.match(guardrails,/className="sf-settings-line sf-guardrails-final-row"/);
+ assert.match(css,/\.sf-shell \.sf-update-2030 \.sf-update-final-row\{border-bottom:0\}/);
+ assert.match(css,/\.sf-shell \.sf-guardrails-2030 \.sf-guardrails-final-row\{border-bottom:0\}/);
+ assert.doesNotMatch(css,/\.sf-shell \.sf-guardrails-2030 \.sf-settings-line:last-of-type/);
+});

@@ -83,6 +83,7 @@
 }
 .sf-shell .sf-update-2030 .sf-update-primary-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .sf-shell .sf-update-2030 .sf-settings-line{align-items:center;justify-content:space-between}
+.sf-shell .sf-update-2030 .sf-update-final-row{border-bottom:0}
 .sf-shell .sf-update-2030 .sf-setting-identity label{display:block;font-size:14px;font-weight:550;color:var(--sf-ink);line-height:1.35;cursor:pointer}
 .sf-shell .sf-update-2030 .sf-update-select{
   flex:0 0 auto;width:min(100%,260px);min-height:34px;height:34px;padding:0 12px;
@@ -132,7 +133,7 @@
 .sf-shell .sf-guardrails-2030 .sf-settings-line{
   padding:14px 0;border:0;border-bottom:1px solid var(--sf-border);gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;
 }
-.sf-shell .sf-guardrails-2030 .sf-settings-line:last-of-type{border-bottom:0}
+.sf-shell .sf-guardrails-2030 .sf-guardrails-final-row{border-bottom:0}
 .sf-shell .sf-guardrails-2030 .sf-setting-identity strong{font-size:14px;font-weight:550;color:var(--sf-ink)}
 .sf-shell .sf-guardrails-2030 .sf-guardrails-footer{
   display:flex;align-items:center;flex-wrap:wrap;gap:8px;

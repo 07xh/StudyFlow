@@ -54,7 +54,7 @@ export function RuntimeGuardrailsSettings({desktop,consentAccepted,tasks,loading
       </div>
       <span className={"sf-guardrails-status"+(autoCourse&&autoVerify.enabled?" is-ok":"")}>{autoCourse?(autoVerify.enabled?"已开启":"已关闭"):"未选择"}</span>
     </div>
-    <div className="sf-settings-line">
+    <div className="sf-settings-line sf-guardrails-final-row">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-blue"><ShieldCheck size={16} aria-hidden="true"/></span>
         <div><strong>进度确认规则</strong><p className="sf-muted">课程完成状态以平台服务端确认结果为准</p></div>
