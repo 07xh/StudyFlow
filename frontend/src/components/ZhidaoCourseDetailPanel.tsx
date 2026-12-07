@@ -221,7 +221,7 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
             const validPercent=typeof item.progress_percent==="number"&&Number.isFinite(item.progress_percent);
             const percent=validPercent?Math.max(0,Math.min(100,item.progress_percent!)):null;
             const confirmedPercent=currentDetail?.verified&&!currentDetail.stale?percent:null;
-            return <CourseRecordRow key={index} className="sf-zd-detail-item sf-record-item"
+            return <CourseRecordRow key={index} rowClassName="sf-zd-detail-item sf-record-item"
               leading={confirmedPercent!==null
                 ?<span role="progressbar" aria-label={item.name+"服务器进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={confirmedPercent}><ActivityRing pct={confirmedPercent} size={36}/></span>
                 :<span role="img" aria-label={item.name+"暂无可确认进度"}><ActivityRing pct={null} size={36}/></span>}
