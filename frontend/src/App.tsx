@@ -129,6 +129,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [busy,setBusy]=useState("");
   const [statusCheckFailed,setStatusCheckFailed]=useState(false);
   const [selectedCourse,setSelectedCourse]=useState<Course|null>(null);
+  const selectedCourseByPlatform=useRef<Partial<Record<Platform,string>>>({});
+  const pendingDefaultCoursePlatform=useRef<Platform|null>(null);
   // One monitored course across the entire app, with explicit per-course off/on choices.
   // No session credentials or polling preferences are persisted on disk.
   const [autoVerify,setAutoVerify]=useState<{
@@ -502,13 +504,41 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     enterCourses(platform);
     setPlatformLoginExpanded(previous=>({...previous,[platform]:platforms[platform].status==="connected"}));
   }
+  function preferredPlatformCourse(platform:Platform):Course|null{
+    const available=platforms[platform].courses.filter(course=>!course.stale);
+    if(!available.length)return null;
+    const runningCourseId=runtime.tasks.find(task=>
+      task.platform===platform&&task.state==="running"&&!task.unavailable&&task.courseId
+    )?.courseId;
+    const running=runningCourseId
+      ?available.find(course=>course.course_id===runningCourseId)
+      :undefined;
+    if(running)return running;
+    const savedId=selectedCourseByPlatform.current[platform];
+    const saved=savedId?available.find(course=>course.course_id===savedId):undefined;
+    return saved??available[0]??null;
+  }
   function enterCourses(platform:Platform){
     setZhsCourseSettingsOpen(false);
     setYuketangCourseSettingsOpen(false);
     setCourseLogsOpen(false);
-    setSelectedCourse(null);
+    const preferred=preferredPlatformCourse(platform);
+    if(preferred){
+      selectedCourseByPlatform.current[platform]=preferred.course_id;
+      setSelectedCourse(preferred);
+    }else setSelectedCourse(null);
+    pendingDefaultCoursePlatform.current=runtime.loading||!preferred?platform:null;
     setPage("platform-"+platform as Page);
   }
+  useEffect(()=>{
+    const platform=pendingDefaultCoursePlatform.current;
+    if(!platform||page!=="platform-"+platform||runtime.loading)return;
+    const preferred=preferredPlatformCourse(platform);
+    if(!preferred)return;
+    selectedCourseByPlatform.current[platform]=preferred.course_id;
+    setSelectedCourse(preferred);
+    pendingDefaultCoursePlatform.current=null;
+  },[page,platforms,runtime.tasks,runtime.loading]);
 
   function goPlatform(platform:Platform,openLogin=false){
     if(openLogin)openPlatformAccount(platform);
@@ -523,6 +553,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     if(field==="sign")setSignDirty(true);
   }
   function inspectCourse(course:Course){
+    selectedCourseByPlatform.current[course.platform]=course.course_id;
+    pendingDefaultCoursePlatform.current=null;
     if(course.platform==="zhidao"){
       setAutoVerify(previous=>previous.courseId===course.course_id?previous:{
         ...previous,courseId:course.course_id,
@@ -639,6 +671,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     setPlatforms(previous=>({...previous,[platform]:resetStatus
       ?initialPlatforms[platform]
       :{...previous[platform],courses:[]}}));
+    if(pendingDefaultCoursePlatform.current===platform)pendingDefaultCoursePlatform.current=null;
     setSelectedCourse(previous=>previous?.platform===platform?null:previous);
     if(platform==="yuketang")setVideos([]);
   }
@@ -679,7 +712,11 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         :<>
       <div className="sf-course-detail-topline">
         <div className="sf-course-context">
-          <button className="secondary sf-course-back" type="button" onClick={()=>enterCourses(course.platform)}><ArrowLeft size={15}/>打开课程列表</button>
+          <button className="secondary sf-course-back" type="button" onClick={()=>{
+            pendingDefaultCoursePlatform.current=null;
+            setZhsCourseSettingsOpen(false);setYuketangCourseSettingsOpen(false);setCourseLogsOpen(false);
+            setSelectedCourse(null);
+          }}><ArrowLeft size={15}/>打开课程列表</button>
           <div className="sf-course-title-block">
             <h2 title={course.title}>{course.title}</h2>
             <div className="sf-course-context-meta">
@@ -833,6 +870,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;
   const openEngineTab=(tab:"tasks"|"records"|"logs")=>{
     setEngineTab(tab);setZhsCourseSettingsOpen(false);setYuketangCourseSettingsOpen(false);
+    pendingDefaultCoursePlatform.current=null;
     setSelectedCourse(null);setPage("engine");
   };
   const runtimeSnapshotComplete=desktop&&consentAccepted&&!runtime.loading&&runtime.tasks.length===3&&runtime.tasks.every(task=>!task.unavailable);
@@ -864,6 +902,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       if(next==="platform-ucampus"){goPlatform("ucampus");return;}
       setZhsCourseSettingsOpen(false);
       setYuketangCourseSettingsOpen(false);
+      pendingDefaultCoursePlatform.current=null;
       setSelectedCourse(null);
       setPage(next);
     }}
@@ -876,7 +915,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       currentPlatformStatus={headerPlatform?platforms[headerPlatform].status:undefined}
       courseOptions={headerPlatform&&platforms[headerPlatform].status==="connected"?platforms[headerPlatform].courses.filter(course=>!course.stale).map(course=>({id:course.course_id,title:course.title})):[]}
       onCourseSelect={id=>{
-        if(!id){setSelectedCourse(null);return;}
+        if(!id){pendingDefaultCoursePlatform.current=null;setSelectedCourse(null);return;}
         const course=courses.find(course=>course.platform===headerPlatform&&course.course_id===id&&!course.stale);
         if(course)inspectCourse(course);
       }}>

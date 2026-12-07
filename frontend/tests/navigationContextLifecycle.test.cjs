@@ -14,17 +14,21 @@ test('navigation preserves valid selection without leaking its heading to anothe
  global.window={localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}};
  const course={platform:'zhidao',course_id:'test-course',title:'test course',progress_percent:25,progress_evidence:'server_verified',verified_at:'2026-11-14T12:00:00Z',course_type:'shared'};
  const yuketangCourse={platform:'yuketang',course_id:'ykt-course',title:'other platform course',progress_percent:null};
+ const runningCourse={platform:'zhidao',course_id:'running-course',title:'running course',progress_percent:72,progress_evidence:'server_verified'};
  let shell,detail,view;
  const workspaceTitles=()=>view.root.findAllByType('h2').map(node=>node.props.title).filter(Boolean);
  const courseEvidence=()=>view.root.findAllByProps({'data-course-evidence':true}).map(node=>node.props['data-confirmed-pct']);
  const Null=()=>null;
  const presentation=evaluate(compile('presentation.ts'),require);
  const App=evaluate(compile('App.tsx'),name=>{
-  if(name==='./platforms')return {initialPlatforms:{zhidao:{platform:'zhidao',status:'connected',courses:[course]},yuketang:{platform:'yuketang',status:'connected',courses:[yuketangCourse]},xuexitong:{platform:'xuexitong',status:'not_connected',courses:[]},ucampus:{platform:'ucampus',status:'not_connected',courses:[]}}};
+  if(name==='./platforms')return {initialPlatforms:{zhidao:{platform:'zhidao',status:'connected',courses:[course,runningCourse]},yuketang:{platform:'yuketang',status:'connected',courses:[yuketangCourse]},xuexitong:{platform:'xuexitong',status:'not_connected',courses:[]},ucampus:{platform:'ucampus',status:'not_connected',courses:[]}}};
   if(name==='./presentation')return presentation;
   if(name==='./progressMerge')return evaluate(compile('progressMerge.ts'),require);
   if(name==='./activity')return require('./helpers/load.cjs')('activity.ts');
-  if(name==='./runtimeTasks')return require('./helpers/load.cjs')('runtimeTasks.ts');
+  if(name==='./runtimeTasks')return {
+   useRuntimeTasks:()=>({tasks:[{runner:'zhs',platform:'zhidao',state:'running',courseId:'running-course',runId:'run-1',exitCode:null}],loading:false,refresh:()=>{}}),
+   observeYuketangSlots:()=>undefined
+  };
   if(name==='./bridge')return {isDesktop:()=>false,friendlyBridgeError:String,request:async()=>({})};
   if(name==='./ui/registry')return {platformRegistry:[{id:'zhidao',name:'知到'},{id:'yuketang',name:'雨课堂'},{id:'xuexitong',name:'学习通'},{id:'ucampus',name:'U校园'}],platformInfo:id=>({id,name:id==='zhidao'?'知到':id==='yuketang'?'雨课堂':'学习通'})};
   if(name==='./ui/useAppearance')return {useAppearance:()=>({dark:false,mode:'light',setMode:()=>{},toggleTheme:()=>{}})};
@@ -59,10 +63,11 @@ test('navigation preserves valid selection without leaking its heading to anothe
  try{
   await act(async()=>{view=create(React.createElement(App));});
   act(()=>shell.onNavigate('platform-zhidao'));
-  assert.deepEqual(view.root.findAllByProps({'data-select-course':true}).map(node=>node.props['data-course-id']),['test-course']);
-  act(()=>view.root.findByProps({'data-select-course':true}).props.onClick());
-  assert.deepEqual(workspaceTitles(),['test course']);
-  assert.deepEqual(courseEvidence(),[25]);
+  assert.deepEqual(workspaceTitles(),['running course'],'entering a platform auto-selects the confirmed running course');
+  assert.deepEqual(courseEvidence(),[72]);
+  act(()=>view.root.findAllByProps({'data-select-course':true}).find(node=>node.props['data-course-id']==='running-course').props.onClick());
+  assert.deepEqual(workspaceTitles(),['running course']);
+  assert.deepEqual(courseEvidence(),[72]);
   assert.equal(shell.currentCourseTitle,undefined);
   assert.equal(shell.courseProgress,undefined);
   act(()=>shell.onOpenSettings());
@@ -74,15 +79,14 @@ test('navigation preserves valid selection without leaking its heading to anothe
   act(()=>shell.onNavigate('platform-yuketang'));
   assert.equal(shell.currentPlatform,'雨课堂');
   assert.equal(shell.currentCourseTitle,undefined);
-  assert.deepEqual(view.root.findAllByProps({'data-select-course':true}).map(node=>node.props['data-course-id']),['ykt-course']);
+  assert.deepEqual(workspaceTitles(),['other platform course'],'platforms without an observed active task select their first available course');
   act(()=>shell.onNavigate('platform-xuexitong'));
   assert.equal(shell.currentPlatform,'学习通');
   assert.equal(shell.currentCourseTitle,undefined);
+  assert.deepEqual(workspaceTitles(),[]);
   act(()=>shell.onNavigate('platform-zhidao'));
   assert.equal(shell.currentCourseTitle,undefined);
-  assert.deepEqual(view.root.findAllByProps({'data-select-course':true}).map(node=>node.props['data-course-id']),['test-course']);
-  act(()=>view.root.findByProps({'data-select-course':true}).props.onClick());
-  assert.deepEqual(workspaceTitles(),['test course']);
+  assert.deepEqual(workspaceTitles(),['running course'],'each platform restores its own last selected course, with running priority');
   act(()=>detail.onCoursesUpdated([]));
   assert.deepEqual(workspaceTitles(),[]);
   assert.deepEqual(courseEvidence(),[]);
