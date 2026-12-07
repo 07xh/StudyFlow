@@ -1,5 +1,6 @@
 import {useId} from "react";
 import type {ReactNode} from "react";
+import {CourseWorkspaceSection} from "./CourseWorkspaceSection";
 import {CheckCircle2,ChevronDown,ChevronRight,Search,X} from "lucide-react";
 
 export type RecordFilterOption={id:string;label:string;count:number};
@@ -102,4 +103,63 @@ export function CourseChapterGroup({title,meta,metaClassName,leading,trailing,to
     {expanded&&<div className="sf-zd-detail-list sf-zd-detail-list-expanded sf-record-chapter-rows"
       id={detailId}>{children}</div>}
   </section>;
+}
+
+
+type CourseRecordWorkspaceProps={
+  label:string;
+  className?:string;
+  summary?:ReactNode;
+  status?:ReactNode;
+  toolbar:ReactNode;
+  footer?:ReactNode;
+  drawer?:ReactNode;
+  children:ReactNode;
+};
+
+/** Canonical 2.0.30 course-record composition shared by every provider. */
+export function CourseRecordWorkspace({
+  label,className="",summary,status,toolbar,footer,drawer,children
+}:CourseRecordWorkspaceProps){
+  return <CourseWorkspaceSection label={label}
+    className={"sf-course-record-workspace "+className}>
+    <div className="sf-course-record-workspace-inner" data-record-workspace="true">
+      {summary!=null&&<div className="sf-course-record-summary" data-record-slot="summary">{summary}</div>}
+      {status!=null&&<div className="sf-course-record-status" data-record-slot="status">{status}</div>}
+      <div className="sf-course-record-toolbar" data-record-slot="toolbar">{toolbar}</div>
+      <div className="sf-course-record-groups" data-record-slot="groups">{children}</div>
+      {footer!=null&&<div className="sf-course-record-footer" data-record-slot="footer">{footer}</div>}
+      {drawer!=null&&<div className="sf-course-record-drawer" data-record-slot="drawer">{drawer}</div>}
+    </div>
+  </CourseWorkspaceSection>;
+}
+
+type CourseRecordRowProps={
+  as?:"article"|"li";
+  className?:string;
+  leading?:ReactNode;
+  title:string;
+  titleLabel?:string;
+  onOpen:()=>void;
+  status?:ReactNode;
+  meta?:ReactNode;
+  actions?:ReactNode;
+};
+
+/** Shared accessible row for video, knowledge-point, and lazy-loaded task records. */
+export function CourseRecordRow({
+  as="article",className="",leading,title,titleLabel,onOpen,status,meta,actions
+}:CourseRecordRowProps){
+  const Element=as;
+  return <Element className={"sf-record-row "+className} data-record-row="true">
+    <div className="sf-record-row-main">
+      {leading!=null&&<span className="sf-record-row-leading">{leading}</span>}
+      <button type="button" className="sf-record-row-title sf-chapter-detail-link"
+        data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter"
+        aria-label={titleLabel??title} title={titleLabel??title} onClick={onOpen}>{title}</button>
+      {status!=null&&<span className="sf-record-row-status">{status}</span>}
+    </div>
+    {meta!=null&&<div className="sf-record-row-meta">{meta}</div>}
+    {actions!=null&&<div className="sf-record-row-actions">{actions}</div>}
+  </Element>;
 }
