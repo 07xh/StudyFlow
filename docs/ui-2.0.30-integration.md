@@ -21,7 +21,7 @@ The supplied HTML prototype and UI Kit are the visual reference. The ZIP contain
 | Semantic tokens, common controls | frontend/src/ui/tokens-2.0.30.css |
 | Desktop frame, 52px topbar and collapsible navigation | AppShell.tsx, foundation.css |
 | Overview, course rows, compact provider strip | HomeViews.tsx, overview-2.0.30.css |
-| Provider workspace and read-only chapter drawer | PlatformCourseList.tsx, CourseCard.tsx, ChapterDetailDrawer.tsx, DualTrackProgressBar.tsx, workspace-2.0.30.css |
+| Shared course workspace frame and provider content surfaces | PlatformCourseWorkspace.tsx, platform-course-workspace.css, App.tsx |
 | Rings and verified progress presentation | ActivityRing.tsx, DualTrackProgressBar.tsx |
 | Modal and keyboard interactions | ConfirmDialog.tsx, CommandPalette.tsx, modalInteraction.ts, interactions.css |
 | System settings page and real runtime guardrails | SystemSettingsView.tsx, RuntimeGuardrailsSettings.tsx, systemSettings.css |

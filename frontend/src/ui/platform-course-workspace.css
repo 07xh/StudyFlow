@@ -1,0 +1,124 @@
+/* Shared 2.0.30 course-workspace composition.
+   Provider panels keep their data/verification logic; this layer normalizes
+   the page rhythm, ceramic surfaces, section headings and compact controls. */
+.sf-shell .sf-platform-course-workspace{
+  display:grid;
+  align-content:start;
+  gap:14px;
+  min-width:0;
+}
+.sf-shell .sf-platform-course-workspace > *{min-width:0}
+.sf-shell .sf-platform-course-workspace .sf-course-detail-topline{
+  min-width:0;
+}
+.sf-shell .sf-platform-course-workspace .sf-course-progress-evidence{
+  min-width:0;
+}
+.sf-shell .sf-platform-course-workspace .sf-course-playback-stage{
+  min-width:0;
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-zhidao-course-detail,.sf-ykt-course-chapters,.sf-xxt-catalog){
+  display:grid;
+  align-content:start;
+  gap:12px;
+  min-width:0;
+  padding:15px;
+  border:1px solid var(--sf-border);
+  border-radius:16px;
+  background:var(--sf-surface-1);
+  box-shadow:var(--sf-shadow-card);
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-zd-detail-heading,.sf-ykt-course-chapters .sf-zd-detail-heading,.sf-xxt-heading){
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  min-width:0;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--sf-border);
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-zd-detail-heading h3,.sf-xxt-heading h3){
+  margin:0;
+  color:var(--sf-ink);
+  font-size:14px;
+  line-height:1.35;
+  font-weight:600;
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-zd-detail-heading .eyebrow,.sf-xxt-heading .sf-muted){
+  color:var(--sf-ink-3);
+  font-size:11px;
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-zd-detail-summary,.sf-ykt-progress-summary,.sf-record-summary){
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+  padding:10px;
+  border:1px solid var(--sf-border);
+  border-radius:12px;
+  background:var(--sf-surface-2);
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-zd-detail-summary,.sf-ykt-progress-summary,.sf-record-summary)>div{
+  min-width:0;
+  display:grid;
+  gap:3px;
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-zd-detail-summary,.sf-ykt-progress-summary,.sf-record-summary) :is(span,small){
+  color:var(--sf-ink-3);
+  font-size:11px;
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-zd-detail-summary,.sf-ykt-progress-summary,.sf-record-summary) strong{
+  color:var(--sf-ink);
+  font-size:15px;
+  font-variant-numeric:tabular-nums;
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-zd-detail-list,.sf-record-chapters,.sf-xxt-chapters){
+  display:grid;
+  gap:7px;
+  min-width:0;
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-record-chapter,.sf-xxt-chapter){
+  min-width:0;
+  overflow:hidden;
+  border:1px solid var(--sf-border);
+  border-radius:12px;
+  background:var(--sf-surface-2);
+}
+.sf-shell .sf-platform-course-workspace .sf-xxt-chapter-head{
+  min-height:48px;
+  padding:9px 11px;
+}
+.sf-shell .sf-platform-course-workspace .sf-xxt-task-panel{
+  border-top:1px solid var(--sf-border);
+  background:var(--sf-surface-1);
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-record-toolbar,.sf-xxt-filters){
+  min-width:0;
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-record-search-field input,.sf-record-chapter-select select,.sf-xxt-filters input,.sf-xxt-filters select){
+  min-height:32px;
+  border:1px solid var(--sf-border);
+  border-radius:10px;
+  background:var(--sf-surface-control);
+  color:var(--sf-ink);
+  font-size:12px;
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-zd-detail-item,.sf-record-item,.sf-xxt-task-item){
+  min-width:0;
+}
+.sf-shell .sf-platform-course-workspace .sf-chapter-detail-link{
+  min-width:0;
+  color:var(--sf-ink);
+  text-align:left;
+  overflow-wrap:anywhere;
+}
+.sf-shell .sf-platform-course-workspace :is(.sf-zd-progress-message,.sf-ykt-scan-state,.sf-xxt-evidence-note){
+  margin:0;
+  color:var(--sf-ink-2);
+  font-size:12px;
+  line-height:1.5;
+}
+@media(max-width:720px){
+  .sf-shell .sf-platform-course-workspace :is(.sf-zhidao-course-detail,.sf-ykt-course-chapters,.sf-xxt-catalog){padding:11px}
+  .sf-shell .sf-platform-course-workspace :is(.sf-zd-detail-summary,.sf-ykt-progress-summary,.sf-record-summary){gap:5px;padding:8px}
+  .sf-shell .sf-platform-course-workspace :is(.sf-zd-detail-summary,.sf-ykt-progress-summary,.sf-record-summary) strong{font-size:13px}
+}

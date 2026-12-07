@@ -37,6 +37,7 @@ import {
 import type {Config,Video,YuketangScope} from "./bridge";
 import type {Course,Platform,PlatformState} from "./types";
 import {AppShell,readSidebarCollapsed,type Page} from "./ui/AppShell";
+import {PlatformCourseWorkspace} from "./ui/PlatformCourseWorkspace";
 import {DualTrackProgressBar} from "./ui/DualTrackProgressBar";
 import {CollapsibleSection} from "./ui/CollapsibleSection";
 import {courseMetric,platformNames,selectedSessionCourse,type YuketangVideoSummary} from "./presentation";
@@ -655,7 +656,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const completedUnits=courseSummary?.complete&&!course.stale?courseSummary.completed:undefined;
     const totalUnits=courseSummary?.complete&&!course.stale?courseSummary.total:undefined;
     const progressTone=course.platform==="ucampus"?"readonly":metric.status==="cached"?"warn":"default";
-    return <section className="sf-course-workspace" aria-label={course.title+" · 课程工作台"}>
+    return <PlatformCourseWorkspace course={course}>
       {showMastery&&<div className="sf-zhidao-mode-switch" role="tablist" aria-label="知到学习模式">
         <button type="button" role="tab" aria-selected={zhidaoWorkspaceMode==="video"} className={zhidaoWorkspaceMode==="video"?"is-active":""} onClick={()=>setZhidaoWorkspaceMode("video")}>视频播放与 ZHS 并发</button>
         <button type="button" role="tab" aria-selected={zhidaoWorkspaceMode==="mastery"} className={zhidaoWorkspaceMode==="mastery"?"is-active":""} onClick={()=>setZhidaoWorkspaceMode("mastery")}>AI 自动掌握度</button>
@@ -809,7 +810,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           查看平台与历史未归属记录
         </button>
       </SettingsDialog>
-    </section>;
+    </PlatformCourseWorkspace>;
   };
 
   const activeSelectedCourse=selectedSessionCourse(courses,selectedCourse);
