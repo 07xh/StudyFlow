@@ -124,12 +124,12 @@ export function CourseRecordWorkspace({
   return <CourseWorkspaceSection label={label}
     className={"sf-course-record-workspace "+className}>
     <div className="sf-course-record-workspace-inner" data-record-workspace="true">
-      {summary!=null&&<div className="sf-course-record-summary" data-record-slot="summary">{summary}</div>}
-      {status!=null&&<div className="sf-course-record-status" data-record-slot="status">{status}</div>}
+      {summary&&<div className="sf-course-record-summary" data-record-slot="summary">{summary}</div>}
+      {status&&<div className="sf-course-record-status" data-record-slot="status">{status}</div>}
       <div className="sf-course-record-toolbar" data-record-slot="toolbar">{toolbar}</div>
       <div className="sf-course-record-groups" data-record-slot="groups">{children}</div>
-      {footer!=null&&<div className="sf-course-record-footer" data-record-slot="footer">{footer}</div>}
-      {drawer!=null&&<div className="sf-course-record-drawer" data-record-slot="drawer">{drawer}</div>}
+      {footer&&<div className="sf-course-record-footer" data-record-slot="footer">{footer}</div>}
+      {drawer&&<div className="sf-course-record-drawer" data-record-slot="drawer">{drawer}</div>}
     </div>
   </CourseWorkspaceSection>;
 }
