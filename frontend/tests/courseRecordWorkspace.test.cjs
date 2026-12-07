@@ -41,7 +41,7 @@ test("shared course record row supports article and list-item semantics with an 
         onOpen:()=>{opened++;}
       }));
       task=create(React.createElement(CourseRecordRow,{
-        as:"li",title:"单元练习",className:"sf-xxt-task-item",
+        as:"li",title:"单元练习",rowClassName:"sf-xxt-task-item",
         leading:slot("type"),status:slot("task-status"),
         onOpen:()=>{opened++;}
       }));
