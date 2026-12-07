@@ -364,7 +364,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
       {checkedAt!==null&&<span>上次全课核验：{new Date(checkedAt).toLocaleString()}</span>}
       {lastPlaybackAt!==null&&<span>最近播放视频复核：{new Date(lastPlaybackAt).toLocaleString()}</span>}
     </div>}
-    status={<>{state==="loading"&&<p className="sf-ykt-scan-state" role="status" aria-live="polite">
+    status={Boolean(state==="loading"||(state==="ready"&&videos.length>0)||message||singleCheckMessage)&&<>{state==="loading"&&<p className="sf-ykt-scan-state" role="status" aria-live="polite">
       首次或手动全课核验中：本轮已读取 {scanningCount} / {scanningTotal??"…"} 节视频。
     </p>}
     {state==="ready"&&videos.length>0&&<>
