@@ -14,7 +14,8 @@ test("all four provider record panels share the 2.0.30 toolbar, section boundary
     "components/UCampusCourseDetailPanel.tsx"
   ]){
     const source=read(file);
-    assert.match(source,/CourseWorkspaceSection/,file+" should use the shared section boundary");
+    assert.match(source,/CourseRecordWorkspace/,file+" should use the shared course-record workspace");
+    assert.match(source,/CourseRecordRow/,file+" should use the shared record row");
     assert.match(source,/CourseChapterGroup/,file+" should use the shared chapter accordion");
     assert.match(source,/CourseRecordToolbar/,file+" should use the shared filter toolbar");
   }
