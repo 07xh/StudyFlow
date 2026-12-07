@@ -1,5 +1,5 @@
 import {cleanContext,courseEvents,storedActivity,type ActivityFilter,type ActivityEntry,type EventContext,type EventResult} from "./activity";
-import {useRuntimeTasks,observeYuketangSlots,type ObservedSlots} from "./runtimeTasks";
+import {useRuntimeTasks,observeYuketangSlots,type ObservedSlots,type RuntimeTask} from "./runtimeTasks";
 import {TaskRecoveryPanel} from "./taskRecovery";
 import {getYuketangLiveProgress} from "./legacyPlayback";
 import {yuketangScopeIssues} from "./yuketangScopeValidation";
@@ -63,6 +63,33 @@ const QuestionBankSettingsPanel=lazy(()=>import("./components/QuestionBankSettin
 
 function favoriteCourseKey(course:Pick<Course,"platform"|"course_id">):string{
   return course.platform+":"+course.course_id;
+}
+
+export function selectDefaultPlatformCourse(
+  platform:Platform,
+  platformCourses:Course[],
+  runtimeTasks:RuntimeTask[]
+):Course|null{
+  const validCourses=platformCourses.filter(course=>!course.stale);
+  const candidates=validCourses.length>0?validCourses:platformCourses;
+  if(candidates.length===0)return null;
+  const runningIds=new Set(runtimeTasks
+    .filter(task=>task.platform===platform&&task.state==="running"&&!task.unavailable&&task.courseId)
+    .map(task=>task.courseId as string));
+  return candidates.find(course=>runningIds.has(course.course_id))??candidates[0];
+}
+
+export function resolvePlatformSelectedCourse(
+  platform:Platform,
+  platformCourses:Course[],
+  runtimeTasks:RuntimeTask[],
+  currentSelected:Course|null
+):Course|null{
+  const existing=currentSelected?.platform===platform
+    ?selectedSessionCourse(platformCourses,currentSelected)
+    :null;
+  if(existing)return existing;
+  return selectDefaultPlatformCourse(platform,platformCourses,runtimeTasks);
 }
 function readFavoriteCourseIds():string[]{
   try{
@@ -506,7 +533,14 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     setZhsCourseSettingsOpen(false);
     setYuketangCourseSettingsOpen(false);
     setCourseLogsOpen(false);
-    setSelectedCourse(null);
+    const nextCourse=resolvePlatformSelectedCourse(platform,platforms[platform].courses,runtime.tasks,activeSelectedCourse);
+    if(nextCourse?.platform==="zhidao"){
+      setAutoVerify(previous=>previous.courseId===nextCourse.course_id?previous:{
+        ...previous,courseId:nextCourse.course_id,
+        enabled:previous.preferences[nextCourse.course_id]??true
+      });
+    }
+    setSelectedCourse(nextCourse);
     setPage("platform-"+platform as Page);
   }
 
@@ -816,6 +850,19 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const activeSelectedCourse=selectedSessionCourse(courses,selectedCourse);
   useEffect(()=>{setZhidaoWorkspaceMode("video");},[activeSelectedCourse?.platform,activeSelectedCourse?.course_id]);
   const headerPlatform:Platform|null=page==="platform-zhidao"?"zhidao":page==="platform-yuketang"?"yuketang":page==="platform-xuexitong"?"xuexitong":page==="platform-ucampus"?"ucampus":null;
+  useEffect(()=>{
+    if(!headerPlatform||platforms[headerPlatform].status!=="connected")return;
+    const nextCourse=resolvePlatformSelectedCourse(headerPlatform,platforms[headerPlatform].courses,runtime.tasks,activeSelectedCourse);
+    if(!nextCourse)return;
+    if(activeSelectedCourse&&activeSelectedCourse.platform===nextCourse.platform&&activeSelectedCourse.course_id===nextCourse.course_id)return;
+    if(nextCourse.platform==="zhidao"){
+      setAutoVerify(previous=>previous.courseId===nextCourse.course_id?previous:{
+        ...previous,courseId:nextCourse.course_id,
+        enabled:previous.preferences[nextCourse.course_id]??true
+      });
+    }
+    setSelectedCourse(nextCourse);
+  },[headerPlatform,platforms,runtime.tasks,activeSelectedCourse]);
 
   const renderCourses=(platform:Platform)=> <PlatformCourseList platform={platform} state={platforms[platform]}
     checkingSession={busy==="status"} sessionCheckFailed={statusCheckFailed}
@@ -848,7 +895,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     :null;
 
   return <>
-    <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenUpdates={()=>openSystemSettings("updates")} onOpenQuestionBank={()=>setPage("questionbank")}
+    <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenEngineLogs={()=>openEngineTab("logs")} onOpenUpdates={()=>openSystemSettings("updates")} onOpenQuestionBank={()=>setPage("questionbank")}
       favoriteCourses={favoriteCourses.map(course=>({id:favoriteCourseKey(course),title:course.title}))}
       onFavoriteCourseSelect={id=>{const course=favoriteCourses.find(item=>favoriteCourseKey(item)===id);if(course)inspectCourse(course);}}
       engineStatus={!desktop?"desktop-only":!consentAccepted||runtime.loading||runtime.tasks.length!==3?"checking":runtime.tasks.some(task=>task.unavailable)?"unavailable":"ready"}
