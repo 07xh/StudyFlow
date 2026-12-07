@@ -189,11 +189,13 @@ test("workspace keyboard shortcuts preserve the prototype map and avoid text-ent
 });
 
 
-test("all provider chapter detail buttons expose the shared keyboard navigation contract",()=>{
+test("all provider chapter detail buttons use the shared keyboard navigation contract",()=>{
+  const shared=read("src/ui/CourseRecordViews.tsx");
+  assert.match(shared,/data-open-drawer/);
+  assert.match(shared,/aria-keyshortcuts="ArrowUp ArrowDown Enter"/);
   for(const file of ["src/components/ZhidaoCourseDetailPanel.tsx","src/components/YuketangCourseDetailPanel.tsx","src/components/XuexitongPanels.tsx","src/components/UCampusCourseDetailPanel.tsx"]){
     const source=read(file);
-    assert.match(source,/data-open-drawer/,file);
-    assert.match(source,/aria-keyshortcuts="ArrowUp ArrowDown Enter"/,file);
+    assert.match(source,/<CourseRecordRow/,file);
   }
 });
 
