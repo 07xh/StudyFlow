@@ -9,7 +9,7 @@ import {
 import "./XuexitongPanels.css";
 import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
 import {ActivityRing} from "../ui/ActivityRing";
-import {CourseChapterGroup} from "../ui/CourseRecordViews";
+import {CourseChapterGroup,CourseRecordToolbar} from "../ui/CourseRecordViews";
 import {CourseWorkspaceSection} from "../ui/CourseWorkspaceSection";
 
 type Chapter = XuexitongChapter;
