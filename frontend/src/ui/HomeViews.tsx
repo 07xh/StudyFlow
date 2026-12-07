@@ -1,5 +1,5 @@
-import {Activity,AlertTriangle,BookOpen,ChevronRight,LogIn,RefreshCw,LayoutGrid,List} from "lucide-react";
-import {useState} from "react";
+import {Activity,AlertTriangle,BookOpen,ChevronDown,ChevronRight,LogIn,RefreshCw,LayoutGrid,List} from "lucide-react";
+import {useId,useState} from "react";
 import {ActivityRing} from "./ActivityRing";
 import "./overview-2.0.30.css";
 import type {Course,Platform,PlatformState} from "../types";
@@ -7,7 +7,7 @@ import type {RuntimeTask,ObservedSlots} from "../runtimeTasks";
 import {runnerNames} from "../runtimeTasks";
 import {PlatformCard} from "./PlatformCard";
 import {platformRegistry} from "./registry";
-import {presentCourse,courseMetric,platformNames,type YuketangVideoSummary} from "../presentation";
+import {courseKey,courseMetric,platformNames,type YuketangVideoSummary} from "../presentation";
 import {EmptyState} from "./EmptyState";
 
 export type OverviewFilter="all"|"learning"|"completed"|"unverified";
@@ -142,11 +142,9 @@ export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,yuketangS
             :undefined;
           const course=candidate&&!candidate.stale?candidate:undefined;
           const summary=course?.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined;
-          const presentation=course?presentCourse(course,summary):null;
           const metric=course?courseMetric(course,summary):null;
-          const percent=presentation?.percent??null;
+          const percent=metric?.percent??null;
           const percentLabel=percent===100?"100%":percent!==null?(Math.floor(percent*10)/10).toFixed(1)+"%":"";
-          const definition=platformRegistry.find(item=>item.id===task.platform);
           const title=course?.title??(candidate?.stale?"课程记录已过期":"所属课程未在当前会话中确认");
           const slotGroups=group.map(runner=>({runner,slots:runner.runner==="yuketang"?yuketangSlots:runner.slots}));
           const isCollapsed=Boolean(collapsed[key]);
@@ -154,7 +152,7 @@ export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,yuketangS
           return <article className="sf-active-runtime-card sf-t1-stage" key={key}>
             <div className="sf-active-runtime-top">
               <div className="sf-active-runtime-ident">
-                <span className={"sf-app-badge sf-strip-badge "+task.platform} aria-hidden="true">{definition?.mark??platformNames[task.platform].slice(0,1)}</span>
+                <ActivityRing pct={percent} size={44}/>
                 <div>
                   <small>{platformNames[task.platform]} · {group.map(runner=>runnerNames[runner.runner]).join(" / ")}</small>
                   <strong title={title}>{title}</strong>
@@ -171,7 +169,7 @@ export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,yuketangS
                   </div>
                   <small>{metric.detail}</small>
                 </>
-                :<p>{course?presentation?.detail:candidate?.stale?"历史课程记录仅供参考；请重新同步核验。":"当前未能确认课程归属；不显示课程进度。"}</p>}
+                :<p>{course?metric?.detail:candidate?.stale?"历史课程记录仅供参考；请重新同步核验。":"当前未能确认课程归属；不显示课程进度。"}</p>}
             </div>
             <div className="sf-runtime-slot-summary">
               <span>已报告资源状态 · {slotGroups.every(item=>item.slots!==undefined)?slotGroups.reduce((sum,item)=>sum+(item.slots?.items.length??0),0)+" 项":"部分未知"}</span>
@@ -216,59 +214,77 @@ export function CourseMetrics({courseCount,learningCount,completedCount,unverifi
 type RecentCoursesProps={
   courses:Course[];
   filter?:OverviewFilter;
+  runtimeTasks?:RuntimeTask[];
   yuketangSummaries:Record<string,YuketangVideoSummary>;
   onOpenPlatforms:()=>void;
   inspectCourse:(course:Course)=>void;
 };
-export function RecentCourses({courses,filter="all",yuketangSummaries,onOpenPlatforms,inspectCourse}:RecentCoursesProps){
+export function RecentCourses({courses,filter="all",runtimeTasks=[],yuketangSummaries,onOpenPlatforms,inspectCourse}:RecentCoursesProps){
   const [layout,setLayout]=useState<"cards"|"list">("list");
-  const visible=courses.filter(course=>{
-    const pct=presentCourse(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined).percent;
-    return filter==="all"|| (filter==="unverified"?pct===null:filter==="learning"?pct!==null&&pct>0&&pct<100:pct===100);
-  });
   const [expanded,setExpanded]=useState(false);
+  const [archiveOpen,setArchiveOpen]=useState(false);
+  const archiveId=useId();
+  const runningKeys=new Set(runtimeTasks.filter(task=>task.state==="running"&&!task.unavailable&&task.courseId)
+    .map(task=>task.platform+":"+task.courseId));
+  const visible=courses.filter(course=>!runningKeys.has(courseKey(course))).map(course=>({
+    course,data:courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined)
+  })).filter(({data:{percent}})=>filter==="all"||
+    (filter==="unverified"?percent===null:filter==="learning"?percent!==null&&percent>0&&percent<100:percent===100));
+  const isArchived=({course,data}:typeof visible[number])=>data.percent===100||course.platform==="ucampus";
+  const archive=filter==="all"?visible.filter(isArchived):[];
+  const pending=filter==="all"?visible.filter(item=>!isArchived(item)):visible;
+
+  function renderRows(items:typeof visible){
+    return <div className={"sf-overview-list "+(layout==="cards"?"sf-overview-card-grid":"sf-t1 sf-inset-list")}>
+      {items.map(({course,data})=><article className={"sf-overview-course-row"+(layout==="cards"?" sf-t1-stage":"")} key={courseKey(course)}>
+        <ActivityRing pct={data.percent} verifying={Boolean(course.stale)} size={40}/>
+        <div className="sf-overview-course-main">
+          <div className="sf-overview-course-title">
+            <span className={"sf-course-platform-tag "+course.platform}>{platformNames[course.platform]}</span>
+            <strong title={course.title}>{course.title}</strong>
+            {data.percent===100&&<span className="sf-completed-tag">内容全部完成</span>}
+          </div>
+          <div className="sf-overview-course-meta">
+            <span>{data.percent===null?"暂无平台核验记录":data.label+"："+(data.percent===100?"100":(Math.floor(data.percent*10)/10).toFixed(1))+"%"}</span>
+            {course.platform==="ucampus"&&<span>只读监控</span>}
+            {course.stale&&<span>数据可能已过期</span>}
+          </div>
+          {data.percent!==null&&<div className="sf-track" role="progressbar"
+            aria-label={data.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={data.percent}>
+            <span className={"sf-track-confirmed"+(data.percent===100?" is-done":"")} style={{width:data.percent+"%"}}/>
+          </div>}
+        </div>
+        <button className="sf-btn-ghost sf-overview-details" type="button" onClick={()=>inspectCourse(course)}>课程详情</button>
+      </article>)}
+    </div>;
+  }
   return <section id="sf-resting-courses" className="sf-recent-section sf-overview-courses">
     <div className="section-head">
-      <h3>课程概览（{visible.length}）</h3>
+      <h3>排队与其余课程（{visible.length}）</h3>
       <div className="sf-overview-segment" role="group" aria-label="课程展示方式"><button type="button" aria-pressed={layout==="cards"} onClick={()=>setLayout("cards")}><LayoutGrid size={14}/>卡片</button><button type="button" aria-pressed={layout==="list"} onClick={()=>setLayout("list")}><List size={14}/>紧凑列表</button></div>
       <button className="text-button" type="button" onClick={onOpenPlatforms}>
         查看学习平台<ChevronRight size={16}/>
       </button>
     </div>
-    {visible.length===0
-      ?<EmptyState icon={BookOpen} title={courses.length?"没有符合筛选条件的课程":"暂无已同步课程"}
-          description={courses.length?"可点击上方统计项切换筛选。":"先完成平台登录，连接验证通过后会自动同步真实课程。"}
-          action={<button className="secondary" type="button" onClick={onOpenPlatforms}>管理平台登录</button>}/>
-      :<div className={"sf-overview-list "+(layout==="cards"?"sf-overview-card-grid":"sf-t1 sf-inset-list")}>
-        {(expanded?visible:visible.slice(0,4)).map(course=>{
-          const data=presentCourse(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined);
-          return <article className={"sf-overview-course-row"+(layout==="cards"?" sf-t1-stage":"")} key={course.platform+":"+course.course_id}>
-            <ActivityRing pct={data.percent} verifying={Boolean(course.stale)} size={40}/>
-            <div className="sf-overview-course-main">
-              <div className="sf-overview-course-title">
-                <span className={"sf-course-platform-tag "+course.platform}>{platformNames[course.platform]}</span>
-                <strong title={course.title}>{course.title}</strong>
-                {data.percent===100&&!course.stale&&<span className="sf-completed-tag">内容全部完成</span>}
-              </div>
-              <div className="sf-overview-course-meta">
-                <span>{data.percent===null?"暂无平台核验记录":courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined).label+"："+(data.percent===100?"100":(Math.floor(data.percent*10)/10).toFixed(1))+"%"}</span>
-                {course.stale&&<span>数据可能已过期</span>}
-              </div>
-              {data.percent!==null&&<div className="sf-track" role="progressbar"
-                aria-label={courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined).label} aria-valuemin={0} aria-valuemax={100}
-                aria-valuenow={data.percent}><span className={"sf-track-confirmed"+(data.percent===100&&!course.stale?" is-done":"")} style={{width:Math.max(0,Math.min(100,data.percent))+"%"}}/></div>}
-            </div>
-            <button className="sf-btn-ghost sf-overview-details" type="button"
-              onClick={()=>inspectCourse(course)}>
-              课程详情
-            </button>
-          </article>;
-        })}
-      </div>}
-    {visible.length>4&&<button type="button" className="sf-btn-ghost sf-overview-expand" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?"收起课程":"显示全部 "+visible.length+" 门课程"}</button>}
+    {visible.length===0&&<EmptyState icon={BookOpen}
+      title={courses.length?filter==="all"?"暂无待学或归档课程":"没有符合筛选条件的课程":"暂无已同步课程"}
+      description={courses.length?undefined:"先完成平台登录，连接验证通过后会自动同步真实课程。"}
+      action={courses.length?undefined:<button className="secondary" type="button" onClick={onOpenPlatforms}>管理平台登录</button>}/>}
+    {pending.length>0&&<>
+      {filter==="all"&&<h4 className="sf-overview-group-heading">待学与暂停（{pending.length}）</h4>}
+      {renderRows(expanded?pending:pending.slice(0,4))}
+      {pending.length>4&&<button type="button" className="sf-btn-ghost sf-overview-expand" aria-expanded={expanded}
+        onClick={()=>setExpanded(value=>!value)}>{expanded?"收起课程":"显示全部 "+pending.length+" 门课程"}</button>}
+    </>}
+    {archive.length>0&&<div className="sf-overview-archive sf-t1">
+      <button type="button" className="sf-overview-archive-toggle sf-btn-ghost" aria-expanded={archiveOpen}
+        aria-controls={archiveId} onClick={()=>setArchiveOpen(value=>!value)}>
+        已完成与只读归档（{archive.length}）<ChevronDown size={16} aria-hidden="true"/>
+      </button>
+      <div id={archiveId} hidden={!archiveOpen}>{archiveOpen&&renderRows(archive)}</div>
+    </div>}
   </section>;
 }
-
 
 type PlatformOverviewProps={
   compact?:boolean;

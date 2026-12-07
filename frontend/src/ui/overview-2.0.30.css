@@ -154,3 +154,9 @@
 .sf-active-runtime-grid.is-list .sf-active-runtime-actions{padding-top:4px;border-top:0}
 .sf-active-runtime-grid.is-list .sf-runtime-slot-list{gap:5px}
 @media(max-width:650px){.sf-active-runtime-card{padding:14px}.sf-active-runtime-top{flex-wrap:wrap}.sf-active-runtime-actions{flex-wrap:wrap}.sf-runtime-slot-summary{flex-wrap:wrap}}
+
+.sf-overview-group-heading{margin:0 0 8px;color:var(--sf-ink-2);font-size:13px;font-weight:600}
+.sf-overview-archive{margin-top:12px;padding:4px 10px}
+.sf-overview-archive-toggle{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left}
+.sf-overview-archive-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.sf-overview-archive .sf-overview-list{margin:4px 0 6px}

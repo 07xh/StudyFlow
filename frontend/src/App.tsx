@@ -901,6 +901,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           inspectCourse={inspectCourse} onOpenTasks={()=>openEngineTab("tasks")}/>
         {renderPlatforms(true)}
         <RecentCourses courses={courses} yuketangSummaries={yuketangSummaries}
+           runtimeTasks={desktop&&consentAccepted?runtime.tasks:undefined}
           onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/>
       </>}
       {page==="engine"&&<section className="sf-engine-workspace" aria-label="运行与诊断工作区">

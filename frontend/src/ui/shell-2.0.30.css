@@ -242,3 +242,14 @@
 .sf-v2-shell .sf-live-pill-text{min-width:0;max-width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
 .sf-v2-shell .sf-live-pill-text:hover{color:var(--sf-ink)}
 .sf-v2-shell .sf-live-pill-text:focus-visible{outline:2px solid var(--sf-accent);outline-offset:3px;border-radius:4px}
+
+@media (max-height: 760px){
+  .app.sf-shell.sf-desktop-2030.sf-v2-shell{grid-template-rows:44px minmax(0,1fr)}
+  .sf-v2-shell .sf-workspace-header{height:44px;min-height:44px}
+  .sf-v2-shell .main{padding-block:12px 20px}
+  .sf-v2-shell .sf-floating-nav{padding-block:8px;gap:6px}
+  .sf-v2-shell .sf-floating-nav__nav{gap:4px}
+}
+@media (max-height: 760px) and (min-width: 901px){
+  .app.sf-shell.sf-desktop-2030.sf-v2-shell:not(.sf-sidebar-collapsed){grid-template-columns:204px minmax(0,1fr)}
+}

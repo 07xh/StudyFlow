@@ -13,14 +13,15 @@ const server=http.createServer((req,res)=>{
  const browser=await chromium.launch({headless:true});const failures=[];
  try{
   for(const width of [1280,960,720]){
-   const context=await browser.newContext({viewport:{width,height:900},deviceScaleFactor:1.25,colorScheme:'light',reducedMotion:'reduce'});
+   const height=width===1280?720:900;
+   const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1.5,colorScheme:'light',reducedMotion:'reduce'});
    await context.addInitScript(()=>localStorage.setItem('studyflow.appearance.v2','light'));
    const page=await context.newPage();page.on('pageerror',error=>failures.push(error.message));
    await page.goto('http://127.0.0.1:'+server.address().port,{waitUntil:'networkidle'});
    const header=await page.locator('.sf-workspace-header').boundingBox(),rail=await page.locator('aside.sf-floating-nav').boundingBox();
    assert.ok(header&&rail,'Unified topbar and full-height navigation must render');
-   assert.ok(Math.abs(rail.y)<1&&Math.abs(rail.height-900)<2,'Sidebar must span the full application height');
-   assert.ok(Math.abs(header.y)<1&&Math.abs(header.height-52)<2,'The single workspace topbar must be 52px high');
+   assert.ok(Math.abs(rail.y)<1&&Math.abs(rail.height-height)<2,'Sidebar must span the full application height');
+   assert.ok(Math.abs(header.y)<1&&Math.abs(header.height-(height<=760?44:52))<2,'The single workspace topbar must be 52px high');
    assert.ok(header.x>=rail.x+rail.width-1,'Header must occupy the content column');
    const pageTitle=page.locator('.sf-topbar-title');
    assert.equal(await page.getByRole('button',{name:'运行状态待核验，返回学习总览'}).count(),1,
@@ -32,7 +33,14 @@ const server=http.createServer((req,res)=>{
      'The compact desktop brand subtitle must stay on one line');
 
    assert.equal(await pageTitle.evaluate(element=>getComputedStyle(element).whiteSpace),'nowrap','Topbar page title cannot wrap into a clipped second line');
-   assert.equal(await pageTitle.evaluate(element=>element.scrollWidth<=element.clientWidth+1),true,'Topbar page title must remain clipped safely at supported window widths');
+   assert.equal(await pageTitle.evaluate(element=>{
+     const box=element.getBoundingClientRect();
+     const actions=document.querySelector('.sf-header-actions').getBoundingClientRect();
+     return box.width>0&&box.right<=actions.left&&getComputedStyle(element).textOverflow==='ellipsis';
+   }),true,'Topbar page title must fit or be clipped before the actions');
+   const search=page.locator('.sf-cmd-trigger');
+   assert.equal(await search.locator('kbd').isVisible(),width>920,'Search shortcut text follows the 920px breakpoint');
+   if(height<=760)assert.ok(Math.abs(rail.width-204)<2,'Short desktop viewport compacts the open sidebar');
    assert.equal(await page.locator('.sf-settings-button').count(),1,'System settings must have one navigation entry');
    assert.equal(await page.getByRole('button',{name:/关闭窗口/}).count(),1,'Custom window controls must render');
    assert.equal(await page.getByRole('button',{name:/关闭窗口/}).isDisabled(),true,'Window buttons cannot invoke native commands in browser preview');
@@ -325,6 +333,6 @@ const server=http.createServer((req,res)=>{
 
    await context.close();
   }
-  assert.deepEqual(failures,[]);console.log('Hierarchy browser smoke passed: 1280 / 960 / 720px at 125% scale.');
+  assert.deepEqual(failures,[]);console.log('Hierarchy browser smoke passed: 1280×720 / 960×900 / 720×900 at 150% scale.');
  }finally{await browser.close();server.close();}
 })().catch(error=>{console.error(error);server.close();process.exitCode=1;});

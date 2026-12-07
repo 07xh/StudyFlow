@@ -25,18 +25,32 @@ test("overview filters retain verified zero, unknown, and stale distinctions",()
   assert.doesNotMatch(JSON.stringify(view.toJSON()),/verified-zero/);
  }finally{if(view)act(()=>view.unmount());}
 });
-test("overview layout switch and show-all preserve real rows",()=>{
+test("overview archives completed and read-only courses without duplicating active courses",()=>{
  let view;
+ const active=known("active",30), pending=known("pending",0);
+ const readonly={...known("monitor",null),platform:"ucampus"};
+ const courses=[...records,active,pending,readonly];
+ const runtimeTasks=[{runner:"official",platform:"zhidao",state:"running",courseId:"active"}];
  try{
-  act(()=>{view=create(React.createElement(RecentCourses,props));});
+  act(()=>{view=create(React.createElement(RecentCourses,{...props,courses,runtimeTasks}));});
   assert.equal(rows(view).length,4);
+  const text=()=>JSON.stringify(view.toJSON());
+  assert.doesNotMatch(text(),/verified-complete|monitor|title":"active"/);
   const more=buttons(view).find(b=>b.props.className?.includes("sf-overview-expand"));
   act(()=>more.props.onClick());
   assert.equal(rows(view).length,5);
+  const archive=buttons(view).find(b=>b.props.className?.includes("sf-overview-archive-toggle"));
+  assert.equal(archive.props["aria-expanded"],false);
+  act(()=>archive.props.onClick());
+  assert.match(text(),/verified-complete/);
+  assert.match(text(),/monitor/);
+  assert.doesNotMatch(text(),/title":"active"/);
   const card=buttons(view).find(b=>Array.isArray(b.props.children)&&b.props.children.includes("卡片"));
   assert.ok(card);
   act(()=>card.props.onClick());
   assert.ok(rows(view).every(r=>r.props.className.includes("sf-t1-stage")));
+  assert.equal(rows(view).length,7);
+  act(()=>archive.props.onClick());
   assert.equal(rows(view).length,5);
  }finally{if(view)act(()=>view.unmount());}
 });
@@ -104,6 +118,7 @@ test("active runtime overview only renders available executors and server-verifi
   assert.match(output,/verified-partial/);
   assert.doesNotMatch(output,/知到 ZHS 原版/,"unavailable runner state cannot be presented as live");
   assert.equal(view.root.findAllByProps({role:"progressbar"}).length,1,"only the server-verified course gets a progress bar");
+  assert.equal(view.root.findByProps({className:"sf-activity-ring"}).props["aria-label"],"50.0%");
   const inspect=view.root.findAllByType("button").find(button=>button.props.children==="查看课程");
   assert.ok(inspect);
   act(()=>inspect.props.onClick());
