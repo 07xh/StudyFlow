@@ -40,7 +40,7 @@ import {AppShell,readSidebarCollapsed,type Page} from "./ui/AppShell";
 import {PlatformCourseWorkspace} from "./ui/PlatformCourseWorkspace";
 import {DualTrackProgressBar} from "./ui/DualTrackProgressBar";
 import {CollapsibleSection} from "./ui/CollapsibleSection";
-import {courseMetric,platformNames,selectedSessionCourse,type YuketangVideoSummary} from "./presentation";
+import {courseMetric,defaultPlatformCourse,platformNames,selectedSessionCourse,type YuketangVideoSummary} from "./presentation";
 import {PlatformCourseList} from "./ui/PlatformCourseList";
 import {PlatformAuthView} from "./ui/PlatformAuthView";
 import {platformInfo} from "./ui/registry";
@@ -88,6 +88,7 @@ function readActivity():ActivityEntry[]{
 
 export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [page,setPage]=useState<Page>("home");
+  const headerPlatform:Platform|null=page==="platform-zhidao"?"zhidao":page==="platform-yuketang"?"yuketang":page==="platform-xuexitong"?"xuexitong":page==="platform-ucampus"?"ucampus":null;
   const [engineTab,setEngineTab]=useState<"overview"|"tasks"|"records"|"logs">("overview");
   const [zhidaoWorkspaceMode,setZhidaoWorkspaceMode]=useState<"video"|"mastery">("video");
   const [systemSettingsTab,setSystemSettingsTab]=useState<SystemSettingsTab>("appearance");
@@ -129,8 +130,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [busy,setBusy]=useState("");
   const [statusCheckFailed,setStatusCheckFailed]=useState(false);
   const [selectedCourse,setSelectedCourse]=useState<Course|null>(null);
-  const selectedCourseByPlatform=useRef<Partial<Record<Platform,string>>>({});
-  const pendingDefaultCoursePlatform=useRef<Platform|null>(null);
   // One monitored course across the entire app, with explicit per-course off/on choices.
   // No session credentials or polling preferences are persisted on disk.
   const [autoVerify,setAutoVerify]=useState<{
@@ -319,10 +318,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     }
   },[page,desktop,consentAccepted,platforms.yuketang.status,
     platforms.yuketang.courses,scopeDirty,syncFeedback.yuketang.phase]);
-  useEffect(()=>{
-    if(!selectedCourse)return;
-    if(!selectedSessionCourse(courses,selectedCourse))setSelectedCourse(null);
-  },[courses,selectedCourse]);
   const verifiedCourses=useMemo(()=>courses.filter(course=>
     !course.stale&&(course.platform==="yuketang"
       ?courseMetric(course,yuketangSummaries[course.course_id]).percent!==null
@@ -504,41 +499,12 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     enterCourses(platform);
     setPlatformLoginExpanded(previous=>({...previous,[platform]:platforms[platform].status==="connected"}));
   }
-  function preferredPlatformCourse(platform:Platform):Course|null{
-    const available=platforms[platform].courses.filter(course=>!course.stale);
-    if(!available.length)return null;
-    const runningCourseId=runtime.tasks.find(task=>
-      task.platform===platform&&task.state==="running"&&!task.unavailable&&task.courseId
-    )?.courseId;
-    const running=runningCourseId
-      ?available.find(course=>course.course_id===runningCourseId)
-      :undefined;
-    if(running)return running;
-    const savedId=selectedCourseByPlatform.current[platform];
-    const saved=savedId?available.find(course=>course.course_id===savedId):undefined;
-    return saved??available[0]??null;
-  }
   function enterCourses(platform:Platform){
     setZhsCourseSettingsOpen(false);
     setYuketangCourseSettingsOpen(false);
     setCourseLogsOpen(false);
-    const preferred=preferredPlatformCourse(platform);
-    if(preferred){
-      selectedCourseByPlatform.current[platform]=preferred.course_id;
-      setSelectedCourse(preferred);
-    }else setSelectedCourse(null);
-    pendingDefaultCoursePlatform.current=runtime.loading||!preferred?platform:null;
     setPage("platform-"+platform as Page);
   }
-  useEffect(()=>{
-    const platform=pendingDefaultCoursePlatform.current;
-    if(!platform||page!=="platform-"+platform||runtime.loading)return;
-    const preferred=preferredPlatformCourse(platform);
-    if(!preferred)return;
-    selectedCourseByPlatform.current[platform]=preferred.course_id;
-    setSelectedCourse(preferred);
-    pendingDefaultCoursePlatform.current=null;
-  },[page,platforms,runtime.tasks,runtime.loading]);
 
   function goPlatform(platform:Platform,openLogin=false){
     if(openLogin)openPlatformAccount(platform);
@@ -553,8 +519,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     if(field==="sign")setSignDirty(true);
   }
   function inspectCourse(course:Course){
-    selectedCourseByPlatform.current[course.platform]=course.course_id;
-    pendingDefaultCoursePlatform.current=null;
     if(course.platform==="zhidao"){
       setAutoVerify(previous=>previous.courseId===course.course_id?previous:{
         ...previous,courseId:course.course_id,
@@ -671,7 +635,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     setPlatforms(previous=>({...previous,[platform]:resetStatus
       ?initialPlatforms[platform]
       :{...previous[platform],courses:[]}}));
-    if(pendingDefaultCoursePlatform.current===platform)pendingDefaultCoursePlatform.current=null;
     setSelectedCourse(previous=>previous?.platform===platform?null:previous);
     if(platform==="yuketang")setVideos([]);
   }
@@ -712,7 +675,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       <div className="sf-course-detail-topline">
         <div className="sf-course-context">
           <button className="secondary sf-course-back" type="button" onClick={()=>{
-            pendingDefaultCoursePlatform.current=null;
             setZhsCourseSettingsOpen(false);setYuketangCourseSettingsOpen(false);setCourseLogsOpen(false);
             setSelectedCourse(null);
           }}><ArrowLeft size={15}/>打开课程列表</button>
@@ -847,9 +809,17 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     </PlatformCourseWorkspace>;
   };
 
-  const activeSelectedCourse=selectedSessionCourse(courses,selectedCourse);
+  const platformWorkspace=headerPlatform?platforms[headerPlatform]:null;
+  const activeSelectedCourse=platformWorkspace?.status==="connected"&&selectedCourse?.platform===headerPlatform
+    ?selectedSessionCourse(platformWorkspace.courses,selectedCourse):null;
+  useEffect(()=>{
+    if(activeSelectedCourse)return;
+    const wide=typeof window.matchMedia==="function"&&window.matchMedia("(min-width: 1024px)").matches;
+    const preferred=wide&&consentAccepted&&headerPlatform&&platformWorkspace&&!runtime.loading
+      ?defaultPlatformCourse(headerPlatform,platformWorkspace,runtime.tasks):null;
+    setSelectedCourse(preferred);
+  },[activeSelectedCourse,selectedCourse,consentAccepted,headerPlatform,platformWorkspace,runtime.loading,runtime.tasks]);
   useEffect(()=>{setZhidaoWorkspaceMode("video");},[activeSelectedCourse?.platform,activeSelectedCourse?.course_id]);
-  const headerPlatform:Platform|null=page==="platform-zhidao"?"zhidao":page==="platform-yuketang"?"yuketang":page==="platform-xuexitong"?"xuexitong":page==="platform-ucampus"?"ucampus":null;
 
   const renderCourses=(platform:Platform)=> <PlatformCourseList platform={platform} state={platforms[platform]}
     checkingSession={busy==="status"} sessionCheckFailed={statusCheckFailed}
@@ -867,7 +837,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;
   const openEngineTab=(tab:"tasks"|"records"|"logs")=>{
     setEngineTab(tab);setZhsCourseSettingsOpen(false);setYuketangCourseSettingsOpen(false);
-    pendingDefaultCoursePlatform.current=null;
     setSelectedCourse(null);setPage("engine");
   };
   const runtimeSnapshotComplete=desktop&&consentAccepted&&!runtime.loading&&runtime.tasks.length===3&&runtime.tasks.every(task=>!task.unavailable);
@@ -899,7 +868,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       if(next==="platform-ucampus"){goPlatform("ucampus");return;}
       setZhsCourseSettingsOpen(false);
       setYuketangCourseSettingsOpen(false);
-      pendingDefaultCoursePlatform.current=null;
       setSelectedCourse(null);
       setPage(next);
     }}
@@ -912,7 +880,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       currentPlatformStatus={headerPlatform?platforms[headerPlatform].status:undefined}
       courseOptions={headerPlatform&&platforms[headerPlatform].status==="connected"?platforms[headerPlatform].courses.filter(course=>!course.stale).map(course=>({id:course.course_id,title:course.title})):[]}
       onCourseSelect={id=>{
-        if(!id){pendingDefaultCoursePlatform.current=null;setSelectedCourse(null);return;}
+        if(!id)return;
         const course=courses.find(course=>course.platform===headerPlatform&&course.course_id===id&&!course.stale);
         if(course)inspectCourse(course);
       }}>

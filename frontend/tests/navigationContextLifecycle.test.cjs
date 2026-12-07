@@ -11,7 +11,8 @@ function evaluate(code,resolve){const mod={exports:{}};new Function('module','ex
 test('navigation preserves valid selection without leaking its heading to another platform, and invalidation clears it',async()=>{
  const oldWindow=global.window;
  const store=new Map();
- global.window={localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}};
+ let width=1280;
+ global.window={matchMedia:query=>({matches:query==="(min-width: 1024px)"&&width>=1024}),localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}};
  const course={platform:'zhidao',course_id:'test-course',title:'test course',progress_percent:25,progress_evidence:'server_verified',verified_at:'2026-11-14T12:00:00Z',course_type:'shared'};
  const yuketangCourse={platform:'yuketang',course_id:'ykt-course',title:'other platform course',progress_percent:null};
  const runningCourse={platform:'zhidao',course_id:'running-course',title:'running course',progress_percent:72,progress_evidence:'server_verified',verified_at:'2026-11-14T12:00:00Z'};
@@ -86,7 +87,16 @@ test('navigation preserves valid selection without leaking its heading to anothe
   assert.deepEqual(workspaceTitles(),[]);
   act(()=>shell.onNavigate('platform-zhidao'));
   assert.equal(shell.currentCourseTitle,undefined);
-  assert.deepEqual(workspaceTitles(),['running course'],'each platform restores its own last selected course, with running priority');
+  assert.deepEqual(workspaceTitles(),['running course'],'returning selects the confirmed running course');
+  width=1023;
+  act(()=>shell.onNavigate('platform-yuketang'));
+  assert.deepEqual(workspaceTitles(),[],'narrow entry stays on the course list');
+  act(()=>view.root.findAllByProps({'data-select-course':true}).find(node=>node.props['data-course-id']==='ykt-course').props.onClick());
+  assert.deepEqual(workspaceTitles(),['other platform course'],'a manual selection still opens the detail at a narrow width');
+  width=1280;
+  act(()=>shell.onNavigate('platform-zhidao'));
+  act(()=>detail.onCoursesUpdated([course]));
+  assert.deepEqual(workspaceTitles(),['test course'],'refresh replaces a removed selection with the first available course');
   act(()=>detail.onCoursesUpdated([]));
   assert.deepEqual(workspaceTitles(),[]);
   assert.deepEqual(courseEvidence(),[]);

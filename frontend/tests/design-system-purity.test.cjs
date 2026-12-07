@@ -26,7 +26,7 @@ test("the active shell has one 52px topbar and no retired three-region layout",(
 });
 
 test("the LightC mint accent is fully replaced by semantic 2.0.30 tokens",()=>{
-  const foundation=read("ui/foundation.css");
+  const foundation=read("ui/foundation.css").replace(/\r\n/g,"\n");
   const style=read("style.css");
   const retired=[
     "#0dc17d","#078f5c","#13d992","#56e9aa","#54efae","#0dce85",

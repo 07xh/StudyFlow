@@ -83,12 +83,12 @@
 @media(max-width:900px){.sf-v2-shell .sf-live-pill{padding:3px 7px;font-size:12px;gap:5px}.sf-live-pill-unit{display:none}}
 .sf-v2-shell .sf-header-actions{display:flex;align-items:center;gap:5px;flex:none;margin:0}
 .sf-v2-shell .sf-cmd-trigger{
-  height:33px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;
+  height:33px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;flex-shrink:0;
   border:1px solid var(--sf-border);border-radius:999px;background:var(--sf-surface-control);color:var(--sf-ink-2);font-size:13px;cursor:pointer;white-space:nowrap;
 }
 .sf-v2-shell .sf-cmd-trigger kbd{padding:1px 6px;border:1px solid var(--sf-border-strong);border-radius:6px;font-size:12px;background:var(--sf-surface-2)}
 .sf-v2-shell .sf-toolbar-icon{border-radius:999px}
-@media(max-width:1150px){
+@media (max-width: 920px){
   .sf-v2-shell .sf-cmd-trigger span,.sf-v2-shell .sf-cmd-trigger kbd{display:none}
   .sf-v2-shell .sf-cmd-trigger{padding:0 9px}
 }

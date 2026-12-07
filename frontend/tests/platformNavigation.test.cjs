@@ -145,7 +145,7 @@ test("course details use one workspace and keep verified progress inside it",()=
 
 
 test("logout clears the selected course workspace for the affected platform",()=>{
- const app=source("App.tsx");
+ const app=source("App.tsx").replace(/\r\n/g,"\n");
  assert.ok(app.includes('setSelectedCourse(previous=>previous?.platform===platform?null:previous);'));
  assert.ok(app.includes('await request<{cleared:boolean}>({operation:"yuketang.clear"});\n      invalidatePlatform("yuketang",true);'));
  assert.ok(app.includes('      await refresh();\n      setNotice("已清除学序保存的雨课堂凭据；原版客户端不受影响。");'));

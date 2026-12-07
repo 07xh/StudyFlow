@@ -37,9 +37,16 @@ test('chapter detail follows verification timestamp and clears failed refresh',a
  act(()=>view.unmount());
 });
 
-test('clears a selected course when the current session no longer contains it',()=>{
- const source=fs.readFileSync(path.join(__dirname,'../src/App.tsx'),'utf8');
- assert.match(source,/useEffect\(\(\)=>\{\s*if\(!selectedCourse\)return;\s*if\(!selectedSessionCourse\(courses,selectedCourse\)\)setSelectedCourse\(null\);\s*\},\[courses,selectedCourse\]\);/);
+test('uses a running course as the desktop default only when the active platform is connected',()=>{
+ const {defaultPlatformCourse,selectedSessionCourse}=load("presentation.ts");
+ const first={...course,course_id:'first'},running={...course,course_id:'running'};
+ const state={status:'connected',courses:[{...first,stale:true},first,running]};
+ const task={platform:'zhidao',state:'running',courseId:running.course_id};
+ assert.equal(defaultPlatformCourse('zhidao',state,[{...task,platform:'yuketang'},task]),running);
+ assert.equal(defaultPlatformCourse('zhidao',state,[{...task,unavailable:true}]),first);
+ assert.equal(defaultPlatformCourse('zhidao',{...state,status:'not_connected'},[task]),null);
+ assert.equal(selectedSessionCourse([{...course,stale:true}],course),null);
+ assert.equal(selectedSessionCourse([{...course,platform:'yuketang'}],course),null);
 });
 
 test('Zhidao full-knowledge flag is not mislabeled unverified when percent is absent',async()=>{

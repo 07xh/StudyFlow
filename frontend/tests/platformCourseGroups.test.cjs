@@ -89,6 +89,7 @@ test("course rows show only server-verified percentages and preserve stale evide
   assert.match(output,/平台记录进度/);
   assert.match(output,/83\.0%/);
   assert.doesNotMatch(output,/100%/);
+  assert.equal(view.root.findByProps({className:"sf-master-course-progress-fill"}).props.style.width,"83%");
   act(()=>view.root.findByType("button").props.onClick());
   assert.equal(inspected,"verified","the row must open the exact selected course");
   act(()=>view.update(React.createElement(CourseCard,{course:course("almost","zhidao",{
@@ -101,6 +102,9 @@ test("course rows show only server-verified percentages and preserve stale evide
   const stale=plain(view.toJSON());
   assert.match(stale,/历史缓存待核验/);
   assert.doesNotMatch(stale,/100%/);
+  assert.equal(view.root.findAllByProps({className:"sf-master-course-progress"}).length,0);
+  act(()=>view.update(React.createElement(CourseCard,{course:{...verified,progress_percent:100},onInspect:()=>{}})));
+  assert.equal(view.root.findByProps({className:"sf-master-course-progress-fill is-complete"}).props.style.width,"100%");
  }finally{if(view)act(()=>view.unmount());}
 });
 
@@ -108,9 +112,12 @@ test("course type remains visible as a quiet label without changing course ident
  let view;
  try{
   act(()=>{view=create(React.createElement(CourseCard,{course:course("ai-course","zhidao",{course_type:"ai"}),onInspect:()=>{}}));});
-  assert.match(plain(view.toJSON()),/智慧课程/);
+  const meta=()=>view.root.findByProps({className:"sf-master-course-meta"});
+  const label=()=>meta().findByProps({className:"sf-master-course-type"}).props.children;
+  assert.equal(label(),"智慧课程");
+  assert.equal(view.root.findByProps({className:"sf-master-course-title-row"}).findAllByType("small").length,0);
   act(()=>view.update(React.createElement(CourseCard,{course:course("shared-course","zhidao",{course_type:"shared"}),onInspect:()=>{}})));
-  assert.match(plain(view.toJSON()),/共享课程/);
+  assert.equal(label(),"共享课程");
  }finally{if(view)act(()=>view.unmount());}
 });
 
