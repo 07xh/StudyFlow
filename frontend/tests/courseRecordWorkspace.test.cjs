@@ -5,7 +5,7 @@ const {act,create}=require("react-test-renderer");
 const load=require("./helpers/load.cjs");
 
 const {CourseRecordWorkspace,CourseRecordRow}=load("ui/CourseRecordViews.tsx");
-const slot=(name)=>React.createElement("span",{"data-record-slot":name},name);
+const slot=(name)=>React.createElement("span",{"data-slot-content":name},name);
 
 test("shared course workspace renders slots in the original 2.0.30 order",()=>{
   assert.equal(typeof CourseRecordWorkspace,"function");
