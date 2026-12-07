@@ -2,8 +2,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {RefreshCw} from "lucide-react";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail,type ZhidaoProgressSnapshot} from "../bridge";
 import type {Course} from "../types";
-import {CourseChapterGroup,CourseRecordToolbar,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
-import {CourseWorkspaceSection} from "../ui/CourseWorkspaceSection";
+import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecordRow,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
 import {ChapterDetailDrawer} from "../ui/ChapterDetailDrawer";
 import {ActivityRing} from "../ui/ActivityRing";
 
@@ -171,19 +170,37 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
   };
   const evidence=currentDetail?.stale?"历史缓存":currentDetail?.verified?"服务端记录":"未核验";
   const drawerLesson=drawerIndex===null?undefined:items[drawerIndex];
-  return <CourseWorkspaceSection label="课程章节进度"
-    className="course-v2-detail sf-zhidao-course-detail sf-unified-records">
-    {currentDetail&&<p className="sf-record-verification-meta" role="status">
+  return <CourseRecordWorkspace label="课程章节进度"
+    className="course-v2-detail sf-zhidao-course-detail sf-unified-records"
+    summary={currentDetail&&<p className="sf-record-verification-meta" role="status">
       已读取 {items.length} 条 · {evidence}
       {currentDetail.verified_at&&" · 最近核验 "+new Date(currentDetail.verified_at).toLocaleString()}
     </p>}
-    <CourseRecordToolbar key={course.course_id}
+    status={message&&<p className="sf-zd-progress-message" role="status">{message}</p>}
+    toolbar={<CourseRecordToolbar key={course.course_id}
       filters={options} activeFilter={statusFilter} onFilter={value=>setStatusFilter(value as StatusFilter)}
       search={search} onSearch={setSearch}
       chapters={chapters} chapter={chapterFilter} onChapter={setChapterFilter} onExpandAll={toggleAll}
       extraActions={<button type="button" className="secondary sf-record-refresh" disabled={!desktop||busy} onClick={()=>void load(true)}>
         <RefreshCw size={14}/>{busy?"核验中…":"刷新章节"}
-      </button>}/>
+      </button>}/>}
+    footer={<details className="sf-technical-note"><summary>数据口径</summary><p className="sf-zd-progress-note">
+      智慧课程知识点的满进度与课程总体进度是不同指标；共享课按服务端视频记录显示。
+      未核验不等于未完成，历史缓存不等于当前服务器核验，不提交学习记录。
+    </p></details>}
+    drawer={<ChapterDetailDrawer dark={dark} onClose={()=>setDrawerIndex(null)} item={drawerLesson?{
+      id:String(drawerIndex),courseTitle:course.title,platformLabel:"知到",group:groupName(drawerLesson),title:drawerLesson.name,
+      kind:label,duration:kind==="ai"?"—":seconds(drawerLesson.duration_seconds),scopeLabel:"当前课程 · 当前知识点",pct:null,
+      confirmedPct:currentDetail?.verified&&!currentDetail.stale&&typeof drawerLesson.progress_percent==="number"?drawerLesson.progress_percent:null,
+      verified:Boolean(currentDetail?.verified&&!currentDetail.stale&&lessonStatus(drawerLesson,kind)!=="unverified"),
+      status:lessonStatus(drawerLesson,kind)==="completed"?"done":lessonStatus(drawerLesson,kind)==="incomplete"?"queued":"unknown",
+      lastSyncAt:currentDetail?.verified_at??undefined,progressLabel:kind==="ai"?"服务器知识点进度":"服务器观看进度",
+      verificationLabel:currentDetail?.stale?"历史缓存":currentDetail?.verified&&lessonStatus(drawerLesson,kind)!=="unverified"?"服务端已核验":"待服务端核验",
+      evidenceLabel:currentDetail?.stale?"历史缓存 · 非当前服务器核验":!currentDetail?.verified?"未核验":
+        lessonStatus(drawerLesson,kind)==="completed"?"服务端已完成":lessonStatus(drawerLesson,kind)==="incomplete"?"服务端记录未完成":"未核验"
+    }:null}/>}>
+
+
     <div className="sf-record-chapters">
       {busy&&!currentDetail&&<p role="status">正在读取课程章节记录…</p>}
       {items.length===0&&currentDetail&&<p>当前没有可展示的{label}明细。</p>}
@@ -204,43 +221,29 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
             const validPercent=typeof item.progress_percent==="number"&&Number.isFinite(item.progress_percent);
             const percent=validPercent?Math.max(0,Math.min(100,item.progress_percent!)):null;
             const confirmedPercent=currentDetail?.verified&&!currentDetail.stale?percent:null;
-            return <article className="sf-zd-detail-item sf-record-item" key={index}>
-              <div className="sf-zd-detail-item-head">
-                {confirmedPercent!==null
-                  ?<span role="progressbar" aria-label={item.name+"服务器进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={confirmedPercent}><ActivityRing pct={confirmedPercent} size={36}/></span>
-                  :<span role="img" aria-label={item.name+"暂无可确认进度"}><ActivityRing pct={null} size={36}/></span>}
-                <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" onClick={()=>setDrawerIndex(index)}>{item.name}</button>
-                <span className={"sf-record-status is-"+status}>
-                  {kind==="ai"?(status==="completed"&&percent===null?"已达满进度":
-                    percent===null?"未核验":percent+"%")
-                    :status==="completed"?"已完成":status==="incomplete"?"未完成":"未核验"}
-                </span>
-              </div>
-              <small>{kind==="ai"
+            return <CourseRecordRow key={index} className="sf-zd-detail-item sf-record-item"
+              leading={confirmedPercent!==null
+                ?<span role="progressbar" aria-label={item.name+"服务器进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={confirmedPercent}><ActivityRing pct={confirmedPercent} size={36}/></span>
+                :<span role="img" aria-label={item.name+"暂无可确认进度"}><ActivityRing pct={null} size={36}/></span>}
+              title={item.name}
+              status={<span className={"sf-record-status is-"+status}>
+                {kind==="ai"?(status==="completed"&&percent===null?"已达满进度":
+                  percent===null?"未核验":percent+"%")
+                  :status==="completed"?"已完成":status==="incomplete"?"未完成":"未核验"}
+              </span>}
+              meta={<small>{kind==="ai"
                 ?(item.theme||"知识点")
                 :"已记录 "+seconds(item.studied_seconds)+" / 总时长 "+seconds(item.duration_seconds)}
                 {currentDetail?.stale?" · 历史缓存":""}
-              </small>
-            </article>;
+              </small>}
+              onOpen={()=>setDrawerIndex(index)}
+            />;
           })}
         </CourseChapterGroup>;
       })}
     </div>
-    {message&&<p className="sf-zd-progress-message" role="status">{message}</p>}
-    <ChapterDetailDrawer dark={dark} onClose={()=>setDrawerIndex(null)} item={drawerLesson?{
-      id:String(drawerIndex),courseTitle:course.title,platformLabel:"知到",group:groupName(drawerLesson),title:drawerLesson.name,
-      kind:label,duration:kind==="ai"?"—":seconds(drawerLesson.duration_seconds),scopeLabel:"当前课程 · 当前知识点",pct:null,
-      confirmedPct:currentDetail?.verified&&!currentDetail.stale&&typeof drawerLesson.progress_percent==="number"?drawerLesson.progress_percent:null,
-      verified:Boolean(currentDetail?.verified&&!currentDetail.stale&&lessonStatus(drawerLesson,kind)!=="unverified"),
-      status:lessonStatus(drawerLesson,kind)==="completed"?"done":lessonStatus(drawerLesson,kind)==="incomplete"?"queued":"unknown",
-      lastSyncAt:currentDetail?.verified_at??undefined,progressLabel:kind==="ai"?"服务器知识点进度":"服务器观看进度",
-      verificationLabel:currentDetail?.stale?"历史缓存":currentDetail?.verified&&lessonStatus(drawerLesson,kind)!=="unverified"?"服务端已核验":"待服务端核验",
-      evidenceLabel:currentDetail?.stale?"历史缓存 · 非当前服务器核验":!currentDetail?.verified?"未核验":
-        lessonStatus(drawerLesson,kind)==="completed"?"服务端已完成":lessonStatus(drawerLesson,kind)==="incomplete"?"服务端记录未完成":"未核验"
-    }:null}/>
-    <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-zd-progress-note">
-      智慧课程知识点的满进度与课程总体进度是不同指标；共享课按服务端视频记录显示。
-      未核验不等于未完成，历史缓存不等于当前服务器核验，不提交学习记录。
-    </p></details>
-  </CourseWorkspaceSection>;
+
+
+
+  </CourseRecordWorkspace>;
 }
