@@ -14,7 +14,7 @@ test('navigation preserves valid selection without leaking its heading to anothe
  global.window={localStorage:{getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)}};
  const course={platform:'zhidao',course_id:'test-course',title:'test course',progress_percent:25,progress_evidence:'server_verified',verified_at:'2026-11-14T12:00:00Z',course_type:'shared'};
  const yuketangCourse={platform:'yuketang',course_id:'ykt-course',title:'other platform course',progress_percent:null};
- const runningCourse={platform:'zhidao',course_id:'running-course',title:'running course',progress_percent:72,progress_evidence:'server_verified'};
+ const runningCourse={platform:'zhidao',course_id:'running-course',title:'running course',progress_percent:72,progress_evidence:'server_verified',verified_at:'2026-11-14T12:00:00Z'};
  let shell,detail,view;
  const workspaceTitles=()=>view.root.findAllByType('h2').map(node=>node.props.title).filter(Boolean);
  const courseEvidence=()=>view.root.findAllByProps({'data-course-evidence':true}).map(node=>node.props['data-confirmed-pct']);
