@@ -13,7 +13,7 @@ import {UCampusLoginPanel} from "./components/UCampusLoginPanel";
 import {UCampusCourseDetailPanel} from "./components/UCampusCourseDetailPanel";
 import {UCampusProgressVerifyPanel} from "./components/UCampusProgressVerifyPanel";
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
-import {ArrowLeft,RefreshCw,SlidersHorizontal,Star} from "lucide-react";
+import {ArrowLeft,SlidersHorizontal} from "lucide-react";
 import {initialPlatforms} from "./platforms";
 import {invalidateCourseSync,newCourseSyncCheckpoint,shouldStartCourseSync} from "./courseAutoSync";
 import {mergeZhidaoEvidence} from "./progressMerge";
@@ -781,12 +781,12 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
               onEvent={(action,result,detail,context)=>recordEvent("雨课堂",action,result,detail,context)}/>
           </>}
         </div>
-      </section>        <CollapsibleSection id={scope+"server"} title="服务器进度核验" defaultExpanded={false}>
+      </section>        {course.platform==="zhidao"&&<CollapsibleSection id={scope+"server"} title="服务器进度核验" defaultExpanded={false}>
           <ZhidaoProgressPanel key={"server:"+course.course_id} courses={platforms.zhidao.courses} desktop={desktop} connected={platforms.zhidao.status==="connected"} onCoursesUpdated={updateCourses} courseId={course.course_id} courseTitle={course.title} detailMode
             autoVerifyCourseId={autoVerify.courseId} autoVerifyEnabled={autoVerify.enabled} autoVerifyError={autoVerifyError}
             onAutoVerifyChange={configureAutoVerify}
             onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>
-        </CollapsibleSection>
+        </CollapsibleSection>}
         </div>
       </details>
 

@@ -20,6 +20,7 @@ test("course detail renders compact provider execution controls and preserves ch
   assert.doesNotMatch(part,/sf-course-favorite-action/);
   assert.equal((part.match(/<section className="sf-course-playback-stage"/g)||[]).length,1,"one shared runtime stage per course");
   assert.match(part,/sf-course-runtime-area/);
+  assert.match(part,/course\.platform==="zhidao"&&<CollapsibleSection id=\{scope\+"server"\}/);
   assert.match(part,/只读状态与课程核验/);
   assert.match(part,/播放控制与运行状态/);
   assert.doesNotMatch(part,/sf-course-sync-action/);
