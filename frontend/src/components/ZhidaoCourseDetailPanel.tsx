@@ -3,6 +3,7 @@ import {RefreshCw} from "lucide-react";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail,type ZhidaoProgressSnapshot} from "../bridge";
 import type {Course} from "../types";
 import {CourseChapterGroup,CourseRecordToolbar,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
+import {CourseWorkspaceSection} from "../ui/CourseWorkspaceSection";
 import {ChapterDetailDrawer} from "../ui/ChapterDetailDrawer";
 import {ActivityRing} from "../ui/ActivityRing";
 
@@ -171,18 +172,13 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
   const evidence=currentDetail?.stale?"历史缓存":currentDetail?.verified?"服务端记录":"未核验";
   const completeLabel=currentDetail?.verified&&!currentDetail.stale?"服务端已完成":"记录已完成";
   const drawerLesson=drawerIndex===null?undefined:items[drawerIndex];
-  return <section className="course-v2-detail sf-zhidao-course-detail sf-unified-records" data-chapter-queue
-    aria-label="课程章节进度">
-    <div className="sf-zd-detail-heading">
-      <div>
-        <span className="eyebrow">{kind==="ai"?"智慧课程":"共享课程"}</span>
-        <h3>章节进度</h3>
-        {currentDetail?.verified_at&&<small className="sf-record-verification-meta">最近核验：{new Date(currentDetail.verified_at).toLocaleString()}</small>}
-      </div>
-      <button className="secondary" type="button" disabled={!desktop||busy} onClick={()=>void load(true)}>
-        <RefreshCw size={14}/>{busy?"核验中…":"刷新章节"}
-      </button>
-    </div>
+  return <CourseWorkspaceSection label="课程章节进度"
+    className="course-v2-detail sf-zhidao-course-detail sf-unified-records"
+    eyebrow={kind==="ai"?"智慧课程":"共享课程"} title="章节进度"
+    meta={currentDetail?.verified_at?"最近核验："+new Date(currentDetail.verified_at).toLocaleString():undefined}
+    action={<button className="secondary" type="button" disabled={!desktop||busy} onClick={()=>void load(true)}>
+      <RefreshCw size={14}/>{busy?"核验中…":"刷新章节"}
+    </button>}>
     {currentDetail&&<div className="sf-zd-detail-summary sf-record-summary">
       <div><span>已读取{label}</span><strong>{items.length} 条</strong></div>
       <div><span>{completeLabel}</span><strong>{currentDetail.done} / {currentDetail.total}</strong></div>
@@ -250,5 +246,5 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
       智慧课程知识点的满进度与课程总体进度是不同指标；共享课按服务端视频记录显示。
       未核验不等于未完成，历史缓存不等于当前服务器核验，不提交学习记录。
     </p></details>
-  </section>;
+  </CourseWorkspaceSection>;
 }

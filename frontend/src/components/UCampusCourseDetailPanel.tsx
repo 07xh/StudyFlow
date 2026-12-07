@@ -4,6 +4,8 @@ import {friendlyBridgeError,request,type UCampusTask,type UCampusUnit} from "../
 import "./XuexitongPanels.css";
 import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
 import {ActivityRing} from "../ui/ActivityRing";
+import {CourseChapterGroup} from "../ui/CourseRecordViews";
+import {CourseWorkspaceSection} from "../ui/CourseWorkspaceSection";
 
 /** Read-only U校园 task directory in the shared StudyFlow course workspace.
  * Uses only a server response; it never synthesizes completion or a progress bar.
@@ -99,15 +101,14 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
      (t.title||"").toLowerCase().includes(normalizedSearch)||
      labelType(t.type).toLowerCase().includes(normalizedSearch)));
 
-  return <section aria-label="U校园真实单元与任务" className="sf-xxt-catalog">
-    <div className="section-head sf-xxt-heading">
-      <div>
-        <h3>单元与任务</h3>
-        <p className="sf-muted">{busy?"正在读取单元…":error?"单元读取失败":!desktop?"请在 Windows 桌面版读取":`显示 ${visibleUnits.length} / ${units.length} 个单元`}</p>
-      </div>
-      <button type="button" className="secondary" disabled={!desktop||busy}
-        onClick={()=>{setBusy(true);setExpanded(null);setTasks([]);setError("");setRevision(v=>v+1);}}>{busy?"读取中…":"刷新单元"}</button>
-    </div>
+  return <CourseWorkspaceSection label="U校园真实单元与任务"
+    className="sf-xxt-catalog sf-unified-records"
+    eyebrow="U校园 · 只读目录" title="单元与任务"
+    description={busy?"正在读取单元…":error?"单元读取失败":!desktop?"请在 Windows 桌面版读取":`显示 ${visibleUnits.length} / ${units.length} 个单元`}
+    action={<button type="button" className="secondary" disabled={!desktop||busy}
+      onClick={()=>{setBusy(true);setExpanded(null);setTasks([]);setError("");setRevision(v=>v+1);}}>
+      {busy?"读取中…":"刷新单元"}
+    </button>}>
     <div className="sf-xxt-filters" role="group" aria-label="单元筛选">
       <label className="sf-xxt-search"><span>搜索单元</span>
         <input type="search" value={unitSearch} onChange={e=>setUnitSearch(e.target.value)} placeholder="单元名称或 ID"/>
@@ -119,23 +120,14 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
     {desktop&&!busy&&!error&&units.length===0&&<p role="status" className="sf-muted">服务器未返回可识别的课程单元。</p>}
     {!busy&&!error&&units.length>0&&visibleUnits.length===0&&<p role="status" className="sf-muted">没有符合搜索条件的单元。</p>}
     <div className="sf-xxt-chapters">
-      {visibleUnits.map(({unit,title})=><article className="sf-xxt-chapter" key={unit.id}>
-        <div className="sf-xxt-chapter-head">
-              <span role="img" aria-label={unit.completed===null?"U 校园未返回单元完成状态":"U 校园单元状态来自服务器返回"}><ActivityRing pct={null} size={34}/></span>
-          <div className="sf-xxt-chapter-title">
-            <strong title={title+" · ID: "+unit.id}>{title}</strong>
-          </div>
-          <span className={"sf-xxt-state "+(unit.completed===true?"completed":unit.completed===false?"pending":"unknown")}>
-            {unit.completed===true?"已通过":unit.completed===false?"未通过":"单元状态待核验"}
-          </span>
-          <button type="button" className="secondary"
-            aria-expanded={expanded===unit.id} aria-label={title+"："+(expanded===unit.id?"收起任务":"查看任务")}
-            disabled={!desktop||busy}
-            onClick={()=>{const next=expanded===unit.id?null:unit.id;setTasks([]);setTaskError("");setTaskBusy(next!==null);setFilter("all");setSearch("");setExpanded(next);}}>
-            {expanded===unit.id?"收起":"查看任务"}
-          </button>
-        </div>
-        {expanded===unit.id&&<div className="sf-xxt-task-panel" data-chapter-queue>
+      {visibleUnits.map(({unit,title})=><CourseChapterGroup key={unit.id} title={title}
+        leading={<span role="img" aria-label={unit.completed===null?"U 校园未返回单元完成状态":"U 校园单元状态来自服务器返回"}><ActivityRing pct={null} size={34}/></span>}
+        meta={unit.completed===true?"已通过":unit.completed===false?"未通过":"单元状态待核验"}
+        metaClassName={"sf-xxt-state "+(unit.completed===true?"completed":unit.completed===false?"pending":"unknown")}
+        trailing={expanded===unit.id?"收起":"查看任务"}
+        expanded={expanded===unit.id} disabled={!desktop||busy}
+        onToggle={()=>{const next=expanded===unit.id?null:unit.id;setTasks([]);setTaskError("");setTaskBusy(next!==null);setFilter("all");setSearch("");setExpanded(next);}}>
+        <div className="sf-xxt-task-panel" data-chapter-queue>
           <div className="sf-xxt-filters sf-xxt-task-filters">
             <label className="sf-xxt-search"><span>搜索任务</span>
               <input type="search" data-chapter-search value={search} onChange={e=>setSearch(e.target.value)} placeholder="名称、ID 或类型"/>
@@ -173,11 +165,11 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
           </ul>
           {!taskBusy&&!taskError&&tasks.length>0&&visible.length===0&&
             <p className="sf-muted" role="status">没有符合筛选条件的任务。</p>}
-        </div>}
-      </article>)}
+        </div>
+      </CourseChapterGroup>)}
     </div>
     <ChapterDetailDrawer item={drawer} dark={dark} onClose={()=>setDrawer(null)}
       onRecheck={id=>void recheckTask(id)} recheckBusy={recheckingTask===drawer?.id}/>
     <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">当前仅提供课程与任务状态的只读展示。任务“已通过”来自服务器 pass 标记，不代表整门课程完成。</p></details>
-  </section>;
+  </CourseWorkspaceSection>;
 }
