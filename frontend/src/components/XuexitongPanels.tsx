@@ -9,8 +9,7 @@ import {
 import "./XuexitongPanels.css";
 import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
 import {ActivityRing} from "../ui/ActivityRing";
-import {CourseChapterGroup,CourseRecordToolbar} from "../ui/CourseRecordViews";
-import {CourseWorkspaceSection} from "../ui/CourseWorkspaceSection";
+import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecordRow} from "../ui/CourseRecordViews";
 
 type Chapter = XuexitongChapter;
 const initialSettings:XuexitongSettings={
@@ -256,9 +255,18 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
     return ()=>{live=false;};
   },[desktop,course.course_id,expanded,revision]);
 
-  return <CourseWorkspaceSection label="学习通章节与任务点"
-    className="sf-xxt-catalog sf-unified-records">
-    <CourseRecordToolbar
+  return <CourseRecordWorkspace label="学习通章节与任务点"
+    className="sf-xxt-catalog sf-unified-records"
+    summary={<p className="sf-record-verification-meta" role="status">
+      {loading?"正在读取章节…":chapterError?"章节读取失败":!desktop?"请在 Windows 桌面版读取":`显示 ${visibleChapters.length} / ${overview.total} 个章节`}
+    </p>}
+    status={<>
+      {chapterError&&<p role="alert">{chapterError}</p>}
+    {!loading&&!chapterError&&message&&<p role="status" className="sf-muted">{message}</p>}
+    {!loading&&chapters.length>0&&visibleChapters.length===0&&
+      <p className="sf-muted" role="status">没有符合当前筛选条件的章节。</p>}
+    </>}
+    toolbar={<CourseRecordToolbar
       filters={[
         {id:"pending",label:"待学",count:overview.pending},
         {id:"all",label:"全部",count:overview.total},
@@ -273,14 +281,12 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
         onClick={()=>{setLoading(true);setExpanded(null);setTasks([]);setTaskError("");setChapterError("");taskCache.current.clear();setRevision(value=>value+1);}}>
         {loading?"读取中…":"刷新章节"}
       </button>}
-    />
-    <p className="sf-record-verification-meta" role="status">
-      {loading?"正在读取章节…":chapterError?"章节读取失败":!desktop?"请在 Windows 桌面版读取":`显示 ${visibleChapters.length} / ${overview.total} 个章节`}
-    </p>
-    {chapterError&&<p role="alert">{chapterError}</p>}
-    {!loading&&!chapterError&&message&&<p role="status" className="sf-muted">{message}</p>}
-    {!loading&&chapters.length>0&&visibleChapters.length===0&&
-      <p className="sf-muted" role="status">没有符合当前筛选条件的章节。</p>}
+    />}
+    footer={<details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">章节与任务状态来自学习通页面返回的标记，不等于官方课程总进度。</p></details>}
+    drawer={<ChapterDetailDrawer item={drawer} dark={dark} onClose={()=>setDrawer(null)}
+      onRecheck={id=>void recheckTask(id)} recheckBusy={recheckingTask===drawer?.id}/>}>
+
+
     <div className="sf-xxt-chapters">
       {visibleChapters.map(item=><CourseChapterGroup key={item.id} title={item.title}
         toggleLabel={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")}
@@ -327,9 +333,13 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
               {tasks.length===0?"本章节未返回可识别的任务点。":"没有符合筛选条件的任务。"}
             </p>}
           <ul className="sf-xxt-task-list">
-            {!taskLoading&&!taskError&&visibleTasks.map(task=><li key={task.id} className="sf-xxt-task-item">
-              <span className="sf-xxt-task-type">{taskLabels[task.type]??"其他任务"}</span>
-              <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" title={task.title} onClick={()=>setDrawer({
+            {!taskLoading&&!taskError&&visibleTasks.map(task=><CourseRecordRow as="li" key={task.id} className="sf-xxt-task-item"
+              leading={<span className="sf-xxt-task-type">{taskLabels[task.type]??"其他任务"}</span>}
+              title={task.title}
+              status={<span className={"sf-xxt-state "+(task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
+                {task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}
+              </span>}
+              onOpen={()=>setDrawer({
                 id:task.id,courseTitle:course.title,platformLabel:"学习通",group:item.title,title:task.title,
                 kind:taskLabels[task.type]??"其他任务",duration:"未知",scopeLabel:"当前课程 · 当前章节任务",pct:null,confirmedPct:null,
                 status:task.completed===true?"done":task.completed===false?"queued":"unknown",
@@ -337,17 +347,13 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
                 verificationLabel:typeof task.completed==="boolean"?"页面状态已读取":"待核验",
                 recheckLabel:"重新读取任务点",
                 evidenceLabel:task.completed===true?"学习通页面标记已完成":task.completed===false?"学习通页面标记未完成":"当前页面未提供完成标记"
-              })}>{task.title}</button>
-              <span className={"sf-xxt-state "+(task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
-                {task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}
-              </span>
-            </li>)}
+              })}
+            />)}
           </ul>
         </div>
       </CourseChapterGroup>)}
     </div>
-    <ChapterDetailDrawer item={drawer} dark={dark} onClose={()=>setDrawer(null)}
-      onRecheck={id=>void recheckTask(id)} recheckBusy={recheckingTask===drawer?.id}/>
-    <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">章节与任务状态来自学习通页面返回的标记，不等于官方课程总进度。</p></details>
-  </CourseWorkspaceSection>;
+
+
+  </CourseRecordWorkspace>;
 }
