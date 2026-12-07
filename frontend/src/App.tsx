@@ -790,9 +790,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         </CollapsibleSection>
         </div>
       </details>
-      <section className="sf-course-playback-stage" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
-        <div className="sf-course-runtime-area">
-          {course.platform==="zhidao"?<>
+      {course.platform==="zhidao"?<>
             <LegacyPlaybackPanel platform="zhidao" key={"zhs:"+course.course_id} dark={dark} courses={platforms.zhidao.courses} courseId={course.course_id} detailMode
                 courseSettingsOpen={zhsCourseSettingsOpen}
                 onCourseSettingsClose={()=>setZhsCourseSettingsOpen(false)}

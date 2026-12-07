@@ -12,6 +12,7 @@ test("course detail renders compact provider execution controls and preserves ch
   assert.match(workspace,/aria-label=\{course\.title\+" · 课程工作台"\}/);
   assert.match(part,/<details className="sf-course-runtime-disclosure">/);
   assert.match(part,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
+  assert.equal((part.match(/<section className="sf-course-playback-stage"/g)||[]).length,1,"one shared runtime stage per course");
   assert.match(part,/sf-course-runtime-area/);
   assert.match(part,/只读状态与课程核验/);
   assert.match(part,/播放控制与运行状态/);

@@ -170,7 +170,6 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
     setExpanded(Object.fromEntries([...allGroups.keys()].map(name=>[name,open])));
   };
   const evidence=currentDetail?.stale?"历史缓存":currentDetail?.verified?"服务端记录":"未核验";
-  const completeLabel=currentDetail?.verified&&!currentDetail.stale?"服务端已完成":"记录已完成";
   const drawerLesson=drawerIndex===null?undefined:items[drawerIndex];
   return <CourseWorkspaceSection label="课程章节进度"
     className="course-v2-detail sf-zhidao-course-detail sf-unified-records">
