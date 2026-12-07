@@ -4,8 +4,7 @@ import {friendlyBridgeError,request,type YuketangCourseProgress,
   type YuketangVideoProgress} from "../bridge";
 import type {Course} from "../types";
 import type {YuketangVideoSummary} from "../presentation";
-import {CourseChapterGroup,CourseRecordToolbar,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
-import {CourseWorkspaceSection} from "../ui/CourseWorkspaceSection";
+import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecordRow,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
 import {ChapterDetailDrawer} from "../ui/ChapterDetailDrawer";
 import {ActivityRing} from "../ui/ActivityRing";
 
@@ -359,13 +358,13 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
   };
 
   const drawerVideo=videos.find(video=>video.id===drawerId);
-  return <CourseWorkspaceSection label="雨课堂章节学习进度"
-    className="sf-ykt-course-chapters course-v2-detail sf-zhidao-course-detail sf-unified-records">
-    {(checkedAt!==null||lastPlaybackAt!==null)&&!blocked&&<div className="sf-record-verification-meta" role="status">
+  return <CourseRecordWorkspace label="雨课堂章节学习进度"
+    className="sf-ykt-course-chapters course-v2-detail sf-zhidao-course-detail sf-unified-records"
+    summary={(checkedAt!==null||lastPlaybackAt!==null)&&!blocked&&<div className="sf-record-verification-meta" role="status">
       {checkedAt!==null&&<span>上次全课核验：{new Date(checkedAt).toLocaleString()}</span>}
       {lastPlaybackAt!==null&&<span>最近播放视频复核：{new Date(lastPlaybackAt).toLocaleString()}</span>}
     </div>}
-    {state==="loading"&&<p className="sf-ykt-scan-state" role="status" aria-live="polite">
+    status={<>{state==="loading"&&<p className="sf-ykt-scan-state" role="status" aria-live="polite">
       首次或手动全课核验中：本轮已读取 {scanningCount} / {scanningTotal??"…"} 节视频。
     </p>}
     {state==="ready"&&videos.length>0&&<>
@@ -375,15 +374,42 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
       </details>
     </>}
     {message&&<p className="sf-zd-progress-message" role="status">{message}</p>}
-    {singleCheckMessage&&<p className="sf-ykt-scan-state" role="status">{singleCheckMessage}</p>}
-    <CourseRecordToolbar key={course.course_id}
+    {singleCheckMessage&&<p className="sf-ykt-scan-state" role="status">{singleCheckMessage}</p>}</>}
+    toolbar={<CourseRecordToolbar key={course.course_id}
       filters={filters} activeFilter={filter} onFilter={value=>setFilter(value as ProgressFilter)}
       search={search} onSearch={setSearch}
       chapters={chapters.map(([name])=>name)} chapter={chapterFilter} onChapter={setChapterFilter} onExpandAll={toggleAll}
       extraActions={<button type="button" className="secondary"
         disabled={!desktop||!connected||scopeDirty||state==="loading"} onClick={refresh}>
         <RefreshCw size={14}/>{state==="loading"?"核验全课中…":"重新核验全课"}
-      </button>}/>
+      </button>}/>}
+    footer={<>
+      {resumeOffset!==null&&state==="error"&&<div className="actions sf-ykt-page-actions">
+      <button type="button" className="secondary"
+        disabled={!connected||scopeDirty}
+        onClick={resume}>
+        {"继续核验剩余视频（剩余 "+Math.max(0,total-resumeOffset)+" 节）"}
+      </button>
+    </div>}
+      <details className="sf-technical-note">
+      <summary>进度口径</summary>
+      <p className="sf-muted">首次进入或手动刷新时逐批核验全课（每批最多 {PAGE_SIZE} 节）；播放中仅按唯一名称定位的视频进行单节服务器只读复核，结束后有限补查，也可手动复核某一节。完成状态优先使用服务器明确返回的完成标志；观看率可能不是 100%，但不影响已确认完成的归类。统计只包括真实服务端记录。
+        未核验不等于 0%，本地播放位置和任务日志不等于服务器学习进度。</p>
+    </details>
+    </>}
+    drawer={<ChapterDetailDrawer dark={dark} onClose={()=>setDrawerId(null)}
+      onRecheck={id=>{const video=videos.find(item=>item.id===id);if(video)void recheckVideo(video);}}
+      recheckBusy={Boolean(drawerVideo&&checkingVideo===drawerVideo.id)} item={drawerVideo?{
+      id:drawerVideo.id,courseTitle:course.title,platformLabel:"雨课堂",group:drawerVideo.chapter,title:drawerVideo.name,
+      kind:"视频",duration:duration(drawerVideo.duration_seconds),scopeLabel:"当前课程 · 当前视频",pct:null,confirmedPct:drawerVideo.progress_percent,
+      verified:drawerVideo.progress_percent!==null&&drawerVideo.verified_at!==null,
+      status:drawerVideo.server_completed===true?"done":drawerVideo.server_completed===false?"queued":"unknown",
+      lastSyncAt:drawerVideo.verified_at??undefined,progressLabel:"服务器观看进度",
+      verificationLabel:drawerVideo.progress_percent!==null&&drawerVideo.verified_at!==null?"服务端已核验":"待服务端核验",
+      evidenceLabel:drawerVideo.server_completed===true?"服务器已确认完成":drawerVideo.server_completed===false?"服务器已核验 · 尚未完成":"未核验"
+    }:null}/>}>
+
+
     {(state==="ready"||videos.length>0)&&<div className="sf-ykt-videos sf-record-chapters">
       {videos.length===0
         ?<p className="sf-muted">当前课堂没有可识别的视频章节，或课程尚未发布视频。</p>
@@ -398,65 +424,43 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
               meta={completedGroup?`已完成 ${allItems.length} 节`:""}
               completedGroup={completedGroup}
               expanded={isExpanded} onToggle={()=>setExpanded(previous=>({...previous,[chapter]:!isExpanded}))}>
-              {items.map(video=><article className="sf-zd-detail-item sf-record-item" key={video.id}>
-                <div className="sf-zd-detail-item-head">
-                  {video.progress_percent!==null
-                    ?<span role="progressbar" aria-label={video.name+"服务器进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={video.progress_percent}><ActivityRing pct={video.progress_percent} size={36}/></span>
-                    :<span role="img" aria-label={video.name+"暂无服务器进度"}><ActivityRing pct={null} size={36}/></span>}
-                  <button type="button" className="sf-chapter-detail-link" data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter" onClick={()=>setDrawerId(video.id)}>{video.name}</button>
-                  <span className={"sf-record-status is-"+(video.progress_percent===null?"unverified":
-                    video.server_completed?"completed":"incomplete")}>
-                    {video.progress_percent===null?"未核验":
-                      video.server_completed&&video.progress_percent<100?"已完成":verifiedPercentLabel(video.progress_percent)}
-                  </span>
-                </div>
-                <small>{video.progress_percent===null
-                  ?"服务器未返回可确认的进度"
-                  :video.server_completed
-                    ?video.progress_percent<100
-                      ?"服务器已确认完成 · 原始观看进度 "+verifiedPercentLabel(video.progress_percent)+"（口径不同）"
-                      :"服务器已确认完成"
-                    :"服务器已核验 · 尚未完成"}
-                  {video.last_point_seconds!==null&&
-                    " · 最后位置 "+duration(video.last_point_seconds)}
-                  {video.duration_seconds!==null&&
-                    " / 总时长 "+duration(video.duration_seconds)}
-                </small>
-                {reachedServerVideoEnd(video)&&<small className="sf-muted">
-                  播放位置已到末尾，但平台仍未确认完成；可只复核这一节。
-                </small>}
-                {video.server_completed!==true&&checkedAt!==null&&nextOffset===null&&
+              {items.map(video=><CourseRecordRow key={video.id} className="sf-zd-detail-item sf-record-item"
+                leading={video.progress_percent!==null
+                  ?<span role="progressbar" aria-label={video.name+"服务器进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={video.progress_percent}><ActivityRing pct={video.progress_percent} size={36}/></span>
+                  :<span role="img" aria-label={video.name+"暂无服务器进度"}><ActivityRing pct={null} size={36}/></span>}
+                title={video.name}
+                status={<span className={"sf-record-status is-"+(video.progress_percent===null?"unverified":
+                  video.server_completed?"completed":"incomplete")}>
+                  {video.progress_percent===null?"未核验":
+                    video.server_completed&&video.progress_percent<100?"已完成":verifiedPercentLabel(video.progress_percent)}
+                </span>}
+                meta={<>
+                  <small>{video.progress_percent===null
+                    ?"服务器未返回可确认的进度"
+                    :video.server_completed
+                      ?video.progress_percent<100
+                        ?"服务器已确认完成 · 原始观看进度 "+verifiedPercentLabel(video.progress_percent)+"（口径不同）"
+                        :"服务器已确认完成"
+                      :"服务器已核验 · 尚未完成"}
+                    {video.last_point_seconds!==null&&" · 最后位置 "+duration(video.last_point_seconds)}
+                    {video.duration_seconds!==null&&" / 总时长 "+duration(video.duration_seconds)}
+                  </small>
+                  {reachedServerVideoEnd(video)&&<small className="sf-muted">
+                    播放位置已到末尾，但平台仍未确认完成；可只复核这一节。
+                  </small>}
+                </>}
+                actions={video.server_completed!==true&&checkedAt!==null&&nextOffset===null&&
                   <button type="button" className="secondary sf-ykt-single-recheck"
                     disabled={!desktop||!connected||scopeDirty||state==="loading"||checkingVideo!==null}
                     onClick={()=>void recheckVideo(video)}>
                     <RefreshCw size={13}/>{checkingVideo===video.id?"复核中…":"只复核此节"}
                   </button>}
-              </article>)}
+                onOpen={()=>setDrawerId(video.id)}
+              />)}
             </CourseChapterGroup>;
           })}
     </div>}
-    {resumeOffset!==null&&state==="error"&&<div className="actions sf-ykt-page-actions">
-      <button type="button" className="secondary"
-        disabled={!connected||scopeDirty}
-        onClick={resume}>
-        {"继续核验剩余视频（剩余 "+Math.max(0,total-resumeOffset)+" 节）"}
-      </button>
-    </div>}
-    <ChapterDetailDrawer dark={dark} onClose={()=>setDrawerId(null)}
-      onRecheck={id=>{const video=videos.find(item=>item.id===id);if(video)void recheckVideo(video);}}
-      recheckBusy={Boolean(drawerVideo&&checkingVideo===drawerVideo.id)} item={drawerVideo?{
-      id:drawerVideo.id,courseTitle:course.title,platformLabel:"雨课堂",group:drawerVideo.chapter,title:drawerVideo.name,
-      kind:"视频",duration:duration(drawerVideo.duration_seconds),scopeLabel:"当前课程 · 当前视频",pct:null,confirmedPct:drawerVideo.progress_percent,
-      verified:drawerVideo.progress_percent!==null&&drawerVideo.verified_at!==null,
-      status:drawerVideo.server_completed===true?"done":drawerVideo.server_completed===false?"queued":"unknown",
-      lastSyncAt:drawerVideo.verified_at??undefined,progressLabel:"服务器观看进度",
-      verificationLabel:drawerVideo.progress_percent!==null&&drawerVideo.verified_at!==null?"服务端已核验":"待服务端核验",
-      evidenceLabel:drawerVideo.server_completed===true?"服务器已确认完成":drawerVideo.server_completed===false?"服务器已核验 · 尚未完成":"未核验"
-    }:null}/>
-    <details className="sf-technical-note">
-      <summary>进度口径</summary>
-      <p className="sf-muted">首次进入或手动刷新时逐批核验全课（每批最多 {PAGE_SIZE} 节）；播放中仅按唯一名称定位的视频进行单节服务器只读复核，结束后有限补查，也可手动复核某一节。完成状态优先使用服务器明确返回的完成标志；观看率可能不是 100%，但不影响已确认完成的归类。统计只包括真实服务端记录。
-        未核验不等于 0%，本地播放位置和任务日志不等于服务器学习进度。</p>
-    </details>
-  </CourseWorkspaceSection>;
+
+
+  </CourseRecordWorkspace>;
 }
