@@ -690,7 +690,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const completedUnits=courseSummary?.complete&&!course.stale?courseSummary.completed:undefined;
     const totalUnits=courseSummary?.complete&&!course.stale?courseSummary.total:undefined;
     const progressTone=course.platform==="ucampus"?"readonly":metric.status==="cached"?"warn":"default";
-    return <PlatformCourseWorkspace course={course}>
+    return <PlatformCourseWorkspace course={course} aria-label={course.title+" · 课程工作台"}>
       {showMastery&&<div className="sf-zhidao-mode-switch" role="tablist" aria-label="知到学习模式">
         <button type="button" role="tab" aria-selected={zhidaoWorkspaceMode==="video"} className={zhidaoWorkspaceMode==="video"?"is-active":""} onClick={()=>setZhidaoWorkspaceMode("video")}>视频播放与 ZHS 并发</button>
         <button type="button" role="tab" aria-selected={zhidaoWorkspaceMode==="mastery"} className={zhidaoWorkspaceMode==="mastery"?"is-active":""} onClick={()=>setZhidaoWorkspaceMode("mastery")}>AI 自动掌握度</button>

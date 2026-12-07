@@ -52,7 +52,7 @@ interface Props {
   engineStatus?:"ready"|"checking"|"unavailable"|"desktop-only";
   engineDetail?:string;
   sidebarState?:[boolean,Dispatch<SetStateAction<boolean>>];
-  page:Page;onNavigate:(next:Page)=>void;onOpenSettings:()=>void;onOpenEngineLogs?:()=>void;dark:boolean;onThemeToggle:()=>void;
+  page:Page;onNavigate:(next:Page)=>void;onOpenSettings:()=>void;dark:boolean;onThemeToggle:()=>void;
   onRefresh:()=>void;refreshBusy?:boolean;refreshing?:boolean;desktop:boolean;activity?:ActivityEntry[];notice:string;onDismissNotice:()=>void;
   compact:boolean;children:ReactNode;
   headerTitle?:string;
@@ -64,7 +64,7 @@ interface Props {
   currentPlatformStatus?:ConnectionStatus;
 }
 export function AppShell({
-  page,onNavigate,onOpenSettings,onOpenEngineLogs,onOpenQuestionBank,onOpenUpdates,favoriteCourses=[],onFavoriteCourseSelect,
+  page,onNavigate,onOpenSettings,onOpenQuestionBank,onOpenUpdates,favoriteCourses=[],onFavoriteCourseSelect,
   engineStatus="checking",engineDetail="",sidebarState,dark,onThemeToggle,onRefresh,
   refreshBusy=false,refreshing=false,desktop,activity=[],notice,onDismissNotice,compact,children,headerTitle,runningTaskCount=null,runningVideoCount=null,platformStatuses,
   currentPlatform,courseOptions=[],onCourseSelect,currentPlatformStatus
@@ -262,7 +262,7 @@ export function AppShell({
         <NotificationCenter open={noticeOpen} events={activity} notice={notice}
           onToggle={()=>setNoticeOpen(value=>!value)} onClose={()=>setNoticeOpen(false)}
           onDismissNotice={onDismissNotice}
-          onOpenLogs={()=>{setNoticeOpen(false);if(onOpenEngineLogs)onOpenEngineLogs();else onNavigate("engine");}}/>
+          onOpenLogs={()=>{setNoticeOpen(false);onNavigate("logs");}}/>
         <button className="theme-button sf-toolbar-icon" type="button" title={refreshing?"正在检测平台连接":"检测平台连接"}
           aria-label={refreshing?"正在检测平台连接":"检测平台连接"} aria-busy={refreshing} disabled={!desktop||refreshBusy} onClick={onRefresh}>
           <RefreshCw size={16}/>
