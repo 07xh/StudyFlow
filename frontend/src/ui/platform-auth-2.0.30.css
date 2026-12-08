@@ -44,7 +44,6 @@
 
 .sf-auth-field-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .sf-auth-form .sf-auth-extra[open] summary{margin-bottom:10px}
-.sf-auth-form .sf-auth-content .sf-auth-content{min-height:0}
 @media(max-width:780px){.sf-auth-field-row{grid-template-columns:1fr}}
 
 /* Auth controls deliberately outrank generic workspace/modal control defaults. */

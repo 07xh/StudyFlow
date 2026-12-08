@@ -134,7 +134,7 @@ export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,yuketangS
         <span>{emptyMessage}</span>
         <button type="button" className="sf-btn-ghost sf-active-runtime-action" onClick={onOpenTasks}>查看学习任务</button>
       </div>
-      :<div className={"sf-active-runtime-grid"+(effectiveLayout==="list"?" is-list":"")}>
+      :<div className={"sf-active-runtime-grid"+(effectiveLayout==="list"?" is-list":grouped.size===1?" is-single":"")}>
         {Array.from(grouped.entries()).map(([key,group])=>{
           const task=group[0];
           const candidate=task.courseId

@@ -51,10 +51,12 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
       <div className="sf-auth-method-bar single">Cookie 会话登录</div>
       <form className="sf-auth-content" onSubmit={event=>{event.preventDefault();void save();}}>
         <div className="sf-auth-fields">
-          <label className="sf-auth-field" htmlFor="xuexitong-session-cookie">学习通 Cookie <small>需包含 _uid 或 UID</small></label>
-          <AuthSecretInput id="xuexitong-session-cookie" type="password" autoComplete="off" spellCheck={false}
-            placeholder="粘贴本人当前有效的学习通 Cookie" value={cookie}
-            onChange={event=>setCookie(event.target.value)} disabled={!desktop||busy}/>
+          <div className="sf-auth-field">
+            <label htmlFor="xuexitong-session-cookie">学习通 Cookie <small>需包含 _uid 或 UID</small></label>
+            <AuthSecretInput id="xuexitong-session-cookie" type="password" autoComplete="off" spellCheck={false}
+              placeholder="粘贴本人当前有效的学习通 Cookie" value={cookie}
+              onChange={event=>setCookie(event.target.value)} disabled={!desktop||busy}/>
+          </div>
           <p className="sf-auth-hint">在浏览器登录学习通网页版后复制请求头中的 Cookie；变更凭据前会自动停止旧心跳任务。</p>
         </div>
         <div className="sf-auth-actions">

@@ -250,7 +250,7 @@ export function AppShell({
         </span>}
         {(!isPlatformPage||currentPlatformStatus==="connected")&&(runningTaskCount===null||runningTaskCount>0)&&<span className="sf-live-pill" role="status" data-state={runningTaskCount===null?"pending":"active"}
           title={runningTaskCount===null?"本地执行器状态待核验，不推断为正在运行":runningVideoCount===null?"执行器任务数已核验，视频槽位快照尚未完整":"其中视频运行 "+runningVideoCount+" 项"}>
-          <span className="sf-live-pill-dot" aria-hidden="true"/>
+          <span className={"sf-live-pill-dot"+(runningTaskCount!==null&&runningTaskCount>0?" is-active":"")} aria-hidden="true"/>
           <button className="sf-live-pill-text" type="button" title={runningTaskCount===null?"返回学习总览":"查看正在运行的任务"}
             aria-label={liveTaskAriaLabel} onClick={()=>onNavigate(runningTaskCount===null?"home":"tasks")}>{liveTaskStatus}</button>
         </span>}

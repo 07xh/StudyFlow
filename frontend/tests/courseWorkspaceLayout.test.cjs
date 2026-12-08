@@ -50,9 +50,9 @@ test("provider course detail surfaces use the 2.0.30 workspace frame",()=>{
 });
 
 
-test("course action bar sticks to the workspace scroll viewport",()=>{
+test("course action bar sticks flush to the workspace scroll viewport without backdrop blur",()=>{
  const workspace=read("ui/workspace-2.0.30.css");
- assert.match(workspace,/\.sf-course-detail-topline\{\s*position:sticky;top:57px;z-index:15;/);
+ assert.match(workspace,/\.sf-course-detail-topline\{\s*position:sticky;top:0;z-index:15;\s*backdrop-filter:none;/);
 });
 
 test("course header belongs to a single ceramic workspace rather than an isolated card",()=>{

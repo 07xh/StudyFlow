@@ -23,12 +23,14 @@ export function CourseCard({course,onInspect,yuketangSummary,selected=false,runn
         <strong className="sf-master-course-title-row">{course.title}</strong>
         <span className="sf-master-course-meta" title={progress.detail}>
           {courseTypeLabel&&<small className="sf-master-course-type">{courseTypeLabel}</small>}
-          <small>{statusLabel}</small>
-          {percentLabel&&<><span aria-hidden="true">·</span><small className="sf-master-course-percent">{percentLabel}</small></>}
+          <small className="sf-master-course-status">{statusLabel}</small>
         </span>
-        {progressWidth!==null&&<span className="sf-master-course-progress" aria-hidden="true">
-          <span className={"sf-master-course-progress-fill"+(progressWidth===100?" is-complete":"")}
-            style={{width:progressWidth+"%"}}/>
+        {progressWidth!==null&&<span className="sf-master-course-progress-row">
+          <span className="sf-master-course-progress" aria-hidden="true">
+            <span className={"sf-master-course-progress-fill"+(progressWidth===100?" is-complete":"")}
+              style={{width:progressWidth+"%"}}/>
+          </span>
+          {percentLabel&&<small className="sf-master-course-percent">{percentLabel}</small>}
         </span>}
       </span>
       <ChevronRight size={14} aria-hidden="true"/>

@@ -6,7 +6,7 @@
   background:var(--sf-danger);color:#fff;font-size:9px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;
 }
 .sf-v2-shell .sf-notification-panel{
-  position:absolute;right:0;top:calc(100% + 10px);z-index:60;width:min(372px,calc(100vw - 24px));
+  position:absolute;right:0;top:calc(100% + 10px);z-index:var(--sf-z-popover, 10020);width:min(372px,calc(100vw - 24px));
   max-height:min(460px,calc(100vh - 76px));display:flex;flex-direction:column;overflow:hidden;
   border:1px solid var(--sf-border-strong);border-radius:16px;background:var(--sf-pill-bg);
   box-shadow:var(--sf-shadow-popover);color:var(--sf-ink);white-space:normal;user-select:text;

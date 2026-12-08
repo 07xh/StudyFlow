@@ -39,6 +39,10 @@
   --sf-backdrop: rgba(15, 23, 42, 0.24);
   --sf-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --sf-spring: cubic-bezier(0.16, 1, 0.3, 1);
+  --sf-z-sticky: 15;
+  --sf-z-popover: 10020;
+  --sf-z-drawer: 10030;
+  --sf-z-modal: 10040;
 }
 [data-theme="dark"], .dark {
   --sf-canvas: #0A0E17;

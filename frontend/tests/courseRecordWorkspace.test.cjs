@@ -81,8 +81,8 @@ test("all four providers compose course records through the shared 2.0.30 worksp
   }
 });
 
-test("course detail sticky header follows the prototype's 57px top offset",()=>{
+test("course detail sticky header sticks flush to the .main scroll container without blur",()=>{
   const css=fs.readFileSync(path.join(__dirname,"../src/ui/workspace-2.0.30.css"),"utf8");
   assert.ok(css.includes(".sf-course-detail-topline{"),"course detail header selector must exist");
-  assert.ok(css.includes("position:sticky;top:57px;z-index:15;"),"course detail header must use the 57px prototype offset");
+  assert.ok(css.includes("position:sticky;top:0;z-index:15;"),"course detail header must stick at top:0 inside .main");
 });

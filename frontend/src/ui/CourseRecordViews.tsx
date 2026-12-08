@@ -53,30 +53,30 @@ export function CourseRecordToolbar({
           {option.label}<span aria-hidden="true">{option.count}</span>
         </button>)}
       </div>
-      <div className="sf-record-toolbar-actions">
-        {extraActions&&<div className="sf-record-toolbar-extra-actions">{extraActions}</div>}
-        {showChapterSelect&&<label className="sf-record-chapter-select">
-          <span className="sf-visually-hidden">章节筛选</span>
-          <select aria-label="章节筛选" value={chapter} onChange={event=>onChapter(event.target.value)}>
-            <option value="">全部章节</option>
-            {chapters.map(name=><option value={name} key={name}>{name}</option>)}
-          </select>
-        </label>}
-        <div className="sf-record-search-field">
-          <label className="sf-visually-hidden" htmlFor={inputId}>搜索章节与学习内容</label>
-          <Search size={14} aria-hidden="true"/>
-          <input id={inputId} type="search" data-chapter-search autoComplete="off"
-            aria-label="筛选章节与学习内容" placeholder="筛选章节…" value={search}
-            onChange={event=>onSearch(event.target.value)}
-            onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();onSearch("");}}}/>
-          {search&&<button className="secondary" type="button" aria-label="清除搜索"
-            onClick={()=>onSearch("")}><X size={15}/></button>}
-        </div>
-        {showExpandAll&&<div className="sf-ykt-expand-actions">
-          <button type="button" className="secondary" onClick={()=>onExpandAll(true)}>展开全部</button>
-          <button type="button" className="secondary" onClick={()=>onExpandAll(false)}>收起全部</button>
-        </div>}
+      {showExpandAll&&<div className="sf-ykt-expand-actions">
+        <button type="button" className="secondary" onClick={()=>onExpandAll(true)}>展开全部</button>
+        <button type="button" className="secondary" onClick={()=>onExpandAll(false)}>收起全部</button>
+      </div>}
+    </div>
+    <div className="sf-record-toolbar-actions">
+      {showChapterSelect&&<label className="sf-record-chapter-select">
+        <span className="sf-visually-hidden">章节筛选</span>
+        <select aria-label="章节筛选" value={chapter} onChange={event=>onChapter(event.target.value)}>
+          <option value="">全部章节</option>
+          {chapters.map(name=><option value={name} key={name}>{name}</option>)}
+        </select>
+      </label>}
+      <div className="sf-record-search-field">
+        <label className="sf-visually-hidden" htmlFor={inputId}>搜索章节与学习内容</label>
+        <Search size={14} aria-hidden="true"/>
+        <input id={inputId} type="search" data-chapter-search autoComplete="off"
+          aria-label="筛选章节与学习内容" placeholder="筛选章节…" value={search}
+          onChange={event=>onSearch(event.target.value)}
+          onKeyDown={event=>{if(event.key==="Escape"){event.stopPropagation();onSearch("");}}}/>
+        {search&&<button className="secondary" type="button" aria-label="清除搜索"
+          onClick={()=>onSearch("")}><X size={15}/></button>}
       </div>
+      {extraActions&&<div className="sf-record-toolbar-extra-actions">{extraActions}</div>}
     </div>
   </div>;
 }
@@ -157,10 +157,14 @@ export function CourseRecordRow({
   return <Element className={rowClassName} data-record-row="true">
     {as==="article"
       ?<div className="sf-zd-detail-item-head sf-record-row-main">
-        {leading}{titleAction}{status}
+        {leading}
+        <div className="sf-record-row-copy">
+          {titleAction}
+          {meta}
+        </div>
+        {status}
       </div>
-      :<>{leading}{titleAction}{status}</>}
-    {meta}
+      :<>{leading}{titleAction}{status}{meta}</>}
     {actions}
   </Element>;
 }
