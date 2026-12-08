@@ -13,7 +13,7 @@ import {UCampusLoginPanel} from "./components/UCampusLoginPanel";
 import {UCampusCourseDetailPanel} from "./components/UCampusCourseDetailPanel";
 import {UCampusProgressVerifyPanel} from "./components/UCampusProgressVerifyPanel";
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
-import {ArrowLeft,ShieldCheck,SlidersHorizontal} from "lucide-react";
+import {ArrowLeft,SlidersHorizontal} from "lucide-react";
 import {initialPlatforms} from "./platforms";
 import {invalidateCourseSync,newCourseSyncCheckpoint,shouldStartCourseSync} from "./courseAutoSync";
 import {mergeZhidaoEvidence} from "./progressMerge";
@@ -24,6 +24,7 @@ import {YuketangCourseDetailPanel,resetYuketangVerification,verifyYuketangPlayed
 import {UpdatePanel} from "./components/UpdatePanel";
 import {ReleaseNotesDialog} from "./ui/ReleaseNotesDialog";
 import {useReleaseChangelog} from "./useReleaseChangelog";
+import {ZhidaoProgressPanel} from "./components/ZhidaoProgressPanel";
 import {ZhidaoAccountTools} from "./components/ZhidaoAccountTools";
 import {ZhidaoCourseDetailPanel} from "./components/ZhidaoCourseDetailPanel";
 import {StudyFlowConsentGate} from "./components/StudyFlowConsentGate";
@@ -33,12 +34,11 @@ import {YuketangLoginPanel} from "./components/YuketangLoginPanel";
 import {
   fetchStatuses,fetchCoursesFromDesktop,friendlyBridgeError,isDesktop,request
 } from "./bridge";
-import type {Config,Video,YuketangScope,ZhidaoProgressSnapshot} from "./bridge";
+import type {Config,Video,YuketangScope} from "./bridge";
 import type {Course,Platform,PlatformState} from "./types";
 import {AppShell,readSidebarCollapsed,type Page} from "./ui/AppShell";
 import {PlatformCourseWorkspace} from "./ui/PlatformCourseWorkspace";
 import {DualTrackProgressBar} from "./ui/DualTrackProgressBar";
-import {Switch} from "./ui/Switch";
 import {courseMetric,defaultPlatformCourse,platformNames,selectedSessionCourse,type YuketangVideoSummary} from "./presentation";
 import {PlatformCourseList} from "./ui/PlatformCourseList";
 import {PlatformAuthView} from "./ui/PlatformAuthView";
@@ -295,33 +295,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       courseId,enabled,preferences:{...previous.preferences,[courseId]:enabled}
     }));
   }
-  const [zhidaoVerifyBusy,setZhidaoVerifyBusy]=useState(false);
-  const [zhidaoVerifyMessage,setZhidaoVerifyMessage]=useState<{courseId:string;text:string;error:boolean}|null>(null);
-  const zhidaoVerifyInFlight=useRef(false);
-  const verifyZhidaoCourseProgress=useCallback(async(courseId:string)=>{
-    if(!desktop||platforms.zhidao.status!=="connected"||!courseId||zhidaoVerifyInFlight.current)return;
-    zhidaoVerifyInFlight.current=true;
-    setZhidaoVerifyBusy(true);
-    setZhidaoVerifyMessage(null);
-    try{
-      const snapshot=await request<ZhidaoProgressSnapshot>({operation:"zhidao.progress.verify",course_key:courseId});
-      setPlatforms(previous=>({
-        ...previous,zhidao:{...previous.zhidao,courses:mergeZhidaoEvidence(previous.zhidao.courses,snapshot.courses)}
-      }));
-      const text=snapshot.incomplete
-        ?"进度读取已返回，但部分课程未能完成核验。"
-        :"已完成当前课程的服务器只读核验。";
-      setZhidaoVerifyMessage({courseId,text,error:false});
-      recordEvent("知到","核验单课进度",snapshot.incomplete?"warning":"success",text,{courseId});
-    }catch(error){
-      const text=friendlyBridgeError(error);
-      setZhidaoVerifyMessage({courseId,text,error:true});
-      recordEvent("知到","核验单课进度","warning",text,{courseId});
-    }finally{
-      zhidaoVerifyInFlight.current=false;
-      setZhidaoVerifyBusy(false);
-    }
-  },[desktop,platforms.zhidao.status,recordEvent]);
   function toggleFavoriteCourse(course:Course){
     const key=favoriteCourseKey(course);
     setFavoriteCourseIds(previous=>previous.includes(key)
@@ -774,27 +747,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           </>}
         </div>
       </section>
-      {course.platform==="zhidao"&&<div className="sf-course-verify-strip" aria-label="知到服务器进度核验">
-        <div className="sf-course-verify-strip-main">
-          <button className="sf-btn-ghost sf-course-verify-btn" type="button"
-            disabled={!desktop||platforms.zhidao.status!=="connected"||zhidaoVerifyBusy}
-            onClick={()=>void verifyZhidaoCourseProgress(course.course_id)}>
-            <ShieldCheck size={14}/>{zhidaoVerifyBusy?"核验中…":"立即核验服务器进度"}
-          </button>
-          <label className="sf-course-verify-auto">
-            <Switch checked={autoVerify.enabled&&autoVerify.courseId===course.course_id}
-              disabled={!desktop||platforms.zhidao.status!=="connected"||zhidaoVerifyBusy}
-              onChange={checked=>configureAutoVerify(course.course_id,checked)}
-              aria-label="开启每两分钟知到单课只读核验"/>
-            <span>每 2 分钟自动核验</span>
-          </label>
-        </div>
-        {zhidaoVerifyMessage?.courseId===course.course_id
-          ?<span className={"sf-course-verify-note"+(zhidaoVerifyMessage.error?" is-error":"")}
-            role={zhidaoVerifyMessage.error?"alert":"status"}>{zhidaoVerifyMessage.text}</span>
-          :autoVerify.enabled&&autoVerify.courseId===course.course_id&&autoVerifyError
-            ?<span className="sf-course-verify-note is-error" role="alert">{autoVerifyError}</span>:null}
-      </div>}
+      {course.platform==="zhidao"&&<ZhidaoProgressPanel key={"server:"+course.course_id} courses={platforms.zhidao.courses} desktop={desktop} connected={platforms.zhidao.status==="connected"} onCoursesUpdated={updateCourses} courseId={course.course_id} courseTitle={course.title} detailMode
+        autoVerifyCourseId={autoVerify.courseId} autoVerifyEnabled={autoVerify.enabled} autoVerifyError={autoVerifyError}
+        onAutoVerifyChange={configureAutoVerify}
+        onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>}
 
       {course.platform==="zhidao"?<>
         <ZhidaoCourseDetailPanel key={"chapters:"+course.course_id} course={course} desktop={desktop} dark={dark}

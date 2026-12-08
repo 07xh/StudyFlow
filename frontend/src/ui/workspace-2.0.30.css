@@ -746,26 +746,35 @@
 .sf-desktop-2030 .main .sf-course-playback-stage .sf-ucampus-verify-bar{
   padding:10px 12px;align-items:flex-end;
 }
-.sf-desktop-2030 .main .sf-course-verify-strip{
-  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;
-  padding:8px 12px;border:1px solid var(--sf-border);border-radius:12px;
-  background:var(--sf-surface-2);color:var(--sf-ink);
+.sf-desktop-2030 .main .sf-zhidao-progress-panel.is-compact{
+  display:grid;gap:6px;margin:0;padding:10px 14px;
+  border:1px solid var(--sf-border);border-radius:12px;
+  background:var(--sf-surface-2);box-shadow:none;color:var(--sf-ink);
 }
-.sf-desktop-2030 .main .sf-course-verify-strip-main{
-  display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-width:0;
+.sf-desktop-2030 .main .sf-zd-compact-row{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;min-width:0;
 }
-.sf-desktop-2030 .main .sf-course-verify-btn{
+.sf-desktop-2030 .main .sf-zd-compact-status{
+  display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;min-width:0;color:var(--sf-ink);
+}
+.sf-desktop-2030 .main .sf-zd-compact-status>svg{flex:none;color:var(--sf-accent-text)}
+.sf-desktop-2030 .main .sf-zd-compact-status strong{font-size:13px;font-weight:600;color:var(--sf-ink)}
+.sf-desktop-2030 .main .sf-zd-compact-status small{font-size:12px;color:var(--sf-ink-2);font-variant-numeric:tabular-nums}
+.sf-desktop-2030 .main .sf-zd-compact-controls{
+  display:inline-flex;flex-wrap:wrap;align-items:center;gap:12px;min-width:0;
+}
+.sf-desktop-2030 .main .sf-zd-compact-verify{
   display:inline-flex;align-items:center;gap:6px;min-height:var(--sf-btn-height,32px);
-  padding:0 12px;font-size:12px;font-weight:550;white-space:nowrap;
+  padding:0 12px;border-radius:var(--sf-radius-pill,999px);font-size:12px;font-weight:550;white-space:nowrap;
 }
-.sf-desktop-2030 .main .sf-course-verify-auto{
+.sf-desktop-2030 .main .sf-zd-compact-auto{
   display:inline-flex;align-items:center;gap:8px;margin:0;
   color:var(--sf-ink-2);font-size:12px;font-weight:500;cursor:pointer;user-select:none;
 }
-.sf-desktop-2030 .main .sf-course-verify-note{
-  color:var(--sf-ink-2);font-size:12px;line-height:1.45;
+.sf-desktop-2030 .main .sf-zd-compact-note{
+  margin:0;color:var(--sf-ink-2);font-size:12px;line-height:1.45;
 }
-.sf-desktop-2030 .main .sf-course-verify-note.is-error{
+.sf-desktop-2030 .main .sf-zd-compact-note.is-error{
   color:var(--sf-warn);
 }
 .sf-desktop-2030 .main .sf-zhs-exit-diagnostic{

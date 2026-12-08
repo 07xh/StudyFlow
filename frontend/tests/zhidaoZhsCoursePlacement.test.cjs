@@ -39,16 +39,16 @@ test("ZHS runner controls belong to Zhidao course, never Xuexitong",()=>{
   assert.match(legacy,/<ZhsTaskSettingsPanel/);
 });
 
-test("Zhidao server verification stays in the compact verify strip and only mounts for Zhidao",()=>{
+test("Zhidao server verification renders directly as a compact bar and only mounts for Zhidao",()=>{
   const app=source("App.tsx");
   const branches=courseWorkspaceBranches();
   const details=branches.find(item=>item.trueBranch.includes("ZhidaoCourseDetailPanel"));
   assert.ok(details,"Zhidao detail branch must exist");
   assert.match(details.trueBranch,/<ZhidaoCourseDetailPanel/);
   assert.match(details.falseBranch,/<XuexitongCourseDetailPanel/);
-  assert.doesNotMatch(details.falseBranch,/sf-course-verify-strip/);
-  assert.match(app,/course\.platform==="zhidao"&&<div className="sf-course-verify-strip"/);
-  assert.doesNotMatch(app,/<ZhidaoProgressPanel/);
+  assert.doesNotMatch(details.falseBranch,/<ZhidaoProgressPanel/);
+  assert.match(app,/course\.platform==="zhidao"&&<ZhidaoProgressPanel key=\{"server:"\+course\.course_id\}/);
+  assert.doesNotMatch(app,/<CollapsibleSection/);
 });
 
 test("Yuketang player and Xuexitong task view are isolated",()=>{

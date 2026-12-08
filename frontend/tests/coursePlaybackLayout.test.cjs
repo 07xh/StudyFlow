@@ -16,8 +16,7 @@ test("course detail renders compact provider execution controls and preserves ch
   assert.doesNotMatch(part,/sf-course-sync-action/);
   assert.doesNotMatch(part,/sf-course-favorite-action/);
   assert.match(part,/sf-course-runtime-area/);
-  assert.match(part,/course\.platform==="zhidao"&&<div className="sf-course-verify-strip"/);
-  assert.doesNotMatch(part,/<ZhidaoProgressPanel/);
+  assert.match(part,/course\.platform==="zhidao"&&<ZhidaoProgressPanel key=\{"server:"\+course\.course_id\}/);
   assert.doesNotMatch(part,/<CollapsibleSection/);
   assert.equal((part.match(/<LegacyPlaybackPanel/g)||[]).length,1);
   assert.equal((part.match(/<XuexitongHeartbeatPanel/g)||[]).length,1);

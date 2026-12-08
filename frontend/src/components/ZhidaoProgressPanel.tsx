@@ -92,6 +92,38 @@ export function ZhidaoProgressPanel({courses,desktop,connected,onCoursesUpdated,
     ?new Date(current.verified_at).toLocaleString()
     :"尚未核验";
 
+  if(detailMode){
+    const statusText=view?.status==="verified"?"已核验":view?.status==="cached"?"历史缓存":"待核验";
+    return <section className="sf-zhidao-progress-panel is-compact" aria-label="知到服务器进度核验">
+      <div className="sf-zd-compact-row">
+        <div className="sf-zd-compact-status">
+          <ShieldCheck size={15} aria-hidden="true"/>
+          <strong>服务器进度：{statusText}</strong>
+          <small>{timestamp}</small>
+        </div>
+        <div className="sf-zd-compact-controls">
+          <button className="sf-btn-ghost sf-zd-compact-verify" type="button"
+            disabled={!desktop||!connected||!selected||busy!==null}
+            onClick={()=>void run("verify")}>
+            <ShieldCheck size={14}/>{busy==="verify"?"核验中…":"核验当前课程"}
+          </button>
+          <label className="sf-zd-compact-auto">
+            <Switch checked={monitor} disabled={!desktop||!connected||!selected||busy!==null}
+              onChange={checked=>onAutoVerifyChange(selected,checked)} aria-label="开启每两分钟知到单课只读核验"/>
+            <span>自动核验（每 2 分钟）</span>
+          </label>
+        </div>
+      </div>
+      {autoVerifyEnabled&&autoVerifyCourseId!==selected&&<small className="sf-zd-compact-note" role="status">
+        当前后台监测：{courses.find(course=>course.course_id===autoVerifyCourseId)?.title??"另一门课程"}。切换到该课程可以关闭。
+      </small>}
+      {visibleError&&<p className="sf-zd-compact-note is-error" role="alert">
+        服务器进度暂未更新：{visibleError}；{view?.status==="verified"?"已保留上次有效核验记录。":"当前没有可确认的服务器记录。"}
+      </p>}
+      {message&&!visibleError&&<p className="sf-zd-compact-note" role="status">{message}</p>}
+    </section>;
+  }
+
   return <section className="sf-zhidao-progress-panel">
     <div className="section-head">
       <div><h3><ShieldCheck size={17}/> 服务器进度</h3></div>

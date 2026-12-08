@@ -15,7 +15,7 @@ test("Zhidao automatic read-only verification is owned by app, not the unmounted
  assert.match(panel,/onAutoVerifyChange\(selected,checked\)/);
  assert.match(app,/useZhidaoAutoVerify\(/);
  assert.match(app,/function inspectCourse\(course:Course\)/);
- assert.match(app,/onChange=\{checked=>configureAutoVerify\(course\.course_id,checked\)\}/);
+ assert.match(app,/onAutoVerifyChange=\{configureAutoVerify\}/);
  assert.match(app,/preferences\[course\.course_id\]\?\?true/);
  assert.match(monitor,/window\.setInterval\(check,120000\)/);
  assert.match(monitor,/window\.clearInterval\(timer\)/);
