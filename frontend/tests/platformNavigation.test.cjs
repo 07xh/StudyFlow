@@ -4,31 +4,42 @@ const fs=require("node:fs");
 const path=require("node:path");
 const source=p=>fs.readFileSync(path.join(__dirname,"..","src",p),"utf8");
 
-test("new graphite shell keeps dedicated sidebar pages",()=>{
- const shell=source("ui/AppShell.tsx");
- assert.match(shell,/platformNavigation/);
- assert.match(shell,/"platform-zhidao"/);
- assert.match(shell,/"platform-yuketang"/);
- assert.match(shell,/sf-subnav/);
- assert.match(shell,/setPlatformExpanded/);
- assert.doesNotMatch(shell,/id:"courses",label:"课程中心"/);
+test("2.0.30 sidebar follows overview → direct platforms → tools and system",()=>{
+ const shell=source("ui/AppShell.tsx"),app=source("App.tsx");
+ assert.match(shell,/workspaceNavigation:\{id:Page;label:string;icon:LucideIcon\}\[\]=\[\s*\{id:"home",label:"总览与并发"/);
+ assert.match(shell,/platformNavigation\.map\(child=>renderItem\(child\)\)/);
+ assert.match(shell,/sf-sidebar-section-label">学习平台/);
+ assert.match(shell,/id:"platform-xuexitong"/);
+ assert.match(shell,/id:"platform-zhidao"/);
+ assert.match(shell,/id:"platform-yuketang"/);
+ assert.match(shell,/id:"platform-ucampus"/);
+ assert.match(shell,/title="运行与诊断"/);
+ assert.match(shell,/title="题库中心"/);
+ assert.match(shell,/title="系统设置"/);
+ assert.match(shell,/sf-engine-status-card/);
+ assert.match(shell,/收藏课程/);
+ assert.match(shell,/platformStatuses/);
+ assert.match(app,/onFavoriteCourseSelect=/);
+ assert.doesNotMatch(shell,/sf-diagnostics-toggle|diagnosticNavigation|sf-sidebar-group-link/);
 });
 
-test("new dashboard keeps platform-owned login and task panels",()=>{
+test("new dashboard keeps platform-owned login and task panels in the platform workspace",()=>{
  const app=source("App.tsx");
  assert.match(app,/page==="platform-zhidao"&&renderPlatformDetail\("zhidao"\)/);
  assert.match(app,/page==="platform-yuketang"&&renderPlatformDetail\("yuketang"\)/);
- assert.match(app,/renderPlatformLogin\(platform\)/);
- const settings=app.slice(app.indexOf('const renderPlatformSettings='),app.indexOf('const renderPlatformDetail='));
- const landing=app.slice(app.indexOf('const renderPlatformDetail='),app.indexOf('async function configureFromPanel'));
- assert.match(settings,/<PlatformCard/);
- assert.doesNotMatch(landing,/<PlatformCard|<YuketangContentPanel|<RuntimeTaskList/);
- assert.match(landing,/renderCourses\(platform\)/);
+ assert.match(app,/renderPlatformLogin\(platform,state\.status/);
+ const landing=app.slice(app.indexOf("const renderPlatformDetail="),app.indexOf("async function configureFromPanel"));
+ assert.match(landing,/<PlatformAuthView/);
+  assert.match(landing,/<SettingsDialog open=/);
+ assert.match(landing,/platformLoginExpanded\[platform\]/);
+ assert.match(landing,/onClose=\{\(\)=>setPlatformLoginExpanded/);
+ assert.match(app,/scopeContent=\{mode==="reauth"\?<YuketangContentPanel/);
+ assert.match(landing,/\{accountContent\}/);
+ assert.match(landing,/\{renderCourses\(platform\)\}/);
+ assert.match(landing,/selected\?renderCourseWorkspace\(selected\):/);
+ assert.doesNotMatch(app,/platform-settings|renderPlatformSettings|sf-platform-settings-page/);
+ assert.match(app,/function openPlatformAccount\(platform:Platform\)/);
  assert.match(app,/platformLoginExpanded/);
- assert.match(app,/Record<Platform,boolean>/);
- assert.match(app,/expanded=\{platformLoginExpanded\[platform\]\}/);
- assert.match(app,/onToggleLogin=\{\(\)=>setPlatformLoginExpanded\(previous=>\(\{\.{3}previous,\[platform\]:!previous\[platform\]\}\)\)\}/);
- assert.doesNotMatch(app,/openLegacyZhidao|openZhidao\(/);
  assert.match(app,/YuketangLoginPanel/);
  assert.match(app,/ZhidaoLoginPanel/);
  assert.doesNotMatch(app,/ZhidaoOfficialPlayerPanel/);
@@ -41,7 +52,6 @@ test("new dashboard keeps platform-owned login and task panels",()=>{
  assert.match(app,/ZhidaoProgressPanel/);
  assert.doesNotMatch(app,/ZhidaoPlayerMonitor/);
 });
-
 test("original settings and cookie import use the Python bridge instead of localStorage",()=>{
  const panel=source("components/YuketangTaskArea.tsx");
  const legacy=source("components/LegacyPlaybackPanel.tsx");
@@ -83,33 +93,36 @@ test("first-run consent uses native bundled resources and blocks the desktop unt
 });
 
 
-test("LightC-style left rail is compact, permanent, and keeps settings in the header",()=>{
+test("2.0.30 sidebar is permanent, collapsible, and retains native window settings",()=>{
  const shell=source("ui/AppShell.tsx");
- const css=source("ui/foundation.css");
- assert.match(shell,/<aside className="sf-floating-nav" aria-label="主导航">/);
+ const css=source("ui/shell-2.0.30.css");
+ assert.match(shell,/<aside className="sf-sidebar-shell sf-sidebar-bg sf-floating-nav" aria-label="主导航">/);
  assert.match(shell,/sf-settings-button/);
- assert.match(shell,/setPlatformExpanded/);
- assert.match(css,/grid-template-columns:clamp\(172px,16vw,202px\) minmax\(0,1fr\)/);
- assert.match(css,/grid-template-columns:144px minmax\(0,1fr\)/);
- assert.match(css,/position:sticky/);
- assert.match(css,/\.sf-shell \.sf-floating-nav \.nav/);
- assert.doesNotMatch(shell,/PanelLeft|handleTriggerClick|onPointerEnter/);
+ assert.match(shell,/setSidebarCollapsed/);
+ assert.match(css,/grid-template-columns:248px minmax\(0,1fr\)/);
+ assert.match(css,/grid-template-columns:68px minmax\(0,1fr\)/);
+ assert.match(css,/grid-row:1 \/ -1/);
+ assert.match(css,/\.sf-v2-shell \.sf-floating-nav \.nav/);
+ assert.match(shell,/PanelLeftClose/);
+ assert.doesNotMatch(shell,/handleTriggerClick|onPointerEnter/);
  assert.doesNotMatch(css,/sf-floating-nav__trigger|sf-floating-nav__panel/);
 });
 
-test("course details use one foldable workspace and show total progress only in the header",()=>{
+test("course details use one workspace and keep verified progress inside it",()=>{
  const app=source("App.tsx");
  const lesson=source("components/ZhidaoCourseDetailPanel.tsx");
  const server=source("components/ZhidaoProgressPanel.tsx");
  const simulation=source("components/LegacyPlaybackPanel.tsx");
  const log=source("components/ZhidaoActivityPanel.tsx");
  const yuketang=source("components/YuketangTaskArea.tsx");
- const css=source("ui/foundation.css");
+ const css=source("ui/foundation.css"),shellCss=source("ui/shell-2.0.30.css");
  assert.match(app,/renderCourseWorkspace/);
  assert.doesNotMatch(app,/sf-course-total-progress/);
  assert.match(app,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
- assert.match(app,/headerTitle=\{workspaceCourse\?"课程详情":undefined\}/);
- assert.match(app,/courseProgress=\{activeCourseProgress\}/);
+ assert.match(app,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{sentPct\}/);
+ assert.doesNotMatch(app,/hideCourseContext|currentCourseTitle=|courseProgress=/);
+  assert.match(app,/const commandCourses=courses\.filter\(course=>!course\.stale&&platforms\[course\.platform\]\.status==="connected"\)/);
+ assert.doesNotMatch(app,/headerTitle=\{workspaceCourse\?"课程详情":undefined\}/);
  assert.match(app,/activeSelectedCourse/);
  assert.match(app,/<ZhidaoActivityPanel embedded events=/);
  assert.match(app,/courseId=\{course\.course_id\}.*detailMode/s);
@@ -125,18 +138,39 @@ test("course details use one foldable workspace and show total progress only in 
  assert.match(simulation,/sf-detail-live/);
  assert.match(css,/sf-ykt-live\.sf-detail-live \.sf-ykt-live-grid/);
  assert.match(css,/\.sf-course-workspace>section\{margin:0\}/);
- assert.match(css,/\.sf-workspace-header/);
+ assert.match(shellCss,/\.sf-workspace-header/);
  assert.match(css,/\.sf-fold-body\[hidden\]/);
  assert.match(css,/sf-zd-detail-list-expanded/);
 });
 
 
 test("logout clears the selected course workspace for the affected platform",()=>{
- const app=source("App.tsx");
+ const app=source("App.tsx").replace(/\r\n/g,"\n");
  assert.ok(app.includes('setSelectedCourse(previous=>previous?.platform===platform?null:previous);'));
  assert.ok(app.includes('await request<{cleared:boolean}>({operation:"yuketang.clear"});\n      invalidatePlatform("yuketang",true);'));
  assert.ok(app.includes('      await refresh();\n      setNotice("已清除学序保存的雨课堂凭据；原版客户端不受影响。");'));
  assert.match(app,/function invalidatePlatform\(platform:Platform, resetStatus = false\)/);
  assert.match(app,/resetStatus\s*\?\s*initialPlatforms\[platform\]\s*:\s*\{\.\.\.previous\[platform\],courses:\[\]\}/);
- assert.ok(app.includes('onDataChanged={()=>{invalidatePlatform("zhidao");void refresh();}}'));
+ assert.ok(app.includes('onDataChanged={()=>{invalidatePlatform("zhidao",true);void refresh();}}'));
+});
+
+
+test("engine workspace consolidates runtime tasks, execution records and operation logs",()=>{
+ const shell=source("ui/AppShell.tsx"),app=source("App.tsx");
+ assert.match(shell,/id:"engine",category:"功能页面"/);
+ assert.match(app,/page==="engine"&&<section className="sf-engine-workspace"/);
+ assert.match(app,/engineTab==="tasks"&&renderTasks\(\)/);
+ assert.match(app,/engineTab==="records"&&<ExecutionRecordsView/);
+ assert.match(app,/engineTab==="logs"&&<OperationLogsView/);
+ assert.match(app,/openEngineTab\("tasks"\)/);
+});
+
+test("live pill uses verified active task count while video slot evidence remains separate",()=>{
+ const shell=source("ui/AppShell.tsx"),app=source("App.tsx");
+ assert.match(shell,/runningTaskCount/);
+ assert.match(shell,/正在运行 "\+runningTaskCount\+" 项/);
+ assert.match(app,/runningTaskCount=\{desktop&&consentAccepted/);
+ assert.match(app,/runtime\.tasks\.filter\(task=>task\.state==="running"&&!task\.unavailable\)\.length/);
+ assert.match(app,/slotsFullyObserved/);
+ assert.match(app,/item\.kind==="video"&&item\.state==="running"/);
 });

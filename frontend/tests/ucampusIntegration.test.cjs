@@ -18,7 +18,7 @@ test("U校园 reads only supported task and server status",()=>{
   const login=read("components/UCampusLoginPanel.tsx");
   const detail=read("components/UCampusCourseDetailPanel.tsx");
   assert.match(app,/renderPlatformDetail\("ucampus"\)/);
-  assert.match(app,/<UCampusCourseDetailPanel key=\{"ucampus-catalog:"\+course\.course_id\} course=\{course\} desktop=\{desktop\}\/>/);
+  assert.match(app,/<UCampusCourseDetailPanel key=\{"ucampus-catalog:"\+course\.course_id\} course=\{course\} desktop=\{desktop\} dark=\{dark\}\/>/);
   assert.ok(detail.includes('operation:"ucampus.units.list"'));
   assert.ok(detail.includes('operation:"ucampus.unit.tasks"'));
   assert.match(detail,/待核验/);
@@ -34,9 +34,11 @@ test("U校园 read-only progress panel replaces local practice UI",()=>{
   const synthetic=read("components/UCampusFabricatedPanel.tsx");
   const bridge=read("bridge.ts");
   assert.ok(app.includes("<UCampusProgressVerifyPanel course={course} desktop={desktop}/>"));
+  assert.doesNotMatch(app,/UCampusFabricatedPanel/,"experimental simulated events must not appear in the read-only course workspace");
   assert.doesNotMatch(app,/UCampusHeartbeatPanel/);
   assert.match(panel,/aria-label="U校园服务器只读核验"/);
-  assert.match(panel,/只读 · 不发送学习事件/);
+  assert.match(panel,/只读读取服务器进度，不发送学习事件/);
+  assert.match(panel,/只读模式/);
   assert.match(panel,/operation:"ucampus.progress.verify"/);
   assert.match(panel,/operation:"ucampus.units.list"/);
   assert.doesNotMatch(panel,/ucampus\.heartbeat\.(start|pause|resume|stop|status)/);
@@ -83,12 +85,12 @@ test("U校园 read-only UI keeps unit selection and account copy precise",()=>{
   assert.match(detail,/const normalizedSearch=search\.trim\(\)\.toLowerCase\(\)/);
   assert.doesNotMatch(detail,/search\.toLowerCase\(\)/);
   assert.match(login,/const clearSensitiveInputs=\(\)=>/);
-  assert.equal((login.match(/clearSensitiveInputs\(\);/g)||[]).length,2);
-  assert.match(login,/>保存会话<\/button>/);
+  assert.ok((login.match(/clearSensitiveInputs\(\);/g)||[]).length>=2);
+  assert.match(login,/>保存并连接<\/button>/);
   assert.match(login,/>验证课程读取<\/button>/);
   assert.match(login,/>账号密码登录<\/button>/);
   assert.match(login,/operation:"ucampus.session.login"/);
-  assert.match(login,/高级：手动导入现有会话/);
+  assert.match(login,/手动导入/);
   assert.ok(login.includes('setPassword("");'));
 
   assert.match(login,/operation:"courses.list",platform:"ucampus"/);
@@ -107,7 +109,7 @@ test("U校园 read-only UI keeps unit selection and account copy precise",()=>{
     assert.match(bridge,new RegExp(code));
   }
   assert.match(login,/保存成功不表示已登录或接口可用/);
-  assert.match(login,/服务器进度只读核验已接入/);
+  assert.doesNotMatch(login,/接口来源：Zzj-klwgxdz|服务器进度只读核验已接入/);
   assert.doesNotMatch(login,/暂不支持课程学习运行与服务器进度/);
 });
 
@@ -138,13 +140,16 @@ test("U校园官方扫码入口与 Cookie 导入有明确的会话边界",()=>{
   const style=read("style.css");
   assert.match(login,/https:\/\/sso\.unipus\.cn\/sso\/login/);
   assert.match(login,/https:\/\/uai\.unipus\.cn\//);
-  assert.match(login,/系统浏览器登录不能直接同步到学序/);
+  assert.match(login,/在内置官方窗口完成账号或扫码登录后/);
   assert.match(login,/ucampus_login_window_start/);
   assert.match(login,/ucampus_login_window_import/);
-  assert.match(login,/launchEmbedded\("qr"\)/);
-  assert.match(login,/>打开二维码登录<\/button>/);
+  assert.match(login,/openOfficial\(event,"qr"\)/);
+  assert.match(login,/>官方扫码页<\/a>/);
+  assert.match(login,/>系统浏览器备用<\/a>/);
+  assert.match(login,/高级配置（可选令牌）/);
+  assert.match(login,/aria-label="U校园会话版本"/);
   assert.match(login,/\("ucampus_login_window_import",\{mode:embeddedMode\}\)/);
-  assert.match(login,/窗口中尚未检测到 U校园AI 的 JWT/);
+  assert.match(login,/尚未检测到有效会话，请完成官方登录后再导入/);
   const native=fs.readFileSync(path.join(__dirname,"..","..","src-tauri","src","lib.rs"),"utf8");
   assert.match(native,/UCAMPUS_QR_WINDOW/);
   assert.match(native,/https:\/\/sso\.unipus\.cn\/sso\/login/);
@@ -153,19 +158,21 @@ test("U校园官方扫码入口与 Cookie 导入有明确的会话边界",()=>{
 
   assert.match(login,/ucampus_login_window_close/);
   assert.match(login,/完成验证，导入并验证会话/);
-  assert.match(login,/U校园要求图片或数字验证码/);
+  assert.match(login,/需要验证码/);
   assert.match(login,/error\.message==="UCAMPUS_LOGIN_VERIFICATION_REQUIRED"/);
-  assert.match(login,/请在官方页面重新输入账号密码、查看验证码并手动填写/);
-  assert.match(login,/扫码属于另一种登录方式，不是短信验证码/);
+  assert.match(login,/需要验证码，请在官方登录窗口完成验证后导入会话/);
+  assert.match(login,/前端不接触明文凭据/);
   assert.doesNotMatch(login,/图形、短信或其他验证/);
   assert.match(read("bridge.ts"),/图片或数字验证码，请在官方登录窗口查看并手动填写/);
-  assert.match(login,/className="sf-ucampus-cookie-import">/);
-  assert.doesNotMatch(login,/className="sf-ucampus-cookie-import" open/);
+  assert.match(login,/className="sf-auth-method-bar"/);
+  assert.match(login,/aria-pressed=\{tab==="manual"\}/);
+  assert.match(login,/className="sf-auth-extra">/);
+  assert.doesNotMatch(login,/className="sf-auth-extra" open/);
   assert.match(login,/cookie:cookie\.trim\(\)\.replace/);
   assert.match(login,/const summary=await verifyCatalog\(\)/);
-  assert.match(style,/\.sf-shell \.sf-ucampus-login>details>label\{/);
-  assert.match(style,/display:block;max-width:100%/);
-  assert.match(style,/\.sf-shell \.sf-ucampus-login input/);
+  const authStyle=read("ui/platform-auth-2.0.30.css");
+  assert.match(authStyle,/\.sf-auth-form input/);
+  assert.match(authStyle,/\.sf-auth-method-bar/);
   const rust=fs.readFileSync(path.join(__dirname,"..","..","src-tauri","src","lib.rs"),"utf8");
   assert.match(rust,/\.incognito\(true\)/);
   assert.match(rust,/UCAMPUS_LOGIN_COOKIE_EXPIRED/);

@@ -16,31 +16,27 @@ test('required scope reports each missing or malformed ID, and no private sessio
   assert.doesNotMatch(yuketangScopeIssues(empty).join(';'),/sample-session|sample-csrf/);
 });
 
-test('account form blocks save, names missing fields and offers an actionable scope shortcut',async()=>{
+test('account form keeps required scope fields visible and blocks incomplete save',async()=>{
   const {YuketangLoginPanel}=load('components/YuketangLoginPanel.tsx');
-  let saves=0,jumps=0;
+  let saves=0;
   let view;
   await act(async()=>{view=create(React.createElement(YuketangLoginPanel,{
     config:empty,desktop:true,busy:false,connected:false,
-    onChange:()=>{},onSubmit:()=>{saves++;},onOpenScope:()=>{jumps++;},
+    onChange:()=>{},onSubmit:()=>{saves++;},
     onClear:()=>{}
   }));});
   try{
     await act(async()=>view.root.findByType('form').props.onSubmit({preventDefault(){}}));
     assert.equal(saves,0,'missing IDs must never reach backend save');
     const snapshot=JSON.stringify(view.toJSON());
-    assert.match(snapshot,/尚未保存：课堂信息不完整/);
-    assert.match(snapshot,/未填写课堂 ID/);
-    assert.match(snapshot,/未填写学校 ID/);
+    assert.doesNotMatch(snapshot,/尚未保存：课堂信息不完整|未填写课堂 ID|未填写学校 ID/);
+    assert.equal(view.root.findAllByType("button").find(n=>words(n)==="保存并连接").props.disabled,true);
     assert.doesNotMatch(snapshot,/href.*sf-ykt-content/,'the old inert anchor must be removed');
-    const jump=view.root.findAllByType('button').find(n=>words(n)==='前往填写课堂 ID、学校 ID');
-    assert.ok(jump);
-    await act(async()=>jump.props.onClick());
-    assert.equal(jumps,1);
+    for(const label of ['课堂 ID','学校 ID'])assert.ok(view.root.findAllByType('label').some(n=>words(n)===label));
   }finally{act(()=>view.unmount());}
 });
 
-test('scope shortcut opens a previously collapsed section and preserves entered session fields',async()=>{
+test('inline scope fields preserve entered session fields regardless of old collapse preference',async()=>{
   const old=global.window;
   const store=new Map([['studyflow.section.expanded.v1.platform:yuketang:content','false']]);
   global.window={localStorage:{
@@ -76,11 +72,12 @@ test('scope shortcut opens a previously collapsed section and preserves entered 
     'components/YuketangTaskArea.tsx':{YuketangTaskArea:Null},
     'ui/SettingsDialog.tsx':{SettingsDialog:({open,children,navigation})=>open?React.createElement(React.Fragment,null,navigation,children):null}
   }).default;
-  const button=label=>view.root.findAllByType('button').find(n=>words(n)===label);
   try{
     await act(async()=>{view=create(React.createElement(App));});
     await act(async()=>shell.onNavigate('platform-yuketang'));
-    await act(async()=>button('账号与连接').props.onClick());
+    assert.equal(view.root.findAllByProps({className:'sf-auth-stage'}).length,1,
+      'An unconnected platform renders authentication directly, not behind an account button');
+    assert.equal(view.root.findAllByProps({className:'sf-session-footer'}).length,0);
     const inputs=view.root.findAllByType('input').filter(n=>n.props.type==='password');
     assert.ok(inputs.length>=2);
     await act(async()=>{
@@ -89,19 +86,14 @@ test('scope shortcut opens a previously collapsed section and preserves entered 
     });
     await act(async()=>view.root.findByType('form').props.onSubmit({preventDefault(){}}));
     assert.equal(sent.length,0);
-    assert.match(JSON.stringify(view.toJSON()),/未填写课堂 ID/);
-    await act(async()=>button('前往填写课堂 ID、学校 ID').props.onClick());
-    const fold=view.root.findAllByType('button').find(n=>
-      String(n.props['aria-label']??'').includes('课堂范围与章节内容'));
-    assert.ok(fold);
-    assert.equal(fold.props['aria-expanded'],true,
-      'jump must override a previously persisted collapsed section');
+    assert.doesNotMatch(JSON.stringify(view.toJSON()),/未填写课堂 ID|未填写学校 ID/);
+    assert.equal(view.root.findAllByType("button").find(n=>words(n)==="保存并连接").props.disabled,true);
+    assert.equal(view.root.findAllByProps({className:'sf-auth-field-row'}).length,1);
     const field=label=>view.root.findAllByType('label').find(n=>words(n).includes(label)).findByType('input');
     await act(async()=>{
       field('课堂 ID').props.onChange({target:{value:'123'}});
       field('学校 ID').props.onChange({target:{value:'456'}});
     });
-    await act(async()=>button('账号与连接').props.onClick());
     const newInputs=view.root.findAllByType('input').filter(n=>n.props.type==='password');
     assert.equal(newInputs[0].props.value,'sample-session');
     assert.equal(newInputs[1].props.value,'sample-csrf');

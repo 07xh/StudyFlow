@@ -55,6 +55,9 @@ test("desktop app wires course loading to startup, login refresh, entry and focu
   assert.match(app,/shouldStartCourseSync\(checkpoint,Date\.now\(\),manual\)/);
   assert.match(app,/invalidateCourseSync\(syncCheckpoints\.current\[platform\]\)/);
   assert.match(app,/fetchCoursesFromDesktop\(platform\)/);
-  assert.match(app,/onClick=\{\(\)=>void sync\(platform,true\)\}/);
+  assert.match(app,/onSync=\{\(\)=>void sync\(platform,true\)\}/);
+  const list=fs.readFileSync(path.join(__dirname,"../src/ui/PlatformCourseList.tsx"),"utf8");
+  assert.match(list,/onClick=\{onSync\}/);
+  assert.match(list,/disabled=\{state.status!=="connected"\|\|feedback.phase==="syncing"\}/);
   assert.doesNotMatch(app,/auto.*(start.*playback|视频播放)/i);
 });

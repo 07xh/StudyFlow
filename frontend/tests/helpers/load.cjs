@@ -5,7 +5,7 @@ const root=path.resolve(__dirname,'../../src');
 module.exports=function loadSource(relative,mocks={}){
  const cache=new Map();
  function load(file){
-  const key=path.relative(root,file);
+  const key=path.relative(root,file).split(path.sep).join('/');
   if(Object.hasOwn(mocks,key))return mocks[key];
   if(cache.has(file))return cache.get(file).exports;
   const mod={exports:{}};cache.set(file,mod);

@@ -1,4 +1,5 @@
-import type {Course, Platform} from "./types";
+import type {RuntimeTask} from "./runtimeTasks";
+import type {Course, Platform, PlatformState} from "./types";
 
 export const platformNames: Record<Platform, string> = {zhidao: "知到", yuketang: "雨课堂", xuexitong: "学习通", ucampus: "U校园"};
 
@@ -60,9 +61,17 @@ export function courseKey(course: Course): string {
 }
 
 export function selectedSessionCourse(courses: Course[], selected: Course | null): Course | null {
-  return selected ? courses.find(course => courseKey(course) === courseKey(selected)) ?? null : null;
+  return selected ? courses.find(course => !course.stale && courseKey(course) === courseKey(selected)) ?? null : null;
 }
 
+
+export function defaultPlatformCourse(platform:Platform,state:PlatformState,tasks:RuntimeTask[]):Course|null{
+  if(state.status!=="connected")return null;
+  const available=state.courses.filter(course=>course.platform===platform&&!course.stale);
+  const running=tasks.find(task=>task.platform===platform&&task.state==="running"&&!task.unavailable&&
+    available.some(course=>course.course_id===task.courseId));
+  return available.find(course=>course.course_id===running?.courseId)??available[0]??null;
+}
 
 /** Describe the actual server-derived measure, not a fictional official total. */
 export function courseMetric(course:Course, summary?:YuketangVideoSummary){

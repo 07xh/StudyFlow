@@ -1,9 +1,10 @@
 import {useEffect,useRef,useState} from "react";
 import {getVersion} from "@tauri-apps/api/app";
 import {invoke} from "@tauri-apps/api/core";
-import {Download,FolderOpen,History,RefreshCw} from "lucide-react";
+import {Download,ExternalLink,FolderOpen,GitBranch,Globe,History,RefreshCw,ShieldCheck} from "lucide-react";
 import {friendlyUpdateError,request,type AvailableUpdate,type UpdateSettings} from "../bridge";
 import {OFFICIAL_RELEASES_URL,openOfficialReleases,openLatestRelease} from "../releaseNavigation";
+import {Switch} from "../ui/Switch";
 
 export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedded=false}:{
   desktop:boolean;visible:boolean;onDownloaded:(message:string)=>void;onOpenChangelog:()=>void;embedded?:boolean;
@@ -75,51 +76,83 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
     finally{setBusy(false);}
   }
 
-  return <section className="settings-card" hidden={!visible}>
-    <div className="section-head">{!embedded&&<h3>版本与更新</h3>}<span>{current?"v"+current:"Windows 桌面版"}</span></div>
-    <div className="sf-settings-line"><label htmlFor="update-channel">更新通道</label>
-      <select id="update-channel" value={settings.channel} disabled={!desktop||busy||!loaded}
+  return <section className="sf-t1 sf-system-card-2030 sf-update-2030" hidden={!visible}>
+    <div className="sf-update-header">
+      <div className="sf-update-heading">
+        {!embedded&&<h3>版本与更新</h3>}
+        <span className="sf-update-platform-label">Windows 桌面版</span>
+        <span className="sf-update-version-pill">{current?"v"+current:"读取中"}</span>
+      </div>
+      <div className="sf-update-primary-actions">
+        <button className="secondary" type="button" disabled={!desktop||busy} onClick={()=>void perform(async()=>{
+          const version=current||await getVersion();setCurrent(version);
+          const preference=await request<UpdateSettings>({operation:"updates.settings.get"});
+          setSettings(preference);setLoaded(true);await check(version,preference);
+        })}><RefreshCw size={14}/>{busy?"处理中…":"检查更新"}</button>
+        {release?.downloadable&&!downloaded&&<button className="primary" type="button" disabled={busy}
+          onClick={()=>void perform(()=>download(current,release))}><Download size={14}/>下载 {release.version}</button>}
+        {downloaded&&<button className="secondary" type="button" disabled={busy}
+          onClick={()=>void perform(async()=>{await invoke("updates_open_folder");})}>
+          <FolderOpen size={14}/>打开更新目录</button>}
+      </div>
+    </div>
+    <div className="sf-settings-line">
+      <div className="sf-setting-identity">
+        <span className="sf-setting-icon is-blue"><GitBranch size={16} aria-hidden="true"/></span>
+        <div><label htmlFor="update-channel">更新通道</label><p className="sf-muted">选择接收正式稳定版或 Beta 预览版更新</p></div>
+      </div>
+      <select id="update-channel" className="sf-update-select" value={settings.channel} disabled={!desktop||busy||!loaded}
         onChange={e=>void save({...settings,channel:e.target.value as UpdateSettings["channel"]})}>
         <option value="stable">稳定版</option><option value="beta">Beta 版</option>
-      </select></div>
-    <div className="sf-settings-line"><label htmlFor="update-mode">下载方式</label>
-      <select id="update-mode" value={settings.mode} disabled={!desktop||busy||!loaded}
+      </select>
+    </div>
+    <div className="sf-settings-line">
+      <div className="sf-setting-identity">
+        <span className="sf-setting-icon is-indigo"><Download size={16} aria-hidden="true"/></span>
+        <div><label htmlFor="update-mode">下载方式</label><p className="sf-muted">发现新版本时仅提示或在后台下载并校验</p></div>
+      </div>
+      <select id="update-mode" className="sf-update-select" value={settings.mode} disabled={!desktop||busy||!loaded}
         onChange={e=>void save({...settings,mode:e.target.value as UpdateSettings["mode"]})}>
         <option value="notify">A · 仅提示</option><option value="download">B · 后台下载并校验</option>
-      </select></div>
-    <div className="sf-settings-line"><label htmlFor="update-source">安装包下载源</label>
-      <select id="update-source" value={settings.source} disabled={!desktop||busy||!loaded}
+      </select>
+    </div>
+    <div className="sf-settings-line">
+      <div className="sf-setting-identity">
+        <span className="sf-setting-icon is-teal"><Globe size={16} aria-hidden="true"/></span>
+        <div><label htmlFor="update-source">安装包下载源</label><p className="sf-muted">优先选择可用的安装包镜像或 GitHub 官方源</p></div>
+      </div>
+      <select id="update-source" className="sf-update-select" value={settings.source} disabled={!desktop||busy||!loaded}
         onChange={e=>void save({...settings,source:e.target.value as UpdateSettings["source"]})}>
         <option value="auto">自动（公共代理优先，GitHub 兜底）</option>
         <option value="github">GitHub 官方源</option>
         <option value="proxy" disabled={!sources.proxy}>国内公共 GitHub 代理</option>
-      </select></div>
-    <div className="sf-settings-line"><label htmlFor="update-fallback">故障切换</label>
-      <label className="sf-inline-check"><input id="update-fallback" type="checkbox" checked={settings.fallback}
-        disabled={!desktop||busy||!loaded}
-        onChange={e=>void save({...settings,fallback:e.target.checked})}/>下载失败时自动尝试另一下载源</label></div>
-    <div className="actions">
-      <button className="secondary" disabled={!desktop||busy} onClick={()=>void perform(async()=>{
-        const version=current||await getVersion();setCurrent(version);
-        const preference=await request<UpdateSettings>({operation:"updates.settings.get"});
-        setSettings(preference);setLoaded(true);await check(version,preference);
-      })}><RefreshCw size={15}/>{busy?"处理中…":"检查更新"}</button>
-      {release?.downloadable&&!downloaded&&<button className="primary" disabled={busy}
-        onClick={()=>void perform(()=>download(current,release))}><Download size={15}/>下载 {release.version}</button>}
-      {downloaded&&<button className="secondary" disabled={busy}
-        onClick={()=>void perform(async()=>{await invoke("updates_open_folder");})}>
-        <FolderOpen size={15}/>打开更新目录</button>}
+      </select>
     </div>
-    {message&&<p role="status">{message}</p>}
-    <p className="muted">当前版本 {current||"读取中"} · 更新包不会自动安装；手动安装后重启生效。</p>
-    <div className="actions">
-      <button className="secondary" type="button" disabled={!desktop||!current} onClick={onOpenChangelog}>
-        <History size={15}/>历史更新日志
-      </button>
-      <a href={OFFICIAL_RELEASES_URL} target="_blank" rel="noopener noreferrer" onClick={event=>void openLatestRelease(event,setMessage)}>GitHub 最新版</a>
-      <a href={OFFICIAL_RELEASES_URL} target="_blank" rel="noopener noreferrer" onClick={event=>void openOfficialReleases(event,setMessage)}>全部历史版本</a>
+    <div className="sf-settings-line sf-update-final-row">
+      <div className="sf-setting-identity">
+        <span className="sf-setting-icon is-blue"><ShieldCheck size={16} aria-hidden="true"/></span>
+        <div><label htmlFor="update-fallback">故障切换</label><p className="sf-muted">下载失败时自动尝试另一下载源</p></div>
+      </div>
+      <Switch id="update-fallback" checked={settings.fallback} disabled={!desktop||busy||!loaded}
+        aria-label="故障切换"
+        onChange={checked=>void save({...settings,fallback:checked})}/>
     </div>
-    {release&&<div><strong>{release.version}</strong><p style={{whiteSpace:"pre-wrap"}}>{release.notes}</p></div>}
-    {downloaded&&<p>{downloaded} · 关闭学序后运行安装包</p>}
+    {message&&<p className="sf-update-status" role="status">{message}</p>}
+    {release&&<div className="sf-update-release-note"><strong>{release.version}</strong><p style={{whiteSpace:"pre-wrap"}}>{release.notes}</p></div>}
+    {downloaded&&<p className="sf-update-status">{downloaded} · 关闭学序后运行安装包</p>}
+    <div className="sf-update-footer">
+      <p className="sf-muted sf-update-footnote">当前版本 {current||"读取中"} · 更新包不会自动安装；手动安装后重启生效。</p>
+      <div className="sf-update-footer-links">
+        <button className="secondary" type="button" disabled={!desktop||!current} onClick={onOpenChangelog}>
+          <History size={14}/>历史更新日志
+        </button>
+        <a className="sf-update-link" href={OFFICIAL_RELEASES_URL} target="_blank" rel="noopener noreferrer" onClick={event=>void openLatestRelease(event,setMessage)}>
+          <span>GitHub 最新版</span><ExternalLink size={12} aria-hidden="true"/>
+        </a>
+        <a className="sf-update-link" href={OFFICIAL_RELEASES_URL} target="_blank" rel="noopener noreferrer" onClick={event=>void openOfficialReleases(event,setMessage)}>
+          <span>全部历史版本</span><ExternalLink size={12} aria-hidden="true"/>
+        </a>
+      </div>
+    </div>
   </section>;
 }

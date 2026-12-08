@@ -20,7 +20,7 @@ export function RuntimeTaskList({tasks,courses,events,platform,onInspect,onRefre
    const label=task.unavailable?'状态待刷新':task.state==='running'?'运行中':task.state==='stopped'?'已停止':task.exitCode===0?'进程已结束，完成情况待核验':'进程异常退出';
    const event=events.find(event=>event.runner===task.runner&&event.runId===task.runId&&event.parameters);
    return <article className="sf-runtime-task" key={task.runner}>
-    <div className="section-head"><h4>{runnerNames[task.runner]}</h4><span className={'legacy-run-state'+(task.state==='running'&&!task.unavailable?' active':'')}>{label}</span></div>
+    <div className="section-head"><h4>{runnerNames[task.runner]}</h4><span className={'sf-runtime-state'+(task.state==='running'&&!task.unavailable?' is-active':'')}>{label}</span></div>
     <strong>{task.runner==='yuketang'?'按雨课堂已配置的课堂范围批量运行':course?.title??'所属课程未在当前会话中确认'}</strong>
     <div className="actions">
      {course&&<button className="secondary" onClick={()=>onInspect(course)}>查看所属课程</button>}

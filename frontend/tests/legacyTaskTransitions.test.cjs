@@ -26,7 +26,7 @@ test('ZHS sample and stop controls remain scoped when viewing another course',as
   await act(async()=>{view=create(React.createElement(env.Panel,{...props,courseId:'B',courses:[course,{...course,course_id:'B',title:'Course B'}]}));});
   assert.doesNotMatch(words(view.root),/48.5%/);
   assert.match(words(view.root),/其他课程任务运行中/);
-  assert.equal(view.root.findAllByType('button').find(n=>words(n)===' 停止').props.disabled,true);
+  assert.equal(view.root.findAllByType('button').find(n=>words(n).trim()==='停止').props.disabled,true);
  }finally{if(view)act(()=>view.unmount());env.restore();}
 });
 test('terminal ZHS verification runs once per run and records the actual course and run',async()=>{
@@ -64,9 +64,7 @@ test('expired ZHS telemetry retains last resource identity but no stale percenta
   assert.match(words(view.root),/上次识别 · 视频/);
   assert.doesNotMatch(words(view.root),/48.5%/);
   const tracks=view.root.findAllByProps({role:'progressbar'});
-  assert.equal(tracks.length,1);
-  assert.equal(tracks[0].props['aria-valuenow'],undefined);
-  assert.match(tracks[0].props.className,/is-indeterminate/);
+  assert.equal(tracks.length,0,'compact runtime must not render a numeric or indeterminate track for expired telemetry');
  }finally{if(view)act(()=>view.unmount());env.restore();}
 });
 test('a poll issued before starting cannot overwrite the new run, while the event retains run ownership',async()=>{
@@ -75,7 +73,7 @@ test('a poll issued before starting cannot overwrite the new run, while the even
  try{
   await act(async()=>{view=create(React.createElement(env.Panel,{...props,onEvent:(...args)=>events.push(args)}));});
   act(()=>env.tick());
-  act(()=>view.root.findAllByType('button').find(n=>words(n).includes('启动原版任务')).props.onClick());
+  act(()=>view.root.findAllByType('button').find(n=>words(n).includes('启动 ZHS')).props.onClick());
   await act(async()=>{oldPoll.resolve({...running,state:'exited',run_id:'old-run',exit_code:0});});
   assert.doesNotMatch(words(view.root),/原版进程已退出/);
   await act(async()=>{launch.resolve(running);});
@@ -108,7 +106,7 @@ test('disabled ZHS launch gives a visible reason for an unsupported course type'
  const env=setup({getLegacyStatus:async()=>({...running,state:'idle',run_id:null,zhs_progress:null})});let view;
  try{
   await act(async()=>{view=create(React.createElement(env.Panel,{...props,courses:[{...course,course_type:null}]}));});
-  const start=view.root.findAllByType('button').find(n=>words(n).includes('启动原版任务'));
+  const start=view.root.findAllByType('button').find(n=>words(n).includes('启动 ZHS'));
   assert.equal(start.props.disabled,true);
   assert.match(start.props.title,/缺少原版执行器支持的课程类型/);
   assert.match(words(view.root),/暂不能启动：当前课程缺少原版执行器支持的课程类型/);
@@ -120,7 +118,7 @@ test('disabled ZHS launch explains platform reconnection without treating server
  const env=setup({getLegacyStatus:async()=>({...running,state:'idle',run_id:null,zhs_progress:null})});let view;
  try{
   await act(async()=>{view=create(React.createElement(env.Panel,{...props,connected:false}));});
-  const start=view.root.findAllByType('button').find(n=>words(n).includes('启动原版任务'));
+  const start=view.root.findAllByType('button').find(n=>words(n).includes('启动 ZHS'));
   assert.equal(start.props.disabled,true);
   assert.match(start.props.title,/平台尚未确认连接/);
   assert.match(words(view.root),/暂不能启动：当前学习平台尚未确认连接/);
@@ -131,7 +129,7 @@ test('ready idle ZHS task does not show an invented blocking reason',async()=>{
  const env=setup({getLegacyStatus:async()=>({...running,state:'idle',run_id:null,zhs_progress:null})});let view;
  try{
   await act(async()=>{view=create(React.createElement(env.Panel,props));});
-  const start=view.root.findAllByType('button').find(n=>words(n).includes('启动原版任务'));
+  const start=view.root.findAllByType('button').find(n=>words(n).includes('启动 ZHS'));
   assert.equal(start.props.disabled,false);
   assert.equal(start.props.title,undefined);
   assert.doesNotMatch(words(view.root),/暂不能启动：/);
@@ -156,9 +154,9 @@ test('transient status failure preserves owned run for safe stop but hides stale
   await act(async()=>env.tick());
   assert.match(words(view.root),/状态待核实/);
   assert.doesNotMatch(words(view.root),/48.5%/);
-  const start=view.root.findAllByType('button').find(n=>words(n).includes('启动原版任务'));
+  const start=view.root.findAllByType('button').find(n=>words(n).includes('启动 ZHS'));
   assert.equal(start.props.disabled,true);
-  const stop=view.root.findAllByType('button').find(n=>words(n)===' 停止');
+  const stop=view.root.findAllByType('button').find(n=>words(n).trim()==='停止');
   assert.equal(stop.props.disabled,false,'old run ID must remain available for verified stop');
   await act(async()=>stop.props.onClick());
   assert.deepEqual(sent,[['zhidao','run-A']]);
@@ -185,7 +183,7 @@ test('stop then restart always uses a fresh run ID and never stops the previous 
   assert.equal(stops.length,1);
   assert.deepEqual(stops[0],['zhidao','run-A']);
   assert.match(words(view.root),/已终止/);
-  await act(async()=>click('启动原版任务'));
+  await act(async()=>click('启动 ZHS'));
   assert.deepEqual(launches,[['zhidao','A']]);
   assert.match(words(view.root),/原版进程运行中/);
   await act(async()=>click('停止'));

@@ -1,6 +1,4 @@
-/** Adapted interaction pattern from the user's LightC-UI study source.
- * StudyFlow uses its own styling and platform-neutral API.
- */
+/** Existing portal/focus lifecycle with the 2.0.30 confirmation surface. */
 import {useEffect,useId,useRef,type KeyboardEvent,type MouseEvent} from "react";
 import {createPortal} from "react-dom";
 import {AlertTriangle,ShieldCheck,X} from "lucide-react";
@@ -37,6 +35,7 @@ export function ConfirmDialog({
   if(!open)return null;
 
   function onKeyboard(event:KeyboardEvent<HTMLElement>){
+    if(event.nativeEvent.isComposing||event.keyCode===229)return;
     if(event.key==="Escape"){
       event.preventDefault();event.stopPropagation();
       if(!busy)onCancel();

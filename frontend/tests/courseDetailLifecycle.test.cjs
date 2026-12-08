@@ -6,29 +6,20 @@ const ts=require('typescript');
 const React=require('react');
 const {create,act}=require('react-test-renderer');
 
-function sharedViews(){
- const source=fs.readFileSync(path.join(__dirname,'../src/ui/CourseRecordViews.tsx'),'utf8');
- const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText;
- const mod={exports:{}};
- new Function('module','exports','require',code)(mod,mod.exports,require);
- return mod.exports;
-}
-
+const load=require("./helpers/load.cjs");
 function component(request){
- const source=fs.readFileSync(path.join(__dirname,'../src/components/ZhidaoCourseDetailPanel.tsx'),'utf8');
- const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText;
- const mod={exports:{}};
- new Function('module','exports','require',code)(mod,mod.exports,name=>name==='../bridge'?{request,friendlyBridgeError:()=> 'failed'}:name==='../ui/CourseRecordViews'?sharedViews():require(name));
- return mod.exports.ZhidaoCourseDetailPanel;
+  const mod=load("components/ZhidaoCourseDetailPanel.tsx",{"bridge.ts":{request,friendlyBridgeError:()=>"failed"}});
+  const Panel=mod.ZhidaoCourseDetailPanel;
+  return Panel;
 }
 const course={platform:'zhidao',course_id:'a'.repeat(64),title:'course',course_type:'ai',verified_at:new Date().toISOString()};
 const detail=name=>({course_key:course.course_id,course_type:'ai',verified:true,stale:false,done:0,total:1,verified_at:new Date().toISOString(),items:[{name,progress_percent:50}]});
 
-/** Chapter rows intentionally start collapsed; reveal them before checking row content. */
+/** Incomplete groups are already visible; open only groups collapsed by the default policy. */
 function expandFirstChapter(view){
  const toggle=view.root.findAllByType('button').find(node=>node.props.className==='sf-ykt-chapter-toggle');
  assert.ok(toggle,'a chapter toggle must exist');
- act(()=>toggle.props.onClick());
+ if(toggle.props['aria-expanded']===false)act(()=>toggle.props.onClick());
 }
 
 test('chapter detail follows verification timestamp and clears failed refresh',async()=>{
@@ -46,9 +37,16 @@ test('chapter detail follows verification timestamp and clears failed refresh',a
  act(()=>view.unmount());
 });
 
-test('clears a selected course when the current session no longer contains it',()=>{
- const source=fs.readFileSync(path.join(__dirname,'../src/App.tsx'),'utf8');
- assert.match(source,/useEffect\(\(\)=>\{\s*if\(!selectedCourse\)return;\s*if\(!selectedSessionCourse\(courses,selectedCourse\)\)setSelectedCourse\(null\);\s*\},\[courses,selectedCourse\]\);/);
+test('uses a running course as the desktop default only when the active platform is connected',()=>{
+ const {defaultPlatformCourse,selectedSessionCourse}=load("presentation.ts");
+ const first={...course,course_id:'first'},running={...course,course_id:'running'};
+ const state={status:'connected',courses:[{...first,stale:true},first,running]};
+ const task={platform:'zhidao',state:'running',courseId:running.course_id};
+ assert.equal(defaultPlatformCourse('zhidao',state,[{...task,platform:'yuketang'},task]),running);
+ assert.equal(defaultPlatformCourse('zhidao',state,[{...task,unavailable:true}]),first);
+ assert.equal(defaultPlatformCourse('zhidao',{...state,status:'not_connected'},[task]),null);
+ assert.equal(selectedSessionCourse([{...course,stale:true}],course),null);
+ assert.equal(selectedSessionCourse([{...course,platform:'yuketang'}],course),null);
 });
 
 test('Zhidao full-knowledge flag is not mislabeled unverified when percent is absent',async()=>{
@@ -190,7 +188,7 @@ test('app-level automatic verifier owns the read when already enabled',async()=>
  }finally{if(view)act(()=>view.unmount());}
 });
 
-test('Zhidao chapter groups start collapsed and preserve explicit toggles across filters',async()=>{
+test('Zhidao chapter groups prioritize unfinished work and preserve explicit toggles across filters',async()=>{
  const Panel=component(async()=>({
   ...detail('unused'),total:3,items:[
    {name:'第一章知识点',chapter_name:'第一章',progress_percent:50},
@@ -205,16 +203,16 @@ test('Zhidao chapter groups start collapsed and preserve explicit toggles across
    button.props.className==='sf-ykt-chapter-toggle'&&
    button.findAllByType('strong').some(node=>node.props.children===name));
   for(const name of ['绪论','第一章','第二章'])
-   assert.equal(chapter(name).props['aria-expanded'],false);
-  act(()=>chapter('绪论').props.onClick());
-  assert.equal(chapter('绪论').props['aria-expanded'],true);
-  const filter=view.root.findAllByType('select').find(node=>node.props['aria-label']==='章节筛选');
-  act(()=>filter.props.onChange({target:{value:'第一章'}}));
-  assert.equal(chapter('第一章').props['aria-expanded'],false);
-  act(()=>filter.props.onChange({target:{value:''}}));
-  assert.equal(chapter('绪论').props['aria-expanded'],true);
+   assert.equal(chapter(name).props['aria-expanded'],true,"unfinished groups are open by default");
   act(()=>chapter('绪论').props.onClick());
   assert.equal(chapter('绪论').props['aria-expanded'],false);
+  const filter=view.root.findAllByType('select').find(node=>node.props['aria-label']==='章节筛选');
+  act(()=>filter.props.onChange({target:{value:'第一章'}}));
+  assert.equal(chapter('第一章').props['aria-expanded'],true,"a narrowed chapter selection stays visible");
+  act(()=>filter.props.onChange({target:{value:''}}));
+  assert.equal(chapter('绪论').props['aria-expanded'],false,"explicit collapse survives filter changes");
+  act(()=>chapter('绪论').props.onClick());
+  assert.equal(chapter('绪论').props['aria-expanded'],true);
   const buttons=view.root.findAllByType('button');
   act(()=>buttons.find(button=>button.props.children==='展开全部').props.onClick());
   for(const name of ['绪论','第一章','第二章'])

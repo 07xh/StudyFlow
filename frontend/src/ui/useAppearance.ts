@@ -26,5 +26,5 @@ export function useAppearance(){
     return ()=>media.removeEventListener("change",update);
   },[]);
   const dark=mode==="system"?systemDark:mode==="dark";
-  return {dark,mode,setMode,toggleTheme:()=>setMode(current=>current==="dark"?"light":"dark")};
+  return {dark,mode,setMode,toggleTheme:()=>setMode(dark?"light":"dark")};
 }

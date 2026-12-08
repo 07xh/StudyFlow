@@ -2,11 +2,13 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {RefreshCw} from "lucide-react";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail,type ZhidaoProgressSnapshot} from "../bridge";
 import type {Course} from "../types";
-import {CourseChapterGroup,CourseRecordToolbar} from "../ui/CourseRecordViews";
+import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecordRow,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
+import {ChapterDetailDrawer} from "../ui/ChapterDetailDrawer";
+import {ActivityRing} from "../ui/ActivityRing";
 
 type Props={course:Course;desktop:boolean;onCoursesUpdated?:(courses:Course[])=>void;
   /** App-scoped monitor already refreshes this course; do not duplicate a slow server read. */
-  autoVerifyActive?:boolean};
+  autoVerifyActive?:boolean;dark?:boolean};
 type StatusFilter="all"|"incomplete"|"completed"|"unverified";
 type Lesson=ZhidaoCourseDetail["items"][number];
 
@@ -36,7 +38,9 @@ function seconds(value:number|undefined){
 }
 
 /** Real Zhidao course records; course-level metric remains in the workspace header. */
-export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVerifyActive=false}:Props){
+export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVerifyActive=false,dark=false}:Props){
+  const [drawerIndex,setDrawerIndex]=useState<number|null>(null);
+  useEffect(()=>{setDrawerIndex(null);},[course.course_id]);
   const [detail,setDetail]=useState<ZhidaoCourseDetail|null>(null);
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
@@ -122,13 +126,25 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
   }),[items,kind,statusFilter,chapterFilter,search]);
   const groups=useMemo(()=>{
     const result=new Map<string,typeof filteredItems>();
+    const allByGroup=new Map<string,Lesson[]>();
+    for(const item of items){
+      const name=groupName(item);
+      if(!allByGroup.has(name))allByGroup.set(name,[]);
+      allByGroup.get(name)!.push(item);
+    }
     for(const record of filteredItems){
       const name=groupName(record.item);
       if(!result.has(name))result.set(name,[]);
       result.get(name)!.push(record);
     }
-    return [...result.entries()];
-  },[filteredItems]);
+    const entries=[...result.entries()];
+    return statusFilter==="all"||statusFilter==="incomplete"
+      ?prioritizeIncompleteGroups(entries,name=>{
+        const all=allByGroup.get(name)??[];
+        return all.length>0&&all.every(item=>lessonStatus(item,kind)==="completed");
+      })
+      :entries;
+  },[filteredItems,items,kind,statusFilter]);
   const counts=useMemo(()=>{
     const result={all:items.length,incomplete:0,completed:0,unverified:0};
     for(const item of items)result[lessonStatus(item,kind)]++;
@@ -144,8 +160,8 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
     return result;
   },[items]);
   const options=[
+    {id:"incomplete",label:"待学",count:counts.incomplete},
     {id:"all",label:"全部",count:counts.all},
-    {id:"incomplete",label:"待完成",count:counts.incomplete},
     {id:"completed",label:"已完成",count:counts.completed},
     {id:"unverified",label:"未核验",count:counts.unverified},
   ];
@@ -153,29 +169,38 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
     setExpanded(Object.fromEntries([...allGroups.keys()].map(name=>[name,open])));
   };
   const evidence=currentDetail?.stale?"历史缓存":currentDetail?.verified?"服务端记录":"未核验";
-  const completeLabel=currentDetail?.verified&&!currentDetail.stale?"服务端已完成":"记录已完成";
-  return <section className="course-v2-detail sf-zhidao-course-detail sf-unified-records"
-    aria-label="课程章节进度">
-    <div className="sf-zd-detail-heading">
-      <div>
-        <span className="eyebrow">{kind==="ai"?"智慧课程":"共享课程"}</span>
-        <h3>章节进度</h3>
-        {currentDetail?.verified_at&&<small className="sf-record-verification-meta">最近核验：{new Date(currentDetail.verified_at).toLocaleString()}</small>}
-      </div>
-      <button className="secondary" type="button" disabled={!desktop||busy} onClick={()=>void load(true)}>
-        <RefreshCw size={14}/>{busy?"核验中…":"刷新章节"}
-      </button>
-    </div>
-    {currentDetail&&<div className="sf-zd-detail-summary sf-record-summary">
-      <div><span>已读取{label}</span><strong>{items.length} 条</strong></div>
-      <div><span>{completeLabel}</span><strong>{currentDetail.done} / {currentDetail.total}</strong></div>
-      <div><span>数据来源</span><strong>{evidence}</strong></div>
-    </div>}
-    {items.length>0&&<CourseRecordToolbar key={course.course_id}
+  const drawerLesson=drawerIndex===null?undefined:items[drawerIndex];
+  return <CourseRecordWorkspace label="课程章节进度"
+    className="course-v2-detail sf-zhidao-course-detail sf-unified-records"
+    summary={currentDetail&&<p className="sf-record-verification-meta" role="status">
+      已读取 {items.length} 条 · {evidence}
+      {currentDetail.verified_at&&" · 最近核验 "+new Date(currentDetail.verified_at).toLocaleString()}
+    </p>}
+    status={message&&<p className="sf-zd-progress-message" role="status">{message}</p>}
+    toolbar={<CourseRecordToolbar key={course.course_id}
       filters={options} activeFilter={statusFilter} onFilter={value=>setStatusFilter(value as StatusFilter)}
       search={search} onSearch={setSearch}
-      chapters={chapters} chapter={chapterFilter} onChapter={setChapterFilter}
-      visibleCount={filteredItems.length} totalCount={items.length} onExpandAll={toggleAll}/>}
+      chapters={chapters} chapter={chapterFilter} onChapter={setChapterFilter} onExpandAll={toggleAll}
+      extraActions={<button type="button" className="secondary sf-record-refresh" disabled={!desktop||busy} onClick={()=>void load(true)}>
+        <RefreshCw size={14}/>{busy?"核验中…":"刷新章节"}
+      </button>}/>}
+    footer={<details className="sf-technical-note"><summary>数据口径</summary><p className="sf-zd-progress-note">
+      智慧课程知识点的满进度与课程总体进度是不同指标；共享课按服务端视频记录显示。
+      未核验不等于未完成，历史缓存不等于当前服务器核验，不提交学习记录。
+    </p></details>}
+    drawer={<ChapterDetailDrawer dark={dark} onClose={()=>setDrawerIndex(null)} item={drawerLesson?{
+      id:String(drawerIndex),courseTitle:course.title,platformLabel:"知到",group:groupName(drawerLesson),title:drawerLesson.name,
+      kind:label,duration:kind==="ai"?"—":seconds(drawerLesson.duration_seconds),scopeLabel:"当前课程 · 当前知识点",pct:null,
+      confirmedPct:currentDetail?.verified&&!currentDetail.stale&&typeof drawerLesson.progress_percent==="number"?drawerLesson.progress_percent:null,
+      verified:Boolean(currentDetail?.verified&&!currentDetail.stale&&lessonStatus(drawerLesson,kind)!=="unverified"),
+      status:lessonStatus(drawerLesson,kind)==="completed"?"done":lessonStatus(drawerLesson,kind)==="incomplete"?"queued":"unknown",
+      lastSyncAt:currentDetail?.verified_at??undefined,progressLabel:kind==="ai"?"服务器知识点进度":"服务器观看进度",
+      verificationLabel:currentDetail?.stale?"历史缓存":currentDetail?.verified&&lessonStatus(drawerLesson,kind)!=="unverified"?"服务端已核验":"待服务端核验",
+      evidenceLabel:currentDetail?.stale?"历史缓存 · 非当前服务器核验":!currentDetail?.verified?"未核验":
+        lessonStatus(drawerLesson,kind)==="completed"?"服务端已完成":lessonStatus(drawerLesson,kind)==="incomplete"?"服务端记录未完成":"未核验"
+    }:null}/>}>
+
+
     <div className="sf-record-chapters">
       {busy&&!currentDetail&&<p role="status">正在读取课程章节记录…</p>}
       {items.length===0&&currentDetail&&<p>当前没有可展示的{label}明细。</p>}
@@ -183,46 +208,42 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
       {items.length>0&&filteredItems.length===0&&<p>没有符合当前筛选条件的学习记录。</p>}
       {groups.map(([chapter,records])=>{
         const all=allGroups.get(chapter)??records.map(({item})=>item);
-        const completed=all.filter(item=>lessonStatus(item,kind)==="completed").length;
-        const verified=all.filter(item=>lessonStatus(item,kind)!=="unverified").length;
-        // Every chapter starts collapsed; explicit user toggles override this default.
-        const open=expanded[chapter]??false;
+        const allDone=all.length>0&&all.every(item=>lessonStatus(item,kind)==="completed");
+        const open=expanded[chapter]??shouldExpandChapterGroup(statusFilter,Boolean(search.trim()||chapterFilter),allDone);
+        const completedGroup=statusFilter==="all"&&!search.trim()&&!chapterFilter&&allDone;
         return <CourseChapterGroup key={chapter} title={chapter}
-          meta={`${all.length} 项 · ${verified} 核验 · ${completed} 完成`}
+          meta={completedGroup?`已完成 ${all.length} 节`:""}
+          completedGroup={completedGroup}
           expanded={open}
           onToggle={()=>setExpanded(previous=>({...previous,[chapter]:!open}))}>
           {records.map(({item,index})=>{
             const status=lessonStatus(item,kind);
             const validPercent=typeof item.progress_percent==="number"&&Number.isFinite(item.progress_percent);
             const percent=validPercent?Math.max(0,Math.min(100,item.progress_percent!)):null;
-            return <article className="sf-zd-detail-item sf-record-item" key={index}>
-              <div className="sf-zd-detail-item-head">
-                <strong>{item.name}</strong>
-                <span className={"sf-record-status is-"+status}>
-                  {kind==="ai"?(status==="completed"&&percent===null?"已达满进度":
-                    percent===null?"未核验":percent+"%")
-                    :status==="completed"?"已完成":status==="incomplete"?"未完成":"未核验"}
-                </span>
-              </div>
-              <small>{kind==="ai"
+            const confirmedPercent=currentDetail?.verified&&!currentDetail.stale?percent:null;
+            return <CourseRecordRow key={index} rowClassName="sf-zd-detail-item sf-record-item"
+              leading={confirmedPercent!==null
+                ?<span role="progressbar" aria-label={item.name+"服务器进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={confirmedPercent}><ActivityRing pct={confirmedPercent} size={36}/></span>
+                :<span role="img" aria-label={item.name+"暂无可确认进度"}><ActivityRing pct={null} size={36}/></span>}
+              title={item.name}
+              status={<span className={"sf-record-status is-"+status}>
+                {kind==="ai"?(status==="completed"&&percent===null?"已达满进度":
+                  percent===null?"未核验":percent+"%")
+                  :status==="completed"?"已完成":status==="incomplete"?"未完成":"未核验"}
+              </span>}
+              meta={<small>{kind==="ai"
                 ?(item.theme||"知识点")
                 :"已记录 "+seconds(item.studied_seconds)+" / 总时长 "+seconds(item.duration_seconds)}
                 {currentDetail?.stale?" · 历史缓存":""}
-              </small>
-              {kind==="ai"&&percent!==null&&
-                <div className="sf-zd-detail-track" role="progressbar"
-                  aria-label={item.name+"知识点进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-                  <span style={{width:percent+"%"}}/>
-                </div>}
-            </article>;
+              </small>}
+              onOpen={()=>setDrawerIndex(index)}
+            />;
           })}
         </CourseChapterGroup>;
       })}
     </div>
-    {message&&<p className="sf-zd-progress-message" role="status">{message}</p>}
-    <details className="sf-technical-note"><summary>数据口径</summary><p className="sf-zd-progress-note">
-      智慧课程知识点的满进度与课程总体进度是不同指标；共享课按服务端视频记录显示。
-      未核验不等于未完成，历史缓存不等于当前服务器核验，不提交学习记录。
-    </p></details>
-  </section>;
+
+
+
+  </CourseRecordWorkspace>;
 }

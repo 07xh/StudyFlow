@@ -68,11 +68,15 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/studyflow-browser-tools/node_modules
         run: node tests/browserSettings.cjs
-      - name: Upload empty-account UI captures
+      - name: Verify populated course parameter drawers at desktop and tablet widths
+        env:
+          NODE_PATH: ${{ runner.temp }}/studyflow-browser-tools/node_modules
+        run: node tests/browserCourseSettings.cjs
+      - name: Upload UI visual acceptance captures
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: StudyFlow-UI-Hierarchy-Captures
+          name: StudyFlow-UI-Visual-Acceptance
           path: frontend/test-artifacts/*.png
           if-no-files-found: ignore
           retention-days: 7
@@ -104,13 +108,6 @@ jobs:
       - name: Build fully bundled Zhidao + StudyFlow Windows installer
         shell: pwsh
         run: ./scripts/build-windows.ps1
-      - name: Upload tested NSIS installer
-        uses: actions/upload-artifact@v4
-        with:
-          name: StudyFlow-standalone-Zhidao-NSIS
-          path: src-tauri/target/release/bundle/nsis/*.exe
-          if-no-files-found: error
-          retention-days: 14
       - name: Verify official previous RC installer and its SHA-256
         shell: pwsh
         env:
@@ -119,3 +116,10 @@ jobs:
       - name: Verify clean install upgrade launch and uninstall
         shell: pwsh
         run: ./scripts/test-windows-install.ps1
+      - name: Upload tested NSIS installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: StudyFlow-standalone-Zhidao-NSIS
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+          retention-days: 14

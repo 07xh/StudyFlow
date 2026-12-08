@@ -2,8 +2,11 @@
 // 通过 frontend/src/bridge.ts 的 IPC 访问 Tauri 长驻 Python Sidecar。
 // 本组件只显示本地任务与服务器返回值，不把本地申报计为平台已完成。
 import {useCallback,useEffect,useRef,useState} from "react";
+import {RefreshCw} from "lucide-react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
+import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
+import {SettingsDialog} from "../ui/SettingsDialog";
 import "./XuexitongHeartbeatPanel.css";
 
 export type HeartbeatTaskView={
@@ -45,14 +48,19 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
-export function XuexitongHeartbeatPanel({course,desktop}:{
-  course:Course;desktop:boolean;
+export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent}:{
+  course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;dark?:boolean;
+  onRuntimePercent?:(courseId:string,percent:number|null)=>void;
 }){
   const [speed,setSpeed]=useState(1);
   const [jobs,setJobs]=useState(2);
   // Only explicit course-level edits may override a newer global saved setting.
   const speedEdited=useRef(false);
   const jobsEdited=useRef(false);
+  const skipEdited=useRef(false);
+  const verifyEdited=useRef(false);
+  const [skipCompleted,setSkipCompleted]=useState(true);
+  const [verifyAfterRun,setVerifyAfterRun]=useState(true);
   const [instant,setInstant]=useState(false);
   const [mediaType,setMediaType]=useState<"all"|"Video"|"Audio">("all");
   const [status,setStatus]=useState<HeartbeatStatus|null>(null);
@@ -137,20 +145,35 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
   useEffect(()=>{
     if(!desktop)return;
     let active=true;
+    // Course-level edits are transient. A different course starts from the
+    // latest saved local preset instead of inheriting the previous course's draft.
+    speedEdited.current=false;jobsEdited.current=false;
+    skipEdited.current=false;verifyEdited.current=false;
+    setInstant(false);setMediaType("all");
     void request<XuexitongSettings>({operation:"xuexitong.settings.get"})
       .then(settings=>{
         if(active){
           if(!speedEdited.current)setSpeed(settings.playback_speed);
           if(!jobsEdited.current)setJobs(settings.concurrency);
+          if(!skipEdited.current)setSkipCompleted(settings.skip_completed);
+          if(!verifyEdited.current)setVerifyAfterRun(settings.verify_after_run);
         }
       }).catch(()=>{});
     return ()=>{active=false;};
-  },[desktop]);
+  },[desktop,course.course_id]);
 
   const validConfig=Number.isFinite(speed)&&speed>=0.25&&speed<=2
     &&Number.isInteger(jobs)&&jobs>=1&&jobs<=4;
   // Do not expose controls for a previous course during navigation.
   const currentStatus=status?.course_key===course.course_id?status:null;
+  const activeReports=desktop&&onRuntimePercent&&currentStatus?.ok&&currentStatus.running&&!currentStatus.paused&&currentStatus.run_id
+    ?currentStatus.tasks.filter(task=>task.state==="running"&&task.course_key===course.course_id&&task.run_id===currentStatus.run_id)
+    :[];
+  const reportedPercent=activeReports.length===1&&activeReports[0].sent_count>0?localPercent(activeReports[0]):null;
+  useEffect(()=>{
+    onRuntimePercent?.(course.course_id,reportedPercent);
+  },[course.course_id,onRuntimePercent,reportedPercent]);
+  useEffect(()=>()=>onRuntimePercent?.(course.course_id,null),[course.course_id,onRuntimePercent]);
   const control=async(action:"start"|"pause"|"resume"|"stop")=>{
     if(busy||!desktop)return;
     const actionCourse=course.course_id;
@@ -160,22 +183,28 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
         if(!validConfig)throw new Error("XUEXITONG_INVALID_PARAMETER");
         // Fresh preset is authoritative for fields this course view did not edit.
         const latest=await request<XuexitongSettings>({operation:"xuexitong.settings.get"});
-        const launchSpeed=speedEdited.current?speed:latest.playback_speed;
-        const launchJobs=jobsEdited.current?jobs:latest.concurrency;
-        if(speedEdited.current||jobsEdited.current){
+        const launchSettings:XuexitongSettings={
+          playback_speed:speedEdited.current?speed:latest.playback_speed,
+          concurrency:jobsEdited.current?jobs:latest.concurrency,
+          skip_completed:skipEdited.current?skipCompleted:latest.skip_completed,
+          verify_after_run:verifyEdited.current?verifyAfterRun:latest.verify_after_run,
+        };
+        const settingsEdited=speedEdited.current||jobsEdited.current||skipEdited.current||verifyEdited.current;
+        if(settingsEdited){
           const persisted=await request<XuexitongSettings>({
-            operation:"xuexitong.settings.save",
-            settings:{...latest,playback_speed:launchSpeed,concurrency:launchJobs},
+            operation:"xuexitong.settings.save",settings:launchSettings,
           });
-          if(persisted.playback_speed!==launchSpeed||persisted.concurrency!==launchJobs)
+          if(JSON.stringify(persisted)!==JSON.stringify(launchSettings))
             throw new Error("INVALID_IPC_RESPONSE");
-          speedEdited.current=false;
-          jobsEdited.current=false;
         }
-        setSpeed(launchSpeed);setJobs(launchJobs);
+        speedEdited.current=false;jobsEdited.current=false;
+        skipEdited.current=false;verifyEdited.current=false;
+        setSpeed(launchSettings.playback_speed);setJobs(launchSettings.concurrency);
+        setSkipCompleted(launchSettings.skip_completed);setVerifyAfterRun(launchSettings.verify_after_run);
         await request<{ok:boolean;run_id:string}>({
           operation:"xuexitong.heartbeat.start",course_id:actionCourse,
-          speed:launchSpeed,jobs:launchJobs,instant_complete:instant,
+          speed:launchSettings.playback_speed,jobs:launchSettings.concurrency,
+          settings:launchSettings,instant_complete:instant,
           ...(mediaType!=="all"?{dtype:mediaType}:{}),
         });
         if(selectedCourse.current===actionCourse)setMessage("本地任务已启动，实际完成状态以平台核验为准。");
@@ -201,13 +230,7 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
   const tasks=currentStatus?.tasks||[];
   const queue=currentStatus?.queue;
   const controls=currentStatus?.queue_controls;
-
-  return <section className="sf-platform-settings-view sf-xxt-runtime" aria-label="学习通本地心跳任务">
-    <p className="sf-hint">
-      本地计时不代表学习通已确认完成。运行章节数来自执行器实时状态，排队任务不会算作正在运行；启动前读取最新预设，仅主动修改的参数会同步保存。
-    </p>
-
-    <div className="sf-settings-row">
+  const parameterFields=(<div className="sf-settings-row sf-course-inline-fields">
       <label>速度
         <input type="number" min={0.25} max={2} step={0.25} value={speed}
           disabled={running||busy||!desktop}
@@ -231,19 +254,110 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
           onChange={event=>setInstant(event.target.checked)}/>
         首包申报整段完成
       </label>
+    </div>);
+
+  const statusLabel=statusError?"状态待核实":!currentStatus?"尚未读取":
+    running?(paused?"已暂停":"运行中"):tasks.length?"本次任务已结束":"空闲";
+  const queueSummary=queue
+    ?`运行章节 ${queue.active_chapters} / ${queue.total_chapters} · 排队 ${queue.queued_chapters}`
+    :tasks.length?`${tasks.length} 项任务记录`:"尚无运行任务";
+
+  return <section className="sf-course-runtime-control sf-xxt-runtime" aria-label="学习通执行状态">
+    <div className="sf-course-runtime-row">
+      <div className="sf-course-runtime-state">
+        <span className={"sf-course-runtime-dot"+(statusError?" is-error":running?(paused?" is-paused":" is-running"):"")} aria-hidden="true"/>
+        <div><strong>{statusLabel}</strong><small>{queueSummary}</small></div>
+      </div>
+      <div className="sf-course-runtime-actions">
+        <button type="button" className="primary" disabled={busy||!desktop||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动任务</button>
+        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.pause} onClick={()=>void control("pause")}>暂停</button>
+        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.resume} onClick={()=>void control("resume")}>继续</button>
+        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}>停止</button>
+        <button type="button" className="sf-runtime-icon-action" title="刷新运行状态" aria-label="刷新运行状态" disabled={busy} onClick={()=>void refresh()}><RefreshCw size={14}/></button>
+      </div>
     </div>
+    {onParametersClose?<SettingsDialog open={parametersOpen} dark={dark} drawer title="本课参数设置"
+      kicker={"学习通 · "+course.title} onClose={onParametersClose}
+      footer={<><span className="sf-course-settings-draft-note">当前修改用于下次启动</span><button type="button" className="primary" onClick={onParametersClose}>确定</button></>}>
+      <section className="sf-course-parameter-form sf-course-prototype-form" aria-label="学习通本课参数">
 
-    <div className="sf-actions actions">
-      <button type="button" className="primary" disabled={busy||!desktop||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>开始</button>
-      <button type="button" className="secondary" disabled={busy||!desktop||!controls?.pause} onClick={()=>void control("pause")}>暂停</button>
-      <button type="button" className="secondary" disabled={busy||!desktop||!controls?.resume} onClick={()=>void control("resume")}>继续</button>
-      <button type="button" className="secondary" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}>停止</button>
-      <button type="button" className="secondary" disabled={busy} onClick={()=>void refresh()}>刷新</button>
-    </div>
-
-    {message?<p className="sf-message">{message}</p>:null}
-    {statusError?<p role="alert">后台状态待核实，已隐藏过期数据；请刷新后操作。{statusError}</p>:null}
-
+        <div className="sf-course-setting-group">
+          <div className="sf-course-setting-row">
+            <div className="sf-course-setting-copy">
+              <label htmlFor="sf-course-speed">播放倍速</label>
+              <small>播放速度范围 0.25× 至 2.0×，步进 0.25</small>
+            </div>
+            <div className="sf-course-range-control">
+              <input id="sf-course-speed" className="sf-course-range" type="range"
+                min={0.25} max={2} step={0.25} value={speed} disabled={running||busy||!desktop}
+                onChange={event=>{speedEdited.current=true;setSpeed(Number(event.target.value));}}/>
+              <output htmlFor="sf-course-speed">{speed}×</output>
+            </div>
+          </div>
+          <div className="sf-course-setting-row is-stacked">
+            <div className="sf-course-setting-copy"><strong>独立章节并发</strong><small>本课并发设置（1–4 路）</small></div>
+            <div className="sf-course-setting-segment" role="group" aria-label="独立章节并发">
+              {[1,2,3,4].map(value=><button key={value} type="button" aria-pressed={jobs===value}
+                disabled={running||busy||!desktop} onClick={()=>{jobsEdited.current=true;setJobs(value);}}>{value} 路</button>)}
+            </div>
+          </div>
+          <div className="sf-course-setting-row is-stacked">
+            <div className="sf-course-setting-copy"><strong>任务类型范围</strong><small>选择媒体任务类型</small></div>
+            <div className="sf-course-setting-segment" role="group" aria-label="任务类型范围">
+              {([["all","视频 + 音频"],["Video","仅视频"],["Audio","仅音频"]] as const).map(([value,label])=>
+                <button key={value} type="button" aria-pressed={mediaType===value} disabled={running||busy||!desktop}
+                  onClick={()=>setMediaType(value)}>{label}</button>)}
+            </div>
+          </div>
+        </div>
+        <details className="sf-course-setting-advanced">
+          <summary>高级参数与播放器设置</summary>
+          <div className="sf-course-setting-group">
+            <div className="sf-course-setting-row">
+              <div className="sf-course-setting-copy">
+                <strong>首包申报整段完成</strong>
+                <small>本机执行器选项；最终任务状态仍以学习通返回记录为准。</small>
+              </div>
+              <label className="sf-course-setting-toggle">
+                <input type="checkbox" checked={instant} disabled={running||busy||!desktop}
+                  onChange={event=>setInstant(event.currentTarget.checked)}/>
+                <span>{instant?"开启":"关闭"}</span>
+              </label>
+            </div>
+            <div className="sf-course-setting-row">
+              <div className="sf-course-setting-copy">
+                <strong>跳过服务器确认已完成的任务</strong>
+                <small>启动前读取服务端终态记录，已确认完成的内容不再排队。</small>
+              </div>
+              <label className="sf-course-setting-toggle">
+                <input type="checkbox" checked={skipCompleted} disabled={running||busy||!desktop}
+                  onChange={event=>{skipEdited.current=true;setSkipCompleted(event.currentTarget.checked);}}/>
+                <span>{skipCompleted?"开启":"关闭"}</span>
+              </label>
+            </div>
+            <div className="sf-course-setting-row">
+              <div className="sf-course-setting-copy">
+                <strong>任务结束后自动核验</strong>
+                <small>任务结束后回读平台状态；核验失败不会显示为已完成。</small>
+              </div>
+              <label className="sf-course-setting-toggle">
+                <input type="checkbox" checked={verifyAfterRun} disabled={running||busy||!desktop}
+                  onChange={event=>{verifyEdited.current=true;setVerifyAfterRun(event.currentTarget.checked);}}/>
+                <span>{verifyAfterRun?"开启":"关闭"}</span>
+              </label>
+            </div>
+          </div>
+          <p className="sf-course-settings-draft-note">执行设置将在下次启动前保存到本机；服务器确认状态仍独立展示。</p>
+        </details>
+      </section>
+    </SettingsDialog>:parametersOpen&&<section className="sf-course-inline-params" aria-label="本课参数">
+      {parameterFields}
+    </section>}
+    {message&&<p className="sf-course-runtime-message" role="status">{message}</p>}
+    {statusError&&<p className="sf-course-runtime-message is-error" role="alert">后台状态待核实，已隐藏过期数据；请刷新后操作。{statusError}</p>}
+    <details className="sf-course-runtime-details">
+      <summary>运行详情与任务记录 <span>{tasks.length} 项</span></summary>
+      <div className="sf-course-runtime-details-body">
     <h4 className="sf-xxt-section-heading">运行概览</h4>
     <dl className="sf-stat-grid">
       <div><dt>运行状态</dt><dd>{statusError?"状态待核实":!currentStatus?"尚未读取":running?(paused?"已暂停":"运行中"):tasks.length?"历史记录（未运行）":"空闲"}</dd></div>
@@ -261,23 +375,23 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
     {tasks.length===0?<div className="sf-xxt-empty" role="status">暂无任务记录，开始后将在这里显示执行状态。</div>:
     <div className="sf-xxt-table-scroll" role="region" aria-label="学习通任务状态表" tabIndex={0}>
     <table className="sf-task-table" aria-label="心跳任务状态">
-      <thead><tr><th>任务与章节</th><th>运行状态</th><th>本地计时（非平台进度）</th><th>学习通返回状态</th><th>最近一次请求</th></tr></thead>
+      <thead><tr><th>任务与章节</th><th>运行状态</th><th>双轨进度（本机 / 平台）</th><th>学习通返回状态</th><th>最近一次请求</th></tr></thead>
       <tbody>
         {tasks.map(task=>{
           const percent=localPercent(task);
+          const serverPercent=task.server_confirmed?100:
+            task.duration>0&&Number.isFinite(task.server_play_time)&&task.server_play_time>0
+              ?Math.max(0,Math.min(100,Math.round(task.server_play_time/task.duration*100)))
+              :null;
           return <tr key={task.task_id}>
             <td><strong>{task.title||task.task_id}</strong><small className="sf-xxt-task-chapter">{task.chapter||"未知章节"}</small></td>
             <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}>{stateLabels[task.state]||task.state}</span></td>
             <td>
               <div className="sf-xxt-local-time">
-                <span>{formatDuration(task.playing_time)} / {task.duration>0?formatDuration(task.duration):"未知"}</span>
-                <span>{percent===null?"—":`${percent}%`}</span>
+                <span>本地计时（非平台进度） · 本机 {formatDuration(task.playing_time)} / {task.duration>0?formatDuration(task.duration):"未知"}</span>
               </div>
-              {percent!==null?<div className="sf-xxt-progress" role="progressbar"
-                aria-label={`本地计时：${task.title||task.task_id}`}
-                aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-                <span style={{width:`${percent}%`}}/>
-              </div>:<small className="sf-xxt-progress-unknown">时长未知，暂不显示进度</small>}
+              <DualTrackProgressBar sentPct={percent} confirmedPct={serverPercent}
+                metricLabel="学习通返回进度" tone={task.server_confirmed?"done":"default"}/>
               <small className="sf-xxt-task-chapter">本地记录 · 已发送 {task.sent_count} 次</small>
             </td>
             <td>
@@ -301,6 +415,8 @@ export function XuexitongHeartbeatPanel({course,desktop}:{
           {entry.state?` · ${String(entry.state)}`:""}
         </li>)}
       </ul>
+    </details>
+      </div>
     </details>
   </section>;
 }

@@ -23,9 +23,12 @@ test("Xuexitong task controls keep run identity and shared parameter defaults",(
     assert.ok(bridge.includes('operation:"xuexitong.heartbeat.'+operation+'";run_id:string'));
   }
   assert.ok(source.includes('operation:"xuexitong.settings.save"'));
-  assert.ok(source.includes('settings:{...latest,playback_speed:launchSpeed,concurrency:launchJobs}'));
-  assert.ok(source.includes('if(speedEdited.current||jobsEdited.current)'),
+  assert.ok(source.includes('settings:launchSettings'));
+  assert.ok(source.includes('if(settingsEdited)'),
     "Only fields explicitly edited in the course view may override a newer saved preset");
+  assert.ok(source.includes('skip_completed:skipEdited.current?skipCompleted:latest.skip_completed'));
+  assert.ok(source.includes('verify_after_run:verifyEdited.current?verifyAfterRun:latest.verify_after_run'),
+    "Saved skip and post-run verification preferences must be passed to the native runner");
   assert.ok(rust.includes('request.get("graceful").is_none()'));
   assert.ok(bridge.includes('case "XUEXITONG_RUN_ID_REQUIRED":'),
     "Missing run identity must have an actionable UI explanation");

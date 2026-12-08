@@ -1,10 +1,19 @@
-import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {useCallback,useEffect,useId,useMemo,useRef,useState,type ReactNode} from "react";
 import {RefreshCw,Save,SlidersHorizontal} from "lucide-react";
+import {CourseParameterPresets} from "../ui/CourseParameterPresets";
 import {SettingsDialog} from "../ui/SettingsDialog";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail} from "../bridge";
 import {originalZhsDefaults,validateZhsOptions,validateZhsStoredOptions,
   type OriginalZhsOptions,type ZhsStoredOptions} from "../legacyPlayback";
 import type {TaskRecorder} from "../activity";
+
+const zhsPresets=[
+  {id:"safe",label:"保守稳妥",description:"1× 倍速、单路执行",values:{speed:1,speed_cap:1,concurrency:1,parallel_mode:"chapters"}},
+  {id:"balanced",label:"平衡效率",description:"默认倍速和跨章节并发",values:{
+    speed:originalZhsDefaults.speed,speed_cap:originalZhsDefaults.speed_cap,
+    concurrency:originalZhsDefaults.concurrency,parallel_mode:originalZhsDefaults.parallel_mode
+  }}
+] as const;
 
 type ScopeMode="all"|"selected";
 type ResourceMode="all"|"video"|"reading";
@@ -22,11 +31,13 @@ function safeItems(detail:ZhidaoCourseDetail|null,courseId:string):Item[]{
       (item.chapter_name||"未分组章节"),completed:detail.course_type==="ai"?Boolean(item.fully_progressed):Boolean(item.server_completed)}];
   });
 }
-export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onReady,onEvent,settingsOpen,onSettingsClose,hideTrigger=false}:{
-  desktop:boolean;dark?:boolean;courseId:string;courseType?:"ai"|"shared"|null;
+export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,courseType,onReady,onEvent,settingsOpen,onSettingsClose,hideTrigger=false}:{
+  desktop:boolean;dark?:boolean;courseId:string;courseTitle?:string;courseType?:"ai"|"shared"|null;
   onReady?:(options:OriginalZhsOptions|null)=>void;onEvent?:TaskRecorder;
   settingsOpen?:boolean;onSettingsClose?:()=>void;hideTrigger?:boolean;
 }){
+  const idPrefix=useId().replace(/:/g,"");
+  const fieldId=(name:string)=>idPrefix+"-"+name;
   const [options,setOptions]=useState<ZhsStoredOptions>({...originalZhsDefaults});
   const [saved,setSaved]=useState<ZhsStoredOptions|null>(null);
   const [loadedFor,setLoadedFor]=useState("");
@@ -35,7 +46,6 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
   const [message,setMessage]=useState("");
   const [internalOpened,setInternalOpened]=useState(false);
   const opened=settingsOpen??internalOpened;
-  const [section,setSection]=useState<"parameters"|"scope"|"advanced">("parameters");
   const wasExternallyOpen=useRef(false);
   const [detail,setDetail]=useState<ZhidaoCourseDetail|null>(null);
   const [scopeMode,setScopeMode]=useState<ScopeMode>("all");
@@ -61,6 +71,9 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
   const scopeDirty=JSON.stringify(scopeDraft)!==JSON.stringify(savedScope);
   const dirty=saved!==null&&(JSON.stringify(options)!==JSON.stringify(saved)||scopeDirty);
   const valid=validateZhsStoredOptions(options);
+  const activePreset=zhsPresets.find(({values})=>options.speed===values.speed&&
+    options.speed_cap===values.speed_cap&&(options.concurrency??2)===values.concurrency&&
+    (options.parallel_mode??"chapters")===values.parallel_mode);
   const selectedScopeUnavailable=loadState==="ready"&&scopeMode==="selected"&&
     (!items.length||!selectedIds.length||!selectedIds.every(id=>idsAvailable.has(id)));
 
@@ -150,7 +163,6 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
     else setInternalOpened(false);
   }
   function openSettings(){
-    setSection("parameters");
     setInternalOpened(true);
     // A fresh backend and browser-storage read is required on every clean open.
     if(!dirty){loadScope();void load();}
@@ -159,8 +171,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
   // Retain this component mounted so the runner still has its validated onReady state.
   useEffect(()=>{
     if(settingsOpen&&!wasExternallyOpen.current){
-      setSection("parameters");
-      if(!dirty){loadScope();void load();}
+        if(!dirty){loadScope();void load();}
     }
     wasExternallyOpen.current=Boolean(settingsOpen);
   },[settingsOpen,loadScope,load]);
@@ -232,7 +243,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
       当前课程参数已修改但尚未保存，请在设置中保存后启动。
     </p>}
     {selectedScopeUnavailable&&<div className="sf-task-context" role="status">
-      <span>上次选择的资源范围暂时无法在当前课程目录中核验；请从{hideTrigger?"页面顶部「参数设置」→「课程范围」":"课程参数设置"}调整，或刷新课程目录。</span>
+      <span>上次选择的资源范围暂时无法在当前课程目录中核验；请从{hideTrigger?"本课参数设置 → 课程范围与资源选择":"本课参数设置 → 课程范围与资源选择"}调整，或刷新课程目录。</span>
       {!hideTrigger&&<button className="secondary" type="button" disabled={busy}
         onClick={()=>{updateScope("all",[]);setInternalOpened(true);}}>改为整门课程</button>}
     </div>}
@@ -242,151 +253,258 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseType,onRe
       <button className="secondary" type="button" disabled={busy||!desktop}
         onClick={()=>void load()}><RefreshCw size={14}/>重试读取</button>
     </div>}
-    <SettingsDialog open={opened} dark={dark} title="当前课程 · ZHS 参数"
+    <SettingsDialog open={opened} dark={dark} title="本课参数设置" drawer
+      kicker={courseTitle?"知到 · "+courseTitle:"知到 · 当前课程"}
       onClose={closeSettings}
-      navigation={<nav className="sf-settings-menu" aria-label="课程参数分类">
-        {([["parameters","运行参数"],["scope","课程范围"],["advanced","高级说明"]] as const).map(([id,label])=>
-          <button type="button" key={id} aria-pressed={section===id}
-            onClick={()=>setSection(id)}>{label}</button>)}
-      </nav>}
-      contentKey={section}
       footer={<div className="actions">
         <button className="secondary" type="button" disabled={!desktop||busy}
           onClick={()=>void load()}><RefreshCw size={15}/>重新读取</button>
-        {loadState==="failed"&&<button className="secondary" type="button"
+        {loadState==="failed"&&<button className="secondary sf-course-recovery-action" type="button"
           disabled={!desktop||busy||!courseId} onClick={()=>void restoreDefaults()}>
           恢复本课程默认参数（覆盖）
         </button>}
         <button className="primary" type="button" disabled={!desktop||busy||!valid||!dirty}
           onClick={()=>void save()}><Save size={15}/>保存参数</button>
       </div>}>
-      <section className="legacy-playback-panel sf-yuketang-settings-panel">
-      <div className="section-head"><div><h3>ZHS 0.1.5 任务参数</h3></div>
-        <span className="legacy-run-state">{loadState==="ready"?"本机参数已加载":
-          loadState==="loading"?"读取中":"读取失败"}</span></div>
-      <div className="legacy-options">
-        {section==="parameters"&&<>
-        <h4 className="sf-settings-section-title">执行参数</h4>
-        <div className="legacy-option-grid">
-          <label><span>同课程最大并行数</span>
-            <select value={options.concurrency??1} disabled={!desktop||busy}
-              onChange={e=>update("concurrency",Number(e.target.value))}>
-              <option value={1}>1 · 单路顺序执行</option>
-              <option value={2}>2 · 双路并发（默认）</option>
-              <option value={3}>3 · 三路并发</option>
-            </select></label>
-           <label><span>调度模式</span>
-             <select value={options.parallel_mode??"chapters"} disabled={!desktop||busy}
-               onChange={e=>update("parallel_mode",e.target.value as "chapters"|"resources")}>
-               <option value="chapters">跨章节并行（原模式）</option>
-               <option value="resources">单章节内多任务并行</option>
-             </select></label>
-          <label><span>请求倍速（1–2×）</span>
-            <input type="number" min={1} max={2} step={0.25} value={options.speed}
-              disabled={!desktop||busy} onChange={e=>update("speed",Number(e.target.value))}/></label>
-          <label><span>实际倍速上限（1–2×）</span>
-            <input type="number" min={1} max={2} step={0.25} value={options.speed_cap}
-              disabled={!desktop||busy} onChange={e=>update("speed_cap",Number(e.target.value))}/></label>
-          <label><span>本次最多安排视频数（0 不限制）</span>
-            <input type="number" min={0} max={1000} step={1} value={options.max_videos}
-              disabled={!desktop||busy} onChange={e=>update("max_videos",Number(e.target.value))}/></label>
-          <label><span>单次任务时间限制（分钟；0 沿用原版）</span>
-            <input type="number" min={0} max={1440} step={1} value={options.limit_minutes}
-              disabled={!desktop||busy} onChange={e=>update("limit_minutes",Number(e.target.value))}/></label>
-          <label><span>当前课程执行完成阈值</span>
-            <select value={options.completion_threshold===null?"auto":"custom"}
-              disabled={!desktop||busy}
-              onChange={e=>update("completion_threshold",e.target.value==="auto"?null:100)}>
-              <option value="auto">自动（沿用原版课程类型规则）</option>
-              <option value="custom">手动设置（仅当前课程）</option>
-            </select></label>
-          {options.completion_threshold!==null&&<label><span>执行目标（1–100%）</span>
-            <input type="number" min={1} max={100} step={1} value={options.completion_threshold}
-              disabled={!desktop||busy}
-              onChange={e=>update("completion_threshold",Number(e.target.value))}/></label>}
-        </div>
-        <details className="sf-ykt-advanced-options"><summary>并发运行说明</summary><p className="sf-ykt-advanced-note">{options.parallel_mode==="resources"
-           ?"单章节内的多个视频、文章或 PPT 可以分别占用运行路数；全课程同时最多 1–3 项。优先分配到不同章节或知识点，降低重复资源和会话竞争风险。单项结束后自动补位，可单独停止，完成情况仍以服务器回读为准。"
-           :"原模式：不同章节最多并行 1–3 路，同一章节内部按原顺序执行。只有一个可执行章节时实际运行一项。可切换为单章节内多任务并行；完成情况仍以服务器回读为准。"}</p></details>
-        <div className="legacy-flags">
-          <label title="ZHS 0.1.5 原版自动跳过已完成内容，暂不支持在学序中关闭此行为。">
-            <input type="checkbox" checked readOnly disabled aria-label="跳过已完成（原版自动启用）"/>
-            跳过已完成 <small className="sf-muted">（原版自动启用）</small>
-          </label>
-          <label><input type="checkbox" checked={options.stop_on_error} disabled={!desktop||busy}
-            onChange={e=>update("stop_on_error",e.currentTarget.checked)}/>视频处理异常时停止任务</label>
-        </div>
-        <details className="sf-ykt-advanced-options"><summary>阈值与倍速说明</summary><p className="sf-ykt-advanced-note">本课程默认继承 ZHS 原版对不同课程类型的执行阈值。自定义百分比只控制本地执行目标，不代表平台已经确认完成；平台仍返回未完成时，界面不会标为完成。阈值随课程独立保存。“跳过已完成”由 ZHS 0.1.5 原版自动执行；共享课上游倍速含 ±0.15× 波动，学序会降低传入基准值以遵守上限。</p></details>
-        </>}
-        {section==="scope"&&<>
-        <h4 className="sf-settings-section-title">执行范围</h4>
-        <div className="legacy-option-grid">
-          {courseType==="ai"&&<label><span>AI 任务类型</span>
-            <select value={effectiveRequirementMode} disabled={!desktop||!courseId||busy}
-              onChange={e=>updateRequirementMode(e.target.value as RequirementMode)}>
-              <option value="required">仅必学</option>
-              <option value="optional">仅选学</option>
-              <option value="both">必学＋选学</option>
-            </select></label>}
-          <label><span>本次选择的资源类型</span>
-            <select value={resourceMode} disabled={!desktop||!courseId||busy}
-              onChange={e=>updateScope(scopeMode,selectedIds,e.target.value as ResourceMode)}>
-              <option value="all">全部资源（原版处理顺序）</option>
-              <option value="video">只选择视频 / 课程视频</option>
-              {courseType==="ai"&&<option value="reading">只选择文章 / PPT（AI 课程）</option>}
-            </select>
-          </label>
-          <label><span>本次执行范围</span>
-            <select value={scopeMode} disabled={!desktop||!courseId}
-              onChange={e=>updateScope(e.target.value as ScopeMode,selectedIds)}>
-              <option value="all">整门课程</option>
-              <option value="selected">指定章节 / 视频 / 知识点</option>
-            </select>
-          </label>
-        </div>
-        {courseType==="ai"?<p className="sf-ykt-advanced-note">仅必学不安排选学；仅选学不安排必学；必学＋选学按原版目录顺序安排未完成资源。未提供分类的资源在单独筛选时不会被猜测归类。切换后需保存参数。</p>:
-          <p className="sf-ykt-advanced-note">普通共享课没有对应的必学/选学资源分类，继续沿用原版共享课视频范围。</p>}
-        <details className="sf-ykt-advanced-options"><summary>范围与续播说明</summary><p className="sf-ykt-advanced-note">仅针对当前课程的真实资源选择类型，不更改 ZHS 原版的发送节奏。视频比例是单个片段位置，切换视频或知识点时可从 0 开始；课程总体进度以服务器核验为准。停止后再次启动会创建新的原版进程，不会续用已停止的进程。</p></details>
-        {scopeMode==="selected"&&<div className="sf-ykt-advanced-options">
-          <div className="actions"><button className="secondary" type="button" disabled={!desktop}
-            onClick={()=>void fetchDetail()}><RefreshCw size={14}/>刷新已核验目录</button>
-            <span>{selectedIds.length} / 256 已选择</span></div>
-          {!detail?.verified||detail.stale?<p className="sf-validation-error">需要当前账号已核验的课程目录；请先同步服务器进度再选择。</p>:
-            <div className="legacy-options">
-              {groups.map(([group,children])=><details key={group} className="sf-ykt-advanced-options">
-                <summary>{group} · {children.length} 项</summary>
-                <div className="actions"><button className="secondary" type="button" disabled={!desktop||busy}
-                  onClick={()=>{
-                    const groupIds=children.filter(item=>!item.completed).map(item=>item.id);
-                    const all=groupIds.every(id=>selectedIds.includes(id));
-                    const next=all?selectedIds.filter(id=>!groupIds.includes(id)):
-                      [...new Set([...selectedIds,...groupIds])];
-                    if(next.length<=256)updateScope("selected",next);
-                    else setMessage("选择数量不得超过 256 项。");
-                  }}>切换本组未完成项目</button></div>
-                <div className="legacy-flags">{children.map(item=><label key={item.id}>
-                  <input type="checkbox" checked={selectedIds.includes(item.id)} disabled={!desktop||busy}
-                    onChange={e=>{
-                      const next=e.currentTarget.checked?[...selectedIds,item.id]:selectedIds.filter(id=>id!==item.id);
-                      if(next.length<=256)updateScope("selected",next);
-                    }}/>
-                  {item.name}{item.completed?" · 已完成":""}
-                </label>)}</div>
-              </details>)}
-              {groups.length===0&&<p>当前记录没有可识别的原始项目 ID，无法启动指定范围任务。</p>}
+      {(() => {
+        const settingRow=(name:string,label:string,description:string,control:ReactNode,stacked=false,field=true)=>
+          <div className={"sf-course-setting-row"+(stacked?" is-stacked":"")} key={name}>
+            <div className="sf-course-setting-copy">
+              {field?<label htmlFor={fieldId(name)}>{label}</label>:<strong>{label}</strong>}
+              <small>{description}</small>
+            </div>
+            <div className="sf-course-setting-control">{control}</div>
+          </div>;
+        const toggleRow=(name:string,label:string,description:string,checked:boolean,onChange:(value:boolean)=>void)=>
+          <div className="sf-course-setting-row" key={name}>
+            <div className="sf-course-setting-copy"><strong>{label}</strong><small>{description}</small></div>
+            <label className="sf-course-setting-toggle">
+              <input type="checkbox" checked={checked} disabled={!desktop||busy}
+                onChange={event=>onChange(event.currentTarget.checked)}/>
+              <span>{checked?"开启":"关闭"}</span>
+            </label>
+          </div>;
+        return <section className="sf-course-prototype-form sf-course-parameter-form sf-zhs-settings-panel" aria-label="知到 ZHS 本课参数">
+          <div className="sf-course-setting-heading">
+            <div className="sf-course-setting-copy">
+              <strong>ZHS 0.1.5 任务参数</strong>
+              <small>仅影响当前课程的本机执行配置；完成状态仍以平台服务器核验为准。</small>
+            </div>
+            <span className={"sf-course-readonly-status"+(loadState==="failed"?" is-warn":"")}>
+              {loadState==="ready"?"本机参数已加载":loadState==="loading"?"正在读取":"读取失败"}
+            </span>
+          </div>
+
+          <CourseParameterPresets
+            presets={[...zhsPresets,{id:"custom",label:"自定义",description:"当前执行参数与预设不同",disabled:true}]}
+            activeId={activePreset?.id??"custom"}
+            disabled={!desktop||busy||loadState!=="ready"||loadedFor!==courseId}
+            description="套用倍速与并发参数，保存后生效。"
+            onSelect={id=>{
+              const preset=zhsPresets.find(item=>item.id===id);
+              if(preset)setOptions(previous=>({...previous,...preset.values}));
+            }}/>
+
+          <>
+            <div>
+              <h4 className="sf-course-setting-section-title">执行参数</h4>
+              <div className="sf-course-setting-group">
+                <div className="sf-course-setting-row is-stacked">
+                  <div className="sf-course-setting-copy">
+                    <strong>同课最大并行</strong>
+                    <small>ZHS 队列并发槽位上限（1–3 路）</small>
+                  </div>
+                  <div className="sf-course-setting-segment" role="group" aria-label="同课最大并行">
+                    {[1,2,3].map(value=><button key={value} type="button"
+                      aria-pressed={(options.concurrency??2)===value} disabled={!desktop||busy||loadState!=="ready"}
+                      onClick={()=>update("concurrency",value)}>{value} 路</button>)}
+                  </div>
+                </div>
+                <div className="sf-course-setting-row is-stacked">
+                  <div className="sf-course-setting-copy">
+                    <strong>并发调度模式</strong>
+                    <small>{options.parallel_mode==="resources"
+                      ?"同一章节内多个独立资源可同时占用空闲槽位"
+                      :"不同章节各自占用运行路数，不足章节时不强行凑满"}</small>
+                  </div>
+                  <div className="sf-course-setting-segment" role="group" aria-label="并发调度模式">
+                    <button type="button" aria-pressed={(options.parallel_mode??"chapters")==="chapters"}
+                      disabled={!desktop||busy||loadState!=="ready"}
+                      onClick={()=>update("parallel_mode","chapters")}>跨章节并行</button>
+                    <button type="button" aria-pressed={options.parallel_mode==="resources"}
+                      disabled={!desktop||busy||loadState!=="ready"}
+                      onClick={()=>update("parallel_mode","resources")}>单章内并行</button>
+                  </div>
+                </div>
+                <div className="sf-course-setting-row">
+                  <div className="sf-course-setting-copy">
+                    <label htmlFor={fieldId("speed")}>请求倍速</label>
+                    <small>播放器默认请求的加速倍率（1–2×）</small>
+                  </div>
+                  <div className="sf-course-range-control">
+                    <input id={fieldId("speed")} className="sf-course-range" type="range" min={1} max={2} step={0.25}
+                      value={options.speed} disabled={!desktop||busy||loadState!=="ready"}
+                      onChange={event=>update("speed",Number(event.target.value))}/>
+                    <output htmlFor={fieldId("speed")}>{options.speed}×</output>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <details className="sf-course-setting-advanced">
+              <summary>并发运行说明</summary>
+              <p className="sf-course-setting-note">{options.parallel_mode==="resources"
+                ?"单章节内的多个视频、文章或 PPT 可以分别占用运行路数；全课程同时最多 1–3 项。优先分配到不同章节或知识点，降低重复资源和会话竞争风险。单项结束后自动补位，可单独停止，完成情况仍以服务器回读为准。"
+                :"原模式：不同章节最多并行 1–3 路，同一章节内部按原顺序执行。只有一个可执行章节时实际运行一项。可切换为单章节内多任务并行；完成情况仍以服务器回读为准。"}</p>
+            </details>
+            <div>
+              <h4 className="sf-course-setting-section-title">执行保护</h4>
+              <div className="sf-course-setting-group">
+                <div className="sf-course-setting-row">
+                  <div className="sf-course-setting-copy">
+                    <strong>跳过已完成</strong>
+                    <small>ZHS 0.1.5 原版自动启用，学序不会覆盖此行为。</small>
+                  </div>
+                  <label className="sf-course-setting-toggle">
+                    <input type="checkbox" checked readOnly disabled aria-label="跳过已完成（原版自动启用）"/>
+                    <span>原版自动启用</span>
+                  </label>
+                </div>
+                {toggleRow("stop-on-error","视频处理异常时停止任务","遇到视频处理异常时结束当前任务。",options.stop_on_error,value=>update("stop_on_error",value))}
+              </div>
+            </div>
+            <details className="sf-course-setting-advanced">
+              <summary>阈值与倍速说明</summary>
+              <p className="sf-course-setting-note">本课程默认继承 ZHS 原版对不同课程类型的执行阈值。自定义百分比只控制本地执行目标，不代表平台已经确认完成；平台仍返回未完成时，界面不会标为完成。阈值随课程独立保存。“跳过已完成”由 ZHS 0.1.5 原版自动执行；共享课上游倍速含 ±0.15× 波动，学序会降低传入基准值以遵守上限。</p>
+            </details>
+          </>
+
+          <details className="sf-course-setting-advanced">
+            <summary>课程范围与资源选择</summary>
+            <div className="sf-course-setting-advanced-content">
+            <div>
+              <h4 className="sf-course-setting-section-title">执行范围</h4>
+              <div className="sf-course-setting-group">
+                {courseType==="ai"&&settingRow("requirement-mode","AI 任务类型","仅选择必学、选学或两类资源。",
+                  <select id={fieldId("requirement-mode")} value={effectiveRequirementMode} disabled={!desktop||!courseId||busy}
+                    onChange={event=>updateRequirementMode(event.target.value as RequirementMode)}>
+                    <option value="required">仅必学</option>
+                    <option value="optional">仅选学</option>
+                    <option value="both">必学＋选学</option>
+                  </select>)}
+                {settingRow("resource-mode","本次选择的资源类型","选择本次任务处理的资源种类。",
+                  <select id={fieldId("resource-mode")} value={resourceMode} disabled={!desktop||!courseId||busy}
+                    onChange={event=>updateScope(scopeMode,selectedIds,event.target.value as ResourceMode)}>
+                    <option value="all">全部资源（原版处理顺序）</option>
+                    <option value="video">只选择视频 / 课程视频</option>
+                    {courseType==="ai"&&<option value="reading">只选择文章 / PPT（AI 课程）</option>}
+                  </select>)}
+                {settingRow("scope-mode","本次执行范围","选择整门课程或指定章节、视频和知识点。",
+                  <select id={fieldId("scope-mode")} value={scopeMode} disabled={!desktop||!courseId}
+                    onChange={event=>updateScope(event.target.value as ScopeMode,selectedIds)}>
+                    <option value="all">整门课程</option>
+                    <option value="selected">指定章节 / 视频 / 知识点</option>
+                  </select>)}
+              </div>
+            </div>
+            <p className="sf-course-setting-note">{courseType==="ai"
+              ?"仅必学不安排选学；仅选学不安排必学；必学＋选学按原版目录顺序安排未完成资源。未提供分类的资源在单独筛选时不会被猜测归类。切换后需保存参数。"
+              :"普通共享课没有对应的必学/选学资源分类，继续沿用原版共享课视频范围。"}</p>
+            <details className="sf-course-setting-advanced">
+              <summary>范围与续播说明</summary>
+              <p className="sf-course-setting-note">仅针对当前课程的真实资源选择类型，不更改 ZHS 原版的发送节奏。视频比例是单个片段位置，切换视频或知识点时可从 0 开始；课程总体进度以服务器核验为准。停止后再次启动会创建新的原版进程，不会续用已停止的进程。</p>
+            </details>
+            {scopeMode==="selected"&&<div className="sf-course-setting-group">
+              <div className="sf-course-setting-row is-stacked">
+                <div className="sf-course-setting-copy">
+                  <strong>指定资源范围</strong>
+                  <small>仅允许选择当前账号已核验的真实目录项目，最多 256 项。</small>
+                </div>
+                <div className="sf-course-setting-actions">
+                  <button className="secondary" type="button" disabled={!desktop}
+                    onClick={()=>void fetchDetail()}><RefreshCw size={14}/>刷新已核验目录</button>
+                  <span className="sf-course-readonly-status">{selectedIds.length} / 256 已选择</span>
+                </div>
+              </div>
+              {!detail?.verified||detail.stale?<p className="sf-course-setting-feedback is-warning">需要当前账号已核验的课程目录；请先同步服务器进度再选择。</p>:
+                <div className="sf-course-setting-checklist">
+                  {groups.map(([group,children])=><details key={group} className="sf-course-setting-advanced">
+                    <summary>{group} · {children.length} 项</summary>
+                    <div className="sf-course-setting-actions">
+                      <button className="secondary" type="button" disabled={!desktop||busy}
+                        onClick={()=>{
+                          const groupIds=children.filter(item=>!item.completed).map(item=>item.id);
+                          const all=groupIds.every(id=>selectedIds.includes(id));
+                          const next=all?selectedIds.filter(id=>!groupIds.includes(id)):
+                            [...new Set([...selectedIds,...groupIds])];
+                          if(next.length<=256)updateScope("selected",next);
+                          else setMessage("选择数量不得超过 256 项。");
+                        }}>切换本组未完成项目</button>
+                    </div>
+                    <div className="sf-course-setting-checklist">
+                      {children.map(item=><label className="sf-course-setting-check" key={item.id}>
+                        <input type="checkbox" checked={selectedIds.includes(item.id)} disabled={!desktop||busy}
+                          onChange={event=>{
+                            const next=event.currentTarget.checked?[...selectedIds,item.id]:selectedIds.filter(id=>id!==item.id);
+                            if(next.length<=256)updateScope("selected",next);
+                          }}/>
+                        <span>{item.name}{item.completed?" · 已完成":""}</span>
+                      </label>)}
+                    </div>
+                  </details>)}
+                  {groups.length===0&&<p className="sf-course-setting-feedback">当前记录没有可识别的原始项目 ID，无法启动指定范围任务。</p>}
+                </div>}
             </div>}
-        </div>}
-        </>}
-        {!valid&&<p className="sf-validation-error" role="alert">参数不在 ZHS 0.1.5 支持范围内。</p>}
-        {scopeMode==="selected"&&!ready&&<p className="sf-validation-error">指定范围须至少选择一项真实、当前可核验的项目。</p>}
-        {dirty&&<p className="sf-validation-error">有未保存的参数，保存后再启动任务。</p>}
-        {section==="advanced"&&<details className="sf-ykt-advanced-options" open><summary>心跳与进度说明</summary>
-          <p className="sf-ykt-advanced-note">原版 ZHS 负责心跳实现；学序仅限制运行范围和次数。
-          本地运行、任务退出、服务器已核验进度分别呈现，达到数量限制不代表课程完成。</p>
-        </details>}
-      </div>
-      {message&&<p className="legacy-state-note" role="status">{message}</p>}
-      </section>
+            </div>
+          </details>
+
+          <details className="sf-course-setting-advanced">
+            <summary>高级参数与播放器设置</summary>
+            <div className="sf-course-setting-advanced-content">
+            <details className="sf-course-setting-advanced">
+              <summary>高级运行限制</summary>
+              <div>
+                <h4 className="sf-course-setting-section-title">运行限制</h4>
+                <div className="sf-course-setting-group">
+                  {settingRow("speed-cap","实际倍速上限（1–2×）","限制传入原版播放器的最大倍速。",
+                    <input id={fieldId("speed-cap")} type="number" min={1} max={2} step={0.25} value={options.speed_cap}
+                      disabled={!desktop||busy} onChange={event=>update("speed_cap",Number(event.target.value))}/>)}
+                  {settingRow("max-videos","本次最多安排视频数","填写 0 表示不限制单轮排队数量。",
+                    <input id={fieldId("max-videos")} type="number" min={0} max={1000} step={1} value={options.max_videos}
+                      disabled={!desktop||busy} onChange={event=>update("max_videos",Number(event.target.value))}/>)}
+                  {settingRow("limit-minutes","单次任务时间限制（分钟）","填写 0 表示沿用原版时间限制。",
+                    <input id={fieldId("limit-minutes")} type="number" min={0} max={1440} step={1} value={options.limit_minutes}
+                      disabled={!desktop||busy} onChange={event=>update("limit_minutes",Number(event.target.value))}/>)}
+                  {settingRow("completion-threshold","当前课程执行完成阈值","自动继承原版不同课程类型的执行规则。",
+                    <select id={fieldId("completion-threshold")} value={options.completion_threshold===null?"auto":"custom"}
+                      disabled={!desktop||busy}
+                      onChange={event=>update("completion_threshold",event.target.value==="auto"?null:100)}>
+                      <option value="auto">自动（沿用原版课程类型规则）</option>
+                      <option value="custom">手动设置（仅当前课程）</option>
+                    </select>)}
+                  {options.completion_threshold!==null&&settingRow("completion-target","执行目标（1–100%）","仅控制当前课程的本地执行目标。",
+                    <input id={fieldId("completion-target")} type="number" min={1} max={100} step={1}
+                      value={options.completion_threshold} disabled={!desktop||busy}
+                      onChange={event=>update("completion_threshold",Number(event.target.value))}/>)}
+                </div>
+              </div>
+            </details>
+            <details className="sf-course-setting-advanced">
+              <summary>阈值与倍速说明</summary>
+              <p className="sf-course-setting-note">本课程默认继承 ZHS 原版对不同课程类型的执行阈值。自定义百分比只控制本地执行目标，不代表平台已经确认完成；平台仍返回未完成时，界面不会标为完成。阈值随课程独立保存。“跳过已完成”由 ZHS 0.1.5 原版自动执行；共享课上游倍速含 ±0.15× 波动，学序会降低传入基准值以遵守上限。</p>
+            </details>
+            <details className="sf-course-setting-advanced">
+              <summary>心跳与进度说明</summary>
+              <p className="sf-course-setting-note">原版 ZHS 负责心跳实现；学序仅限制运行范围和次数。本地运行、任务退出、服务器已核验进度分别呈现，达到数量限制不代表课程完成。</p>
+            </details>
+            </div>
+          </details>
+
+          {!valid&&<p className="sf-course-setting-feedback is-warning" role="alert">参数不在 ZHS 0.1.5 支持范围内。</p>}
+          {scopeMode==="selected"&&!ready&&<p className="sf-course-setting-feedback is-warning">指定范围须至少选择一项真实、当前可核验的项目。</p>}
+          {dirty&&<p className="sf-course-setting-feedback is-warning">有未保存的参数，保存后再启动任务。</p>}
+          {message&&<p className="sf-course-setting-feedback" role="status">{message}</p>}
+        </section>;
+      })()}
     </SettingsDialog>
   </div>;
 }

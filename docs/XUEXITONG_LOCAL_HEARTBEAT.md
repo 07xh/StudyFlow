@@ -112,7 +112,7 @@ enc  = md5(raw.encode()).hexdigest()
 ## 五、Sidecar 内执行链路
 
 ```text
-credentials.load()                    Windows Credential Manager / 环境变量
+credentials.load()                    Windows DPAPI 加密会话 / 环境变量（兼容来源）
         ↓
 adapter.list_video_tasks(course_key)  真实课程 → 章节 → 视频任务（现成实现，未改）
         ↓
@@ -218,7 +218,7 @@ python -m compileall -q src/studyflow/platforms/xuexitong tests/... — COMPILE_
 - 未对真实学习通账号发送任何心跳包，全部测试使用注入的假 session。
 - `isPassed` 的实际返回结构、`dtoken` 有效期、风控/验证码触发阈值需实机判定。
 - 完成态首包在目标课程上是否被服务端接受，需用真实课程章节验证。
-- Windows 打包后 Sidecar 路径、Credential Manager 读取、NSIS 安装与升级未做端到端测试。
+- Windows 打包后 Sidecar 路径、DPAPI 会话读取、NSIS 安装与升级未做端到端测试。
 - 知到、雨课堂功能回归未执行（本模块不改动其代码路径）。
 
 ---

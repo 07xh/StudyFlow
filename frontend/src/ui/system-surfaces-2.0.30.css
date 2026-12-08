@@ -1,0 +1,141 @@
+/* Reused 2.0.30 HTML appearance-preview geometry and system surface primitives. */
+.sf-theme-previews{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:min(276px,100%)}
+.sf-theme-card{border-radius:12px;padding:6px;border:1px solid var(--sf-border-strong);background:var(--sf-surface-2);transition:border-color 150ms var(--sf-ease),transform 130ms var(--sf-ease);text-align:center;min-width:0;color:var(--sf-ink);cursor:pointer}
+.sf-theme-card:hover{transform:translateY(-1px)}
+.sf-theme-card.is-active{border-color:var(--sf-accent);box-shadow:0 0 0 2.5px var(--sf-accent-soft);background:var(--sf-surface-1)}
+.sf-theme-card>span{display:block;font-size:13px;font-weight:500;margin-top:6px}
+.sf-theme-preview{height:46px;border-radius:8px;overflow:hidden;border:1px solid rgba(15,23,42,.08);position:relative}
+.sf-theme-preview.sf-preview-light{background:#EEF1F6}
+.sf-theme-preview.sf-preview-dark{background:#14161A}
+.sf-theme-preview .sf-preview-side{position:absolute;inset:0 auto 0 0;width:33.333%;background:#F7F9FC;border-right:1px solid rgba(15,23,42,.08)}
+.sf-theme-preview .sf-preview-accent{position:absolute;top:10px;right:8px;left:40%;height:8px;border-radius:999px;background:#007AFF}
+.sf-theme-preview .sf-preview-card{position:absolute;top:24px;right:8px;left:40%;height:12px;border-radius:4px;background:#fff}
+.sf-theme-preview.sf-preview-dark .sf-preview-side{background:#1C1E23;border-color:rgba(255,255,255,.08)}
+.sf-theme-preview.sf-preview-dark .sf-preview-accent{background:#0A84FF}
+.sf-theme-preview.sf-preview-dark .sf-preview-card{background:#262930}
+.sf-theme-preview.system{display:flex}
+.sf-theme-preview.system>div{position:relative;width:50%;height:100%}
+.sf-theme-preview.system .light{background:#EEF1F6}
+.sf-theme-preview.system .dark-preview{background:#14161A}
+.sf-theme-preview.system>div:before{content:"";position:absolute;top:10px;left:5px;right:5px;height:8px;border-radius:999px;background:#007AFF}
+.sf-theme-preview.system .dark-preview:before{background:#0A84FF}
+.sf-shell :is(.sf-appearance-2030,.sf-update-2030) .sf-settings-line{padding:14px 0;border:0;border-bottom:1px solid var(--sf-border);gap:12px;flex-wrap:wrap}
+.sf-shell :is(.sf-appearance-2030,.sf-update-2030) .sf-settings-line:last-child{border-bottom:0}
+.sf-shell .sf-system-records :is(.sf-log-list,.sf-history-list){padding:4px 14px;background:var(--sf-surface-1);border:1px solid var(--sf-border);border-radius:16px;box-shadow:var(--sf-shadow-card)}
+.sf-shell .sf-system-records :is(.sf-log-row,.sf-history-list article){padding:12px 0;border:0;border-bottom:1px solid var(--sf-border);border-radius:0;box-shadow:none;background:transparent}
+.sf-shell .sf-system-records :is(.sf-log-row,.sf-history-list article):last-child{border-bottom:0}
+.sf-shell .sf-system-records :is(.sf-log-row,.sf-history-list article):hover{background:var(--sf-surface-hover)}
+@media(prefers-reduced-motion:reduce){.sf-theme-card{transition:none!important}}
+
+/* 2.0.30 diagnostic status strip and inset event timeline. */
+.sf-shell .sf-diagnostic-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;overflow:hidden;background:var(--sf-border);margin:12px 0 18px}
+.sf-shell .sf-diagnostic-cell{display:flex;align-items:center;gap:10px;text-align:left;min-width:0;padding:14px 16px;border:0;border-radius:0;box-shadow:none;background:var(--sf-surface-1);color:var(--sf-ink);cursor:pointer}
+.sf-shell .sf-diagnostic-cell.is-selected{background:var(--sf-surface-2);box-shadow:inset 0 -2px var(--sf-accent)}
+.sf-shell .sf-diagnostic-cell:hover{background:var(--sf-surface-control)}
+.sf-diagnostic-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.sf-diagnostic-copy small{font-size:13px;color:var(--sf-ink-2);white-space:normal}
+.sf-diagnostic-copy strong{font-size:20px;font-weight:650;font-variant-numeric:tabular-nums}
+.sf-event-icon{display:grid;place-items:center;width:32px;height:32px;flex:none;border-radius:9px;background:var(--sf-surface-2);color:var(--sf-ink-2)}
+.sf-event-icon.ok{background:var(--sf-ok-soft);color:var(--sf-ok)}
+.sf-event-icon.warn{background:var(--sf-warn-soft);color:var(--sf-warn)}
+.sf-event-icon.accent{background:var(--sf-accent-soft);color:var(--sf-accent-text)}
+.sf-shell .sf-system-records .sf-log-main strong{font-size:14px;font-weight:600}
+.sf-shell .sf-system-records .sf-log-main>div span,.sf-shell .sf-system-records .sf-log-main p,.sf-shell .sf-system-records .sf-log-row time{font-size:13px;color:var(--sf-ink-2)}
+@media(max-width:1150px){.sf-shell .sf-diagnostic-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.sf-shell .sf-diagnostic-cell{padding:10px;gap:6px}.sf-event-icon{width:28px;height:28px}}
+
+/* Inset setting rows and colored square icons adapted from renderSettingsView. */
+.sf-setting-identity{display:flex;align-items:center;gap:12px;min-width:0;flex:1}
+.sf-setting-identity>div{min-width:0}
+.sf-setting-identity p{margin:3px 0 0;line-height:1.45;font-size:13px}
+.sf-setting-icon{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:8px;background:var(--sf-surface-2);color:var(--sf-ink-2)}
+.sf-setting-icon:is(.is-blue,.is-general){background:var(--sf-accent-soft);color:var(--sf-accent-text)}
+.sf-setting-icon:is(.is-teal,.is-developer){background:var(--sf-ok-soft);color:var(--sf-ok)}
+.sf-setting-icon:is(.is-indigo,.is-updates,.is-questionbank){background:var(--sf-accent-soft);color:var(--sf-accent-text)}
+.sf-shell .sf-appearance-2030 .sf-settings-line strong{font-size:14px;font-weight:550}
+.sf-shell .sf-appearance-2030 .sf-settings-line{padding:14px 0}
+.sf-shell .sf-appearance-2030 .sf-settings-line:first-of-type{padding-top:16px;padding-bottom:16px}
+.sf-shell .sf-appearance-2030 .sf-settings-line>.sf-setting-identity{flex:1 1 180px;min-width:min(100%,180px)}
+.sf-shell .sf-appearance-2030 .sf-settings-line .sf-theme-previews{flex:0 1 276px;min-width:min(100%,228px);max-width:100%;margin-left:auto}
+.sf-shell .sf-appearance-2030 .sf-theme-card{min-width:0;width:100%}
+.sf-shell .sf-appearance-2030 .sf-theme-card>span{white-space:nowrap;font-size:12px}
+
+/* Shared event row icon and typography from the prototype diagnostic timeline. */
+.sf-shell .sf-system-records .sf-history-list .sf-event-icon{display:grid;place-items:center;color:var(--sf-ink-2)}
+.sf-shell .sf-system-records .sf-history-list .sf-event-icon.ok{color:var(--sf-ok)}
+.sf-shell .sf-system-records .sf-history-list .sf-event-icon.warn{color:var(--sf-warn)}
+.sf-shell .sf-system-records .sf-history-list .sf-event-icon.accent{color:var(--sf-accent-text)}
+.sf-shell .sf-system-records .sf-history-list strong{font-size:14px;font-weight:600}
+.sf-shell .sf-system-records .sf-history-list p,.sf-shell .sf-system-records .sf-history-list time,.sf-shell .sf-system-records .sf-history-list article>div>span{font-size:13px;color:var(--sf-ink-2)}
+@media(max-width:800px){.sf-shell .sf-system-records .sf-history-list article>time{flex-basis:auto;max-width:100%}.sf-shell .sf-system-records .sf-history-list article>div{flex-basis:55%}}
+
+/* 2.0.30 Update panel: unified row alignment, Apple switch, and subtle link actions. */
+.sf-shell .sf-update-2030 .sf-update-header{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  padding-bottom:14px;border-bottom:1px solid var(--sf-border);
+}
+.sf-shell .sf-update-2030 .sf-update-heading{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.sf-shell .sf-update-2030 .sf-update-heading h3{margin:0;font-size:15px;font-weight:650;color:var(--sf-ink)}
+.sf-shell .sf-update-2030 .sf-update-platform-label{font-size:14px;font-weight:600;color:var(--sf-ink)}
+.sf-shell .sf-update-2030 .sf-update-version-pill{
+  display:inline-flex;align-items:center;padding:2px 8px;border:1px solid var(--sf-border);border-radius:999px;
+  background:var(--sf-surface-2);color:var(--sf-ink-2);font-size:11px;font-weight:550;font-variant-numeric:tabular-nums;
+}
+.sf-shell .sf-update-2030 .sf-update-primary-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.sf-shell .sf-update-2030 .sf-settings-line{align-items:center;justify-content:space-between}
+.sf-shell .sf-update-2030 .sf-update-final-row{border-bottom:0}
+.sf-shell .sf-update-2030 .sf-setting-identity label{display:block;font-size:14px;font-weight:550;color:var(--sf-ink);line-height:1.35;cursor:pointer}
+.sf-shell .sf-update-2030 .sf-update-select{
+  flex:0 0 auto;width:min(100%,260px);min-height:34px;height:34px;padding:0 12px;
+  border:1px solid var(--sf-border-strong);border-radius:10px;
+  background:var(--sf-surface-control);color:var(--sf-ink);font-size:13px;
+}
+.sf-shell .sf-update-2030 .sf-update-select:disabled{opacity:.65;cursor:not-allowed}
+.sf-shell .sf-update-2030 .sf-update-status{
+  margin:12px 0 0;padding:10px 12px;border:1px solid var(--sf-border);border-radius:10px;
+  background:var(--sf-surface-2);color:var(--sf-ink-2);font-size:12px;line-height:1.5;
+}
+.sf-shell .sf-update-2030 .sf-update-release-note{
+  margin-top:12px;padding:12px 14px;border:1px solid var(--sf-border);border-radius:12px;
+  background:var(--sf-surface-2);font-size:12px;color:var(--sf-ink-2);
+}
+.sf-shell .sf-update-2030 .sf-update-release-note strong{display:block;margin-bottom:6px;font-size:13px;color:var(--sf-ink)}
+.sf-shell .sf-update-2030 .sf-update-release-note p{margin:0;line-height:1.55}
+.sf-shell .sf-update-2030 .sf-update-footer{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;
+  margin-top:14px;padding-top:14px;border-top:1px solid var(--sf-border);
+}
+.sf-shell .sf-update-2030 .sf-update-footnote{margin:0;font-size:12px;line-height:1.5;color:var(--sf-ink-3)}
+.sf-shell .sf-update-2030 .sf-update-footer-links{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.sf-shell .sf-update-2030 .sf-update-link{
+  display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px;
+  border:1px solid transparent;border-radius:999px;
+  color:var(--sf-accent-text);text-decoration:none;font-size:12px;font-weight:500;
+  transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease);
+}
+.sf-shell .sf-update-2030 .sf-update-link:hover{background:var(--sf-accent-soft);border-color:color-mix(in srgb,var(--sf-accent) 22%,transparent)}
+.sf-shell .sf-update-2030 .sf-update-link:focus-visible{outline:2px solid var(--sf-accent);outline-offset:2px}
+@media(max-width:680px){
+  .sf-shell .sf-update-2030 .sf-update-select{width:100%}
+  .sf-shell .sf-update-2030 .sf-update-footer{align-items:flex-start;flex-direction:column}
+}
+
+/* 2.0.30 Runtime guardrails panel: concise rows and aligned footer actions. */
+.sf-shell .sf-guardrails-2030 .sf-guardrails-header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding-bottom:14px;border-bottom:1px solid var(--sf-border);
+}
+.sf-shell .sf-guardrails-2030 .sf-guardrails-header h3{margin:0;font-size:15px;font-weight:650;color:var(--sf-ink)}
+.sf-shell .sf-guardrails-2030 .sf-guardrails-badge{
+  padding:2px 8px;border:1px solid var(--sf-border);border-radius:999px;
+  background:var(--sf-surface-2);color:var(--sf-ink-3);font-size:11px;font-weight:550;
+}
+.sf-shell .sf-guardrails-2030 .sf-settings-line{
+  padding:14px 0;border:0;border-bottom:1px solid var(--sf-border);gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;
+}
+.sf-shell .sf-guardrails-2030 .sf-guardrails-final-row{border-bottom:0}
+.sf-shell .sf-guardrails-2030 .sf-setting-identity strong{font-size:14px;font-weight:550;color:var(--sf-ink)}
+.sf-shell .sf-guardrails-2030 .sf-guardrails-footer{
+  display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+  margin-top:6px;padding-top:14px;border-top:1px solid var(--sf-border);
+}

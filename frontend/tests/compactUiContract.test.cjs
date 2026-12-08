@@ -34,12 +34,14 @@ test("chapter records preserve verification detail without stacking permanent no
   assert.match(ykt,/尚无服务器确认记录/);
 });
 
-test("search UX and matching remain unchanged by text cleanup",()=>{
+test("course chapter search is persistent and preserves case-insensitive matching",()=>{
   const courses=read("ui/PlatformCourseList.tsx");
   const toolbar=read("ui/CourseRecordViews.tsx");
   assert.match(courses,/course\.title\.toLocaleLowerCase\(\)\.includes\(search\)/);
   assert.match(courses,/course\.course_id\.toLocaleLowerCase\(\)\.includes\(search\)/);
-  assert.match(toolbar,/onClick=\{toggleSearch\}/);
+  assert.match(toolbar,/aria-label="筛选章节与学习内容"/);
+  assert.match(toolbar,/placeholder="筛选章节…"/);
   assert.match(toolbar,/onChange=\{event=>onSearch\(event.target.value\)\}/);
-  assert.match(toolbar,/onClick=\{\(\)=>onSearch\(""\)\}/);
+  assert.match(toolbar,/onKeyDown=\{event=>\{if\(event.key==="Escape"\)/);
+  assert.ok(toolbar.includes('onClick={()=>onSearch("")'));
 });

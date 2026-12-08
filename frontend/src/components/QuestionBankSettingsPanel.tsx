@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState,type MouseEvent} from "react";
 import {invoke} from "@tauri-apps/api/core";
-import {ChevronRight,ExternalLink,Plus,RefreshCw} from "lucide-react";
+import {BookOpen,ChevronRight,ExternalLink,Plus,RefreshCw,ShieldCheck} from "lucide-react";
 import {
   friendlyBridgeError,questionBankCheckToken,questionBankImportTokens,questionBankList,
   questionBankRemoveToken,questionBankSelectToken,questionBankSetRotation,
@@ -43,6 +43,7 @@ function dateLabel(value?:string|null){
 export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;dark?:boolean}){
   const [state,setState]=useState<QuestionBankState>({providers:[],tokens:[]});
   const [selectedId,setSelectedId]=useState<string|null>(null);
+  const [dialogMode,setDialogMode]=useState<"manage"|"add">("manage");
   const [tokenLines,setTokenLines]=useState("");
   const [loading,setLoading]=useState(true);
   const [refreshing,setRefreshing]=useState(false);
@@ -196,6 +197,7 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
       setState(next);setTokenLines("");
       if((next.added??0)>0)announceLocalChange();
       setNotice("已导入 "+(next.added??0)+" 条，跳过重复 "+(next.skipped??0)+" 条。");
+      if(dialogMode==="add"){setSelectedId(null);setDialogMode("manage");}
     }catch(cause){setError(friendlyBridgeError(cause));}
     finally{setBusy(false);}
   }
@@ -236,14 +238,38 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
     });
   }
   function openProvider(id:string){
-    setSelectedId(id);setTokenLines("");setError("");setNotice("");
+    setDialogMode("manage");setSelectedId(id);setTokenLines("");setError("");setNotice("");
+  }
+  function openAddToken(){
+    const first=state.providers[0];
+    if(!first)return;
+    setDialogMode("add");setSelectedId(first.id);setTokenLines("");setError("");setNotice("");
   }
 
-  if(!desktop)return <section className="sf-qb-hub"><p>题库中心仅在 Windows EXE 中可用。</p></section>;
+  if(!desktop)return <section className="sf-qb-hub sf-qb-unavailable" aria-label="题库中心">
+    <div className="sf-qb-hub-top">
+      <div className="sf-qb-hub-title">
+        <div><strong>题库来源与本机 Token</strong><p>统一管理多个来源，供知到及已接入平台调用；凭据仅在本机加密保存。</p></div>
+        <span className="sf-qb-security"><ShieldCheck size={14}/>Windows DPAPI 本机加密</span>
+      </div>
+    </div>
+    <div className="sf-qb-unavailable-card" role="status">
+      <span className="sf-qb-unavailable-icon"><BookOpen size={22} aria-hidden="true"/></span>
+      <div className="sf-qb-unavailable-copy">
+        <strong>题库中心仅在 Windows EXE 中可用。</strong>
+        <p>浏览器预览无法读取本机加密凭据与 Token 余额。请在 Windows 桌面版中打开题库中心。</p>
+      </div>
+    </div>
+  </section>;
   return <section className="sf-qb-hub" aria-label="题库中心">
     <div className="sf-qb-hub-top">
-      <div><strong>共享题库</strong><p>统一管理多个来源，供知到及后续接入的学习平台调用。</p></div>
+      <div className="sf-qb-hub-title">
+        <div><strong>题库来源与本机 Token</strong><p>统一管理多个来源，供知到及已接入平台调用；凭据仅在本机加密保存。</p></div>
+        <span className="sf-qb-security"><ShieldCheck size={14}/>Windows DPAPI 本机加密</span>
+      </div>
       <div className="sf-qb-hub-actions">
+        <button type="button" className="primary" disabled={busy||loading||refreshing||state.providers.length===0}
+          onClick={openAddToken}><Plus size={14}/>添加题库 Token</button>
         <button type="button" className="secondary" disabled={busy||refreshing}
           onClick={()=>void refreshList()}><RefreshCw size={14}/>{refreshing?"刷新中…":"刷新列表"}</button>
         <button type="button" className="secondary" disabled={busy||loading||refreshing||eligible.length===0}
@@ -253,7 +279,6 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
       </div>
     </div>
     <div className="sf-qb-overview" aria-label="全部题库汇总">
-      <div><span>题库来源</span><strong>{state.providers.length}</strong></div>
       <div><span>已保存 Token</span><strong>{allStats.tokens}</strong></div>
       <div><span>已识别可用</span><strong>{allStats.valid}<small> / {allStats.tokens}</small></strong></div>
       <div><span>已知剩余总量</span><strong>{globalQuota}</strong>
@@ -265,9 +290,13 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
       <progress max={job.total} value={job.done}/>
     </div>}
     {loading&&<p className="sf-qb-hub-note">正在读取本机题库配置…</p>}
+    <div className="sf-qb-provider-heading">
+      <strong>已添加题库来源</strong><span>{state.providers.length} 个来源</span>
+    </div>
     <div className="sf-qb-provider-list" aria-label="已接入题库">
       {state.providers.map(provider=>{
-        const stats=summarize(state.tokens.filter(t=>t.provider_id===provider.id));
+        const providerTokens=state.tokens.filter(t=>t.provider_id===provider.id);
+        const stats=summarize(providerTokens);
         return <article className="sf-qb-provider" key={provider.id}>
           <div className="sf-qb-provider-main">
             <div className="sf-qb-provider-name"><strong>{provider.name}</strong>
@@ -282,17 +311,50 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
           </div>
           <button className="secondary sf-qb-manage" type="button" disabled={busy||loading||refreshing}
             onClick={()=>openProvider(provider.id)}>管理 <ChevronRight size={15}/></button>
+          <div className="sf-qb-provider-token-list">
+            {providerTokens.map(token=><div className="sf-qb-inline-token-row" key={token.id}>
+              <div className="sf-qb-inline-token-info">
+                <div className="sf-qb-inline-token-title">
+                  <strong>{token.label}</strong>
+                  <span className={"sf-qb-token-role"+(token.active?" is-active":"")}>{token.active?"默认":"备用"}</span>
+                </div>
+                <span>{statusLabel(token)} · 最近检测 {dateLabel(token.checked_at)||"尚未检测"}</span>
+                <small>{token.balance_at?"余量更新："+dateLabel(token.balance_at):"余量尚未更新"}</small>
+              </div>
+              <div className="sf-qb-inline-token-side">
+                <strong>剩余 {typeof token.remaining==="number"&&token.validity!=="invalid"
+                  ?token.remaining+" "+(provider.quota_unit||"次"):"未知"}</strong>
+                <div className="sf-qb-token-actions">
+                  {provider.supports_check!==false&&<button className="secondary" type="button" disabled={busy||loading||refreshing}
+                    onClick={()=>void checkOne(token.id)}>{checkingId===token.id?"检测中…":"检测"}</button>}
+                  <button className="secondary" type="button" disabled={busy||loading||refreshing||token.active}
+                    onClick={()=>void selectToken(token.id)}>{token.active?"默认":"设默认"}</button>
+                  <button className="secondary" type="button" disabled={busy||loading||refreshing}
+                    aria-label={"删除 Token "+token.label} onClick={()=>void removeToken(token.id)}>删除</button>
+                </div>
+              </div>
+            </div>)}
+            {providerTokens.length===0&&<p className="sf-qb-empty-token">暂无 Token。使用上方「添加题库 Token」添加。</p>}
+          </div>
         </article>;
       })}
     </div>
-    {state.providers.length===0&&!loading&&<p className="sf-qb-hub-note">还没有接入题库适配器。添加新的来源后会自动出现在这里。</p>}
+    {state.providers.length===0&&!loading&&<p className="sf-qb-hub-note">当前没有可用的题库来源适配器。</p>}
     {error&&<p className="sf-qb-error" role="alert">{error}</p>}
     {notice&&<p className="sf-qb-hub-note" role="status">{notice}</p>}
     <p className="sf-qb-hub-note">“检测全部”只验证状态；“检测并更新余量”可能因题库规则消耗查询额度，不会定时自动执行。</p>
 
-    <SettingsDialog open={Boolean(selected)} dark={dark} kicker="题库中心 · 来源管理"
-      title={selected?.name||"题库管理"} onClose={()=>{setSelectedId(null);setTokenLines("");}}>
+    <SettingsDialog open={Boolean(selected)} dark={dark}
+      kicker={dialogMode==="add"?"题库中心 · 新增凭据":"题库中心 · 来源管理"}
+      title={dialogMode==="add"?"添加题库 Token":selected?.name||"题库管理"}
+      onClose={()=>{setSelectedId(null);setTokenLines("");setDialogMode("manage");}}>
       {selected&&<div className="sf-qb-details">
+        {dialogMode==="add"&&state.providers.length>1&&<label className="sf-qb-add-provider">题库来源
+          <select value={selectedId??""} disabled={busy||loading||refreshing}
+            onChange={event=>setSelectedId(event.target.value)}>
+            {state.providers.map(provider=><option key={provider.id} value={provider.id}>{provider.name}</option>)}
+          </select>
+        </label>}
         <div className="sf-qb-detail-summary">
           <span>Token {selectedStats.tokens}</span><span>已识别可用 {selectedStats.valid}</span>
           <span>已知余额 {quotaLabel(selectedStats,selected.quota_unit||"次")}</span>
@@ -300,7 +362,7 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
             onClick={event=>openHomepage(event,selected.homepage||"")}><ExternalLink size={13}/>访问题库官网</a>}
         </div>
         {error&&<p role="alert" className="sf-qb-error">{error}</p>}
-        <div className="sf-qb-detail-toolbar">
+        {dialogMode==="manage"&&<div className="sf-qb-detail-toolbar">
           <label>Token 使用策略
             <select value={rotation} disabled={busy||loading||refreshing}
               onChange={event=>void setRotation(event.target.value as "fixed"|"round_robin")}>
@@ -308,8 +370,8 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
               <option value="fixed">固定默认</option>
             </select>
           </label>
-        </div>
-        <div className="sf-qb-token-rows">
+        </div>}
+        {dialogMode==="manage"&&<div className="sf-qb-token-rows">
           {selectedTokens.length===0&&<p className="sf-qb-hub-note">尚无 Token。可在下方一次粘贴多条。</p>}
           {selectedTokens.map(token=><div className="sf-qb-token-row" key={token.id}>
             <div className="sf-qb-token-info">
@@ -328,16 +390,16 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
                 aria-label={"删除 Token "+token.label} onClick={()=>void removeToken(token.id)}>删除</button>
             </div>
           </div>)}
-        </div>
+        </div>}
         <div className="sf-qb-import">
-          <div><strong><Plus size={14}/>批量导入 Token</strong>
+          <div><strong><Plus size={14}/>{dialogMode==="add"?"添加题库 Token":"批量导入 Token"}</strong>
             <p>一行一条，自动去重并加密保存；不会显示原文。</p></div>
           <textarea rows={4} maxLength={65000} autoComplete="off" spellCheck={false}
             className="sf-qb-secret-lines" value={tokenLines} disabled={busy||loading||refreshing}
             placeholder={"第 1 条 Token\n第 2 条 Token\n第 3 条 Token"}
             onChange={event=>setTokenLines(event.target.value)}/>
           <button type="button" disabled={busy||loading||refreshing||!tokenLines.trim()} onClick={()=>void importBatch()}>
-            批量导入并加密保存
+            {dialogMode==="add"?"添加并加密保存":"批量导入并加密保存"}
           </button>
         </div>
       </div>}

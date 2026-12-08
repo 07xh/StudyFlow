@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from "react";
+import {ShieldCheck} from "lucide-react";
 import type {Course} from "../types";
 import {request,friendlyBridgeError,type UCampusUnit,type UCampusSocketDiagnostic,type UCampusVerifiedProgress,type UCampusMonitorStatus} from "../bridge";
 import "./XuexitongHeartbeatPanel.css";
@@ -124,9 +125,18 @@ export function UCampusProgressVerifyPanel({course,desktop}:{course:Course;deskt
     finally{setSocketBusy(false);}
   }
 
-  return <section className="sf-platform-settings-view sf-xxt-runtime" aria-label="U校园服务器只读核验">
-    <div className="sf-xxt-section-heading">服务器进度核验 <span>只读 · 不发送学习事件</span></div>
-    <p className="sf-muted">读取当前课程真实单元的服务器通过状态；核验结果与本地模拟事件无关，也不证明进度变化的原因。</p>
+  return <section className="sf-platform-settings-view sf-xxt-runtime sf-execution-panel" aria-label="U校园服务器只读核验">
+    <header className="sf-execution-header">
+      <div className="sf-execution-title">
+        <span className="sf-execution-mark" aria-hidden="true"><ShieldCheck size={16}/></span>
+        <div className="sf-execution-title-copy">
+          <h3>U校园服务器核验</h3>
+          <p>只读读取服务器进度，不发送学习事件</p>
+        </div>
+      </div>
+      <span className="sf-execution-status"><span className="sf-execution-status-dot" aria-hidden="true"/>只读模式</span>
+    </header>
+    <p className="sf-execution-notice">读取当前课程真实单元的服务器通过状态；核验结果与本地模拟事件无关，也不证明进度变化的原因。</p>
     <div className="sf-settings-row">
       <label>课程单元
         <select value={unitId} disabled={!desktop||unitsBusy}
@@ -139,7 +149,7 @@ export function UCampusProgressVerifyPanel({course,desktop}:{course:Course;deskt
           {units.map(unit=><option key={unit.id} value={unit.id}>{unit.title||unit.id}</option>)}
         </select>
       </label>
-      <button type="button" className="secondary"
+      <button type="button" className="sf-btn-ghost sf-execution-button"
         disabled={!desktop||unitsBusy||serverBusy||!unitId}
         onClick={()=>void verifyServer()}>
         {serverBusy?"正在核验服务器进度…":"核验服务器进度"}
@@ -148,13 +158,13 @@ export function UCampusProgressVerifyPanel({course,desktop}:{course:Course;deskt
     <div className="sf-xxt-evidence-note">
       <strong>重启后续核验（只读）</strong>
       <p className="sf-muted">启用后仅保存当前课程、单元和匿名会话标记。学序重新打开后自动恢复服务器进度查询；不会恢复或补发本地模拟心跳，也不等同于 Windows 开机自启动。</p>
-      <div className="actions">
-        <button type="button" className="secondary"
+      <div className="sf-execution-actions">
+        <button type="button" className="sf-btn-ghost sf-execution-button"
           disabled={!desktop||monitorBusy||!unitId}
           onClick={()=>void toggleMonitor()}>
           {monitorBusy?"正在更新…":monitor?.enabled&&monitor.course_id===courseId&&monitor.unit_id===unitId?"停止自动核验":monitor?.enabled?"切换核验到当前单元":"启用重启后自动核验"}
         </button>
-        <button type="button" className="secondary" disabled={!desktop||monitorBusy}
+        <button type="button" className="sf-btn-ghost sf-execution-button" disabled={!desktop||monitorBusy}
           onClick={refreshMonitorStatus}>
           查看恢复状态
         </button>
@@ -199,7 +209,7 @@ export function UCampusProgressVerifyPanel({course,desktop}:{course:Course;deskt
     <details className="sf-xxt-evidence-note">
       <summary>旧版连接诊断（不提交学习事件）</summary>
       <p className="sf-muted">只检测旧版 Socket.IO 认证与连接，不代表 U校园5.0 的进度协议兼容或学习完成。</p>
-      <button type="button" className="secondary" disabled={!desktop||socketBusy}
+      <button type="button" className="sf-btn-ghost sf-execution-button" disabled={!desktop||socketBusy}
         onClick={()=>void diagnoseSocket()}>
         {socketBusy?"正在检查旧版连接…":"检测旧版 WebSocket 连接"}
       </button>

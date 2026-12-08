@@ -1,35 +1,45 @@
-import {BookOpen,ChevronRight} from "lucide-react";
+import {ChevronRight,Star} from "lucide-react";
 import type {Course} from "../types";
 import {presentCourse,courseMetric,type YuketangVideoSummary} from "../presentation";
-import {platformInfo} from "./registry";
 
-/** Progress is never displayed without server_verified evidence and timestamp. */
-export function CourseCard({course,onInspect,yuketangSummary}:{course:Course;onInspect:(item:Course)=>void;yuketangSummary?:YuketangVideoSummary}){
-  const definition=platformInfo(course.platform);
+export function CourseCard({course,onInspect,yuketangSummary,selected=false,running=false,favorite=false,onToggleFavorite}:{
+  course:Course;onInspect:(item:Course)=>void;yuketangSummary?:YuketangVideoSummary;
+  selected?:boolean;running?:boolean;favorite?:boolean;onToggleFavorite?:(course:Course)=>void
+}){
   const progress=presentCourse(course,yuketangSummary);
   const metric=courseMetric(course,yuketangSummary);
-  return <article className="course-card sf-course-card">
-    <div className="sf-course-head">
-      <div className={"sf-course-icon sf-provider-"+(definition?.color??"neutral")}><BookOpen size={19}/></div>
-      <span className="course-provider">{definition?.name??course.platform}</span>
-    </div>
-    <strong title={course.title}>{course.title}</strong>
-    <small>{course.course_type==="ai"?"智慧课程":course.course_type==="shared"?"共享课程":"课程"}</small>
-    <div className="sf-course-evidence">{progress.label} · {progress.detail}</div>
-    <div className="sf-progress-area">
-      <div className="sf-progress-label">
-        <span>{metric.label}</span>
-        <span>{progress.percent===null?progress.label:progress.percent.toFixed(1)+"%"}</span>
-      </div>
-      {progress.percent!==null
-        ?<div className="sf-progress" role="progressbar" aria-label={"服务器已核验 · "+metric.label}
-          aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent}>
-          <div style={{width:progress.percent+"%"}}/>
-        </div>
-        :null}
-    </div>
-    <button className="secondary sf-course-details" type="button" onClick={()=>onInspect(course)}>
-      课程详情 <ChevronRight size={15}/>
+  const verified=progress.percent!==null;
+  const progressWidth=progress.percent===null?null:Math.max(0, Math.min(100, progress.percent));
+  const tone=running?"running":course.stale?"stale":verified&&progress.percent===100?"done":verified?"verified":"unknown";
+  const percentLabel=progress.percent===null?null:(progress.percent===100?"100%":(Math.floor(progress.percent*10)/10).toFixed(1)+"%");
+  const courseTypeLabel=course.course_type==="ai"?"智慧课程":course.course_type==="shared"?"共享课程":null;
+  const statusLabel=running?"正在运行":verified?metric.label:progress.label;
+  return <div className={"sf-row sf-master-course-row"+(selected?" is-selected":"")+(running?" is-running":"")}>
+    <button type="button" className="sf-master-course-select"
+      aria-pressed={selected} aria-label={"打开课程 "+course.title+(running?"，正在运行":"")}
+      onClick={()=>onInspect(course)} title={course.title+(running?" · 正在运行":"")}>
+      <span className={"sf-master-course-status-dot is-"+tone} aria-hidden="true"/>
+      <span className="sf-master-course-copy">
+        <strong className="sf-master-course-title-row">{course.title}</strong>
+        <span className="sf-master-course-meta" title={progress.detail}>
+          {courseTypeLabel&&<small className="sf-master-course-type">{courseTypeLabel}</small>}
+          <small className="sf-master-course-status">{statusLabel}</small>
+        </span>
+        {progressWidth!==null&&<span className="sf-master-course-progress-row">
+          <span className="sf-master-course-progress" aria-hidden="true">
+            <span className={"sf-master-course-progress-fill"+(progressWidth===100?" is-complete":"")}
+              style={{width:progressWidth+"%"}}/>
+          </span>
+          {percentLabel&&<small className="sf-master-course-percent">{percentLabel}</small>}
+        </span>}
+      </span>
+      <ChevronRight size={14} aria-hidden="true"/>
     </button>
-  </article>;
+    {onToggleFavorite&&<button type="button" className={"sf-master-course-favorite"+(favorite?" is-favorite":"")}
+      aria-label={favorite?"取消收藏课程 "+course.title:"收藏课程 "+course.title}
+      aria-pressed={favorite} title={favorite?"取消收藏":"收藏课程"}
+      onClick={()=>onToggleFavorite(course)}>
+      <Star size={14} fill={favorite?"currentColor":"none"} aria-hidden="true"/>
+    </button>}
+  </div>;
 }

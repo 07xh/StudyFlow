@@ -15,20 +15,22 @@ test("all Zhidao mastery operations use persistent sidecar, preserving backgroun
   assert.match(rust.slice(j,j+1050),/QrBridgeWorker::start/);
 });
 
-test("full-auto mastery launcher is visible in Zhidao course toolbar without expanding hidden section",()=>{
+test("AI mastery tab mounts the existing panels in one two-column workspace",()=>{
   const app=repo("frontend/src/App.tsx");
   const workspace=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
-  assert.match(workspace,/sf-course-top-actions[\s\S]*sf-course-mastery-action/);
-  assert.match(workspace,/全自动掌握度/);
-  assert.match(workspace,/setMasteryDialogCourseKey\(course\.course_id\)/);
-  assert.match(workspace,/<MasteryAutoPanel/);
-  assert.match(workspace,/open=\{masteryDialogCourseKey===course\.course_id\}/);
-  assert.doesNotMatch(workspace,/\{course\.platform==="zhidao"&&<MasteryAutoPanel/,
-    "auto worker must be opened from one dialog, not duplicated in hidden manual folds");
+  assert.match(workspace,/sf-zhidao-mode-switch/);
+  assert.match(workspace,/setZhidaoWorkspaceMode\("mastery"\)/);
+  assert.match(workspace,/sf-mastery-workspace-layout/);
+  assert.match(workspace,/<MasteryPanel/);
+  assert.equal((workspace.match(/<MasteryAutoPanel\b/g)||[]).length,1);
+  assert.doesNotMatch(workspace,/masteryDialogCourseKey|sf-course-mastery-action/);
 });
 
-test("unsupported course types display a clear message, not a dead Start button",()=>{
+test("shared courses display an explicit unavailable state rather than a dead start action",()=>{
   const app=repo("frontend/src/App.tsx");
-  assert.match(app,/course\.course_type==="ai"[\s\S]*<MasteryAutoPanel/);
-  assert.match(app,/当前课程不能启动 AI 掌握度自动练习/);
+  const workspace=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
+  assert.match(workspace,/course\.course_type==="ai"\s*\?/);
+  assert.match(workspace,/当前课程没有 AI 掌握度练习/);
+  assert.match(workspace,/当前课程类型为共享课/);
+  assert.doesNotMatch(workspace,/配置并启动全自动/);
 });

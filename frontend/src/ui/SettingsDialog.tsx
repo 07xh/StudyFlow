@@ -4,10 +4,10 @@ import {X} from "lucide-react";
 import {activateDialog,trapDialogTab} from "./modalInteraction";
 import "./settingsDialog.css";
 
-/** LightC-style second-level page; does not navigate away from the current workspace. */
-export function SettingsDialog({open,dark,title,onClose,children,kicker="设置",compact=false,navigation,contentKey,footer,wide=false}:{
+/** Secondary settings dialog; does not navigate away from the current workspace. */
+export function SettingsDialog({open,dark,title,onClose,children,kicker="设置",compact=false,navigation,contentKey,footer,wide=false,drawer=false}:{
   open:boolean;dark:boolean;title:string;onClose:()=>void;children:ReactNode;
-  kicker?:string;compact?:boolean;wide?:boolean;navigation?:ReactNode;contentKey?:string;footer?:ReactNode;
+  kicker?:string;compact?:boolean;wide?:boolean;drawer?:boolean;navigation?:ReactNode;contentKey?:string;footer?:ReactNode;
 }){
   const titleId=useId();
   const panel=useRef<HTMLElement>(null),closeButton=useRef<HTMLButtonElement>(null);
@@ -25,14 +25,14 @@ export function SettingsDialog({open,dark,title,onClose,children,kicker="设置"
     trapDialogTab(event,panel.current);
   }
   return createPortal(
-    <div className={"app sf-shell sf-settings-overlay"+(dark?" dark":"")}
-      data-theme={dark?"dark":"light"}>
-      <section className={"sf-settings-modal"+(compact?" sf-settings-modal--compact":"")+(wide?" sf-settings-modal--wide":"")} ref={panel} role="dialog" aria-modal="true"
+    <div className={"app sf-shell sf-settings-overlay"+(drawer?" sf-course-settings-overlay":"")+(dark?" dark":"")}
+      data-theme={dark?"dark":"light"} onClick={event=>{if(drawer&&event.target===event.currentTarget)onClose();}}>
+      <section className={"sf-settings-modal"+(compact?" sf-settings-modal--compact":"")+(wide?" sf-settings-modal--wide":"")+(drawer?" sf-course-settings-drawer":"")} ref={panel} role="dialog" aria-modal="true"
         aria-labelledby={titleId} tabIndex={-1} onKeyDown={handleKeys}>
         <header className="sf-settings-modal-heading">
           <div><span className="sf-settings-modal-kicker">{kicker}</span><h2 id={titleId}>{title}</h2></div>
           <button ref={closeButton} type="button" className="sf-settings-modal-close"
-            aria-label="关闭设置面板" onClick={onClose}><X size={18}/></button>
+            aria-label={drawer?"关闭参数抽屉":"关闭设置面板"} onClick={onClose}><X size={drawer?16:18}/></button>
         </header>
         {navigation&&<div className="sf-settings-modal-navigation">{navigation}</div>}
         <div className="sf-settings-modal-body" ref={body}>{children}</div>

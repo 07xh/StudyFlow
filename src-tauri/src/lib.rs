@@ -280,7 +280,7 @@ fn validate(request: &serde_json::Value) -> Result<(), String> {
                 })
             })
             => Ok(()),
-        "ping" | "platform.status" | "yuketang.clear" | "updates.settings.get" | "updates.latest"
+        "ping" | "platform.status" | "yuketang.clear" | "updates.settings.get" | "updates.latest" | "updates.sources"
         | "zhidao.qr.start" | "zhidao.qr.status" | "zhidao.qr.cancel"
         | "zhidao.progress.sync"
         | "zhidao.diagnose" | "zhidao.session.clear" | "zhidao.cache.clear"
@@ -773,7 +773,7 @@ async fn ucampus_login_window_import(app: tauri::AppHandle, mode: Option<String>
             "UCAMPUS_LOGIN_COOKIE_MISSING" }.to_string())
     }).await.map_err(|_| "UCAMPUS_LOGIN_COOKIE_UNAVAILABLE".to_string())??;
     // No JWT/Cookie is sent to the frontend. It is forwarded solely to the
-    // already validated local sidecar which persists into Credential Manager.
+    // already validated local sidecar which persists the session using current-user DPAPI.
     let request = serde_json::json!({
         "id": uuid::Uuid::new_v4().to_string(), "version": 1,
         "operation": "ucampus.session.configure",
@@ -1090,6 +1090,14 @@ pub fn run() {
 mod ipc_validation_tests {
     use super::{parse_jsonl_reply, validate, studyflow_release_url, studyflow_source_url, ucampus_official_url};
     use serde_json::json;
+
+    #[test]
+    fn update_source_status_requires_valid_envelope() {
+        assert!(validate(&serde_json::json!({"id":"sources","version":1,"operation":"updates.sources"})).is_ok());
+        assert!(validate(&serde_json::json!({"id":"","version":1,"operation":"updates.sources"})).is_err());
+        assert!(validate(&serde_json::json!({"id":"sources","version":2,"operation":"updates.sources"})).is_err());
+        assert!(validate(&serde_json::json!({"id":"sources","version":1,"operation":"updates.sources.write"})).is_err());
+    }
 
     #[test]
     fn official_release_navigation_only_accepts_version_tags() {

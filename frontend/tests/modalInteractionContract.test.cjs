@@ -33,29 +33,37 @@ test("nested confirmation can close without unlocking the parent settings",()=>{
  assert.equal(a(),true);
  assert.equal(document.body.style.overflow,"auto");
 });
-test("settings and confirmation dialogs share focus and scroll handling",()=>{
- for(const name of ["SettingsDialog","GlobalSettingsModal","ConfirmDialog"]){
+test("confirmation and system settings keep their own navigation while platform settings route is retired",()=>{
+ for(const name of ["SettingsDialog","ConfirmDialog"]){
   const source=read("ui/"+name+".tsx");
   assert.match(source,/activateDialog\(\(\)=>/);
   assert.match(source,/trapDialogTab\(event,/);
   assert.match(source,/tabIndex=\{-1\}/);
  }
  assert.doesNotMatch(read("ui/SettingsDialog.tsx"),/onMouseDown=\{handleBackdrop\}/);
- assert.doesNotMatch(read("ui/GlobalSettingsModal.tsx"),/onMouseDown=\{backdrop\}/);
+ const systemSettings=read("ui/SystemSettingsView.tsx");
+ assert.match(systemSettings,/aria-label="系统设置分类"/);
+ assert.doesNotMatch(systemSettings,/aria-modal|createPortal|activateDialog|trapDialogTab/);
+ const app=read("App.tsx"),shell=read("ui/AppShell.tsx");
+ assert.doesNotMatch(app,/platform-settings|renderPlatformSettings|sf-platform-settings-page/);
+ assert.doesNotMatch(shell,/platform-settings/);
+ assert.match(app,/page==="settings"&&<SystemSettingsView/);
+ assert.doesNotMatch(app,/GlobalSettingsModal/);
+ assert.equal(fs.existsSync(path.join(__dirname,"../src/ui/GlobalSettingsModal.tsx")),false);
+ assert.equal(fs.existsSync(path.join(__dirname,"../src/ui/globalSettings.css")),false);
 });
-test("draft changes require explicit discard and saving blocks settings navigation",()=>{
+test("course parameter drawers own edits without a global platform-settings navigation guard",()=>{
  const app=read("App.tsx");
- const panel=read("components/XuexitongPanels.tsx");
- assert.match(app,/if\(settingsDraft.saving\)return/);
- assert.match(app,/if\(settingsDraft.dirty\)\{pendingSettingsNavigation.current=action/);
- assert.match(app,/onClose=\{closePlatformSettings\}/);
- assert.match(app,/onDraftChange=\{setSettingsDraft\}/);
- assert.match(app,/onConfirm=\{\(\)=>resolveSettingsDiscard\(true\)\}/);
- assert.match(app,/onCancel=\{\(\)=>resolveSettingsDiscard\(false\)\}/);
- assert.match(panel,/setBaseline\(confirmed\)/);
- assert.match(panel,/onDraftChange\?\.\(\{dirty,saving:busy\}\)/);
+ const zhs=read("components/ZhsTaskSettingsPanel.tsx");
+ const xxt=read("components/XuexitongHeartbeatPanel.tsx");
+ const ykt=read("components/YuketangTaskArea.tsx");
+ assert.doesNotMatch(app,/settingsDraft|guardSettingsNavigation|discardSettingsOpen/);
+ assert.match(app,/className="secondary sf-course-settings-action"/);
+ assert.match(app,/<SettingsDialog open=\{yuketangCourseSettingsOpen\}/);
+ assert.match(zhs,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课参数设置" drawer/);
+ assert.match(xxt,/<SettingsDialog open=\{parametersOpen\} dark=\{dark\} drawer/);
+ assert.match(ykt,/return <section className="sf-course-prototype-form sf-course-parameter-form sf-yuketang-settings-panel"/);
 });
-
 test("shared dialog focus falls back to the panel and restores the opener",()=>{
  const {document,HTMLElement,activateDialog,flushFrame}=loadModal();
  const opener=new HTMLElement(),disabled=new HTMLElement(true),panel=new HTMLElement();
@@ -66,4 +74,13 @@ test("shared dialog focus falls back to the panel and restores the opener",()=>{
  close();
  assert.equal(document.activeElement,opener);
  assert.equal(document.body.style.overflow,"auto");
+});
+
+test("second-level settings modal uses 2.0.30 surfaces without changing focus lifecycle",()=>{
+ const css=read("ui/settingsDialog.css");
+ assert.match(css,/background:var\(--sf-backdrop\)!important/);
+ assert.match(css,/backdrop-filter:none/);
+ assert.match(css,/backdrop-filter:blur\(14px\) saturate\(150%\)/);
+ assert.match(css,/var\(--sf-segment-bg\)/);
+ assert.match(css,/var\(--sf-border-strong\)/);
 });

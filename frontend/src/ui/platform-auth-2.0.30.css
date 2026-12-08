@@ -1,0 +1,68 @@
+/* StudyFlow 2.0.30 platform-auth reference: shared centered card, native callbacks. */
+.sf-shell .sf-auth-stage{min-height:calc(100vh - 136px);display:flex;align-items:center;justify-content:center;padding:28px 8px 40px;min-width:0}
+.sf-shell .sf-auth-card{width:min(100%,448px);max-width:448px;padding:30px 28px 22px;display:flex;flex-direction:column;gap:18px;background:var(--sf-surface-1);border:1px solid var(--sf-border);border-radius:20px;box-shadow:var(--sf-shadow-card);min-width:0}
+.sf-auth-heading{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
+.sf-shell .sf-auth-heading>.platform-logo{width:48px;height:48px;min-width:48px;border-radius:14px;font-size:21px;font-weight:750;margin:0}
+.sf-auth-heading-copy{min-width:0}
+.sf-auth-title-line{display:flex;align-items:center;justify-content:center;gap:8px}
+.sf-shell .sf-auth-title-line h2{font-size:20px;font-weight:700;line-height:1.25;color:var(--sf-ink);margin:2px 0 0;letter-spacing:-.025em}
+.sf-auth-heading-copy p{font-size:13px;line-height:1.55;color:var(--sf-ink-2);margin:4px 0 0;overflow-wrap:anywhere}
+.sf-auth-feedback{font-size:12px;line-height:1.5;text-align:center;color:var(--sf-ink-3);margin:0;overflow-wrap:anywhere}
+.sf-auth-feedback.is-checking{color:var(--sf-accent-text)}
+.sf-auth-feedback.is-expired{color:var(--sf-warn)}
+.sf-auth-feedback.is-failed{color:var(--sf-danger)}
+.sf-shell .sf-auth-body{display:grid;gap:12px;min-width:0;padding:0;background:transparent;border:0;box-shadow:none}
+.sf-auth-form{display:flex;flex-direction:column;gap:18px;min-width:0}
+.sf-auth-method-bar{display:flex;align-items:center;gap:2px;padding:3px;min-height:38px;border:1px solid var(--sf-border);border-radius:11px;background:var(--sf-segment-bg,var(--sf-surface-2))}
+.sf-auth-method-bar.single{justify-content:space-between;padding:0 12px;font-size:13px;color:var(--sf-ink)}
+.sf-auth-method-bar small{font-size:12px;color:var(--sf-ink-3)}
+.sf-auth-form .sf-auth-method-bar button{flex:1;min-width:0;height:30px;min-height:0;padding:0 8px;white-space:nowrap;border:0;border-radius:8px;background:transparent;color:var(--sf-ink-2);box-shadow:none;font-size:13px;transform:none}
+.sf-auth-form .sf-auth-method-bar button[aria-pressed="true"]{background:var(--sf-segment-pill,var(--sf-surface-1));color:var(--sf-ink);font-weight:600;box-shadow:0 1px 3px rgba(15,23,42,.1)}
+.sf-auth-content{display:flex;flex-direction:column;justify-content:space-between;gap:16px;min-height:256px;min-width:0}
+.sf-auth-fields{display:flex;flex-direction:column;gap:12px;min-width:0}
+.sf-auth-actions{display:flex;flex-direction:column;gap:10px;min-width:0}
+.sf-auth-field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:550;color:var(--sf-ink)}
+.sf-auth-field small{font-size:12px;font-weight:400;color:var(--sf-ink-3)}
+.sf-auth-form input:not([type="file"]){width:100%;height:40px;min-width:0;padding:0 12px;border:1px solid var(--sf-border-strong);border-radius:10px;background:var(--sf-surface-control);color:var(--sf-ink);font:inherit}
+.sf-auth-form input:focus-visible{outline:2px solid var(--sf-accent);outline-offset:1px}
+.sf-auth-form .sf-auth-main-action{width:100%;height:42px;border-radius:11px;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.sf-auth-form .sf-auth-link{align-self:center;border:0;background:transparent;color:var(--sf-accent-text);box-shadow:none;font-size:13px;min-height:22px;padding:0 4px;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.sf-auth-form .sf-auth-link:hover{text-decoration:underline;transform:none}
+.sf-auth-hint{font-size:12px;line-height:1.55;color:var(--sf-ink-3);margin:0;overflow-wrap:anywhere}
+.sf-auth-visual{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;padding:8px}
+.sf-auth-glyph{width:56px;height:56px;display:grid;place-items:center;border-radius:16px;background:var(--sf-surface-2);border:1px solid var(--sf-border);color:var(--sf-accent-text)}
+.sf-shell .sf-auth-body input,.sf-shell .sf-auth-body textarea,.sf-shell .sf-auth-body select{max-width:100%;min-width:0}
+.sf-shell .sf-auth-body button{max-width:100%;white-space:normal}
+.sf-auth-feedback{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sf-auth-feedback p{flex:1;min-width:140px;margin:0}
+.sf-auth-footer{display:flex;align-items:center;gap:6px;padding-top:14px;border-top:1px solid var(--sf-border);font-size:12px;color:var(--sf-ink-3);line-height:1.5}
+.sf-auth-footer>svg{flex:none;color:var(--sf-ok)}
+.sf-shell .sf-auth-footer .sf-auth-retry{margin-left:auto;display:inline-flex;align-items:center;gap:4px;flex:none;background:transparent;border:0;box-shadow:none;padding:2px 4px;color:var(--sf-ink-2);font-size:12px;min-height:22px}
+.sf-auth-form .sf-auth-extra{border-top:1px solid var(--sf-border);padding-top:10px;font-size:13px;color:var(--sf-ink-2)}
+.sf-auth-extra summary{cursor:pointer}
+@media(max-width:780px){.sf-shell .sf-auth-stage{min-height:0;padding:16px 0 28px;align-items:flex-start}.sf-shell .sf-auth-card{padding:24px 18px 18px;border-radius:16px}.sf-auth-content{min-height:220px}}
+
+.sf-auth-field-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.sf-auth-form .sf-auth-extra[open] summary{margin-bottom:10px}
+@media(max-width:780px){.sf-auth-field-row{grid-template-columns:1fr}}
+
+/* Auth controls deliberately outrank generic workspace/modal control defaults. */
+.sf-shell :is(.main,.sf-settings-modal-body) .sf-auth-form .sf-auth-fields input:not([type="file"]){height:40px;min-height:40px;font-size:14px;line-height:1.4}
+.sf-shell :is(.main,.sf-settings-modal-body) .sf-auth-form button.sf-auth-main-action{height:42px;min-height:42px;font-size:14px;border-radius:11px}
+.sf-shell .sf-auth-form .sf-auth-method-bar button{font-size:13px;padding:0 8px;min-height:0}
+.sf-auth-secret{position:relative;display:block;width:100%;min-width:0}
+.sf-shell :is(.main,.sf-settings-modal-body) .sf-auth-form .sf-auth-fields .sf-auth-secret input{padding-right:40px}
+.sf-shell .sf-auth-secret-toggle{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:28px;height:28px;min-height:28px;padding:0;display:grid;place-items:center;border:0;border-radius:7px;box-shadow:none;background:transparent;color:var(--sf-ink-3);cursor:pointer}
+.sf-shell .sf-auth-secret-toggle:hover:not(:disabled){background:var(--sf-surface-hover);color:var(--sf-ink)}
+.sf-shell .sf-auth-secret-toggle:active:not(:disabled){transform:translateY(-50%)}
+.sf-shell .sf-auth-secret-toggle:disabled{transform:translateY(-50%)!important}
+.sf-shell .sf-auth-body .sf-auth-extra .sf-zhidao-account-tools{margin:10px 0 0;padding:0;border:0;box-shadow:none;background:transparent}
+
+.sf-auth-qr-inline{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0}
+.sf-auth-qr-image-area{width:156px;height:156px;flex:none;padding:8px;display:grid;place-items:center;overflow:hidden;border:1px solid var(--sf-border);border-radius:14px;background:#fff}
+.sf-auth-qr-image{display:block;width:100%;height:100%;object-fit:contain}
+.sf-auth-qr-placeholder{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:var(--sf-ink-3);font-size:12px;line-height:1.45;text-align:center}
+.sf-auth-qr-stage,.sf-auth-qr-error{max-width:100%;margin:0;font-size:12px;line-height:1.45;text-align:center;overflow-wrap:anywhere}
+.sf-auth-qr-stage{color:var(--sf-ink-2)}
+.sf-auth-qr-error{color:var(--sf-danger)}
+.sf-auth-qr-inline .sf-auth-main-action{width:100%;max-width:100%}

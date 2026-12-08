@@ -9,28 +9,26 @@ const start=app.indexOf("const renderCourseWorkspace=");
 const end=app.indexOf("const activeSelectedCourse=",start);
 const workspace=app.slice(start,end);
 
-test("Zhidao course toolbar exposes full-auto mastery launch without scrolling or unfolding",()=>{
-  const toolbar=workspace.slice(workspace.indexOf('className="sf-course-detail-topline"'),
-    workspace.indexOf('className="sf-course-playback-stage"'));
-  assert.match(toolbar,/course.platform==="zhidao"&&<button/);
-  assert.match(toolbar,/全自动掌握度/);
-  assert.match(toolbar,/onClick=\{\(\)=>setMasteryDialogCourseKey\(course.course_id\)\}/);
-  assert.doesNotMatch(toolbar,/course.course_type==="ai"/,
-    "Toolbar must not silently disappear for unrecognized course types");
+test("Zhidao course workspace switches between video learning and AI mastery tabs",()=>{
+  assert.match(workspace,/sf-zhidao-mode-switch/);
+  assert.match(workspace,/role="tablist"/);
+  assert.match(workspace,/setZhidaoWorkspaceMode\("video"\)/);
+  assert.match(workspace,/setZhidaoWorkspaceMode\("mastery"\)/);
+  assert.doesNotMatch(workspace,/sf-course-mastery-action|masteryDialogCourseKey/);
 });
 
-test("one modal owns auto worker and reports non-AI courses, manual practice remains in fold",()=>{
-  assert.match(workspace,/open=\{masteryDialogCourseKey===course.course_id\}/);
-  assert.match(workspace,/course.course_type==="ai"\s*\?<MasteryAutoPanel/);
-  assert.match(workspace,/尚未识别到这门课的 AI 课程类型/);
-  assert.match(workspace,/标记为共享课/);
-  assert.match(workspace,/<MasteryPanel /);
+test("AI mastery mode mounts one two-column workspace and gives shared courses an explicit empty state",()=>{
+  assert.match(workspace,/course\.course_type==="ai"\s*\?/);
+  assert.match(workspace,/sf-mastery-workspace-layout/);
+  assert.match(workspace,/<MasteryPanel\b/);
   assert.equal((workspace.match(/<MasteryAutoPanel\b/g)||[]).length,1,
-    "Do not mount two auto panels for the same course");
-  assert.match(workspace,/配置并启动全自动/);
+    "Do not mount duplicate auto workers for the same course");
+  assert.match(workspace,/当前课程没有 AI 掌握度练习/);
+  assert.match(workspace,/当前课程类型为共享课/);
+  assert.match(workspace,/返回视频学习/);
 });
 
-test("background worker stays independent of dialog lifecycle",()=>{
+test("background worker retains its existing status and control operations",()=>{
   const panel=read("components/MasteryAutoPanel.tsx");
   assert.match(panel,/masteryAutoStatus\(courseKey\)/);
   assert.match(panel,/masteryAutoStart\(courseKey,options\)/);

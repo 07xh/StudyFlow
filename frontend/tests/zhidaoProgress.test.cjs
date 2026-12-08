@@ -66,6 +66,6 @@ test("Zhidao and Rain Classroom reuse the same course record components and pres
  }
  assert.match(zd,/currentDetail\?\.stale/);
  assert.match(ykt,/progress_percent===null/);
- assert.match(shared,/搜索学习记录/);
+ assert.match(shared,/筛选章节与学习内容/);
  assert.match(shared,/aria-label="章节筛选"/);
 });

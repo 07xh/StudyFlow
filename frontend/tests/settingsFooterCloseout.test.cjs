@@ -14,7 +14,7 @@ test("settings actions stay in a dedicated footer, independent of scrollable con
 
 test("ZHS parameters retain original save handlers and show a single save button in the footer",()=>{
  const source=src("components/ZhsTaskSettingsPanel.tsx");
- assert.match(source,/<SettingsDialog open=\{opened\} dark=\{dark\} title="当前课程 · ZHS 参数"/);
+ assert.match(source,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课参数设置" drawer/);
  assert.match(source,/footer=\{<div className="actions">/);
  assert.equal((source.match(/<Save size=\{15\}\/>保存参数/g)||[]).length,1);
  assert.equal((source.match(/onClick=\{\(\)=>void load\(\)\}><RefreshCw size=\{15\}\/>重新读取/g)||[]).length,1);
@@ -22,13 +22,25 @@ test("ZHS parameters retain original save handlers and show a single save button
  assert.match(source,/disabled=\{!desktop\|\|busy\|\|!valid\|\|!dirty\}/);
 });
 
-test("platform settings retain diagnostics navigation without duplicate inline action",()=>{
+test("course diagnostics remain separate and the obsolete platform settings action is gone",()=>{
  const app=src("App.tsx");
- const a=app.indexOf("const renderPlatformSettings=");
- const b=app.indexOf("const renderPlatformDetail=",a);
- assert.ok(a>=0&&b>a);
- assert.doesNotMatch(app.slice(a,b),/打开完整日志与诊断记录/);
- assert.match(app,/footer=\{<div className="actions">[\s\S]*?setPage\("logs"\)/);
- assert.match(app,/disabled=\{settingsDraft\.saving\} onClick=\{closePlatformSettings\}>关闭<\/button>/);
- assert.match(app,/function closePlatformSettings\(\)\{guardSettingsNavigation\(\(\)=>setPlatformSettingsOpen\(null\)\);\}/);
+ assert.doesNotMatch(app,/renderPlatformSettings|platform-settings|settingsDraft|sf-platform-settings-page/);
+ assert.match(app,/openEngineTab\("logs"\)/);
+ assert.match(app,/className="secondary sf-course-logs-action"/);
+ assert.doesNotMatch(app,/className="sf-platform-toolbar actions"/);
+ const list=src("ui/PlatformCourseList.tsx");
+ assert.match(list,/sf-platform-sync-action/);
+ assert.match(list,/<PlatformSessionFooter/);
+ assert.doesNotMatch(app,/sf-platform-settings-action|sf-course-platform-settings-action/);
+});
+
+test("update and runtime guardrails panels keep a single separator before their footer actions",()=>{
+ const update=src("components/UpdatePanel.tsx");
+ const guardrails=src("ui/RuntimeGuardrailsSettings.tsx");
+ const css=src("ui/system-surfaces-2.0.30.css");
+ assert.match(update,/className="sf-settings-line sf-update-final-row"/);
+ assert.match(guardrails,/className="sf-settings-line sf-guardrails-final-row"/);
+ assert.match(css,/\.sf-shell \.sf-update-2030 \.sf-update-final-row\{border-bottom:0\}/);
+ assert.match(css,/\.sf-shell \.sf-guardrails-2030 \.sf-guardrails-final-row\{border-bottom:0\}/);
+ assert.doesNotMatch(css,/\.sf-shell \.sf-guardrails-2030 \.sf-settings-line:last-of-type/);
 });

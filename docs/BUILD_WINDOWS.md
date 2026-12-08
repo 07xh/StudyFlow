@@ -3,7 +3,7 @@
 ## 兼容性原则
 - 旧仓库、旧 EXE、原版 WPF 界面和 Python 模块 **不覆盖、不删除**。
 - 知到使用学序内置 ZHS 0.1.5 与只读课程 CLI，登录及扫码不再依赖旧 ZHSDesktop 安装目录。若安装了原版，其文件和账号数据必须保留不变。
-- 雨课堂从当前用户提供的 Session ID、CSRF Token、课堂 ID、学校 ID 查询官方接口。新凭据存入 Windows Credential Manager，不写入源码和原版 .env。
+- 雨课堂从当前用户提供的 Session ID、CSRF Token、课堂 ID、学校 ID 查询官方接口。新凭据由当前 Windows 用户的 DPAPI 加密后保存在本机，不写入源码和原版 .env。
 - 新 UI 只读同步实际课程与视频元数据。没有服务器确认的进度显示为“暂无服务端确认数据”。
 
 ## 本地 Windows 11 构建

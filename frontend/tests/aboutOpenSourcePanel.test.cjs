@@ -80,7 +80,8 @@ test("Open Source links are attributed, and legal documents replace content rath
  assert.match(textOf(view.root),/使用条款与第三方声明/);
  assert.doesNotMatch(textOf(view.root),/这里是完整的文档正文/);
  await act(async()=>button(view,"隐私政策与数据说明").props.onClick());
- const reader=view.root.findByProps({className:"sf-about-reader"});
+ const reader=view.root.findAllByType("section").find(node=>node.props.className?.split(/\s+/).includes("sf-about-reader"));
+ assert.ok(reader,"legal document reader keeps its semantic surface class");
  let prevented=false,stopped=false;
  await act(async()=>reader.props.onKeyDown({key:"Escape",preventDefault(){prevented=true;},stopPropagation(){stopped=true;}}));
  assert.ok(prevented&&stopped,"Escape must not propagate to outer settings dialog");

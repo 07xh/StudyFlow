@@ -1,7 +1,7 @@
 import {useEffect,useId,useMemo,useRef,useState,type KeyboardEvent,type MouseEvent,type ReactNode} from "react";
 import {getVersion} from "@tauri-apps/api/app";
 import {invoke} from "@tauri-apps/api/core";
-import {ArrowLeft,BookOpen,CheckCircle2,ChevronLeft,ChevronRight,ExternalLink,FileCode2,FileText,Globe2,Info,Layers3,Scale,Search,ShieldCheck} from "lucide-react";
+import {ArrowLeft,BookOpen,CheckCircle2,ChevronLeft,ChevronRight,ExternalLink,FileCode2,FileText,Globe2,Info,Scale,Search,ShieldCheck} from "lucide-react";
 import {friendlyBridgeError,type ZhidaoDocument} from "../bridge";
 import {findLegalMatches,LEGAL_SEARCH_MAX_HIGHLIGHTS} from "./legalDocumentSearch";
 import "./aboutOpenSource.css";
@@ -85,7 +85,7 @@ export function AboutOpenSourcePanel({desktop,onOpenDeveloper}:{
   },[viewer,documentQuery,activeMatch,matches]);
 
   function scrollTop(){
-    const container=root.current?.closest(".sf-global-settings-content");
+    const container=root.current?.closest<HTMLElement>(".main");
     if(container)container.scrollTop=0;
   }
   function switchSection(next:Section){
@@ -145,33 +145,35 @@ export function AboutOpenSourcePanel({desktop,onOpenDeveloper}:{
   }
 
   return <section ref={root} className="sf-about-workspace" aria-label="关于与开源">
-    <header className="sf-about-identity">
-      <span className="sf-about-identity-mark" aria-hidden="true"><Layers3 size={25}/></span>
-      <div className="sf-about-identity-copy">
-        <span className="sf-about-overline">STUDYFLOW · WINDOWS</span>
-        <h2>学序 <span>StudyFlow</span></h2>
-        <p>把课程信息、学习任务和进度核验集中在同一个桌面工作台。</p>
+    <header className="sf-t1 sf-about-identity">
+      <div className="sf-about-identity-main">
+        <span className="sf-about-identity-mark" aria-hidden="true">学</span>
+        <div className="sf-about-identity-copy">
+          <div className="sf-about-title-row">
+            <h2>学序 <span>StudyFlow</span></h2>
+            <span className="sf-about-version" aria-label="当前版本">{!desktop?"Windows 桌面端":version===undefined?"读取版本中":version?"v"+version:"版本暂不可用"}</span>
+          </div>
+          <p>把课程信息、学习任务与服务端核验集中在同一桌面工作台。</p>
+        </div>
       </div>
-      <span className="sf-about-version" aria-label="当前版本">{!desktop?"Windows 桌面端":version===undefined?"读取版本中":version?"v"+version:"版本暂不可用"}</span>
+      <div className="sf-about-tabs" role="tablist" aria-label="关于页面分类">
+        <button ref={element=>{tabRefs.current[0]=element;}} type="button" role="tab"
+          id={overviewTabId} aria-controls={overviewPanelId} tabIndex={section==="overview"?0:-1}
+          aria-selected={section==="overview"} onKeyDown={event=>onTabKey(event,"overview")}
+          className={section==="overview"?"active":""} onClick={()=>switchSection("overview")}>
+          <Info size={14}/>产品概览
+        </button>
+        <button ref={element=>{tabRefs.current[1]=element;}} type="button" role="tab"
+          id={sourceTabId} aria-controls={sourcePanelId} tabIndex={section==="source"?0:-1}
+          aria-selected={section==="source"} onKeyDown={event=>onTabKey(event,"source")}
+          className={section==="source"?"active":""} onClick={()=>switchSection("source")}>
+          <BookOpen size={14}/>开源与许可
+        </button>
+      </div>
     </header>
 
-    <div className="sf-about-tabs" role="tablist" aria-label="关于页面分类">
-      <button ref={element=>{tabRefs.current[0]=element;}} type="button" role="tab"
-        id={overviewTabId} aria-controls={overviewPanelId} tabIndex={section==="overview"?0:-1}
-        aria-selected={section==="overview"} onKeyDown={event=>onTabKey(event,"overview")}
-        className={section==="overview"?"active":""} onClick={()=>switchSection("overview")}>
-        <Info size={15}/>产品概览
-      </button>
-      <button ref={element=>{tabRefs.current[1]=element;}} type="button" role="tab"
-        id={sourceTabId} aria-controls={sourcePanelId} tabIndex={section==="source"?0:-1}
-        aria-selected={section==="source"} onKeyDown={event=>onTabKey(event,"source")}
-        className={section==="source"?"active":""} onClick={()=>switchSection("source")}>
-        <BookOpen size={15}/>开源与许可
-      </button>
-    </div>
-
     {viewer
-      ?<section className="sf-about-reader" role="tabpanel" id={sourcePanelId}
+      ?<section className="sf-t1 sf-about-reader" role="tabpanel" id={sourcePanelId}
         aria-labelledby={sourceTabId} aria-label="法律文档阅读"
         onKeyDown={event=>{
           if(event.key==="Escape"){event.preventDefault();event.stopPropagation();closeDocument();}
@@ -209,7 +211,7 @@ export function AboutOpenSourcePanel({desktop,onOpenDeveloper}:{
       </section>
       :section==="overview"
       ?<div className="sf-about-overview" role="tabpanel" id={overviewPanelId} aria-labelledby={overviewTabId}>
-        <section className="sf-about-section">
+        <section className="sf-t1 sf-about-section">
           <h3>关于项目</h3>
           <p>StudyFlow 是独立开发的 Windows 学习助手，整合知到、雨课堂、学习通与 U校园的相关功能。各平台的本地任务状态与服务器核验结果分别展示，不将本地执行等同于官方完成记录。</p>
           <dl className="sf-about-facts">
@@ -218,26 +220,29 @@ export function AboutOpenSourcePanel({desktop,onOpenDeveloper}:{
             <div><dt>开源许可</dt><dd>GNU GPL v3</dd></div>
           </dl>
         </section>
-        <section className="sf-about-section">
+        <section className="sf-t1 sf-about-section">
           <h3>项目入口</h3>
           <div className="sf-about-destinations">
             <a href={sourceLinks.repository} target="_blank" rel="noopener noreferrer"
               onClick={event=>openExternal(event,"repository")}>
-              <FileCode2 size={18}/><span><strong>项目源码</strong><small>GitHub · 07xh/StudyFlow</small></span><ExternalLink size={15}/>
+              <span className="sf-setting-icon is-blue"><FileCode2 size={16} aria-hidden="true"/></span>
+              <span><strong>项目源码</strong><small>GitHub · 07xh/StudyFlow</small></span><ExternalLink size={14}/>
             </a>
             <a href={sourceLinks.releases} target="_blank" rel="noopener noreferrer"
               onClick={event=>openExternal(event,"releases")}>
-              <CheckCircle2 size={18}/><span><strong>发行版本</strong><small>安装包与更新说明</small></span><ExternalLink size={15}/>
+              <span className="sf-setting-icon is-teal"><CheckCircle2 size={16} aria-hidden="true"/></span>
+              <span><strong>发行版本</strong><small>安装包与更新说明</small></span><ExternalLink size={14}/>
             </a>
             <button type="button" onClick={onOpenDeveloper}>
-              <Globe2 size={18}/><span><strong>开发者网站</strong><small>在独立设置页面查看</small></span><ChevronRight size={15}/>
+              <span className="sf-setting-icon is-indigo"><Globe2 size={16} aria-hidden="true"/></span>
+              <span><strong>开发者网站</strong><small>在独立设置页面查看</small></span><ChevronRight size={15}/>
             </button>
           </div>
         </section>
         <p className="sf-about-disclaimer">独立第三方项目，不代表相关教学平台官方。开源项目来源和许可证详见「开源与许可」。</p>
       </div>
       :<div className="sf-about-source" role="tabpanel" id={sourcePanelId} aria-labelledby={sourceTabId}>
-        <section className="sf-about-section">
+        <section className="sf-t1 sf-about-section">
           <div className="sf-about-section-heading">
             <h3>源代码与第三方来源</h3><span>保留出处与许可</span>
           </div>
@@ -245,22 +250,22 @@ export function AboutOpenSourcePanel({desktop,onOpenDeveloper}:{
             {upstream.map(item=><a key={item.kind} href={sourceLinks[item.kind]}
               target="_blank" rel="noopener noreferrer"
               onClick={event=>openExternal(event,item.kind)}>
-              <FileCode2 size={18}/>
+              <span className="sf-setting-icon is-blue"><FileCode2 size={16} aria-hidden="true"/></span>
               <span><strong>{item.title}</strong><small>{item.detail}</small></span>
-              <em>{item.note}</em><ExternalLink size={15}/>
+              <em>{item.note}</em><ExternalLink size={14}/>
             </a>)}
           </div>
           <p className="sf-about-hint">源码引用与修改记录以仓库中的来源登记为准；使用第三方项目不代表获得相应教学平台的官方授权。</p>
         </section>
-        <section className="sf-about-section">
+        <section className="sf-t1 sf-about-section">
           <h3>许可与说明文档</h3>
           <div className="sf-about-legal-list">
             {licenses.map(item=><button key={item.id} type="button" data-document-id={item.id}
               disabled={!desktop||Boolean(reading)}
               onClick={()=>void openDocument(item.id)}>
-              <item.icon size={18}/>
+              <span className="sf-setting-icon is-indigo"><item.icon size={16} aria-hidden="true"/></span>
               <span><strong>{item.title}</strong><small>{item.detail}</small></span>
-              {reading===item.id?<span className="sf-about-loading">读取中…</span>:<ChevronRight size={16}/>}
+              {reading===item.id?<span className="sf-about-loading">读取中…</span>:<ChevronRight size={15}/>}
             </button>)}
           </div>
           {!desktop&&<p className="sf-about-hint">完整随包法律文档需要在 Windows 桌面版中读取。</p>}

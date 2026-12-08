@@ -5,7 +5,7 @@
 ## 现有模块
 
 - adapter.py：从学习通真实接口读取课程、章节、任务点信息。
-- credentials.py：Windows 凭据管理器存放用户本人的登录会话。
+- credentials.py：使用当前 Windows 用户的 DPAPI 加密并在本机保存登录会话。
 - settings.py：保存速度、章节并发、跳过完成项和核验选项。
 - runner_port.py：独立任务运行器的接口定义。
 - services/bridge.py：有校验的 JSONL 通信。
