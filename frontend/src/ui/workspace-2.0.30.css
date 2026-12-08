@@ -519,12 +519,14 @@
 .sf-zhidao-mode-switch{display:inline-flex;gap:3px;width:max-content;max-width:100%;padding:3px;margin-bottom:14px;border:1px solid var(--sf-border);border-radius:10px;background:var(--sf-segment-bg)}
 .sf-zhidao-mode-switch button{padding:6px 13px;border:0;border-radius:7px;background:transparent;color:var(--sf-ink-2);font-size:13px;cursor:pointer}
 .sf-zhidao-mode-switch button.is-active{background:var(--sf-segment-pill);color:var(--sf-ink);font-weight:650;box-shadow:0 1px 3px rgba(15,23,42,.1)}
-.sf-mastery-workspace-layout{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px;align-items:start;min-width:0}
+.sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-workspace:has(> .sf-mastery-workspace-layout){
+  padding:0;border:0;background:transparent;box-shadow:none;
+}
+.sf-mastery-workspace-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start;min-width:0}
 .sf-mastery-workspace-layout>*{min-width:0}
-.sf-mastery-workspace-layout .sf-mastery-auto-layout{grid-template-columns:minmax(0,1fr)}
 .sf-mastery-workspace-empty{display:grid;gap:10px;max-width:640px;padding:24px;border:1px solid var(--sf-border);border-radius:16px;background:var(--sf-surface-1)}
 .sf-mastery-workspace-empty h3,.sf-mastery-workspace-empty p{margin:0}
-@media(max-width:1100px){.sf-mastery-workspace-layout{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:1600px){.sf-mastery-workspace-layout{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}}
 
 /* Prototype-aligned Engine status overview; every value is backed by current local state. */
 .sf-engine-overview{display:grid;gap:14px;min-width:0}
@@ -699,7 +701,7 @@
 .sf-desktop-2030 .main .sf-course-runtime-dot.is-paused{background:var(--sf-warn)}
 .sf-desktop-2030 .main .sf-course-runtime-dot.is-error{background:var(--sf-danger)}
 .sf-desktop-2030 .main .sf-course-runtime-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;flex:none}
-.sf-desktop-2030 .main .sf-course-runtime-actions button{min-height:29px;padding:4px 9px;font-size:11px}
+.sf-desktop-2030 .main .sf-course-runtime-actions button{min-height:var(--sf-btn-height,32px);padding:4px 12px;border-radius:var(--sf-radius-pill,999px);font-size:12px}
 .sf-desktop-2030 .main .sf-runtime-icon-action{
   display:inline-flex;align-items:center;justify-content:center;width:29px;min-width:29px;
   padding:0!important;border:1px solid var(--sf-border);border-radius:8px;
@@ -766,6 +768,13 @@
   .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-workspace .sf-course-detail-topline{
     padding-block:8px
   }
+  .sf-mastery,.sf-mastery-auto{padding:12px;gap:10px}
+  .sf-mastery-list{max-height:300px}
+  .sf-mastery-auto-card,.sf-mastery-auto-overview,.sf-mastery-auto-live,
+  .sf-mastery-auto-chapter-progress,.sf-mastery-auto-diagnostics{padding:10px}
+  .sf-qb-overview>div{min-height:64px;padding:10px 14px}
+  .sf-qb-provider{padding:10px 14px}
+  .sf-execution-panel{padding:12px;gap:10px}
 }
 @media (max-height: 760px) and (min-width: 761px){
   .sf-desktop-2030 .main .sf-overview-stats{grid-template-columns:repeat(4,minmax(0,1fr))}

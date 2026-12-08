@@ -247,7 +247,7 @@ export function MasteryPanel({courseKey,courseTitle,desktop}:{
 
     {!round&&!result&&selected&&<div className="sf-mastery-selected-actions" role="group" aria-label="所选知识点">
       <span>已选择：{selected.theme} / {selected.name}</span>
-      <button type="button" disabled={Boolean(busy)} onClick={()=>void restart()}>
+      <button className="primary" type="button" disabled={Boolean(busy)} onClick={()=>void restart()}>
         <Play size={13}/>{busy==="open"?"正在打开…":"开始练习"}
       </button>
     </div>}
@@ -261,7 +261,7 @@ export function MasteryPanel({courseKey,courseTitle,desktop}:{
               <span className={`sf-mastery-dot ${bandClass(value)}`} aria-hidden="true"/>
               <span className="sf-mastery-row-main">
                 <strong>{item.name}</strong>
-                <small>{item.theme||"知识点"}{item.free_exam?" · 免考":""}</small>
+                <small>{item.theme||"知识点"}{item.free_exam?" · 免考":""} · 学习进度 {item.study_progress}%</small>
               </span>
               <span className="sf-mastery-row-meta">
                 <span className="sf-mastery-score">
@@ -270,7 +270,6 @@ export function MasteryPanel({courseKey,courseTitle,desktop}:{
                 </span>
                 <small>{value===null?(item.mastery_error||""):(BAND_LABEL[item.band||"low"]||"")}</small>
               </span>
-              <span className="sf-mastery-row-progress">学习进度 {item.study_progress}%</span>
             </button>
           </li>;
         })}

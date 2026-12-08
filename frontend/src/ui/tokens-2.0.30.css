@@ -41,6 +41,13 @@
   --sf-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --sf-focus-width: 2px;
   --sf-focus-offset: 2px;
+  --sf-radius-card: 16px;
+  --sf-radius-inset: 10px;
+  --sf-radius-pill: 999px;
+  --sf-btn-height: 32px;
+  --sf-btn-height-lg: 40px;
+  --sf-text-body: 13px;
+  --sf-text-meta: 12px;
   --sf-z-sticky: 15;
   --sf-z-popover: 10020;
   --sf-z-drawer: 10030;

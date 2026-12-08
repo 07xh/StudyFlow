@@ -53,7 +53,7 @@
   border:1px solid var(--sf-border);border-radius:12px;background:var(--sf-surface-1);
 }
 .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-task-table{
-  width:100%;min-width:660px;border-collapse:collapse;table-layout:fixed;
+  width:100%;min-width:0;border-collapse:collapse;table-layout:fixed;
   color:var(--sf-ink);font-size:13px;
 }
 .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-task-table th,
@@ -130,6 +130,10 @@
 }
 .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-execution-actions .sf-execution-button{
   min-height:34px;min-width:76px;
+}
+@media(max-width:1280px){
+  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-task-table th,
+  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-task-table td{padding:9px 10px}
 }
 @media(max-width:850px){
   .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}

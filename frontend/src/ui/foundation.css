@@ -346,7 +346,7 @@
 }
 @media(max-width:500px){
   .sf-shell .sf-platform-actions{gap:6px}
-  .sf-shell .sf-platform-actions button{padding:7px 8px;font-size:9px}
+  .sf-shell .sf-platform-actions button{padding:7px 10px;font-size:12px}
 }
 
 
