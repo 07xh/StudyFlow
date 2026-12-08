@@ -735,17 +735,38 @@
   border:0;border-radius:0;background:transparent;box-shadow:none;
 }
 
-/* Normalize legacy runtime panels inside expanded course disclosures to 2.0.30 ceramic surfaces. */
-.sf-desktop-2030 .main .sf-course-runtime-disclosure .sf-zhidao-progress-panel{
-  margin:0;padding:14px;border:1px solid var(--sf-border);border-radius:12px;
-  background:var(--sf-surface-2);box-shadow:none;color:var(--sf-ink);
-}
-.sf-desktop-2030 .main .sf-course-runtime-disclosure .sf-execution-panel{
+/* Normalize runtime panels inside the direct course playback stage to flat 2.0.30 ceramic surfaces. */
+.sf-desktop-2030 .main .sf-course-playback-stage .sf-execution-panel{
   padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;
 }
-.sf-desktop-2030 .main .sf-course-runtime-disclosure :is(.sf-ykt-live,.sf-ykt-worker,.sf-ykt-live-item,.sf-zhs-queue,.sf-zhs-chapter-lane){
+.sf-desktop-2030 .main .sf-course-playback-stage :is(.sf-ykt-live,.sf-ykt-worker,.sf-ykt-live-item,.sf-zhs-queue,.sf-zhs-chapter-lane,.sf-xxt-evidence-note,.sf-xxt-log-list,.sf-xxt-runtime-summary,.sf-ucampus-verify-bar){
   background:var(--sf-surface-2);border:1px solid var(--sf-border);border-radius:12px;
   box-shadow:none;color:var(--sf-ink);
+}
+.sf-desktop-2030 .main .sf-course-playback-stage .sf-ucampus-verify-bar{
+  padding:10px 12px;align-items:flex-end;
+}
+.sf-desktop-2030 .main .sf-course-verify-strip{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 14px;
+  padding:8px 12px;border:1px solid var(--sf-border);border-radius:12px;
+  background:var(--sf-surface-2);color:var(--sf-ink);
+}
+.sf-desktop-2030 .main .sf-course-verify-strip-main{
+  display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-width:0;
+}
+.sf-desktop-2030 .main .sf-course-verify-btn{
+  display:inline-flex;align-items:center;gap:6px;min-height:var(--sf-btn-height,32px);
+  padding:0 12px;font-size:12px;font-weight:550;white-space:nowrap;
+}
+.sf-desktop-2030 .main .sf-course-verify-auto{
+  display:inline-flex;align-items:center;gap:8px;margin:0;
+  color:var(--sf-ink-2);font-size:12px;font-weight:500;cursor:pointer;user-select:none;
+}
+.sf-desktop-2030 .main .sf-course-verify-note{
+  color:var(--sf-ink-2);font-size:12px;line-height:1.45;
+}
+.sf-desktop-2030 .main .sf-course-verify-note.is-error{
+  color:var(--sf-warn);
 }
 .sf-desktop-2030 .main .sf-zhs-exit-diagnostic{
   display:grid;gap:4px;margin-top:8px;padding:10px 12px;

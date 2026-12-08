@@ -8,7 +8,7 @@
 .sf-qb-hub button,.sf-qb-details button,.sf-qb-inline button{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
 .sf-qb-hub-actions button{min-height:var(--sf-control-height);font-size:13px}
 .sf-qb-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;overflow:hidden;border:1px solid var(--sf-border);border-radius:var(--sf-radius-card,16px);background:var(--sf-border);box-shadow:var(--sf-shadow-card)}
-.sf-qb-overview>div{display:flex;flex-direction:column;justify-content:center;min-height:77px;min-width:0;
+.sf-qb-overview>div{display:flex;flex-direction:column;justify-content:flex-start;min-height:77px;min-width:0;
   padding:14px 16px;border:0;border-radius:0;background:var(--sf-surface-1)}
 .sf-qb-overview span{color:var(--sf-ink-2);font-size:13px}
 .sf-qb-overview strong{font-size:22px;font-weight:650;line-height:1.45;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}

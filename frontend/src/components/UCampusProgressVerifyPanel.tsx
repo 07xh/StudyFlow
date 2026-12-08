@@ -137,7 +137,7 @@ export function UCampusProgressVerifyPanel({course,desktop}:{course:Course;deskt
       <span className="sf-execution-status"><span className="sf-execution-status-dot" aria-hidden="true"/>只读模式</span>
     </header>
     <p className="sf-execution-notice">读取当前课程真实单元的服务器通过状态；核验结果与本地模拟事件无关，也不证明进度变化的原因。</p>
-    <div className="sf-settings-row">
+    <div className="sf-settings-row sf-ucampus-verify-bar">
       <label>课程单元
         <select value={unitId} disabled={!desktop||unitsBusy}
           onChange={e=>{

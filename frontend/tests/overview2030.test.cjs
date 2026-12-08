@@ -45,7 +45,7 @@ test("overview archives completed and read-only courses without duplicating acti
   assert.match(text(),/verified-complete/);
   assert.match(text(),/monitor/);
   assert.doesNotMatch(text(),/title":"active"/);
-  const card=buttons(view).find(b=>Array.isArray(b.props.children)&&b.props.children.includes("卡片"));
+  const card=buttons(view).find(b=>Array.isArray(b.props.children)&&b.props.children.includes("槽位卡片"));
   assert.ok(card);
   act(()=>card.props.onClick());
   assert.ok(rows(view).every(r=>r.props.className.includes("sf-t1-stage")));

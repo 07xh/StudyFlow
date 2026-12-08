@@ -49,7 +49,7 @@ test("new dashboard keeps platform-owned login and task panels in the platform w
  assert.match(yuketang,/<LegacyPlaybackPanel platform="yuketang"/);
  assert.match(app,/onImported=/);
  assert.match(app,/ZhidaoAccountTools/);
- assert.match(app,/ZhidaoProgressPanel/);
+ assert.match(app,/sf-course-verify-strip/);
  assert.doesNotMatch(app,/ZhidaoPlayerMonitor/);
 });
 test("original settings and cookie import use the Python bridge instead of localStorage",()=>{
