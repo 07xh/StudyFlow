@@ -145,6 +145,7 @@
 .sf-course-settings-drawer .sf-settings-menu button[aria-pressed="true"]{font-weight:600}
 .sf-course-settings-drawer .sf-course-settings-draft-note{color:var(--sf-ink-3);font-size:12px;line-height:1.45;margin-right:auto}
 @keyframes sf-course-settings-slide-in{from{opacity:.6;transform:translateX(22px)}to{opacity:1;transform:none}}
+@media(max-height:760px){.sf-settings-modal.sf-course-settings-drawer{width:min(100%,380px)}}
 @media(max-width:460px){.sf-settings-modal.sf-course-settings-drawer{width:100%;border-radius:0}.sf-course-settings-drawer .sf-settings-modal-footer{flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.sf-settings-modal.sf-course-settings-drawer{animation:none}}
 

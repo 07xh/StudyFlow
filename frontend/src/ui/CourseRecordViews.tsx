@@ -155,16 +155,14 @@ export function CourseRecordRow({
     data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter"
     aria-label={titleLabel??title} title={titleLabel??title} onClick={onOpen}>{title}</button>;
   return <Element className={rowClassName} data-record-row="true">
-    {as==="article"
-      ?<div className="sf-zd-detail-item-head sf-record-row-main">
-        {leading}
-        <div className="sf-record-row-copy">
-          {titleAction}
-          {meta}
-        </div>
-        {status}
+    <div className="sf-zd-detail-item-head sf-record-row-main">
+      {leading}
+      <div className="sf-record-row-copy">
+        {titleAction}
+        {meta}
       </div>
-      :<>{leading}{titleAction}{status}{meta}</>}
+      {status}
+    </div>
     {actions}
   </Element>;
 }
