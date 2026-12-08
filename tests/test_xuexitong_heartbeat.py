@@ -1247,6 +1247,76 @@ class HeartbeatReliabilityTests(unittest.TestCase):
             leftover_tmp = [name for name in os.listdir(folder) if name.endswith(".tmp")]
             self.assertEqual(leftover_tmp, [])
 
+    def test_service_and_rate_limiter_default_to_monotonic_and_wall_clock(self) -> None:
+        import time as _time
+        from studyflow.platforms.xuexitong.service import XuexitongHeartbeatService
+
+        limiter = RateLimiter()
+        self.assertIs(limiter._clock, _time.monotonic)
+
+        with tempfile.TemporaryDirectory() as folder:
+            service = XuexitongHeartbeatService(os.path.join(folder, "state.json"))
+            self.assertIs(service._clock, _time.monotonic)
+            self.assertIs(service._wall_clock, _time.time)
+
+            fake_clock = FakeClock(start=1234.0)
+            injected = XuexitongHeartbeatService(
+                os.path.join(folder, "state2.json"), clock=fake_clock,
+            )
+            self.assertIs(injected._clock, fake_clock)
+            self.assertIs(injected._wall_clock, fake_clock)
+
+    def test_service_caches_identity_across_multiple_adapter_targets(self) -> None:
+        from types import SimpleNamespace
+        from unittest import mock
+        from studyflow.platforms.xuexitong.service import XuexitongHeartbeatService
+
+        raw_tasks = [
+            SimpleNamespace(
+                course_key="100001:200002:300003",
+                course_id="100001",
+                clazz_id="200002",
+                cpi="300003",
+                chapter_id=f"ch-{i}",
+                chapter=f"第{i}章",
+                title=f"视频{i}",
+                object_id=f"obj-{i}",
+                job_id=f"job-{i}",
+                dtoken=f"dt-{i}",
+                duration=120,
+                other_info="nodeId_1-cpi_300003",
+                dtype="Video",
+            )
+            for i in range(4)
+        ]
+
+        with tempfile.TemporaryDirectory() as folder:
+            session = FakeSession([FakeResponse(payload={"isPassed": True}) for _ in range(8)])
+            service = XuexitongHeartbeatService(
+                os.path.join(folder, "state.json"),
+                session_factory=lambda: session,
+                targets_provider=lambda _key: raw_tasks,
+                clock=FakeClock(),
+                sleeper=lambda _seconds: None,
+            )
+            identity_calls = 0
+
+            def fake_identity() -> tuple[str, str]:
+                nonlocal identity_calls
+                identity_calls += 1
+                return ("90001", "1024")
+
+            with mock.patch.object(service, "_identity", side_effect=fake_identity):
+                started = service.handle("xuexitong.heartbeat.start", {
+                    "course_key": "100001:200002:300003",
+                    "instant_complete": True,
+                    "verify_after_run": False,
+                })
+                self.assertTrue(started["ok"])
+                self.assertEqual(started["task_count"], 4)
+                self.assertEqual(identity_calls, 1)
+                self.assertTrue(service.wait(5))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

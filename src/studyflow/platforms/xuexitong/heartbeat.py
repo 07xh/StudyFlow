@@ -337,7 +337,7 @@ class RateLimiter:
         self,
         call_interval: float = LOG_MIN_INTERVAL_S,
         *,
-        clock: Callable[[], float] = time.time,
+        clock: Callable[[], float] = time.monotonic,
         sleeper: Callable[[float], None] = time.sleep,
     ) -> None:
         self.call_interval = call_interval
