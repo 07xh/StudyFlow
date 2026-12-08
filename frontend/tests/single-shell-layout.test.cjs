@@ -20,7 +20,7 @@ test("2.0.30 workspace uses a 52px unified topbar and full-height collapsible si
   assert.match(shell,/import "\.\/foundation\.css";\s*import "\.\/shell-2\.0\.30\.css";/);
   assert.match(css,/gap:0;width:100%;height:100vh/);
   assert.match(css,/grid-template-rows:52px minmax\(0,1fr\)/);
-  assert.match(css,/border:0;border-right:1px solid var\(--line\);border-radius:0/);
+  assert.match(css,/border:0;border-right:1px solid var\(--sf-border\);border-radius:0/);
   assert.match(css,/height:52px;min-height:52px/);
   assert.match(css,/\.sf-floating-nav\{[^}]*grid-column:1;grid-row:1 \/ -1/s);
   assert.match(css,/\.sf-workspace-header\{[^}]*grid-column:2;grid-row:1/s);

@@ -8,7 +8,7 @@ const app=fs.readFileSync(path.join(root,"App.tsx"),"utf8");
 const chapters=fs.readFileSync(path.join(root,"components/XuexitongPanels.tsx"),"utf8");
 
 test("Xuexitong controls mount once in the shared course playback stage",()=>{
-  assert.match(app,/import \{XuexitongHeartbeatPanel\} from "\.\/components\/XuexitongHeartbeatPanel"/);
+  assert.match(app,/const XuexitongHeartbeatPanel=lazy\(\(\)=>import\("\.\/components\/XuexitongHeartbeatPanel"\)/);
   assert.equal((app.match(/<XuexitongHeartbeatPanel\b/g)||[]).length,1);
   assert.match(app,/<XuexitongHeartbeatPanel course=\{course\} desktop=\{desktop\} parametersOpen=\{zhsCourseSettingsOpen\}/);
   assert.doesNotMatch(chapters,/<XuexitongHeartbeatPanel\b/);

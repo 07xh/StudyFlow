@@ -133,7 +133,10 @@ test("low-frequency mastery and question-bank panels are code-split behind stabl
  assert.match(app,/const MasteryPanel=lazy\(\(\)=>import\("\.\/components\/MasteryPanel"\)/);
  assert.match(app,/const MasteryAutoPanel=lazy\(\(\)=>import\("\.\/components\/MasteryAutoPanel"\)/);
  assert.match(app,/const QuestionBankSettingsPanel=lazy\(\(\)=>import\("\.\/components\/QuestionBankSettingsPanel"\)/);
- assert.doesNotMatch(app,/import \{(?:MasteryPanel|MasteryAutoPanel|QuestionBankSettingsPanel)\} from/);
+ assert.match(app,/const LegacyPlaybackPanel=lazy\(\(\)=>import\("\.\/components\/LegacyPlaybackPanel"\)/);
+ assert.match(app,/const XuexitongHeartbeatPanel=lazy\(\(\)=>import\("\.\/components\/XuexitongHeartbeatPanel"\)/);
+ assert.match(app,/const AboutOpenSourcePanel=lazy\(\(\)=>import\("\.\/ui\/AboutOpenSourcePanel"\)/);
+ assert.doesNotMatch(app,/import \{(?:MasteryPanel|MasteryAutoPanel|QuestionBankSettingsPanel|LegacyPlaybackPanel|XuexitongHeartbeatPanel|AboutOpenSourcePanel)\} from/);
  assert.match(app,/<Suspense fallback=\{<div className="sf-lazy-workspace-fallback"/);
  assert.match(workspace,/\.sf-lazy-workspace-fallback\{min-height:180px/);
  assert.match(workspace,/\.sf-lazy-workspace-fallback\.is-page\{min-height:320px\}/);

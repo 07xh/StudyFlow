@@ -135,10 +135,18 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     if(desktop)void refresh();
     // React's Node-based test renderer has no window. The desktop app does.
     if(typeof window==="undefined"||!desktop)return ()=>{courseRevision.current++;};
-    const timer=window.setInterval(()=>{void refresh();},2000);
+    const poll=()=>{if(typeof document!=="undefined"&&document.hidden)return;void refresh();};
+    const onVisible=()=>{if(typeof document!=="undefined"&&!document.hidden)void refresh();};
+    const timer=window.setInterval(poll,2000);
+    if(typeof document!=="undefined"&&typeof document.addEventListener==="function"){
+      document.addEventListener("visibilitychange",onVisible);
+    }
     return ()=>{
       courseRevision.current++;
       window.clearInterval(timer);
+      if(typeof document!=="undefined"&&typeof document.removeEventListener==="function"){
+        document.removeEventListener("visibilitychange",onVisible);
+      }
     };
   },[refresh,desktop]);
 

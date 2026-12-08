@@ -150,7 +150,7 @@ test("out-of-order task status polls cannot replace newer task state", () => {
   const panel = fs.readFileSync(path.join(__dirname,"..","src","components","LegacyPlaybackPanel.tsx"),"utf8");
   assert.match(panel, /latestStatusRequest = useRef\(0\)/);
   assert.match(panel, /requestId !== latestStatusRequest\.current/);
-  assert.match(panel, /return \(\) => \{ window\.clearInterval\(timer\); latestStatusRequest\.current\+\+; \}/);
+  assert.match(panel, /return \(\) => \{[\s\S]*window\.clearInterval\(timer\);[\s\S]*latestStatusRequest\.current\+\+;/);
   assert.match(panel, /requestId === latestStatusRequest\.current && currentPlatform\.current === platform\) \{\s*setStatus\(next\);setStatusReadFailed\(false\)/);
 });
 

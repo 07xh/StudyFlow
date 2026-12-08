@@ -119,7 +119,7 @@
 .sf-row.is-selected { background-color: var(--sf-surface-1); border-color: var(--sf-border-strong); box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05); }
 @keyframes sfCheckDraw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 .sf-check-path { stroke-dasharray: 24; stroke-dashoffset: 0; animation: sfCheckDraw 260ms var(--sf-ease) both; }
-:where(.sf-desktop-2030,.sf-command-overlay,.sf-drawer-overlay,.sf-dialog-overlay) :is(button,input,select,textarea):focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 2px; }
+:where(.sf-desktop-2030,.sf-command-overlay,.sf-drawer-overlay,.sf-dialog-overlay,.sf-consent-overlay) :is(button,input,select,textarea):focus-visible { outline: 2px solid var(--sf-accent); outline-offset: 2px; }
 @media(prefers-reduced-motion:reduce) { .sf-track-sent,.sf-track-confirmed,.sf-row,.sf-check-path,.sf-btn-primary,.sf-toolbar-icon { transition: none!important; animation:none!important; } }
 
 /* One brand palette for navigation, platform cards and the overview strip. */

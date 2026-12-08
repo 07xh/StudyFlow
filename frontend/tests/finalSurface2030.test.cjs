@@ -38,8 +38,8 @@ test("Sequoia shell keeps the canvas visible through a transparent, edge-aligned
  assert.match(shell,/grid-template-columns:216px minmax\(0,1fr\);grid-template-rows:52px minmax\(0,1fr\)/);
  assert.match(shell,/background:var\(--sf-canvas-grad\)/);
  assert.match(shell,/gap:0;width:100%;height:100vh[^}]*padding:0/);
- assert.match(shell,/\.sf-v2-shell \.sf-floating-nav\{[^}]*border-right:1px solid var\(--line\);border-radius:0/);
- assert.match(shell,/\.sf-v2-shell \.sf-workspace-header\{[^}]*border-bottom:1px solid var\(--line\);border-radius:0/);
+ assert.match(shell,/\.sf-v2-shell \.sf-floating-nav\{[^}]*border-right:1px solid var\(--sf-border\);border-radius:0/);
+ assert.match(shell,/\.sf-v2-shell \.sf-workspace-header\{[^}]*border-bottom:1px solid var\(--sf-border\);border-radius:0/);
  assert.match(shell,/\.sf-v2-shell \.main\{[^}]*background:transparent!important/);
 });
 test("primary actions and expanded workspace surfaces use the 2.0.30 ceramic geometry",()=>{

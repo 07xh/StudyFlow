@@ -135,9 +135,19 @@ export function MasteryAutoPanel({courseKey,desktop}:{
     if(!desktop)return;
     void refresh();
     // Polling is read-only, single-flight, and skips unchanged React renders.
-    const timer=window.setInterval(()=>{void refresh();},2500);
+    const poll=()=>{if(typeof document!=="undefined"&&document.hidden)return;void refresh();};
+    const onVisible=()=>{if(typeof document!=="undefined"&&!document.hidden)void refresh();};
+    const timer=window.setInterval(poll,2500);
     (timer as unknown as {unref?:()=>void}).unref?.();
-    return ()=>window.clearInterval(timer);
+    if(typeof document!=="undefined"&&typeof document.addEventListener==="function"){
+      document.addEventListener("visibilitychange",onVisible);
+    }
+    return ()=>{
+      window.clearInterval(timer);
+      if(typeof document!=="undefined"&&typeof document.removeEventListener==="function"){
+        document.removeEventListener("visibilitychange",onVisible);
+      }
+    };
   },[desktop,refresh]);
 
   const bankRequestId=useRef(0);

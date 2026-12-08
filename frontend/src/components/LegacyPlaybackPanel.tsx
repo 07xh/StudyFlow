@@ -193,8 +193,19 @@ export function LegacyPlaybackPanel({
   useEffect(() => {
     void updateStatus();
     if (!desktop) return;
-    const timer = window.setInterval(() => { void updateStatus(); }, 2000);
-    return () => { window.clearInterval(timer); latestStatusRequest.current++; };
+    const poll = () => { if (typeof document !== "undefined" && document.hidden) return; void updateStatus(); };
+    const onVisible = () => { if (typeof document !== "undefined" && !document.hidden) void updateStatus(); };
+    const timer = window.setInterval(poll, 2000);
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+      document.addEventListener("visibilitychange", onVisible);
+    }
+    return () => {
+      window.clearInterval(timer);
+      if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+        document.removeEventListener("visibilitychange", onVisible);
+      }
+      latestStatusRequest.current++;
+    };
   }, [desktop, updateStatus]);
 
   // One read-only server reconciliation per observed ZHS termination.

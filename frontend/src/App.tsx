@@ -7,29 +7,18 @@ import {RuntimeTaskList} from "./components/RuntimeTaskList";
 import {EngineOverview,ExecutionRecordsView,OperationLogsView} from "./ui/ActivityViews";
 import {OverviewStats,RuntimeAttention,ActiveRuntimeOverview,RecentCourses,PlatformOverview} from "./ui/HomeViews";
 import {YuketangContentPanel} from "./components/YuketangContentPanel";
-import {XuexitongLoginPanel,XuexitongCourseDetailPanel} from "./components/XuexitongPanels";
-import {XuexitongHeartbeatPanel} from "./components/XuexitongHeartbeatPanel";
-import {UCampusLoginPanel} from "./components/UCampusLoginPanel";
-import {UCampusCourseDetailPanel} from "./components/UCampusCourseDetailPanel";
-import {UCampusProgressVerifyPanel} from "./components/UCampusProgressVerifyPanel";
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
 import {ArrowLeft,SlidersHorizontal} from "lucide-react";
 import {initialPlatforms} from "./platforms";
 import {invalidateCourseSync,newCourseSyncCheckpoint,shouldStartCourseSync} from "./courseAutoSync";
 import {mergeZhidaoEvidence} from "./progressMerge";
 import {useZhidaoAutoVerify} from "./zhidaoAutoVerify";
-import {LegacyPlaybackPanel} from "./components/LegacyPlaybackPanel";
-import {YuketangTaskArea} from "./components/YuketangTaskArea";
 import {YuketangCourseDetailPanel,resetYuketangVerification,verifyYuketangPlayedVideo,verifyYuketangCourse,getYuketangVideoSummary,subscribeYuketangVerification,getYuketangVerificationRevision} from "./components/YuketangCourseDetailPanel";
-import {UpdatePanel} from "./components/UpdatePanel";
 import {ReleaseNotesDialog} from "./ui/ReleaseNotesDialog";
 import {useReleaseChangelog} from "./useReleaseChangelog";
-import {ZhidaoProgressPanel} from "./components/ZhidaoProgressPanel";
-import {ZhidaoAccountTools} from "./components/ZhidaoAccountTools";
 import {ZhidaoCourseDetailPanel} from "./components/ZhidaoCourseDetailPanel";
 import {StudyFlowConsentGate} from "./components/StudyFlowConsentGate";
 import {ZhidaoActivityPanel} from "./components/ZhidaoActivityPanel";
-import {ZhidaoLoginPanel} from "./components/ZhidaoMigration";
 import {YuketangLoginPanel} from "./components/YuketangLoginPanel";
 import {
   fetchStatuses,fetchCoursesFromDesktop,friendlyBridgeError,isDesktop,request
@@ -50,8 +39,6 @@ import {ConfirmDialog} from "./ui/ConfirmDialog";
 import {SettingsDialog} from "./ui/SettingsDialog";
 import {SystemSettingsView,type SystemSettingsTab} from "./ui/SystemSettingsView";
 import {RuntimeGuardrailsSettings} from "./ui/RuntimeGuardrailsSettings";
-import {DeveloperSitePanel} from "./ui/DeveloperSitePanel";
-import {AboutOpenSourcePanel} from "./ui/AboutOpenSourcePanel";
 
 const emptyConfiguration:Config={session_id:"",csrf_token:"",classroom_id:"",university_id:"",sign:""};
 const ACTIVITY_KEY="studyflow.activity.v1";
@@ -60,6 +47,20 @@ const PLATFORM_LOGIN_EXPANDED_KEY="studyflow.platform-login.expanded.v1";
 const MasteryPanel=lazy(()=>import("./components/MasteryPanel").then(module=>({default:module.MasteryPanel})));
 const MasteryAutoPanel=lazy(()=>import("./components/MasteryAutoPanel").then(module=>({default:module.MasteryAutoPanel})));
 const QuestionBankSettingsPanel=lazy(()=>import("./components/QuestionBankSettingsPanel").then(module=>({default:module.QuestionBankSettingsPanel})));
+const LegacyPlaybackPanel=lazy(()=>import("./components/LegacyPlaybackPanel").then(module=>({default:module.LegacyPlaybackPanel})));
+const XuexitongHeartbeatPanel=lazy(()=>import("./components/XuexitongHeartbeatPanel").then(module=>({default:module.XuexitongHeartbeatPanel})));
+const XuexitongLoginPanel=lazy(()=>import("./components/XuexitongPanels").then(module=>({default:module.XuexitongLoginPanel})));
+const XuexitongCourseDetailPanel=lazy(()=>import("./components/XuexitongPanels").then(module=>({default:module.XuexitongCourseDetailPanel})));
+const UCampusLoginPanel=lazy(()=>import("./components/UCampusLoginPanel").then(module=>({default:module.UCampusLoginPanel})));
+const UCampusCourseDetailPanel=lazy(()=>import("./components/UCampusCourseDetailPanel").then(module=>({default:module.UCampusCourseDetailPanel})));
+const UCampusProgressVerifyPanel=lazy(()=>import("./components/UCampusProgressVerifyPanel").then(module=>({default:module.UCampusProgressVerifyPanel})));
+const ZhidaoProgressPanel=lazy(()=>import("./components/ZhidaoProgressPanel").then(module=>({default:module.ZhidaoProgressPanel})));
+const ZhidaoAccountTools=lazy(()=>import("./components/ZhidaoAccountTools").then(module=>({default:module.ZhidaoAccountTools})));
+const ZhidaoLoginPanel=lazy(()=>import("./components/ZhidaoMigration").then(module=>({default:module.ZhidaoLoginPanel})));
+const YuketangTaskArea=lazy(()=>import("./components/YuketangTaskArea").then(module=>({default:module.YuketangTaskArea})));
+const UpdatePanel=lazy(()=>import("./components/UpdatePanel").then(module=>({default:module.UpdatePanel})));
+const DeveloperSitePanel=lazy(()=>import("./ui/DeveloperSitePanel").then(module=>({default:module.DeveloperSitePanel})));
+const AboutOpenSourcePanel=lazy(()=>import("./ui/AboutOpenSourcePanel").then(module=>({default:module.AboutOpenSourcePanel})));
 
 function favoriteCourseKey(course:Pick<Course,"platform"|"course_id">):string{
   return course.platform+":"+course.course_id;
@@ -255,13 +256,21 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     void check();
     // Keep the single-video observer briefly after a task exits so delayed
     // server confirmation is not stranded at the first post-playback result.
-    const timer=window.setInterval(()=>void check(),10_000);
+    const poll=()=>{if(typeof document!=="undefined"&&document.hidden)return;void check();};
+    const onVisible=()=>{if(typeof document!=="undefined"&&!document.hidden)void check();};
+    const timer=window.setInterval(poll,10_000);
+    if(typeof document!=="undefined"&&typeof document.addEventListener==="function"){
+      document.addEventListener("visibilitychange",onVisible);
+    }
     const expiry=yuketangRunState==="running"?null
       :window.setTimeout(()=>window.clearInterval(timer),65_000);
     return ()=>{
       live=false;
       window.clearInterval(timer);
       if(expiry!==null)window.clearTimeout(expiry);
+      if(typeof document!=="undefined"&&typeof document.removeEventListener==="function"){
+        document.removeEventListener("visibilitychange",onVisible);
+      }
     };
   },[desktop,consentAccepted,platforms.yuketang.status,scopeDirty,
      yuketangCourseId,yuketangRunId,yuketangRunState]);
@@ -569,7 +578,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const definition=platformInfo(platform);
     if(!definition)return null;
     const state=platforms[platform];
-    const accountContent=renderPlatformLogin(platform,state.status!=="connected"?"auth":platformAccountIntent==="logout"?"logout":"reauth");
+    const accountContent=<Suspense fallback={<div className="sf-lazy-workspace-fallback" role="status">正在加载账号面板…</div>}>
+      {renderPlatformLogin(platform,state.status!=="connected"?"auth":platformAccountIntent==="logout"?"logout":"reauth")}
+    </Suspense>;
     // Only verified connections enter the course workspace.
     if(state.status!=="connected")return <PlatformAuthView key={platform} definition={definition}
       state={state} checking={busy==="status"} checkFailed={statusCheckFailed}
@@ -733,6 +744,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <small>{catalogOnly?"只读状态与课程核验":"播放控制与运行状态"}</small>
         </summary>
         <div className="sf-course-runtime-disclosure-body">
+      <Suspense fallback={<div className="sf-lazy-workspace-fallback" role="status">正在加载运行控制面板…</div>}>
       <section className="sf-course-playback-stage" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
         <div className="sf-course-runtime-area">
           {course.platform==="zhidao"?<>
@@ -760,9 +772,11 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             onAutoVerifyChange={configureAutoVerify}
             onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>
         </CollapsibleSection>}
+      </Suspense>
         </div>
       </details>
 
+      <Suspense fallback={<div className="sf-lazy-workspace-fallback" role="status">正在加载课程章节…</div>}>
       {course.platform==="zhidao"?<>
         <ZhidaoCourseDetailPanel key={"chapters:"+course.course_id} course={course} desktop={desktop} dark={dark}
             onCoursesUpdated={updateCourses}
@@ -777,6 +791,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         <YuketangCourseDetailPanel key={"yuketang-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
             connected={platforms.yuketang.status==="connected"} scopeDirty={scopeDirty}/>
       </>}
+      </Suspense>
       {course.platform==="ucampus"&&<SettingsDialog open={zhsCourseSettingsOpen} dark={dark} drawer
         title="本课监控" kicker={"U校园 · "+course.title} onClose={()=>setZhsCourseSettingsOpen(false)}
         footer={<><span className="sf-course-settings-draft-note">仅显示只读监控信息</span>
@@ -804,10 +819,12 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         onClose={()=>setYuketangCourseSettingsOpen(false)}
         footer={<><span className="sf-course-settings-draft-note">播放参数为平台默认配置；课堂阈值按当前课堂保存</span>
           <button type="button" className="primary" onClick={()=>setYuketangCourseSettingsOpen(false)}>完成</button></>}>
+        <Suspense fallback={<div className="sf-lazy-workspace-fallback" role="status">正在加载参数设置…</div>}>
         <YuketangTaskArea courses={platforms.yuketang.courses} view="settings" detailMode
           desktop={desktop} connected={platforms.yuketang.status==="connected"&&!scopeDirty}
           events={activity}
           onEvent={(action,result,detail,context)=>recordEvent("雨课堂",action,result,detail,context)}/>
+        </Suspense>
       </SettingsDialog>}
       </>}
       <SettingsDialog open={courseLogsOpen} dark={dark} title={course.title+" · 日志与诊断"}
@@ -943,6 +960,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         <QuestionBankSettingsPanel desktop={desktop&&consentAccepted} dark={dark}/>
       </Suspense>}
       {page==="settings"&&<SystemSettingsView activeTab={systemSettingsTab} onTabChange={setSystemSettingsTab}>
+        <Suspense fallback={<div className="sf-lazy-workspace-fallback" role="status">正在加载设置页面…</div>}>
         {systemSettingsTab==="appearance"&&<AppearanceSettings mode={mode} onModeChange={setMode} compactCards={compactCards} onCompactChange={setCompactCards} sidebarCollapsed={sidebarState[0]} onSidebarChange={sidebarState[1]}/>}
         {systemSettingsTab==="guardrails"&&<RuntimeGuardrailsSettings desktop={desktop} consentAccepted={consentAccepted}
           tasks={runtime.tasks} loading={runtime.loading} courses={courses} autoVerify={autoVerify}
@@ -951,6 +969,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           visible={true} embedded onDownloaded={setNotice} onOpenChangelog={releaseChangelog.openHistory}/>}
         {systemSettingsTab==="about"&&<AboutOpenSourcePanel desktop={desktop} onOpenDeveloper={()=>setSystemSettingsTab("developer")}/>}
         {systemSettingsTab==="developer"&&<DeveloperSitePanel desktop={desktop} onBack={()=>setSystemSettingsTab("about")}/>}
+        </Suspense>
       </SystemSettingsView>}
     </AppShell>
     <StudyFlowConsentGate desktop={desktop} dark={dark} onAccepted={()=>setConsentAccepted(true)} onResolved={onStartupReady}/>
