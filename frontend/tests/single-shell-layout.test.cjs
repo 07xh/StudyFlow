@@ -81,7 +81,7 @@ test("selected course keeps progress evidence in its detail workspace without a 
   assert.match(app,/<DualTrackProgressBar confirmedPct=\{metric\.percent\} sentPct=\{sentPct\}/);
   assert.doesNotMatch(app,/hideCourseContext|currentCourseTitle=|courseProgress=|platformProgressOverview/);
   assert.doesNotMatch(app,/headerTitle=\{workspaceCourse\?"课程详情":undefined\}/);
-  assert.match(app,/const scope="course:"\+course\.platform\+":"\+course\.course_id\+":";/);
+  assert.match(app,/course\.platform==="zhidao"&&<ZhidaoProgressPanel key=\{"server:"\+course\.course_id\}/);
   assert.doesNotMatch(app,/sf-course-total-progress/);
   assert.match(app,/<section className="sf-course-playback-stage" aria-label=\{catalogOnly\?"任务模块状态":"播放控制"\}>/);
   assert.match(app,/<SettingsDialog open=\{courseLogsOpen\}/);

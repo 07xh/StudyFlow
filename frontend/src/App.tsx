@@ -39,7 +39,6 @@ import type {Course,Platform,PlatformState} from "./types";
 import {AppShell,readSidebarCollapsed,type Page} from "./ui/AppShell";
 import {PlatformCourseWorkspace} from "./ui/PlatformCourseWorkspace";
 import {DualTrackProgressBar} from "./ui/DualTrackProgressBar";
-import {CollapsibleSection} from "./ui/CollapsibleSection";
 import {courseMetric,defaultPlatformCourse,platformNames,selectedSessionCourse,type YuketangVideoSummary} from "./presentation";
 import {PlatformCourseList} from "./ui/PlatformCourseList";
 import {PlatformAuthView} from "./ui/PlatformAuthView";
@@ -649,7 +648,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const updateCourses=(list:Course[])=>setPlatforms(previous=>({...previous,[course.platform]:{
       ...previous[course.platform],courses:course.platform==="zhidao"
         ?mergeZhidaoEvidence(previous.zhidao.courses,list):list}}));
-    const scope="course:"+course.platform+":"+course.course_id+":";
     const catalogOnly=course.platform==="xuexitong"||course.platform==="ucampus";
     const showMastery=course.platform==="zhidao";
     const courseSummary=course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined;
@@ -727,12 +725,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         <span>当前课堂范围可能包含其他课程。</span>
         <details><summary>范围说明</summary><p>当前范围与「{course.title}」不一定相同。请在雨课堂平台页的「课堂范围与章节内容」中核对。</p></details>
       </div>}
-      <details className="sf-course-runtime-disclosure">
-        <summary>
-          <span>运行与监控</span>
-          <small>{catalogOnly?"只读状态与课程核验":"播放控制与运行状态"}</small>
-        </summary>
-        <div className="sf-course-runtime-disclosure-body">
       <section className="sf-course-playback-stage" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
         <div className="sf-course-runtime-area">
           {course.platform==="zhidao"?<>
@@ -754,14 +746,11 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
               onEvent={(action,result,detail,context)=>recordEvent("雨课堂",action,result,detail,context)}/>
           </>}
         </div>
-      </section>        {course.platform==="zhidao"&&<CollapsibleSection id={scope+"server"} title="服务器进度核验" defaultExpanded={false}>
-          <ZhidaoProgressPanel key={"server:"+course.course_id} courses={platforms.zhidao.courses} desktop={desktop} connected={platforms.zhidao.status==="connected"} onCoursesUpdated={updateCourses} courseId={course.course_id} courseTitle={course.title} detailMode
-            autoVerifyCourseId={autoVerify.courseId} autoVerifyEnabled={autoVerify.enabled} autoVerifyError={autoVerifyError}
-            onAutoVerifyChange={configureAutoVerify}
-            onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>
-        </CollapsibleSection>}
-        </div>
-      </details>
+      </section>
+      {course.platform==="zhidao"&&<ZhidaoProgressPanel key={"server:"+course.course_id} courses={platforms.zhidao.courses} desktop={desktop} connected={platforms.zhidao.status==="connected"} onCoursesUpdated={updateCourses} courseId={course.course_id} courseTitle={course.title} detailMode
+        autoVerifyCourseId={autoVerify.courseId} autoVerifyEnabled={autoVerify.enabled} autoVerifyError={autoVerifyError}
+        onAutoVerifyChange={configureAutoVerify}
+        onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>}
 
       {course.platform==="zhidao"?<>
         <ZhidaoCourseDetailPanel key={"chapters:"+course.course_id} course={course} desktop={desktop} dark={dark}

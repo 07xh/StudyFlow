@@ -34,6 +34,6 @@ test("all four providers use a single inset chapter list with provider-specific 
 });
 
 test("provider master-detail geometry and drawer remain aligned to the approved desktop prototype",()=>{
-  assert.match(css,/grid-template-columns:276px minmax\(0,1fr\)/);
+  assert.match(css,/grid-template-columns:296px minmax\(0,1fr\)/);
   assert.match(css,/max-width: 420px/);
 });

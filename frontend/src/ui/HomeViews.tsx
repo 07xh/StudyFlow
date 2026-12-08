@@ -35,7 +35,7 @@ export function OverviewStats({tasks,courses,verifiedCourseCount,desktop,loading
         attention.length?"运行状态不可读或进程异常退出":"未发现已接入执行器异常",
       action:onOpenTasks},
     {id:"queue",label:"排队与暂停",value:"—",unit:"",
-      detail:"当前运行接口未提供完整队列状态；点击查看课程概览",
+      detail:"当前运行接口未提供完整队列状态",
       action:onOpenResting},
     {id:"courses",label:"全部课程",value:String(courses.length),unit:"门",
       detail:courses.length===0?"同步后自动显示核验状态":
@@ -261,10 +261,12 @@ export function RecentCourses({courses,filter="all",runtimeTasks=[],yuketangSumm
   return <section id="sf-resting-courses" className="sf-recent-section sf-overview-courses">
     <div className="section-head">
       <h3>排队与其余课程（{visible.length}）</h3>
-      <div className="sf-overview-segment" role="group" aria-label="课程展示方式"><button type="button" aria-pressed={layout==="cards"} onClick={()=>setLayout("cards")}><LayoutGrid size={14}/>卡片</button><button type="button" aria-pressed={layout==="list"} onClick={()=>setLayout("list")}><List size={14}/>紧凑列表</button></div>
-      <button className="text-button" type="button" onClick={onOpenPlatforms}>
-        查看学习平台<ChevronRight size={16}/>
-      </button>
+      <div className="sf-overview-head-actions">
+        <div className="sf-overview-segment" role="group" aria-label="课程展示方式"><button type="button" aria-pressed={layout==="cards"} onClick={()=>setLayout("cards")}><LayoutGrid size={14}/>槽位卡片</button><button type="button" aria-pressed={layout==="list"} onClick={()=>setLayout("list")}><List size={14}/>紧凑列表</button></div>
+        <button className="text-button" type="button" onClick={onOpenPlatforms}>
+          查看学习平台<ChevronRight size={16}/>
+        </button>
+      </div>
     </div>
     {visible.length===0&&<EmptyState icon={BookOpen}
       title={courses.length?filter==="all"?"暂无待学或归档课程":"没有符合筛选条件的课程":"暂无已同步课程"}
@@ -277,7 +279,7 @@ export function RecentCourses({courses,filter="all",runtimeTasks=[],yuketangSumm
         onClick={()=>setExpanded(value=>!value)}>{expanded?"收起课程":"显示全部 "+pending.length+" 门课程"}</button>}
     </>}
     {archive.length>0&&<div className="sf-overview-archive sf-t1">
-      <button type="button" className="sf-overview-archive-toggle sf-btn-ghost" aria-expanded={archiveOpen}
+      <button type="button" className="sf-overview-archive-toggle" aria-expanded={archiveOpen}
         aria-controls={archiveId} onClick={()=>setArchiveOpen(value=>!value)}>
         已完成与只读归档（{archive.length}）<ChevronDown size={16} aria-hidden="true"/>
       </button>
