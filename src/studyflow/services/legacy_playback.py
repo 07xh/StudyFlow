@@ -62,14 +62,16 @@ def run_yuketang_original() -> int:
     # Override an old .env with the currently chosen StudyFlow credential.
     os.environ.update(values)
     root = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
-    log_dir = root / "StudyFlow" / "legacy-logs"
+    log_root = root / "StudyFlow" / "legacy-logs"
     # The Tauri launcher assigns a separate log folder to each run. The
     # original main.py is unchanged; without a launcher token, retain the
     # original log location for standalone backwards compatibility.
-    from studyflow.services.yuketang_progress import RUN_ID
+    from studyflow.services.yuketang_progress import RUN_ID, prune_session_logs
     run_id = os.environ.get("STUDYFLOW_YKT_RUN_ID", "")
-    if run_id and RUN_ID.fullmatch(run_id):
-        log_dir = log_dir / run_id
+    scoped_run_id = run_id if RUN_ID.fullmatch(run_id) else ""
+    # The exclusive worker lock is already held before this callback runs.
+    prune_session_logs(log_root, keep_run_id=scoped_run_id or None)
+    log_dir = log_root / scoped_run_id if scoped_run_id else log_root
     log_dir.mkdir(parents=True, exist_ok=True)
     os.environ["YKT_HOME"] = str(log_dir)
     # Keep scoped progress logs and load original launcher options.
@@ -93,6 +95,9 @@ def run_yuketang_original() -> int:
     except Exception:
         # Never print a raw exception that could contain request credentials.
         return 1
+    finally:
+        # Preserve the current run for UI diagnostics; prune it on a later launch.
+        prune_session_logs(log_root, keep_run_id=scoped_run_id or None)
 
 
 def _current_course_row(key: str) -> dict:
@@ -613,6 +618,14 @@ def _run_exclusive(platform: str, callback) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if args == ["--legacy-yuketang"]:
+        if os.environ.get("STUDYFLOW_WATCH_PARENT_PIPE") == "1":
+            # The parent owns the only write end. EOF is a crash/kill signal;
+            # the watchdog terminates this exact child if its Job Object failed.
+            from studyflow.services.zhs_queue import watch_parent_pipe
+            try:
+                watch_parent_pipe()
+            except (OSError, ValueError):
+                return 15
         return _run_exclusive("yuketang", run_yuketang_original)
     if len(args) in (2, 3, 4) and args[0] == "--legacy-zhidao":
         if os.environ.get("STUDYFLOW_WATCH_PARENT_PIPE") == "1":

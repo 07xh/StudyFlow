@@ -9,6 +9,8 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import re
+import shutil
+import time
 
 RUN_ID = re.compile(r"^[0-9]{1,15}-[0-9]{1,20}$")
 MAX_LOG_BYTES = 512 * 1024
@@ -56,6 +58,57 @@ WORKER_RESULT = {
     "视频观看失败": "failed",
     "处理视频时发生异常": "failed",
 }
+
+
+def prune_session_logs(
+    root: str | os.PathLike[str] | None = None,
+    *,
+    keep_run_id: str | None = None,
+    now: float | None = None,
+    retention_days: int = 30,
+    max_total_bytes: int = 100 * 1024 * 1024,
+) -> dict[str, int]:
+    """Bound historical per-run logs without touching the active run or legacy root files."""
+    if retention_days < 1 or max_total_bytes < 1:
+        raise ValueError("INVALID_LOG_RETENTION")
+    if root is None:
+        base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
+        root_path = base / "StudyFlow" / "legacy-logs"
+    else:
+        root_path = Path(root)
+    try:
+        children = list(root_path.iterdir())
+    except OSError:
+        return {"removed": 0, "remaining_bytes": 0}
+
+    current_time = time.time() if now is None else float(now)
+    cutoff = current_time - retention_days * 24 * 60 * 60
+    candidates: list[tuple[float, Path, int]] = []
+    total_bytes = 0
+    for child in children:
+        if (child.name == keep_run_id or RUN_ID.fullmatch(child.name) is None
+                or child.is_symlink() or not child.is_dir()):
+            continue
+        try:
+            modified = child.stat().st_mtime
+            size = sum(item.stat().st_size for item in child.rglob("*")
+                       if item.is_file() and not item.is_symlink())
+        except OSError:
+            continue
+        candidates.append((modified, child, size))
+        total_bytes += size
+
+    removed = 0
+    for modified, child, size in sorted(candidates, key=lambda item: item[0]):
+        if modified >= cutoff and total_bytes <= max_total_bytes:
+            continue
+        try:
+            shutil.rmtree(child)
+        except OSError:
+            continue
+        total_bytes = max(0, total_bytes - size)
+        removed += 1
+    return {"removed": removed, "remaining_bytes": total_bytes}
 
 
 def empty_progress(available: bool = False) -> dict:
