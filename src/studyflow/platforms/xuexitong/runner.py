@@ -171,7 +171,7 @@ class HeartbeatTaskRunner:
         *,
         store: StateStore | None = None,
         on_event: EventSink | None = None,
-        clock: Callable[[], float] = time.time,
+        clock: Callable[[], float] = time.monotonic,
         sleeper: Callable[[float], None] = time.sleep,
         resume_playing_time: int | None = None,
         cancel_event: threading.Event | None = None,
@@ -213,7 +213,7 @@ class HeartbeatTaskRunner:
             ),
             speed=config.speed,
             state=TaskState.PENDING.value,
-            updated_at=clock(),
+            updated_at=time.time(),
         )
         # UI-only estimate, never written to the resume state file.
         self._runtime_playing_time = float(self._snapshot.playing_time)
@@ -308,9 +308,26 @@ class HeartbeatTaskRunner:
                 break
 
             now = self._clock()
-            play_time = min(duration, play_time + (now - self._last_iter) * self.config.speed)
+            raw_delta = now - self._last_iter
+            sleep_threshold = max(60.0, self.config.tick_seconds * 5.0)
+            if raw_delta < 0.0:
+                step_delta = 0.0
+            elif raw_delta > sleep_threshold:
+                # 系统休眠唤醒：休眠时长不计入墙钟超时，单步增量钳位并向服务端校准
+                self._paused_wall += raw_delta
+                step_delta = self.config.tick_seconds * 5.0
+            else:
+                step_delta = min(raw_delta, self.config.tick_seconds * 5.0)
+            play_time = min(duration, play_time + step_delta * self.config.speed)
             self._runtime_playing_time = play_time
             self._last_iter = now
+            if raw_delta > sleep_threshold:
+                self._calibrate_from_server()
+                if self._is_terminal():
+                    return self.snapshot
+                duration = float(self.target.duration)
+                play_time = min(duration, max(play_time, float(self._snapshot.playing_time)))
+                self._runtime_playing_time = play_time
             # 墙钟总时限只统计实际运行时间，暂停等待不计入（审计 P1）
             if now - start_wall - self._paused_wall > self.config.max_wall_seconds:
                 self._finish(TaskState.INTERRUPTED, "wall_timeout")
@@ -333,14 +350,32 @@ class HeartbeatTaskRunner:
                 if unconfirmed_rounds >= self.config.max_unconfirmed_rounds:
                     self._finish(TaskState.INTERRUPTED, "unconfirmed_limit")
                     return self.snapshot
+                if result.state is SendState.REPORTED:
+                    last_log_time = play_time
+                    self._snapshot.playing_time = int(play_time)
                 if at_end:
                     completion_rounds += 1
                     if completion_rounds >= self.config.completion_rounds:
                         self._finish(TaskState.INTERRUPTED, "completion_unconfirmed")
                         return self.snapshot
+                    backoff = (
+                        self.config.rng.uniform(15.0, 30.0)
+                        if self.config.rng is not None
+                        else 15.0
+                    )
+                    if not self._sleep_interruptible(backoff):
+                        return self.snapshot
+                    self._calibrate_from_server(complete_if_passed=True)
+                    if self._is_terminal():
+                        return self.snapshot
+                    duration = float(self.target.duration)
+                    play_time = min(duration, play_time)
+                    self._runtime_playing_time = play_time
+                    if not self._consume_tick():
+                        self._finish(TaskState.INTERRUPTED, "tick_limit")
+                        return self.snapshot
+                    continue
                 wait_time = self.config.next_interval()
-                last_log_time = play_time
-                self._snapshot.playing_time = int(play_time)
 
             if not self._consume_tick():
                 self._finish(TaskState.INTERRUPTED, "tick_limit")
@@ -367,14 +402,14 @@ class HeartbeatTaskRunner:
             return None
         return status
 
-    def _calibrate_from_server(self) -> None:
-        """启动前只读刷新：用服务端 dtoken/duration/playTime 校准本地目标。"""
+    def _calibrate_from_server(self, *, complete_if_passed: bool = False) -> None:
+        """启动前及休眠/终点退避后只读刷新：用服务端 dtoken/duration/playTime 校准本地目标。"""
         status = self._read_server_status("heartbeat.calibration_unavailable")
         if status is None:
             return
         self._snapshot.server_play_time = status.play_time
         self._emit("heartbeat.calibrated", {"task_id": self.target.task_id, **status.public_dict()})
-        if status.passed and self.config.skip_completed:
+        if status.passed and (self.config.skip_completed or complete_if_passed):
             self._snapshot.server_confirmed = True
             self._finish(TaskState.SUCCEEDED, "server_already_passed")
             return
@@ -416,7 +451,7 @@ class HeartbeatTaskRunner:
         self._snapshot.attempts += result.attempts
         self._snapshot.last_send_state = result.state.value
         self._snapshot.server_confirmed = self._snapshot.server_confirmed or result.server_confirmed
-        if apply_progress:
+        if apply_progress and result.state in (SendState.REPORTED, SendState.CONFIRMED):
             self._snapshot.playing_time = max(self._snapshot.playing_time, result.playing_time)
         self._persist()
         self._emit("heartbeat.sent", result.public_dict())
@@ -448,6 +483,7 @@ class HeartbeatTaskRunner:
         return self.sender.send_with_rt_fallback(
             self.target,
             min(packet.playing_time, calibrated.duration),
+            failed_rt=result.rt,
             completion=packet.claims_completion,
             dtype=packet.dtype,
         )
@@ -456,10 +492,18 @@ class HeartbeatTaskRunner:
         if state is SendState.NETWORK_ERROR:
             self._network_retries += 1
             return self._network_retries <= self.config.max_network_retries
-        if state is SendState.FORBIDDEN:
-            self._forbidden_retries += 1
-            return self._forbidden_retries <= self.config.max_forbidden_retries
         return True
+
+    def _sleep_interruptible(self, seconds: float) -> bool:
+        remaining = max(0.0, seconds)
+        while remaining > 0.0 and not self._stopped.is_set() and not self._cancelled():
+            if not self._wait_while_paused():
+                return False
+            step = min(self.config.tick_seconds, remaining)
+            self._sleeper(step)
+            self._last_iter = self._clock()
+            remaining -= step
+        return not self._stopped.is_set() and not self._cancelled()
 
     def _cancelled(self) -> bool:
         return self._cancel_event is not None and self._cancel_event.is_set()
@@ -489,7 +533,7 @@ class HeartbeatTaskRunner:
 
     def _transition(self, state: TaskState) -> None:
         self._snapshot.state = state.value
-        self._snapshot.updated_at = self._clock()
+        self._snapshot.updated_at = time.time()
         self._persist()
         self._emit("task.state", {"task_id": self.target.task_id, "state": state.value})
 
@@ -500,7 +544,7 @@ class HeartbeatTaskRunner:
         self._snapshot.state = effective.value
         self._snapshot.confirmed = effective is TaskState.SUCCEEDED
         self._snapshot.end_reason = reason
-        self._snapshot.updated_at = self._clock()
+        self._snapshot.updated_at = time.time()
         self._persist()
         self._emit("task.finished", {
             "task_id": self.target.task_id,
@@ -532,7 +576,7 @@ class ChapterQueue:
         *,
         store: StateStore | None = None,
         on_event: EventSink | None = None,
-        clock: Callable[[], float] = time.time,
+        clock: Callable[[], float] = time.monotonic,
         sleeper: Callable[[float], None] = time.sleep,
     ) -> None:
         self.sender = sender

@@ -9,6 +9,7 @@ import json
 import os
 import tempfile
 import threading
+import time
 from dataclasses import asdict, dataclass
 from typing import Any
 
@@ -89,7 +90,8 @@ class StateStore:
             self._write(data)
 
     def load(self, task_id: str, account_marker: str = "") -> TaskSnapshot | None:
-        data = self._read()
+        with self._lock:
+            data = self._read()
         record = data.get(self._key(task_id, account_marker))
         if not isinstance(record, dict):
             return None
@@ -99,7 +101,8 @@ class StateStore:
             return None
 
     def list_all(self) -> list[TaskSnapshot]:
-        data = self._read()
+        with self._lock:
+            data = self._read()
         result: list[TaskSnapshot] = []
         for record in data.values():
             if not isinstance(record, dict):
@@ -151,7 +154,14 @@ class StateStore:
                 handle.write(payload)
                 handle.flush()
                 os.fsync(handle.fileno())
-            os.replace(temp_path, self.path)
+            for attempt in range(5):
+                try:
+                    os.replace(temp_path, self.path)
+                    break
+                except PermissionError:
+                    if attempt == 4:
+                        raise
+                    time.sleep(0.02 * (attempt + 1))
         finally:
             if os.path.exists(temp_path):
                 os.unlink(temp_path)
