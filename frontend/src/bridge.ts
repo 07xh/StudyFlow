@@ -89,7 +89,7 @@ export type BridgeRequest =
   | {id: string; version: 1; operation: "studyflow.consent.status" | "studyflow.consent.accept"}
   | {id: string; version: 1; operation: "zhidao.qr.start" | "zhidao.qr.status" | "zhidao.qr.cancel"}
   | {id:string;version:1;operation:"xuexitong.heartbeat.start";course_id:string;
-     speed?:number;jobs?:number;instant_complete?:boolean;settings?:XuexitongSettings;
+     speed?:number;jobs?:number;settings?:XuexitongSettings;
      heartbeat_interval_video_seconds?:number;max_wall_seconds?:number;
      max_unconfirmed_rounds?:number;completion_rounds?:number;max_ticks?:number;
      dtype?:"Video"|"Audio"}
@@ -104,11 +104,12 @@ export type HeartbeatTaskView={
   task_id:string;run_id:string;course_key:string;chapter_id?:string;chapter:string;title:string;
   state:string;playing_time:number;duration:number;speed:number;
   last_send_state:string;sent_count:number;server_confirmed:boolean;
+  confirmation_source:"write_response"|"readback"|"none";
   server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
 };
 export type HeartbeatStatus={
   ok:boolean;running:boolean;paused:boolean;run_id:string;course_key:string;
-  config:{speed:number;jobs:number;instant_complete:boolean;randomize_interval:boolean};
+  config:{speed:number;jobs:number;randomize_interval:boolean};
   task_count:number;tasks:HeartbeatTaskView[];
   queue?:{total_chapters:number;active_chapters:number;paused_chapters:number;
     queued_chapters:number;pending_tasks:number;running_tasks:number}|null;
@@ -119,7 +120,7 @@ export type HeartbeatLog={event:string;at:number;[key:string]:unknown};
 export type HeartbeatControlResult={ok:boolean;action?:string;run_id?:string;error?:string};
 export type HeartbeatStartResult={
   ok:boolean;started:boolean;run_id:string;course_key:string;
-  task_count:number;chapter_count:number;speed:number;jobs:number;instant_complete:boolean;
+  task_count:number;chapter_count:number;speed:number;jobs:number;
 };
 export type XuexitongTaskItem = {id:string;type:string;title:string;chapter_id:string;completed:boolean|null};
 export type ZhidaoProgressSnapshot = {courses:Course[];incomplete:boolean;fetched_at:string|null};
