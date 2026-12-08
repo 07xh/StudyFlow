@@ -3,7 +3,7 @@
 .sf-drawer-overlay { position: fixed; inset: 0; z-index: 10030; display: flex; justify-content: flex-end; background: var(--sf-backdrop); animation: sf-dim-in 180ms var(--sf-ease) both; }
 .sf-drawer-panel { box-sizing:border-box; width: 100%; max-width: 420px; height: 100%; overflow-y: auto; background: var(--sf-pill-bg); backdrop-filter: blur(14px) saturate(150%); border-left: 1px solid var(--sf-border-strong); box-shadow: var(--sf-shadow-popover), var(--sf-specular); animation:sf-drawer-enter 200ms var(--sf-spring) both; }
 @keyframes sf-drawer-enter {from{transform:translateX(100%)}to{transform:translateX(0)}}
-.sf-platform-workspace-2030 .sf-platform-split{display:grid;grid-template-columns:276px minmax(0,1fr);gap:20px;align-items:start;min-width:0}
+.sf-platform-workspace-2030 .sf-platform-split{display:grid;grid-template-columns:296px minmax(0,1fr);gap:20px;align-items:start;min-width:0}
 .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-master-pane{position:sticky;top:0;min-width:0;padding:14px;margin:0}
 .sf-master-pane .sf-search{width:100%;display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--sf-surface-control);border:1px solid var(--sf-border);border-radius:999px;color:var(--sf-ink-3);transition:border-color 140ms var(--sf-ease),box-shadow 140ms var(--sf-ease)}
 .sf-master-pane .sf-search:focus-within{border-color:color-mix(in srgb,var(--sf-accent) 55%,var(--sf-border-strong));box-shadow:0 0 0 3px var(--sf-accent-soft)}
@@ -141,7 +141,7 @@
   align-items:center;justify-content:space-between;gap:12px;
   margin:-20px -20px 0;padding:14px 20px;
   border:0;border-bottom:1px solid var(--sf-border);border-radius:16px 16px 0 0;
-  background:var(--sf-surface-1);box-shadow:none;
+  background:var(--sf-surface-opaque);box-shadow:0 4px 12px rgba(15,23,42,.05);
 }
 .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-context h2{
   color:var(--sf-ink);font-size:17px;font-weight:700;letter-spacing:-.025em;line-height:1.35;
@@ -728,8 +728,31 @@
 
 
 /* Canonical 2.0.30 record workspace: stable summary/status/toolbar/groups/footer/drawer slots. */
-.sf-shell .sf-course-record-workspace{display:grid;gap:13px;min-width:0}
-.sf-shell .sf-course-record-workspace-inner{display:grid;gap:13px;min-width:0}
+.sf-shell .sf-course-record-workspace{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:13px;min-width:0}
+.sf-shell .sf-course-record-workspace-inner{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:13px;min-width:0}
+.sf-desktop-2030 .main .sf-platform-course-workspace .course-v2-detail{
+  display:grid;grid-template-columns:minmax(0,1fr);width:100%;margin-top:0;padding:0;
+  border:0;border-radius:0;background:transparent;box-shadow:none;
+}
+
+/* Normalize legacy runtime panels inside expanded course disclosures to 2.0.30 ceramic surfaces. */
+.sf-desktop-2030 .main .sf-course-runtime-disclosure .sf-zhidao-progress-panel{
+  margin:0;padding:14px;border:1px solid var(--sf-border);border-radius:12px;
+  background:var(--sf-surface-2);box-shadow:none;color:var(--sf-ink);
+}
+.sf-desktop-2030 .main .sf-course-runtime-disclosure .sf-execution-panel{
+  padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;
+}
+.sf-desktop-2030 .main .sf-course-runtime-disclosure :is(.sf-ykt-live,.sf-ykt-worker,.sf-ykt-live-item,.sf-zhs-queue,.sf-zhs-chapter-lane){
+  background:var(--sf-surface-2);border:1px solid var(--sf-border);border-radius:12px;
+  box-shadow:none;color:var(--sf-ink);
+}
+.sf-desktop-2030 .main .sf-zhs-exit-diagnostic{
+  display:grid;gap:4px;margin-top:8px;padding:10px 12px;
+  border:1px solid var(--sf-border);border-left:3px solid var(--sf-warn);border-radius:10px;
+  background:var(--sf-surface-2);color:var(--sf-ink);font-size:12px;line-height:1.5;
+}
+.sf-desktop-2030 .main .sf-ykt-live-dual-item{grid-column:1 / -1}
 .sf-shell .sf-course-record-summary,.sf-shell .sf-course-record-status,
 .sf-shell .sf-course-record-toolbar,.sf-shell .sf-course-record-groups,
 .sf-shell .sf-course-record-footer,.sf-shell .sf-course-record-drawer{min-width:0}

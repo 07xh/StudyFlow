@@ -99,7 +99,7 @@ test("2.0.30 sidebar is permanent, collapsible, and retains native window settin
  assert.match(shell,/<aside className="sf-sidebar-shell sf-sidebar-bg sf-floating-nav" aria-label="主导航">/);
  assert.match(shell,/sf-settings-button/);
  assert.match(shell,/setSidebarCollapsed/);
- assert.match(css,/grid-template-columns:248px minmax\(0,1fr\)/);
+ assert.match(css,/grid-template-columns:216px minmax\(0,1fr\)/);
  assert.match(css,/grid-template-columns:68px minmax\(0,1fr\)/);
  assert.match(css,/grid-row:1 \/ -1/);
  assert.match(css,/\.sf-v2-shell \.sf-floating-nav \.nav/);

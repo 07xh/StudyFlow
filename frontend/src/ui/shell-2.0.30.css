@@ -1,6 +1,6 @@
 /* StudyFlow 2.0.30 — single 52px topbar and full-height collapsible navigation. */
 .app.sf-shell.sf-desktop-2030.sf-v2-shell{
-  display:grid;grid-template-columns:248px minmax(0,1fr);grid-template-rows:52px minmax(0,1fr);
+  display:grid;grid-template-columns:216px minmax(0,1fr);grid-template-rows:52px minmax(0,1fr);
   gap:0;width:100%;height:100vh;min-height:100vh;max-height:100vh;overflow:hidden;padding:0;align-items:stretch;
   background:var(--sf-canvas-grad);
 }
@@ -122,6 +122,9 @@
   scrollbar-width:thin;scrollbar-color:var(--sf-border-strong) transparent;
 }
 .sf-v2-shell .main > .sf-page-surface{width:100%;max-width:1320px;margin-inline:auto}
+@media (min-width: 1520px){
+  .sf-v2-shell .main > .sf-page-surface{max-width:1680px}
+}
 @media(max-width:900px){
   .app.sf-shell.sf-desktop-2030.sf-v2-shell:not(.sf-sidebar-collapsed){grid-template-columns:196px minmax(0,1fr)}
   .sf-v2-shell .main{padding:16px 16px 28px}

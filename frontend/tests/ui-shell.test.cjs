@@ -32,7 +32,7 @@ test("2.0.30 sidebar is persistent, collapsible and grouped around the real work
   assert.match(shell,/import "\.\/foundation\.css";\s*import "\.\/shell-2\.0\.30\.css";/);
   assert.match(platformList,/import "\.\/workspace-2\.0\.30\.css";/);
   assert.ok(app.indexOf('import {AppShell')<app.indexOf('import {PlatformCourseList'));
-  assert.match(css,/grid-template-columns:248px minmax\(0,1fr\)/);
+  assert.match(css,/grid-template-columns:216px minmax\(0,1fr\)/);
   assert.match(css,/grid-template-columns:68px minmax\(0,1fr\)/);
   assert.match(css,/grid-template-rows:52px minmax\(0,1fr\)/);
   assert.match(css,/grid-row:1 \/ -1/);

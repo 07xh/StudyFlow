@@ -8,6 +8,7 @@
   --sf-sidebar: linear-gradient(180deg, rgba(243, 247, 255, 0.76) 0%, rgba(246, 249, 254, 0.70) 100%);
   --sf-topbar: rgba(240, 245, 253, 0.72);
   --sf-surface-1: rgba(255, 255, 255, 0.88);
+  --sf-surface-opaque: #FFFFFF;
   --sf-surface-pane: rgba(245, 248, 254, 0.80);
   --sf-surface-2: rgba(233, 240, 251, 0.56);
   --sf-surface-control: rgba(255, 255, 255, 0.76);
@@ -62,6 +63,7 @@
   --sf-sidebar: linear-gradient(180deg, rgba(18, 24, 36, 0.80) 0%, rgba(15, 20, 30, 0.74) 100%);
   --sf-topbar: rgba(13, 18, 28, 0.72);
   --sf-surface-1: rgba(22, 28, 40, 0.88);
+  --sf-surface-opaque: #161C28;
   --sf-surface-pane: rgba(19, 24, 35, 0.82);
   --sf-surface-2: rgba(30, 38, 54, 0.58);
   --sf-surface-control: rgba(28, 35, 48, 0.76);
