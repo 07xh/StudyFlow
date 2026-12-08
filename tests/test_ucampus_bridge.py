@@ -105,7 +105,6 @@ def test_sso_login_persists_only_session_and_no_password(monkeypatch):
                         lambda user, password: UCampusConfig.from_dict({
                             "variant": "ai", "cookie": "jwt=header.payload.signature"}))
     monkeypatch.setattr(bridge, "ucampus_enrich_school", lambda config: config)
-    monkeypatch.setattr(bridge.ucampus_fabricated_bridge, "reset_runner", lambda: None)
     monkeypatch.setattr(bridge.ucampus_credentials, "save", lambda value: changes.append(value))
     monkeypatch.setattr(bridge.ucampus_monitor, "configure", lambda course, unit, enabled: {"enabled": False})
     result = call("ucampus.session.login", username="student", password="not-persisted")

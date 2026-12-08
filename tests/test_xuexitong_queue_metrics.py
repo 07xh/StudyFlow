@@ -38,7 +38,7 @@ class TestQueueMetrics(unittest.TestCase):
     def setUp(self) -> None:
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
-        self.config = RunConfig(run_id="test-run", max_workers=2, instant_complete=False)
+        self.config = RunConfig(run_id="test-run", max_workers=2)
         self.queue = ChapterQueue(object(), self.config)
         self.first = target("1", "a")
         self.second = target("1", "b")
