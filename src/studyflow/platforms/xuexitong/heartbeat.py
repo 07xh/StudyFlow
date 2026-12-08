@@ -337,7 +337,7 @@ class RateLimiter:
         self,
         call_interval: float = LOG_MIN_INTERVAL_S,
         *,
-        clock: Callable[[], float] = time.time,
+        clock: Callable[[], float] = time.monotonic,
         sleeper: Callable[[float], None] = time.sleep,
     ) -> None:
         self.call_interval = call_interval
@@ -416,14 +416,23 @@ class HeartbeatSender:
         self,
         target: VideoTarget,
         playing_time: int,
+        *,
+        failed_rt: str | None = None,
         **kwargs: Any,
     ) -> HeartbeatResult:
-        """rt 缺失时按上游顺序尝试 0.9 / 1，任一 200 即返回该结果。"""
-        rt = kwargs.pop("rt", None) or resolve_rt(target)
-        if rt:
-            return self.send(build_packet(target, playing_time, rt=rt, **kwargs))
+        """rt 缺失或指定旧 rt 403 时按上游顺序尝试备选 0.9 / 1，任一 200 即返回该结果。"""
+        explicit_rt = kwargs.pop("rt", None)
+        if explicit_rt:
+            return self.send(build_packet(target, playing_time, rt=explicit_rt, **kwargs))
+        if failed_rt is None:
+            rt = resolve_rt(target)
+            if rt:
+                return self.send(build_packet(target, playing_time, rt=rt, **kwargs))
+            candidates = _RT_FALLBACKS
+        else:
+            candidates = tuple(c for c in _RT_FALLBACKS if c != failed_rt) or _RT_FALLBACKS
         last: HeartbeatResult | None = None
-        for index, candidate in enumerate(_RT_FALLBACKS, start=1):
+        for index, candidate in enumerate(candidates, start=1):
             packet = build_packet(target, playing_time, rt=candidate, **kwargs)
             last = self.send(packet, attempts=index)
             # 上游在 403 时切换 rt 继续尝试，只有会话/验证码类失败才提前终止

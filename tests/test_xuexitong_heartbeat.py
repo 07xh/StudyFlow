@@ -971,5 +971,352 @@ class TestSidecarContractFixes(unittest.TestCase):
             self.assertTrue(service.wait(5))
 
 
+class HeartbeatReliabilityTests(unittest.TestCase):
+    """学习通心跳引擎可靠性回归测试（P0-1/P0-2/P0-3/P1-1/P1-2）。"""
+
+    def test_sleep_jump_clamps_play_time_excludes_wall_timeout_and_calibrates(self) -> None:
+        from studyflow.platforms.xuexitong.pacing import VideoStatus
+
+        clock = FakeClock(start=1000.0)
+        calibrations: list[str] = []
+
+        def provider(target: VideoTarget) -> VideoStatus:
+            calibrations.append(target.dtoken)
+            return VideoStatus(
+                object_id=target.object_id,
+                dtoken="refreshed-dtoken",
+                duration=target.duration,
+                play_time=0,
+                passed=False,
+            )
+
+        jumped = False
+
+        def sleep_with_hibernate(seconds: float) -> None:
+            nonlocal jumped
+            if not jumped:
+                jumped = True
+                clock.t += 1800.0
+            else:
+                clock.t += seconds
+
+        session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(5)])
+        target = make_target(duration=600)
+        config = RunConfig(
+            instant_complete=False,
+            tick_seconds=1.0,
+            heartbeat_interval_video_seconds=30.0,
+            speed=2.0,
+            max_wall_seconds=120.0,
+            max_ticks=3,
+            status_provider=provider,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            target, make_sender(session, clock=clock), config,
+            clock=clock, sleeper=sleep_with_hibernate,
+        )
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.INTERRUPTED.value)
+        self.assertEqual(snapshot.end_reason, "tick_limit")
+        # 启动校准 1 次 + 休眠唤醒重校准 1 次，且目标 dtoken 已更新
+        self.assertGreaterEqual(len(calibrations), 2)
+        self.assertEqual(runner.target.dtoken, "refreshed-dtoken")
+        # 单步跳变 1800s 被钳位在 <= tick_seconds * 5 * speed = 10s，外加后续 1 tick = 2s，远小于 duration(600)
+        self.assertLessEqual(runner._runtime_playing_time, 12.0)
+        self.assertLess(runner._runtime_playing_time, target.duration)
+
+    def test_clock_rollback_does_not_regress_play_time_or_crash(self) -> None:
+        clock = FakeClock(start=1000.0)
+        step_count = 0
+
+        def sleep_with_rollback(seconds: float) -> None:
+            nonlocal step_count
+            step_count += 1
+            if step_count == 2:
+                clock.t -= 30.0
+            else:
+                clock.t += seconds
+
+        session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(5)])
+        config = RunConfig(
+            instant_complete=False,
+            tick_seconds=2.0,
+            heartbeat_interval_video_seconds=30.0,
+            speed=1.0,
+            max_ticks=4,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            make_target(duration=300), make_sender(session, clock=clock), config,
+            clock=clock, sleeper=sleep_with_rollback,
+        )
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.INTERRUPTED.value)
+        self.assertEqual(snapshot.end_reason, "tick_limit")
+        self.assertGreaterEqual(runner._runtime_playing_time, 2.0)
+
+    def test_at_end_backoff_and_interruptible_stop(self) -> None:
+        # 1) 验证两轮完课包之间存在 >= 15s 退避（不会 1s 连发）
+        clock = FakeClock(start=1000.0)
+        send_times: list[float] = []
+        session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(5)])
+        orig_get = session.get
+
+        def tracking_get(url: str, **kwargs: object) -> FakeResponse:
+            send_times.append(clock.t)
+            return orig_get(url, **kwargs)
+
+        session.get = tracking_get  # type: ignore[method-assign]
+        config = RunConfig(
+            instant_complete=False,
+            tick_seconds=1.0,
+            heartbeat_interval_video_seconds=30.0,
+            completion_rounds=2,
+            max_unconfirmed_rounds=5,
+            max_wall_seconds=300.0,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            make_target(duration=10, initial_seconds=10),
+            make_sender(session, clock=clock),
+            config,
+            clock=clock,
+            sleeper=clock.sleep,
+        )
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.INTERRUPTED.value)
+        self.assertEqual(snapshot.end_reason, "completion_unconfirmed")
+        self.assertEqual(len(send_times), 2)
+        self.assertGreaterEqual(send_times[1] - send_times[0], 15.0)
+
+        # 2) 验证退避期间调用 stop() 可在 1 个 tick 内立即退出
+        clock2 = FakeClock(start=2000.0)
+        sleeps_during_backoff = 0
+        session2 = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(5)])
+        runner2_holder: list[HeartbeatTaskRunner] = []
+
+        def stop_on_first_backoff_sleep(seconds: float) -> None:
+            nonlocal sleeps_during_backoff
+            sleeps_during_backoff += 1
+            clock2.t += seconds
+            runner2_holder[0].stop()
+
+        runner2 = HeartbeatTaskRunner(
+            make_target(duration=10, initial_seconds=10),
+            make_sender(session2, clock=clock2),
+            config,
+            clock=clock2,
+            sleeper=stop_on_first_backoff_sleep,
+        )
+        runner2_holder.append(runner2)
+        snap2 = runner2.start()
+        self.assertEqual(snap2.state, TaskState.STOPPED.value)
+        self.assertEqual(sleeps_during_backoff, 1)
+
+    def test_network_error_does_not_advance_checkpoint(self) -> None:
+        clock = FakeClock(start=1000.0)
+        session = FakeSession([
+            ConnectionError("temporary drop"),
+            FakeResponse(payload={"isPassed": True}),
+        ])
+        sent_events: list[dict[str, object]] = []
+        observed_checkpoints: list[int] = []
+        runner_holder: list[HeartbeatTaskRunner] = []
+
+        def on_event(event: str, payload: dict[str, object]) -> None:
+            if event == "heartbeat.sent":
+                sent_events.append(payload)
+                observed_checkpoints.append(runner_holder[0].snapshot.playing_time)
+
+        config = RunConfig(
+            instant_complete=False,
+            tick_seconds=10.0,
+            heartbeat_interval_video_seconds=30.0,
+            max_network_retries=2,
+            speed=1.0,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            make_target(duration=300, initial_seconds=0),
+            make_sender(session, clock=clock),
+            config,
+            on_event=on_event,
+            clock=clock,
+            sleeper=clock.sleep,
+        )
+        runner_holder.append(runner)
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.SUCCEEDED.value)
+        self.assertEqual(len(sent_events), 2)
+        # 首包 NETWORK_ERROR 后断点不前进（仍保持 0），下一 tick 立刻携带未漏报区段重试
+        self.assertEqual(sent_events[0]["state"], SendState.NETWORK_ERROR.value)
+        self.assertEqual(observed_checkpoints[0], 0)
+        self.assertEqual(sent_events[1]["state"], SendState.CONFIRMED.value)
+        self.assertEqual(sent_events[1]["playing_time"], 40)
+
+    def test_forbidden_recovery_switches_rt_from_1_to_0_9(self) -> None:
+        from studyflow.platforms.xuexitong.pacing import VideoStatus
+
+        clock = FakeClock(start=1000.0)
+        session = FakeSession([
+            FakeResponse(status=403, text="forbidden"),
+            FakeResponse(payload={"isPassed": True}),
+        ])
+        target = make_target(duration=120, rt=0.0, other_info="plain-rt_1")
+
+        def provider(t: VideoTarget) -> VideoStatus:
+            return VideoStatus(
+                object_id=t.object_id,
+                dtoken="fresh-dtoken",
+                duration=t.duration,
+                play_time=0,
+                passed=False,
+            )
+
+        config = RunConfig(
+            instant_complete=True,
+            max_forbidden_retries=2,
+            status_provider=provider,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            target, make_sender(session, clock=clock), config,
+            clock=clock, sleeper=clock.sleep,
+        )
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.SUCCEEDED.value)
+        self.assertEqual(len(session.calls), 2)
+        self.assertEqual(session.calls[0]["params"]["rt"], "1")
+        self.assertEqual(session.calls[1]["params"]["rt"], "0.9")
+
+    def test_state_store_concurrent_rw_and_permission_error_retry(self) -> None:
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as folder:
+            state_path = os.path.join(folder, "state.json")
+            store = StateStore(state_path)
+            errors: list[Exception] = []
+
+            def writer(idx: int) -> None:
+                try:
+                    for step in range(15):
+                        store.save(TaskSnapshot(
+                            task_id=f"t-{idx}",
+                            course_key="c1",
+                            run_id="r1",
+                            playing_time=step,
+                        ))
+                except Exception as exc:
+                    errors.append(exc)
+
+            def reader() -> None:
+                try:
+                    for _ in range(30):
+                        store.list_all()
+                        store.load("t-0")
+                except Exception as exc:
+                    errors.append(exc)
+
+            threads = [threading.Thread(target=writer, args=(i,)) for i in range(4)]
+            threads.extend(threading.Thread(target=reader) for _ in range(3))
+            for th in threads:
+                th.start()
+            for th in threads:
+                th.join(timeout=10)
+            self.assertEqual(errors, [])
+
+            # Mock os.replace 前两次抛 PermissionError，第 3 次成功，且无残留 .tmp 文件
+            real_replace = os.replace
+            attempts = {"count": 0}
+
+            def flaky_replace(src: str, dst: str) -> None:
+                attempts["count"] += 1
+                if attempts["count"] <= 2:
+                    raise PermissionError("locked by antivirus")
+                real_replace(src, dst)
+
+            with mock.patch("studyflow.platforms.xuexitong.state.os.replace", side_effect=flaky_replace), \
+                 mock.patch("studyflow.platforms.xuexitong.state.time.sleep", return_value=None):
+                store.save(TaskSnapshot(task_id="retry-ok", course_key="c1", run_id="r1", playing_time=88))
+
+            self.assertEqual(attempts["count"], 3)
+            loaded = store.load("retry-ok")
+            self.assertIsNotNone(loaded)
+            self.assertEqual(loaded.playing_time, 88)
+            leftover_tmp = [name for name in os.listdir(folder) if name.endswith(".tmp")]
+            self.assertEqual(leftover_tmp, [])
+
+    def test_service_and_rate_limiter_default_to_monotonic_and_wall_clock(self) -> None:
+        import time as _time
+        from studyflow.platforms.xuexitong.service import XuexitongHeartbeatService
+
+        limiter = RateLimiter()
+        self.assertIs(limiter._clock, _time.monotonic)
+
+        with tempfile.TemporaryDirectory() as folder:
+            service = XuexitongHeartbeatService(os.path.join(folder, "state.json"))
+            self.assertIs(service._clock, _time.monotonic)
+            self.assertIs(service._wall_clock, _time.time)
+
+            fake_clock = FakeClock(start=1234.0)
+            injected = XuexitongHeartbeatService(
+                os.path.join(folder, "state2.json"), clock=fake_clock,
+            )
+            self.assertIs(injected._clock, fake_clock)
+            self.assertIs(injected._wall_clock, fake_clock)
+
+    def test_service_caches_identity_across_multiple_adapter_targets(self) -> None:
+        from types import SimpleNamespace
+        from unittest import mock
+        from studyflow.platforms.xuexitong.service import XuexitongHeartbeatService
+
+        raw_tasks = [
+            SimpleNamespace(
+                course_key="100001:200002:300003",
+                course_id="100001",
+                clazz_id="200002",
+                cpi="300003",
+                chapter_id=f"ch-{i}",
+                chapter=f"第{i}章",
+                title=f"视频{i}",
+                object_id=f"obj-{i}",
+                job_id=f"job-{i}",
+                dtoken=f"dt-{i}",
+                duration=120,
+                other_info="nodeId_1-cpi_300003",
+                dtype="Video",
+            )
+            for i in range(4)
+        ]
+
+        with tempfile.TemporaryDirectory() as folder:
+            session = FakeSession([FakeResponse(payload={"isPassed": True}) for _ in range(8)])
+            service = XuexitongHeartbeatService(
+                os.path.join(folder, "state.json"),
+                session_factory=lambda: session,
+                targets_provider=lambda _key: raw_tasks,
+                clock=FakeClock(),
+                sleeper=lambda _seconds: None,
+            )
+            identity_calls = 0
+
+            def fake_identity() -> tuple[str, str]:
+                nonlocal identity_calls
+                identity_calls += 1
+                return ("90001", "1024")
+
+            with mock.patch.object(service, "_identity", side_effect=fake_identity):
+                started = service.handle("xuexitong.heartbeat.start", {
+                    "course_key": "100001:200002:300003",
+                    "instant_complete": True,
+                    "verify_after_run": False,
+                })
+                self.assertTrue(started["ok"])
+                self.assertEqual(started["task_count"], 4)
+                self.assertEqual(identity_calls, 1)
+                self.assertTrue(service.wait(5))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

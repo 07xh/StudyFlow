@@ -54,14 +54,20 @@ class XuexitongHeartbeatService:
         state_path: str,
         *,
         events_limit: int = 500,
-        clock: Callable[[], float] = time.time,
+        clock: Callable[[], float] | None = None,
+        wall_clock: Callable[[], float] | None = None,
         sleeper: Callable[[float], None] = time.sleep,
         session_factory: Callable[[], Any] | None = None,
         targets_provider: Callable[[str], list[Any]] | None = None,
         status_provider: Callable[[VideoTarget], VideoStatus | None] | None = None,
     ) -> None:
         self.store = StateStore(state_path)
-        self._clock = clock
+        if clock is None:
+            self._clock = time.monotonic
+            self._wall_clock = wall_clock or time.time
+        else:
+            self._clock = clock
+            self._wall_clock = wall_clock or clock
         self._sleeper = sleeper
         self._session_factory = session_factory
         self._targets_provider = targets_provider
@@ -149,11 +155,14 @@ class XuexitongHeartbeatService:
         config.status_provider = self._resolve_status_provider(session)
         raw_targets = self._discover_targets(course_key)
         targets: list[VideoTarget] = []
+        cached_identity: tuple[str, str] | None = None
         for item in raw_targets:
             if isinstance(item, VideoTarget):
                 targets.append(item)
             else:
-                userid, fid = self._identity()
+                if cached_identity is None:
+                    cached_identity = self._identity()
+                userid, fid = cached_identity
                 targets.append(VideoTarget.from_adapter_task(item, userid=userid, fid=fid))
         if "dtype" in request:
             selected = str(request["dtype"])
@@ -168,7 +177,7 @@ class XuexitongHeartbeatService:
 
         limiter = RateLimiter(clock=self._clock, sleeper=self._sleeper)
         sender = HeartbeatSender(
-            session, limiter=limiter, clock=self._clock,
+            session, limiter=limiter, clock=self._wall_clock,
         )
         queue = ChapterQueue(
             sender, config, store=self.store,
@@ -374,7 +383,7 @@ class XuexitongHeartbeatService:
 
     def _record(self, event: str, payload: dict[str, Any]) -> None:
         with self._lock:
-            self._events.append({"event": event, "at": round(self._clock(), 3), **payload,
+            self._events.append({"event": event, "at": round(self._wall_clock(), 3), **payload,
                                  "run_id": self._run_id, "course_key": self._course_key,
                                  "_account_marker": self._account_marker})
 
