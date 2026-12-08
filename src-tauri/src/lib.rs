@@ -287,8 +287,7 @@ fn validate(request: &serde_json::Value) -> Result<(), String> {
         | "studyflow.consent.status" | "studyflow.consent.accept" | "yuketang.scope.get"
         | "yuketang.session.marker" | "xuexitong.session.clear" | "xuexitong.settings.get"
         | "ucampus.session.info" | "ucampus.session.clear"
-        | "ucampus.socket.diagnose"
-        | "ucampus.fabricated.capabilities" => Ok(()),
+        | "ucampus.socket.diagnose" => Ok(()),
         "updates.settings.save" if request.get("settings").is_some_and(|value|
             matches!(value.get("channel").and_then(|v| v.as_str()), Some("stable" | "beta"))
             && matches!(value.get("mode").and_then(|v| v.as_str()), Some("notify" | "download"))) => Ok(()),
@@ -440,28 +439,6 @@ fn validate(request: &serde_json::Value) -> Result<(), String> {
                 .and_then(|v| v.as_str()).is_some_and(|v| !v.is_empty() && v.len() <= 128
                 && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b':' || b == b'+')))
                 => Ok(()),
-        "ucampus.fabricated.status" | "ucampus.fabricated.history" if request.get("course_id").and_then(|v| v.as_str())
-            .is_some_and(|v| !v.is_empty() && v.len() <= 128
-                && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b':' || b == b'+')) => Ok(()),
-        "ucampus.fabricated.start" if request.get("course_id").and_then(|v| v.as_str())
-            .is_some_and(|v| !v.is_empty() && v.len() <= 128
-                && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b':' || b == b'+'))
-            && request.get("unit_id").and_then(|v| v.as_str())
-                .is_some_and(|v| !v.is_empty() && v.len() <= 128
-                    && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b':' || b == b'+'))
-            && request.get("pulses").map_or(true, |v| v.as_u64().is_some_and(|n| (1..=100).contains(&n)))
-            && request.get("speed").map_or(true, |v| v.as_f64().is_some_and(|n| (0.25..=16.0).contains(&n)))
-            && request.get("duration_seconds").map_or(true, |v| v.as_f64().is_some_and(|n| (1.0..=36000.0).contains(&n)))
-            && request.get("heartbeat_interval").map_or(true, |v| v.as_f64().is_some_and(|n| (0.01..=3600.0).contains(&n)))
-            && request.get("instant_complete").map_or(true, |v| v.is_boolean()) => Ok(()),
-        "ucampus.fabricated.pause" | "ucampus.fabricated.resume" | "ucampus.fabricated.stop"
-            if request.get("graceful").is_none()
-                && request.get("course_id").and_then(|v| v.as_str())
-                    .is_some_and(|v| !v.is_empty() && v.len() <= 128
-                        && v.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-' || b == b':' || b == b'+'))
-                && request.get("run_id").and_then(|v| v.as_str())
-                    .is_some_and(|id| id.len() == 32
-                        && id.bytes().all(|b| b.is_ascii_hexdigit())) => Ok(()),
         "xuexitong.session.configure" if request.get("cookie").and_then(|v| v.as_str())
             .is_some_and(|value| !value.is_empty() && value.len() <= 8192
                 && !value.contains('\r') && !value.contains('\n')) => Ok(()),
@@ -584,7 +561,6 @@ async fn bridge_request(app: tauri::AppHandle, request: serde_json::Value)
                         || op.starts_with("zhidao.mastery.")
                         || op.starts_with("xuexitong.heartbeat.")
                         || op.starts_with("ucampus.socket.")
-                        || op.starts_with("ucampus.fabricated.")
                         || op.starts_with("ucampus.monitor.")
                         || matches!(op, "xuexitong.session.configure" | "xuexitong.session.clear"
                             | "ucampus.session.login" | "ucampus.session.configure" | "ucampus.session.clear"));
@@ -839,10 +815,6 @@ fn shutdown_owned_services(app: &tauri::AppHandle) {
             let _ = worker.request(
                 b"{\"id\":\"hb-shutdown\",\"version\":1,\"operation\":\"xuexitong.heartbeat.stop\",\"graceful\":true}\n",
                 "hb-shutdown",
-            );
-            let _ = worker.request(
-                b"{\"id\":\"uf-hb-shutdown\",\"version\":1,\"operation\":\"ucampus.fabricated.stop\",\"graceful\":true}\n",
-                "uf-hb-shutdown",
             );
         }
         guard.take();
@@ -1262,48 +1234,6 @@ mod ipc_validation_tests {
     }
 
     #[test]
-    fn ucampus_runtime_accepts_actual_plus_delimited_course_ids() {
-        let course = "course-v2:75b7546ea002b72+nhce_v4_rw_2+20230116";
-        // Identifiers in the real catalogue use '+' as a literal separator.
-        // Status/history must accept the same scope that read-only units accept.
-        for operation in [
-            "ucampus.fabricated.status", "ucampus.fabricated.history",
-        ] {
-            assert!(validate(&json!({
-                "id":"u", "version":1, "operation":operation, "course_id":course
-            })).is_ok(), "real UCampus course id rejected for {operation}");
-        }
-        for operation in [
-            "ucampus.fabricated.start",
-        ] {
-            assert!(validate(&json!({
-                "id":"u", "version":1, "operation":operation,
-                "course_id":course, "unit_id":"6566792c100159e",
-                "pulses":6, "speed":1, "duration_seconds":600,
-                "heartbeat_interval":20, "instant_complete":false
-            })).is_ok(), "valid UCampus run parameters rejected for {operation}");
-        }
-        for operation in [
-            "ucampus.fabricated.pause", "ucampus.fabricated.resume", "ucampus.fabricated.stop"
-        ] {
-            assert!(validate(&json!({
-                "id":"u", "version":1, "operation":operation,
-                "course_id":course, "run_id":"0123456789abcdef0123456789abcdef"
-            })).is_ok(), "valid UCampus lifecycle rejected for {operation}");
-        }
-        for bad in [
-            "course-v2:../../etc", "course-v2:abc%2Fdef", "course-v2:abc?x=y",
-            "course-v2:abc/def", "course-v2:abc#def",
-        ] {
-            for operation in ["ucampus.fabricated.status"] {
-                assert!(validate(&json!({
-                    "id":"u", "version":1, "operation":operation, "course_id":bad
-                })).is_err());
-            }
-        }
-    }
-
-    #[test]
     fn ucampus_progress_reads_validate_resource_scope() {
         assert!(validate(&json!({"id":"u","version":1,"operation":"ucampus.units.list",
             "course_id":"course123"})).is_ok());
@@ -1361,28 +1291,19 @@ mod ipc_validation_tests {
     }
 
     #[test]
-    fn ucampus_fabricated_operation_guard() {
-        assert!(validate(&json!({"id":"u","version":1,
-            "operation":"ucampus.fabricated.capabilities"})).is_ok());
-        assert!(validate(&json!({"id":"u","version":1,
-            "operation":"ucampus.fabricated.history","course_id":"course-v2:1"})).is_ok());
-        assert!(validate(&json!({"id":"u","version":1,
-            "operation":"ucampus.fabricated.history"})).is_err());
-        assert!(validate(&json!({"id":"u","version":1,
-            "operation":"ucampus.fabricated.start","course_id":"course-v2:1",
-            "unit_id":"u1","pulses":6,"speed":2,"duration_seconds":600,
-            "heartbeat_interval":20,"instant_complete":false})).is_ok());
-        assert!(validate(&json!({"id":"u","version":1,
-            "operation":"ucampus.fabricated.start","course_id":"c1",
-            "unit_id":"u1","speed":100})).is_err());
-        assert!(validate(&json!({"id":"u","version":1,
-            "operation":"ucampus.fabricated.start","course_id":"c1",
-            "unit_id":"u1","pulses":101})).is_err());
-        assert!(validate(&json!({"id":"u","version":1,
-            "operation":"ucampus.fabricated.pause","course_id":"c1"})).is_err());
-        assert!(validate(&json!({"id":"u","version":1,
-            "operation":"ucampus.fabricated.stop","course_id":"c1",
-            "run_id":"abcdef0123456789abcdef0123456789"})).is_ok());
+    fn retired_ucampus_fabricated_operations_are_rejected() {
+        for operation in [
+            "ucampus.fabricated.capabilities", "ucampus.fabricated.start",
+            "ucampus.fabricated.status", "ucampus.fabricated.pause",
+            "ucampus.fabricated.resume", "ucampus.fabricated.stop",
+            "ucampus.fabricated.history",
+        ] {
+            assert!(validate(&json!({
+                "id":"u", "version":1, "operation":operation,
+                "course_id":"course-v2:real-course-id", "unit_id":"u1",
+                "run_id":"0123456789abcdef0123456789abcdef", "pulses":5
+            })).is_err(), "retired UCampus operation unexpectedly accepted: {operation}");
+        }
     }
 
     #[test]
