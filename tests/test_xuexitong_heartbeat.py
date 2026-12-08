@@ -495,8 +495,8 @@ class TestChapterQueue(unittest.TestCase):
             make_sender(session), self.queue_config(),
             on_event=lambda name, _payload: events.append(name),
         )
-        queue.submit_chapter("c1", [make_target(object_id="v1", job_id="j1")])
-        queue.submit_chapter("c2", [make_target(object_id="v2", job_id="j2")])
+        queue.submit_chapter("c1", [make_target(object_id="v1", job_id="j1", initial_seconds=600)])
+        queue.submit_chapter("c2", [make_target(object_id="v2", job_id="j2", initial_seconds=600)])
         results = queue.run()
         self.assertEqual(len(results), 2)
         states = {s.task_id: s.state for s in results.values()}

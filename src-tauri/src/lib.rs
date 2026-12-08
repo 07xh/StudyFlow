@@ -1308,6 +1308,15 @@ mod ipc_validation_tests {
     }
 
     #[test]
+    fn xuexitong_start_rejects_synthetic_completion() {
+        let request = json!({
+            "id":"xxt-start","version":1,"operation":"xuexitong.heartbeat.start",
+            "course_id":"100001:200002:300003","instant_complete":true
+        });
+        assert!(validate(&request).is_err());
+    }
+
+    #[test]
     fn xuexitong_controls_require_explicit_run_identity() {
         for operation in ["xuexitong.heartbeat.pause", "xuexitong.heartbeat.resume",
                           "xuexitong.heartbeat.stop"] {
