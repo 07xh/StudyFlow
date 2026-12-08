@@ -398,7 +398,7 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
             className="sf-qb-secret-lines" value={tokenLines} disabled={busy||loading||refreshing}
             placeholder={"第 1 条 Token\n第 2 条 Token\n第 3 条 Token"}
             onChange={event=>setTokenLines(event.target.value)}/>
-          <button type="button" disabled={busy||loading||refreshing||!tokenLines.trim()} onClick={()=>void importBatch()}>
+          <button type="button" className="primary" disabled={busy||loading||refreshing||!tokenLines.trim()} onClick={()=>void importBatch()}>
             {dialogMode==="add"?"添加并加密保存":"批量导入并加密保存"}
           </button>
         </div>

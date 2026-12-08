@@ -701,7 +701,7 @@
 .sf-desktop-2030 .main .sf-course-runtime-dot.is-paused{background:var(--sf-warn)}
 .sf-desktop-2030 .main .sf-course-runtime-dot.is-error{background:var(--sf-danger)}
 .sf-desktop-2030 .main .sf-course-runtime-actions{display:flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;flex:none}
-.sf-desktop-2030 .main .sf-course-runtime-actions button{min-height:29px;padding:4px 9px;font-size:11px}
+.sf-desktop-2030 .main .sf-course-runtime-actions button{min-height:var(--sf-btn-height,32px);padding:4px 12px;border-radius:var(--sf-radius-pill,999px);font-size:12px}
 .sf-desktop-2030 .main .sf-runtime-icon-action{
   display:inline-flex;align-items:center;justify-content:center;width:29px;min-width:29px;
   padding:0!important;border:1px solid var(--sf-border);border-radius:8px;
@@ -768,6 +768,13 @@
   .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-workspace .sf-course-detail-topline{
     padding-block:8px
   }
+  .sf-mastery,.sf-mastery-auto{padding:12px;gap:10px}
+  .sf-mastery-list{max-height:300px}
+  .sf-mastery-auto-card,.sf-mastery-auto-overview,.sf-mastery-auto-live,
+  .sf-mastery-auto-chapter-progress,.sf-mastery-auto-diagnostics{padding:10px}
+  .sf-qb-overview>div{min-height:64px;padding:10px 14px}
+  .sf-qb-provider{padding:10px 14px}
+  .sf-execution-panel{padding:12px;gap:10px}
 }
 @media (max-height: 760px) and (min-width: 761px){
   .sf-desktop-2030 .main .sf-overview-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
