@@ -102,11 +102,11 @@
 }
 .sf-mastery-auto-note{margin-top:8px}
 .sf-mastery-auto-footnote{border-top:1px solid var(--sf-border);padding-top:10px}
-.sf-mastery-auto-error{color:#d46b6b;font-size:11px;line-height:1.5;margin:8px 0 0}
+.sf-mastery-auto-error{color:var(--sf-danger);font-size:11px;line-height:1.5;margin:8px 0 0}
 
-/* Compact execution controls stay visible while scrolling the wide dialog. */
+/* Compact execution controls stay visible while scrolling the workspace. */
 .sf-mastery-auto-actions{
-  position:sticky;z-index:4;top:-16px;display:grid;
+  position:sticky;z-index:4;top:0;display:grid;
   grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;
   border:1px solid var(--sf-border);padding:9px;border-radius:11px;
   background:var(--sf-surface-1);box-shadow:0 4px 14px rgba(0,0,0,.06);

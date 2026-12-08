@@ -41,6 +41,8 @@
   --sf-spring: cubic-bezier(0.16, 1, 0.3, 1);
   --sf-focus-width: 2px;
   --sf-focus-offset: 2px;
+  --sf-control-height: 34px;
+  --sf-control-radius: 10px;
   --sf-z-sticky: 15;
   --sf-z-popover: 10020;
   --sf-z-drawer: 10030;
