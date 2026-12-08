@@ -24,10 +24,11 @@
 .sf-v2-shell .sf-sidebar-brand-copy small{font-size:12px;letter-spacing:.2px;color:var(--muted)}
 .sf-v2-shell .sf-floating-nav__nav{
   flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:7px;padding:2px 2px 8px 0;
+  scrollbar-width:thin;scrollbar-color:var(--sf-border-strong) transparent;
 }
 .sf-v2-shell .sf-platform-nav-parent{display:flex;align-items:center;gap:3px;min-width:0}
 .sf-v2-shell .sf-floating-nav .nav{
-  width:100%;min-width:0;min-height:36px;display:flex;align-items:center;gap:10px;padding:8px 10px;
+  position:relative;width:100%;min-width:0;min-height:36px;display:flex;align-items:center;gap:10px;padding:8px 10px;
   border:1px solid transparent;border-radius:10px;background:transparent;color:var(--muted);
   text-align:left;font-size:14px;font-weight:500;cursor:pointer;
   transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease),color 140ms var(--sf-ease),transform 110ms var(--sf-ease);
@@ -35,7 +36,7 @@
 .sf-v2-shell .sf-floating-nav .nav:hover{background:var(--sf-surface-hover);color:var(--text)}
 .sf-v2-shell .sf-floating-nav .nav.active{background:var(--sf-accent-soft);color:var(--sf-accent-text);font-weight:650}
 .sf-v2-shell .sf-floating-nav .nav:active{transform:scale(.985)}
-.sf-v2-shell .sf-floating-nav .nav svg{flex:none}
+.sf-v2-shell .sf-floating-nav .nav>svg{flex:none;width:22px;height:18px}
 .sf-v2-shell .sf-floating-nav .nav-label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sf-v2-shell .sf-nav-expand{
   width:28px;height:28px;flex:none;display:grid;place-items:center;border:0;border-radius:8px;
@@ -57,6 +58,7 @@
 .sf-v2-shell.sf-sidebar-collapsed .sf-floating-nav .nav-label,
 .sf-v2-shell.sf-sidebar-collapsed .sf-floating-nav .sf-nav-expand{display:none}
 .sf-v2-shell.sf-sidebar-collapsed .sf-floating-nav .nav{justify-content:center;padding:8px 4px}
+.sf-v2-shell.sf-sidebar-collapsed .sf-floating-nav .sf-nav-status-dot{position:absolute;top:6px;right:9px;margin:0;width:6px;height:6px;box-shadow:0 0 0 1.5px var(--sf-surface-1)}
 .sf-v2-shell.sf-sidebar-collapsed .sf-subnav{margin:3px 0 5px;padding:4px 0 0;border-left:0}
 .sf-v2-shell .sf-workspace-header{
   grid-column:2;grid-row:1;display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -85,7 +87,9 @@
 .sf-v2-shell .sf-cmd-trigger{
   height:33px;display:inline-flex;align-items:center;gap:8px;padding:0 12px;flex-shrink:0;
   border:1px solid var(--sf-border);border-radius:999px;background:var(--sf-surface-control);color:var(--sf-ink-2);font-size:13px;cursor:pointer;white-space:nowrap;
+  transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease),color 140ms var(--sf-ease);
 }
+.sf-v2-shell .sf-cmd-trigger:hover{border-color:var(--sf-border-strong);background:var(--sf-surface-1);color:var(--sf-ink)}
 .sf-v2-shell .sf-cmd-trigger kbd{padding:1px 6px;border:1px solid var(--sf-border-strong);border-radius:6px;font-size:12px;background:var(--sf-surface-2)}
 .sf-v2-shell .sf-toolbar-icon{border-radius:999px}
 @media (max-width: 920px){
@@ -115,6 +119,7 @@
   grid-column:2;grid-row:2;width:auto;max-width:none;min-width:0;min-height:0;height:100%;max-height:100%;
   margin:0;padding:22px 28px 36px;overflow-y:auto;overscroll-behavior:contain;
   border:0;border-radius:0;background:transparent!important;box-shadow:none;
+  scrollbar-width:thin;scrollbar-color:var(--sf-border-strong) transparent;
 }
 .sf-v2-shell .main > .sf-page-surface{width:100%;max-width:1320px;margin-inline:auto}
 @media(max-width:900px){
@@ -158,7 +163,7 @@
 .sf-v2-shell .sf-favorite-course:hover{color:var(--text);background:var(--sf-surface-hover)}
 .sf-v2-shell .sf-favorite-course svg{flex:none;color:var(--sf-warn)}
 .sf-v2-shell .sf-favorite-course span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sf-v2-shell .sf-sidebar-footer{padding-top:0;border-top:0}
+.sf-v2-shell .sf-sidebar-footer{gap:8px;padding-top:10px;border-top:1px solid var(--sf-border)}
 .sf-v2-shell .sf-engine-status-card{
   width:100%;min-width:0;display:flex;flex-direction:column;gap:5px;padding:9px 10px;
   border:1px solid var(--sf-border);border-radius:12px;color:var(--text);
@@ -169,7 +174,7 @@
 .sf-v2-shell .sf-engine-status-head{display:flex;align-items:center;gap:7px;min-width:0}
 .sf-v2-shell .sf-engine-status-head strong{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:650}
 .sf-v2-shell .sf-engine-status-count{flex:none;margin-left:auto;color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
-.sf-v2-shell .sf-engine-status-card small{color:var(--muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.sf-v2-shell .sf-engine-status-card small{color:var(--muted);font-size:11px;line-height:1.4;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sf-v2-shell .sf-engine-status-dot{width:8px;height:8px;flex:none;border-radius:50%;background:var(--muted)}
 .sf-v2-shell .sf-engine-status-dot.is-ready{background:var(--sf-ok)}
 .sf-v2-shell .sf-engine-status-dot.is-checking{background:var(--sf-accent)}
