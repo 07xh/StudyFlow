@@ -241,7 +241,7 @@ async function checkedRequest<T>(transport: StudyFlowTransport, message: BridgeR
                              "ZHIDAO_QR_UNAVAILABLE", "INVALID_COOKIE_IMPORT", "COOKIE_IMPORT_FAILED",
                              "YUKETANG_SETTINGS_UNAVAILABLE", "INVALID_YUKETANG_SETTINGS",
                              "ZHIDAO_PROGRESS_FAILED", "COURSE_NOT_FOUND", "COURSE_ROUTE_UNAVAILABLE",
-                             "ZHS_SETTINGS_UNAVAILABLE", "INVALID_ZHS_SETTINGS", "ZHS_DETAIL_UNAVAILABLE", "ZHS_DETAIL_RESOURCES_UNCONFIRMED", "KNOWLEDGE_NOT_FOUND", "ZHIDAO_DIAGNOSE_FAILED",
+                             "ZHS_SETTINGS_UNAVAILABLE", "INVALID_ZHS_SETTINGS", "ZHS_DETAIL_UNAVAILABLE", "ZHS_DETAIL_RESOURCES_UNCONFIRMED", "KNOWLEDGE_NOT_FOUND", "INVALID_KNOWLEDGE_ID", "KNOWLEDGE_DETAIL_UNAVAILABLE", "ZHIDAO_DIAGNOSE_FAILED",
                              "LOGIN_REQUIRED", "LOGIN_UNCONFIRMED", "LOGIN_CHECK_UNAVAILABLE", "NOT_AI_COURSE", "MASTERY_UNAVAILABLE", "PAPER_UNAVAILABLE", "PAPER_EMPTY",
                              "NO_ACTIVE_ROUND", "ROUND_EXPIRED", "QUESTION_NOT_IN_ROUND", "EMPTY_ANSWER",
                              "ANSWER_SAVE_FAILED", "SUBMIT_FAILED", "SUBMIT_IN_PROGRESS", "SUBMIT_STATUS_UNKNOWN", "ROUND_ALREADY_SUBMITTED", "ZHS_MASTERY_UNAVAILABLE", "MASTERY_AUTO_RUNNING", "MASTERY_AUTO_NOT_RUNNING", "AI_KEY_REQUIRED",
@@ -475,6 +475,12 @@ export function friendlyBridgeError(value: unknown): string {
     case "COURSE_ROUTE_UNAVAILABLE": return "当前课程缺少必要的课程路由信息，请重新同步课程。";
     case "ZHS_SETTINGS_UNAVAILABLE": return "ZHS 参数读取或保存失败，原版设置未修改。";
     case "INVALID_ZHS_SETTINGS": return "ZHS 参数超出原版支持范围，未保存。";
+    case "ZHS_DETAIL_UNAVAILABLE": return "无法读取该知识点的 ZHS 资源详情，请检查网络和知到登录状态。";
+    case "KNOWLEDGE_DETAIL_UNAVAILABLE": return "无法读取该知识点的资源详情，请稍后重试。";
+    case "KNOWLEDGE_NOT_FOUND": return "当前课程中找不到该知识点，请刷新课程目录后重试。";
+    case "INVALID_KNOWLEDGE_ID": return "知识点标识格式无效，请刷新课程目录后重试。";
+    case "UPDATE_FAILED": return "更新检查或下载失败，请稍后重试或从官方发布页手动下载。";
+    case "INVALID_UPDATE_SETTINGS": return "更新设置参数无效，未保存更改。";
     case "LOGIN_REQUIRED": return "本机没有知到登录凭证，请在知到账户页扫码登录。";
     case "LOGIN_UNCONFIRMED": return "知到登录状态尚未确认：可能是网络、CAS 服务或会话过期，请先检查连接状态。";
     case "LOGIN_CHECK_UNAVAILABLE": return "知到会话检测运行失败，无法确认是否已登录；无需立即重复扫码。";

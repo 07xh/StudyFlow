@@ -317,6 +317,15 @@ fn validate(request: &serde_json::Value) -> Result<(), String> {
         "zhidao.course.detail" if request.get("course_key").and_then(|x| x.as_str())
             .is_some_and(|key| key.len() == 64
                 && key.bytes().all(|ch| ch.is_ascii_digit() || (b'a'..=b'f').contains(&ch))) => Ok(()),
+        "zhidao.zhs.knowledge.detail"
+            if request.get("course_key").and_then(|x| x.as_str())
+                .is_some_and(|key| key.len() == 64
+                    && key.bytes().all(|ch| ch.is_ascii_digit() || (b'a'..=b'f').contains(&ch)))
+            && request.get("knowledge_id").and_then(|v| v.as_str())
+                .is_some_and(|id| !id.is_empty() && id.len() <= 19
+                    && !id.starts_with('0')
+                    && id.bytes().all(|c| c.is_ascii_digit())
+                    && id.parse::<u64>().is_ok_and(|n| n <= i64::MAX as u64)) => Ok(()),
         "zhidao.document.read" if request.get("document_id").and_then(|x| x.as_str())
             .is_some_and(|id| matches!(id, "terms" | "privacy" | "license" | "source")) => Ok(()),
         // The mastery worker shares the existing ZHS sidecar session with the
@@ -1477,6 +1486,35 @@ mod ipc_validation_tests {
         for key in ["../invalid", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
                     "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"] {
             assert!(validate(&json!({"id":"c","version":1,"operation":"zhidao.progress.verify","course_key":key})).is_err());
+        }
+    }
+
+    #[test]
+    fn zhs_knowledge_detail_validates_course_key_and_knowledge_id() {
+        let valid_key = "a".repeat(64);
+        assert!(validate(&json!({
+            "id":"kd-ok","version":1,"operation":"zhidao.zhs.knowledge.detail",
+            "course_key":valid_key,"knowledge_id":"1853343377786015744"
+        })).is_ok());
+        assert!(validate(&json!({
+            "id":"kd-max","version":1,"operation":"zhidao.zhs.knowledge.detail",
+            "course_key":valid_key,"knowledge_id":"9223372036854775807"
+        })).is_ok());
+        for bad in [
+            json!({"id":"kd-num","version":1,"operation":"zhidao.zhs.knowledge.detail",
+                "course_key":valid_key,"knowledge_id":12345}),
+            json!({"id":"kd-zero","version":1,"operation":"zhidao.zhs.knowledge.detail",
+                "course_key":valid_key,"knowledge_id":"0123"}),
+            json!({"id":"kd-empty","version":1,"operation":"zhidao.zhs.knowledge.detail",
+                "course_key":valid_key,"knowledge_id":""}),
+            json!({"id":"kd-overflow","version":1,"operation":"zhidao.zhs.knowledge.detail",
+                "course_key":valid_key,"knowledge_id":"9223372036854775808"}),
+            json!({"id":"kd-len","version":1,"operation":"zhidao.zhs.knowledge.detail",
+                "course_key":valid_key,"knowledge_id":"12345678901234567890"}),
+            json!({"id":"kd-key","version":1,"operation":"zhidao.zhs.knowledge.detail",
+                "course_key":"../invalid","knowledge_id":"12345"}),
+        ] {
+            assert!(validate(&bad).is_err(), "invalid zhs.knowledge.detail accepted: {bad}");
         }
     }
 
