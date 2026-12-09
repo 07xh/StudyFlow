@@ -236,7 +236,8 @@ export function RecentCourses({courses,filter="all",runtimeTasks=[],yuketangSumm
 
   function renderRows(items:typeof visible){
     return <div className={"sf-overview-list "+(layout==="cards"?"sf-overview-card-grid":"sf-t1 sf-inset-list")}>
-      {items.map(({course,data})=><article className={"sf-overview-course-row"+(layout==="cards"?" sf-t1-stage":"")} key={courseKey(course)}>
+      {items.map(({course,data})=><article className={"sf-overview-course-row"+(layout==="cards"?" sf-t1-stage":"")} key={courseKey(course)}
+        onClick={()=>inspectCourse(course)}>
         <ActivityRing pct={data.percent} verifying={Boolean(course.stale)} size={40}/>
         <div className="sf-overview-course-main">
           <div className="sf-overview-course-title">
@@ -254,7 +255,7 @@ export function RecentCourses({courses,filter="all",runtimeTasks=[],yuketangSumm
             <span className={"sf-track-confirmed"+(data.percent===100?" is-done":"")} style={{width:data.percent+"%"}}/>
           </div>}
         </div>
-        <button className="sf-btn-ghost sf-overview-details" type="button" onClick={()=>inspectCourse(course)}>课程详情</button>
+        <button className="sf-btn-ghost sf-overview-details" type="button" onClick={e=>{e.stopPropagation();inspectCourse(course);}}>课程详情</button>
       </article>)}
     </div>;
   }
@@ -323,6 +324,7 @@ export function PlatformOverview({compact=false,platforms,desktop,busy,syncing,o
               <strong>{definition.name}</strong>
               <small>{status} · {state.courses.length} 门课程</small>
             </span>
+            <ChevronRight size={14} className="sf-strip-chevron" aria-hidden="true"/>
           </button>
           <button type="button" className="sf-btn-ghost sf-strip-account" disabled={connected&&(!desktop||busy||syncing[id])}
             onClick={action}>
