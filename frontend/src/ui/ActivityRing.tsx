@@ -21,7 +21,7 @@ export const ActivityRing: React.FC<ActivityRingProps> = ({ pct, verifying = fal
   return (
     <span role="img" className="sf-activity-ring" aria-label={label} title={label} style={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
       <svg aria-hidden="true" width={size} height={size} viewBox="0 0 40 40" style={{ transform: "rotate(-90deg)" }}>
-        <circle cx="20" cy="20" r={RING_RADIUS} fill="none" stroke="var(--sf-track-bg)" strokeOpacity="0.88" strokeWidth="3.25" />
+        <circle cx="20" cy="20" r={RING_RADIUS} fill="none" stroke="var(--sf-track-bg)" strokeOpacity={known ? "0.88" : "0.72"} strokeWidth={known ? "3.25" : "2.25"} strokeDasharray={known ? undefined : "3.5 3.5"} />
         {known && clamped > 0 && <circle
           cx="20"
           cy="20"
@@ -38,13 +38,19 @@ export const ActivityRing: React.FC<ActivityRingProps> = ({ pct, verifying = fal
       <span aria-hidden="true" style={{
           position: "absolute", inset: 0, display: "flex", alignItems: "center",
           justifyContent: "center", fontSize: 12, fontWeight: 600,
-          fontVariantNumeric: "tabular-nums", color: done ? "var(--sf-ok)" : "var(--sf-ink)"
+          fontVariantNumeric: "tabular-nums", color: done ? "var(--sf-ok)" : known ? "var(--sf-ink)" : "var(--sf-ink-3)"
       }}>
         {done ? (
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--sf-ok)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
             <path className="sf-check-path" d="M5 13l4 4L19 7" />
           </svg>
-        ) : known ? Math.floor(clamped) : "—"}
+        ) : known ? Math.floor(clamped) : (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" opacity="0.65">
+            <circle cx="6.5" cy="12" r="1.6" />
+            <circle cx="12" cy="12" r="1.6" />
+            <circle cx="17.5" cy="12" r="1.6" />
+          </svg>
+        )}
       </span>
     </span>
   );

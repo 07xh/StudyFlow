@@ -77,13 +77,13 @@
 .sf-master-course-group{display:grid;gap:4px;min-width:0}
 .sf-master-course-group-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:20px;padding:0 8px 2px}
 .sf-master-course-group-head strong{font-size:12px;font-weight:650;color:var(--sf-ink-3)}
-.sf-master-course-list{display:grid;gap:2px;min-width:0}
-.sf-master-course-row{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:50px;padding:8px 10px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--sf-ink-2);text-align:left;cursor:pointer;box-shadow:none;transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease)}
+.sf-master-course-list{display:grid;gap:3px;min-width:0}
+.sf-master-course-row{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:42px;padding:6px 9px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--sf-ink-2);text-align:left;cursor:pointer;box-shadow:none;transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease)}
 .sf-master-course-row:not(.is-selected):hover{background:var(--sf-surface-hover)}
 .sf-master-course-row.is-selected{background:var(--sf-surface-1);border-color:var(--sf-border-strong);box-shadow:0 1px 2px rgba(15,23,42,.05)}
 .sf-master-course-row>svg{flex:none;color:var(--sf-ink-3);opacity:.8}
-.sf-master-course-copy{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
-.sf-master-course-copy strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--sf-ink);font-size:13.5px;line-height:1.38;font-weight:550;overflow-wrap:anywhere}
+.sf-master-course-copy{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.sf-master-course-copy strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;color:var(--sf-ink);font-size:13px;line-height:1.35;font-weight:550;overflow-wrap:anywhere}
 .sf-master-course-meta{display:flex;align-items:center;gap:5px;min-width:0;color:var(--sf-ink-2);font-size:12px;line-height:1.45}
 .sf-master-course-meta small{min-width:0;overflow:hidden;color:var(--sf-ink-2);font-size:11.5px;line-height:1.45;text-overflow:ellipsis;white-space:nowrap}
 .sf-master-course-progress-row{display:flex;align-items:center;gap:8px;min-width:0}
@@ -310,16 +310,16 @@
   padding-bottom:10px;border-bottom:1px solid var(--sf-border);
 }
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-toolbar-main{
-  display:flex;flex-wrap:nowrap;align-items:center;gap:8px;flex:0 0 auto;min-width:0;
+  display:flex;flex-wrap:nowrap;align-items:center;gap:6px;flex:0 0 auto;min-width:0;
 }
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-status-tabs{
-  display:flex;align-items:center;gap:12px;flex:0 0 auto;max-width:none;padding:0;
+  display:flex;align-items:center;gap:10px;flex:0 0 auto;max-width:none;padding:0;
   border:0;border-radius:0;background:transparent;
 }
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-status-tabs button{
-  position:relative;min-width:0;min-height:28px;padding:4px 2px;white-space:nowrap;
+  position:relative;min-width:0;min-height:28px;padding:4px 1px;white-space:nowrap;
   border:0;border-radius:0;background:transparent;box-shadow:none;
-  color:var(--sf-ink-3);font-size:13px;font-weight:500;
+  color:var(--sf-ink-3);font-size:12.5px;font-weight:500;
 }
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-status-tabs button:hover{
   color:var(--sf-ink);background:transparent;
@@ -333,19 +333,19 @@
 }
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-status-tabs button span{display:none}
 .sf-desktop-2030 .main .sf-record-toolbar .sf-ykt-expand-actions{
-  display:inline-flex;align-items:center;gap:2px;flex:none;
+  display:inline-flex;align-items:center;gap:1px;flex:none;
 }
 .sf-desktop-2030 .main .sf-record-toolbar .sf-ykt-expand-actions button{
-  min-height:26px;padding:2px 6px;border:0;border-radius:999px;white-space:nowrap;
-  background:transparent;box-shadow:none;color:var(--sf-ink-3);font-size:12px;font-weight:500;
+  min-height:24px;padding:2px 5px;border:0;border-radius:999px;white-space:nowrap;
+  background:transparent;box-shadow:none;color:var(--sf-ink-3);font-size:11.5px;font-weight:500;
 }
 .sf-desktop-2030 .main .sf-record-toolbar .sf-ykt-expand-actions button:hover{
   background:var(--sf-surface-hover);color:var(--sf-ink);
 }
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-search-field{
-  flex:1 1 150px;width:auto;min-width:128px;max-width:210px;margin-left:0;padding:2px 10px;
-  border:1px solid var(--sf-border);border-radius:999px;
-  background:var(--sf-surface-control);
+  flex:1 1 120px;width:auto;min-width:110px;max-width:176px;height:30px;margin-left:0;padding:0 10px;
+  border:1px solid var(--sf-border-strong);border-radius:999px;
+  background:var(--sf-surface-control);box-shadow:var(--sf-specular);
   transition:border-color 140ms var(--sf-ease),box-shadow 140ms var(--sf-ease);
 }
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-search-field:focus-within{
@@ -356,11 +356,12 @@
   display:flex;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:6px;flex:1 1 auto;min-width:0;
 }
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-chapter-select{
-  flex:0 0 auto;min-width:0;max-width:136px;
+  flex:0 0 auto;min-width:0;max-width:132px;
 }
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-chapter-select select{
-  width:auto;min-width:104px;max-width:146px;white-space:nowrap;
-  min-height:30px;height:30px;padding:0 28px 0 11px;border-radius:999px;
+  display:inline-flex;align-items:center;width:auto;min-width:96px;max-width:132px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  min-height:30px;height:30px;line-height:1;padding:0 26px 0 11px;border-radius:999px;
   border:1px solid var(--sf-border-strong);background-color:var(--sf-surface-control);
   box-shadow:var(--sf-specular);color:var(--sf-ink-2);font-size:12px;
 }
@@ -368,7 +369,7 @@
   margin-left:0;flex:none;
 }
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-toolbar-extra-actions button{
-  min-height:30px;height:30px;padding:0 11px;border-radius:999px;font-size:12px;white-space:nowrap;
+  min-height:30px;height:30px;padding:0 10px;border-radius:999px;font-size:12px;white-space:nowrap;
 }
 @media(max-width:640px){
   .sf-desktop-2030 .main .sf-record-toolbar .sf-record-toolbar-actions{flex-wrap:wrap;justify-content:flex-start}
@@ -435,8 +436,10 @@
   background:transparent;color:var(--sf-ink-3);
 }
 .sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-chapters .sf-ykt-chapter-toggle{
-  min-height:46px;padding:9px 8px;border-radius:10px;color:var(--sf-ink);
+  min-height:44px;padding:7px 8px;border-radius:10px;color:var(--sf-ink);
 }
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-chapters .sf-activity-ring{width:30px!important;height:30px!important}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-chapters .sf-activity-ring>svg{width:30px;height:30px}
 .sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-ykt-chapter-toggle:hover{
   background:var(--sf-surface-2);color:var(--sf-ink);
 }
@@ -911,20 +914,72 @@
 .sf-shell .sf-course-record-summary,.sf-shell .sf-course-record-status,
 .sf-shell .sf-course-record-toolbar,.sf-shell .sf-course-record-groups,
 .sf-shell .sf-course-record-footer,.sf-shell .sf-course-record-drawer{min-width:0}
-.sf-shell .sf-course-record-groups{display:grid;gap:13px;min-width:0}
+.sf-shell .sf-course-record-groups{display:grid;gap:8px;min-width:0}
+.sf-shell .sf-course-record-footer{
+  display:flex;flex-wrap:wrap;align-items:flex-start;gap:4px 14px;
+  padding-top:10px;border-top:1px solid var(--sf-border);
+}
+.sf-shell .sf-course-record-footer .sf-technical-note{margin:0;padding:0;border:0;background:transparent}
+.sf-shell .sf-course-record-footer .sf-technical-note[open]{flex-basis:100%}
+.sf-shell .sf-course-record-footer .sf-technical-note>summary,
+.sf-desktop-2030 .main .sf-course-scope-note summary,
+.sf-desktop-2030 .main .sf-ykt-diagnostics>summary,
+.sf-desktop-2030 .main .sf-ykt-video-details>summary{
+  display:inline-flex;align-items:center;gap:5px;list-style:none;cursor:pointer;
+  color:var(--sf-ink-3);font-size:11.5px;font-weight:500;line-height:1.4;
+  transition:color 140ms var(--sf-ease);
+}
+.sf-shell .sf-course-record-footer .sf-technical-note>summary::-webkit-details-marker,
+.sf-desktop-2030 .main .sf-course-scope-note summary::-webkit-details-marker,
+.sf-desktop-2030 .main .sf-ykt-diagnostics>summary::-webkit-details-marker,
+.sf-desktop-2030 .main .sf-ykt-video-details>summary::-webkit-details-marker{display:none}
+.sf-shell .sf-course-record-footer .sf-technical-note>summary::before,
+.sf-desktop-2030 .main .sf-course-scope-note summary::before,
+.sf-desktop-2030 .main .sf-ykt-diagnostics>summary::before,
+.sf-desktop-2030 .main .sf-ykt-video-details>summary::before{
+  content:"";display:inline-block;width:11px;height:11px;flex:none;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center/contain no-repeat;
+  transition:transform 160ms var(--sf-ease);
+}
+.sf-shell .sf-course-record-footer .sf-technical-note[open]>summary::before,
+.sf-desktop-2030 .main .sf-course-scope-note details[open]>summary::before,
+.sf-desktop-2030 .main .sf-ykt-diagnostics[open]>summary::before,
+.sf-desktop-2030 .main .sf-ykt-video-details[open]>summary::before{transform:rotate(90deg)}
+.sf-shell .sf-course-record-footer .sf-technical-note>summary:hover,
+.sf-desktop-2030 .main .sf-ykt-diagnostics>summary:hover,
+.sf-desktop-2030 .main .sf-ykt-video-details>summary:hover{color:var(--sf-ink)}
+.sf-shell .sf-course-record-footer .sf-technical-note>p{
+  margin:6px 0 2px;padding:8px 11px;border-radius:9px;
+  background:var(--sf-surface-2);color:var(--sf-ink-2);font-size:11.5px;line-height:1.55;
+}
+.sf-desktop-2030 .main .sf-course-runtime-details-body .sf-ykt-live.sf-detail-live{
+  padding:0;border:0;border-radius:0;background:transparent;gap:8px;
+}
+.sf-desktop-2030 .main .sf-course-runtime-details-body .sf-ykt-worker-grid>p.sf-muted{
+  margin:0;padding:2px 0;font-size:12px;color:var(--sf-ink-3);
+}
+.sf-desktop-2030 .main .sf-course-runtime-details-body .sf-ykt-diagnostics,
+.sf-desktop-2030 .main .sf-course-runtime-details-body .sf-ykt-video-details{
+  padding:8px 0 0;border:0;border-top:1px solid var(--sf-border);border-radius:0;background:transparent;
+}
 .sf-shell .sf-course-record-drawer{display:contents}
 .sf-shell .sf-record-row{min-width:0}
+.sf-shell .sf-unified-records :is(.sf-record-item,.sf-xxt-task-item){padding:7px 10px;min-height:44px}
+.sf-shell .sf-unified-records :is(.sf-record-item,.sf-xxt-task-item) .sf-activity-ring{width:32px!important;height:32px!important}
+.sf-shell .sf-unified-records :is(.sf-record-item,.sf-xxt-task-item) .sf-activity-ring>svg{width:32px;height:32px}
+.sf-shell .sf-unified-records :is(.sf-record-item,.sf-xxt-task-item) .sf-activity-ring>span{font-size:11px!important}
 .sf-shell .sf-unified-records :is(.sf-record-item,.sf-xxt-task-item) .sf-record-row-main{
-  display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:12px;min-width:0;
+  display:flex;align-items:center;justify-content:flex-start;flex-wrap:nowrap;gap:10px;min-width:0;
 }
 .sf-shell .sf-record-row-copy{
-  flex:1 1 180px;min-width:0;display:grid;gap:3px;justify-items:start;text-align:left;
+  flex:1 1 180px;min-width:0;display:grid;gap:1px;justify-items:start;text-align:left;
 }
 .sf-shell .sf-record-row-copy > .sf-chapter-detail-link{
-  justify-self:start;text-align:left;
+  justify-self:start;text-align:left;font-size:13.5px;line-height:1.35;
 }
 .sf-shell .sf-record-row-copy > small{
-  margin-top:0;font-size:12px;color:var(--sf-ink-2);overflow-wrap:anywhere;
+  margin-top:0;font-size:11.5px;line-height:1.35;color:var(--sf-ink-3);overflow-wrap:anywhere;
 }
 .sf-shell .sf-record-row-main > :is(.sf-record-status,.sf-xxt-state){
   margin-left:auto;flex:none;

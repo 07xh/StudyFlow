@@ -71,7 +71,7 @@
   min-height:32px;
   border:1px solid var(--sf-border);
   border-radius:10px;
-  background:var(--sf-surface-control);
+  background-color:var(--sf-surface-control);
   color:var(--sf-ink);
   font-size:12px;
 }
