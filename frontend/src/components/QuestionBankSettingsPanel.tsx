@@ -303,19 +303,23 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
       </div>}
       {loading&&<p className="sf-qb-hub-note">正在读取本机题库配置…</p>}
       <div className="sf-qb-provider-list" aria-label="已接入题库">
-      {state.providers.map(provider=>{
+      {state.providers.map((provider,index)=>{
         const providerTokens=state.tokens.filter(t=>t.provider_id===provider.id);
         const stats=summarize(providerTokens);
+        const avatarTone=index===0?"is-blue":stats.valid>0?"is-teal":"is-indigo";
         return <article className="sf-qb-provider" key={provider.id}>
-          <div className="sf-qb-provider-main">
-            <div className="sf-qb-provider-name"><strong>{provider.name}</strong>
-              {provider.homepage&&<a href={provider.homepage} target="_blank"
-                rel="noopener noreferrer" aria-label={provider.name+" 官网"}
-                onClick={event=>openHomepage(event,provider.homepage||"")}><ExternalLink size={13}/>官网</a>}
-            </div>
-            <div className="sf-qb-provider-meta">
-              <span>Token {stats.tokens}</span><span>可用 {stats.valid}</span>
-              <span>剩余 {quotaLabel(stats,provider.quota_unit||"次")}</span>
+          <div className="sf-qb-provider-identity">
+            <span className={"sf-qb-provider-avatar "+avatarTone} aria-hidden="true">{(provider.name||"题").slice(0,1)}</span>
+            <div className="sf-qb-provider-main">
+              <div className="sf-qb-provider-name"><strong>{provider.name}</strong>
+                {provider.homepage&&<a href={provider.homepage} target="_blank"
+                  rel="noopener noreferrer" aria-label={provider.name+" 官网"}
+                  onClick={event=>openHomepage(event,provider.homepage||"")}><ExternalLink size={13}/>官网</a>}
+              </div>
+              <div className="sf-qb-provider-meta">
+                <span>Token {stats.tokens}</span><span>可用 {stats.valid}</span>
+                <span>剩余 {quotaLabel(stats,provider.quota_unit||"次")}</span>
+              </div>
             </div>
           </div>
           <button className="secondary sf-qb-manage" type="button" disabled={busy||loading||refreshing}

@@ -84,26 +84,25 @@
 }
 .sf-shell .actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .sf-shell .actions button,.sf-shell .primary,.sf-shell .secondary{
-  display:inline-flex;align-items:center;justify-content:center;gap:7px;
-  min-height:var(--sf-control-height);margin:0;padding:8px 12px;
-  border-radius:var(--sf-control-radius);font-size:12px;font-weight:650;line-height:1.35;
-  cursor:pointer;transition:transform .15s,background .15s,border-color .15s,box-shadow .15s;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:var(--sf-control-height);margin:0;padding:5px 13px;
+  border-radius:var(--sf-radius-pill,999px);font-size:12.5px;font-weight:520;line-height:1.35;
+  cursor:pointer;transition:transform .14s var(--sf-ease),background-color .14s var(--sf-ease),border-color .14s var(--sf-ease),color .14s var(--sf-ease);
 }
 .sf-shell .primary{
   color:#fff;background:var(--sf-accent);border:1px solid transparent;
-  border-radius:999px;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 3px 9px rgba(0,98,204,.16);
+  border-radius:999px;font-weight:550;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2);
 }
 .sf-shell .primary:hover:not(:disabled){
-  transform:translateY(-1px);background:var(--sf-accent-hover);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),0 5px 13px rgba(0,98,204,.2);
+  background:var(--sf-accent-hover);
 }
 .sf-shell .secondary{
-  color:var(--text);background:rgba(255,255,255,.035);
-  border:1px solid var(--line);box-shadow:none;
+  color:var(--sf-ink-2);background:var(--sf-surface-control);
+  border:1px solid var(--sf-border-strong);box-shadow:var(--sf-specular);
 }
 .sf-shell:not(.dark) .secondary{background:var(--sf-surface-control)}
-.sf-shell .secondary:hover:not(:disabled){color:var(--accent-text);border-color:var(--sf-border-strong);background:var(--soft-accent)}
+.sf-shell .secondary:hover:not(:disabled){color:var(--sf-ink);border-color:var(--sf-border-strong);background:var(--sf-surface-hover)}
 .sf-shell button:disabled{opacity:.46;cursor:not-allowed;transform:none!important;filter:none!important}
 .sf-shell button:focus-visible,.sf-shell input:focus-visible,.sf-shell select:focus-visible{
   outline:var(--sf-focus-width) solid var(--accent);outline-offset:var(--sf-focus-offset);

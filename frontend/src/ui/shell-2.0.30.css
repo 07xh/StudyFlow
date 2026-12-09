@@ -234,7 +234,7 @@
   color:var(--sf-ink);text-align:left;transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease);
 }
 .sf-v2-shell .sf-sidebar-update-card:hover{border-color:var(--sf-border-strong);background:var(--sf-surface-hover)}
-.sf-v2-shell .sf-sidebar-update-icon{width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:9px;background:var(--sf-accent-soft);color:var(--sf-accent-text)}
+.sf-v2-shell .sf-sidebar-update-icon{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:7px;background:linear-gradient(180deg,#1E8FFF 0%,#007AFF 100%);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(15,23,42,.12)}
 .sf-v2-shell .sf-sidebar-update-copy{display:grid;gap:2px;min-width:0}
 .sf-v2-shell .sf-sidebar-update-copy strong{font-size:12px;font-weight:650;color:var(--sf-ink)}
 .sf-v2-shell .sf-sidebar-update-copy small{font-size:11px;line-height:1.35;color:var(--sf-ink-3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

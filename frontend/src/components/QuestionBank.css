@@ -6,7 +6,7 @@
 .sf-qb-hub-top p{margin:4px 0 0;color:var(--sf-ink-2);line-height:1.5}
 .sf-qb-hub-actions{display:flex;gap:7px;flex-wrap:wrap}
 .sf-qb-hub button,.sf-qb-details button,.sf-qb-inline button{display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap}
-.sf-qb-hub-actions button{min-height:var(--sf-control-height);font-size:13px}
+.sf-qb-hub-actions button{min-height:var(--sf-btn-height,32px);padding:0 13px;border-radius:999px;font-size:12.5px}
 .sf-qb-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;overflow:hidden;border:1px solid var(--sf-border);border-radius:var(--sf-radius-card,16px);background:var(--sf-border);box-shadow:var(--sf-shadow-card)}
 .sf-qb-overview>div{display:flex;flex-direction:row;align-items:center;gap:14px;min-height:74px;min-width:0;
   padding:15px 18px;border:0;border-radius:0;background:var(--sf-surface-1)}
@@ -30,9 +30,14 @@
 .sf-qb-job progress{width:100%;height:6px;accent-color:var(--sf-accent)}
 .sf-qb-provider-list{display:grid;gap:0;border:1px solid var(--sf-border);border-radius:16px;overflow:hidden;background:var(--sf-surface-1);box-shadow:var(--sf-shadow-card)}
 .sf-qb-provider-list:empty{display:none}
-.sf-qb-provider{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px;min-width:0;padding:14px 16px;border:0;border-bottom:1px solid var(--sf-border);border-radius:0;background:transparent}
+.sf-qb-provider{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;min-width:0;padding:14px 16px;border:0;border-bottom:1px solid var(--sf-border);border-radius:0;background:transparent}
 .sf-qb-provider:last-child{border-bottom:0}
-.sf-qb-provider-main{min-width:0;display:grid;gap:6px}
+.sf-qb-provider-identity{display:flex;align-items:center;gap:12px;min-width:0}
+.sf-qb-provider-avatar{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:8px;flex:none;color:#fff;font-size:13px;font-weight:650;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 1px 2px rgba(15,23,42,.12)}
+.sf-qb-provider-avatar.is-blue{background:linear-gradient(180deg,#1E8FFF 0%,#007AFF 100%)}
+.sf-qb-provider-avatar.is-teal{background:linear-gradient(180deg,#3FC2F2 0%,#0A95D6 100%)}
+.sf-qb-provider-avatar.is-indigo{background:linear-gradient(180deg,#6E6CE8 0%,#5856D6 100%)}
+.sf-qb-provider-main{min-width:0;display:grid;gap:4px}
 .sf-qb-provider-name{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
 .sf-qb-provider-name strong{font-size:13px}
 .sf-qb-hub a,.sf-qb-details a{display:inline-flex;gap:4px;align-items:center;font-size:var(--sf-text-meta,12px);color:var(--sf-accent-text);text-decoration:none}
@@ -91,10 +96,10 @@
 }
 
 .sf-qb-hub-title{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
-.sf-qb-security{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border:1px solid var(--sf-border);border-radius:var(--sf-radius-pill,999px);background:var(--sf-surface-2);color:var(--sf-ink-2);font-size:var(--sf-text-meta,12px);font-weight:600;white-space:nowrap}
-.sf-qb-provider-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 -5px}
-.sf-qb-provider-heading strong{font-size:var(--sf-text-body,13px);font-weight:650;color:var(--sf-ink)}
-.sf-qb-provider-heading span{color:var(--sf-ink-3);font-size:var(--sf-text-meta,12px)}
+.sf-qb-security{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;border-radius:999px;background:transparent;color:var(--sf-ok);font-size:var(--sf-text-meta,12px);font-weight:520;white-space:nowrap}
+.sf-qb-provider-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px;margin:2px 0 -4px}
+.sf-qb-provider-heading strong{font-size:12px;font-weight:600;color:var(--sf-ink-3);letter-spacing:.01em}
+.sf-qb-provider-heading span{font-size:12px}
 .sf-qb-provider-token-list{grid-column:1/-1;display:grid;gap:0;border-top:1px solid var(--sf-border);min-width:0}
 .sf-qb-provider-token-list:empty{display:none}
 .sf-qb-inline-token-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--sf-border)}

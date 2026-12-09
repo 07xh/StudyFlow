@@ -61,13 +61,11 @@
 .sf-shell .sf-appearance-2030 .sf-theme-card{min-width:0;width:100%}
 .sf-shell .sf-appearance-2030 .sf-theme-card>span{white-space:nowrap;font-size:12px}
 
-/* Shared event row icon and typography from the prototype diagnostic timeline. */
-.sf-shell .sf-system-records .sf-history-list .sf-event-icon{display:grid;place-items:center;color:var(--sf-ink-2)}
-.sf-shell .sf-system-records .sf-history-list .sf-event-icon.ok{color:var(--sf-ok)}
-.sf-shell .sf-system-records .sf-history-list .sf-event-icon.warn{color:var(--sf-warn)}
-.sf-shell .sf-system-records .sf-history-list .sf-event-icon.accent{color:var(--sf-accent-text)}
+/* Shared event row typography from the prototype diagnostic timeline. */
 .sf-shell .sf-system-records .sf-history-list strong{font-size:14px;font-weight:600}
 .sf-shell .sf-system-records .sf-history-list p,.sf-shell .sf-system-records .sf-history-list time,.sf-shell .sf-system-records .sf-history-list article>div>span{font-size:13px;color:var(--sf-ink-2)}
+.sf-shell .sf-engine-overview-event>button.secondary{min-height:28px;padding:4px 12px;border:0;border-radius:999px;background:var(--sf-surface-2);color:var(--sf-ink);box-shadow:none;font-size:12px;font-weight:520}
+.sf-shell .sf-engine-overview-event>button.secondary:hover{background:var(--sf-accent-soft);color:var(--sf-accent-text)}
 @media(max-width:800px){.sf-shell .sf-system-records .sf-history-list article>time{flex-basis:auto;max-width:100%}.sf-shell .sf-system-records .sf-history-list article>div{flex-basis:55%}}
 
 /* 2.0.30 Update panel: unified row alignment, Apple switch, and subtle link actions. */
@@ -164,7 +162,7 @@
 .sf-shell .sf-engine-overview-stat strong{font-size:18px;font-weight:650;color:var(--sf-ink);font-variant-numeric:tabular-nums}
 .sf-shell .sf-engine-overview-stat[data-tone="ok"] strong{color:var(--sf-ok)}
 .sf-shell .sf-engine-overview-stat[data-tone="warn"] strong{color:var(--sf-warn)}
-.sf-shell .sf-engine-overview-stat p{margin:0;font-size:11.5px;color:var(--sf-ink-3);line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-shell .sf-engine-overview-stat p{display:none}
 @media(max-width:960px){.sf-shell .sf-engine-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.sf-shell .sf-engine-overview-stats{grid-template-columns:1fr}}
 

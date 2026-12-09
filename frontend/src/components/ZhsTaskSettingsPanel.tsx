@@ -233,27 +233,8 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
     return [...map.entries()];
   },[items]);
 
-  return <div className="sf-inline-settings">
-    {!hideTrigger&&<button type="button" className="sf-inline-settings__toggle" aria-expanded={opened}
-      onClick={openSettings}>
-      <SlidersHorizontal size={16}/><strong>ZHS 原版 · 观看控制</strong>
-      <span className="sf-muted">点击设置</span>
-    </button>}
-    {loadState==="ready"&&dirty&&<p className="sf-task-context" role="status">
-      当前课程参数已修改但尚未保存，请在设置中保存后启动。
-    </p>}
-    {selectedScopeUnavailable&&<div className="sf-task-context" role="status">
-      <span>上次选择的资源范围暂时无法在当前课程目录中核验；请从{hideTrigger?"本课参数设置 → 课程范围与资源选择":"本课参数设置 → 课程范围与资源选择"}调整，或刷新课程目录。</span>
-      {!hideTrigger&&<button className="secondary" type="button" disabled={busy}
-        onClick={()=>{updateScope("all",[]);setInternalOpened(true);}}>改为整门课程</button>}
-    </div>}
-    {loadState==="loading"&&<p className="sf-task-context" role="status">正在读取当前课程的本机参数…</p>}
-    {loadState==="failed"&&<div className="sf-task-context" role="alert">
-      <span>本课程参数读取失败。可重试；如本机设置损坏，可在下方手动恢复默认值，登录信息不会被清除。</span>
-      <button className="secondary" type="button" disabled={busy||!desktop}
-        onClick={()=>void load()}><RefreshCw size={14}/>重试读取</button>
-    </div>}
-    <SettingsDialog open={opened} dark={dark} title="本课参数设置" drawer
+  const hasInlineContent=!hideTrigger||(loadState==="ready"&&dirty)||selectedScopeUnavailable||loadState==="loading"||loadState==="failed";
+  const dialog=<SettingsDialog open={opened} dark={dark} title="本课参数设置" drawer
       kicker={courseTitle?"知到 · "+courseTitle:"知到 · 当前课程"}
       onClose={closeSettings}
       footer={<div className="actions">
@@ -505,6 +486,29 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
           {message&&<p className="sf-course-setting-feedback" role="status">{message}</p>}
         </section>;
       })()}
-    </SettingsDialog>
+    </SettingsDialog>;
+
+  if(!hasInlineContent)return dialog;
+  return <div className="sf-inline-settings">
+    {!hideTrigger&&<button type="button" className="sf-inline-settings__toggle" aria-expanded={opened}
+      onClick={openSettings}>
+      <SlidersHorizontal size={16}/><strong>ZHS 原版 · 观看控制</strong>
+      <span className="sf-muted">点击设置</span>
+    </button>}
+    {loadState==="ready"&&dirty&&<p className="sf-task-context" role="status">
+      当前课程参数已修改但尚未保存，请在设置中保存后启动。
+    </p>}
+    {selectedScopeUnavailable&&<div className="sf-task-context" role="status">
+      <span>上次选择的资源范围暂时无法在当前课程目录中核验；请从本课参数设置 → 课程范围与资源选择调整，或刷新课程目录。</span>
+      {!hideTrigger&&<button className="secondary" type="button" disabled={busy}
+        onClick={()=>{updateScope("all",[]);setInternalOpened(true);}}>改为整门课程</button>}
+    </div>}
+    {loadState==="loading"&&<p className="sf-task-context" role="status">正在读取当前课程的本机参数…</p>}
+    {loadState==="failed"&&<div className="sf-task-context" role="alert">
+      <span>本课程参数读取失败。可重试；如本机设置损坏，可在下方手动恢复默认值，登录信息不会被清除。</span>
+      <button className="secondary" type="button" disabled={busy||!desktop}
+        onClick={()=>void load()}><RefreshCw size={14}/>重试读取</button>
+    </div>}
+    {dialog}
   </div>;
 }

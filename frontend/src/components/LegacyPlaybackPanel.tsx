@@ -377,7 +377,6 @@ export function LegacyPlaybackPanel({
         onReady={setZhsOptions} onEvent={onEvent}/>
       {status?.run_id&&ownsStatus&&<RunParameters parameters={events.find(event=>
         event.runner==="zhs"&&event.runId===status.run_id&&event.parameters)?.parameters}/>}
-      <small className="sf-course-runtime-footnote">本机运行状态、采样位置与服务器课程进度分开显示；课程完成状态以服务器核验为准。</small>
     </section>;
   }
 
@@ -465,7 +464,6 @@ export function LegacyPlaybackPanel({
           {status?.run_id&&ownsStatus&&<RunParameters parameters={events.find(event=>event.runner==="yuketang"&&event.runId===status.run_id&&event.parameters)?.parameters}/>}
         </div>
       </details>
-      <small className="sf-course-runtime-footnote">并发执行记录与服务器章节核验分开显示；单节是否完成以服务器只读核验为准。</small>
     </section>;
   }
 
