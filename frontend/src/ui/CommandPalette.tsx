@@ -1,5 +1,5 @@
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Search } from "lucide-react";
+import { Activity, BookOpen, LayoutDashboard, RefreshCw, Search, Settings, SunMoon } from "lucide-react";
 import { activateDialog, trapDialogTab } from "./modalInteraction";
 
 export interface CommandEntry {
@@ -14,6 +14,31 @@ interface CommandPaletteProps {
   open: boolean;
   items: CommandEntry[];
   onClose: () => void;
+}
+
+function commandTone(item: CommandEntry): string {
+  if (item.id === "platform-xuexitong" || item.id.startsWith("course:xuexitong:")) return "is-xuexitong";
+  if (item.id === "platform-zhidao" || item.id.startsWith("course:zhidao:")) return "is-zhidao";
+  if (item.id === "platform-yuketang" || item.id.startsWith("course:yuketang:")) return "is-yuketang";
+  if (item.id === "platform-ucampus" || item.id.startsWith("course:ucampus:")) return "is-ucampus";
+  if (item.id === "questionbank") return "is-teal";
+  if (item.id === "theme") return "is-orange";
+  if (item.id === "engine" || item.id === "settings") return "is-gray";
+  return "";
+}
+
+function commandGlyph(item: CommandEntry): React.ReactNode {
+  if (item.id === "platform-xuexitong" || item.id.startsWith("course:xuexitong:")) return "学";
+  if (item.id === "platform-zhidao" || item.id.startsWith("course:zhidao:")) return "知";
+  if (item.id === "platform-yuketang" || item.id.startsWith("course:yuketang:")) return "雨";
+  if (item.id === "platform-ucampus" || item.id.startsWith("course:ucampus:")) return "U";
+  if (item.id === "home") return <LayoutDashboard size={14}/>;
+  if (item.id === "questionbank") return <BookOpen size={14}/>;
+  if (item.id === "engine") return <Activity size={14}/>;
+  if (item.id === "settings") return <Settings size={14}/>;
+  if (item.id === "theme") return <SunMoon size={14}/>;
+  if (item.id === "connection-check") return <RefreshCw size={14}/>;
+  return <BookOpen size={14}/>;
 }
 
 export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, items, onClose }) => {
@@ -82,9 +107,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ open, items, onC
                 className={"sf-command-option"+(idx===focusIdx?" is-active":"")}
                 onMouseEnter={() => setFocusIdx(idx)} onFocus={() => setFocusIdx(idx)}
                 onClick={() => { onClose(); item.onRun(); }}>
-                <span className="sf-command-option-copy">
-                  <strong>{item.title}</strong>
-                  <small>{item.description}</small>
+                <span className="sf-command-option-main">
+                  <span className={"sf-command-option-icon "+commandTone(item)} aria-hidden="true">
+                    {commandGlyph(item)}
+                  </span>
+                  <span className="sf-command-option-copy">
+                    <strong>{item.title}</strong>
+                    <small>{item.description}</small>
+                  </span>
                 </span>
                 <span className="sf-command-category">{item.category}</span>
               </button>

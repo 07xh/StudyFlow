@@ -27,15 +27,15 @@
 .sf-mastery-selected-actions span{min-width:0;overflow-wrap:anywhere;color:var(--sf-ink-2)}
 .sf-mastery-selected-actions button{display:inline-flex;align-items:center;gap:5px;flex-shrink:0}
 
-.sf-mastery-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}
+.sf-mastery-list{list-style:none;margin:0;padding:4px;display:flex;flex-direction:column;gap:2px;max-height:420px;overflow:auto;border:1px solid var(--sf-border);border-radius:12px;background:var(--sf-surface-2)}
 .sf-mastery-row{
   width:100%;display:grid;grid-template-columns:10px minmax(0,1fr) auto;
-  gap:10px;align-items:center;padding:10px 12px;border-radius:var(--sf-radius-inset,10px);
-  border:1px solid transparent;background:var(--sf-surface-2);color:inherit;
-  text-align:left;cursor:pointer;font:inherit;
+  gap:10px;align-items:center;padding:10px 12px;border-radius:9px;
+  border:1px solid transparent;background:transparent;color:inherit;
+  text-align:left;cursor:pointer;font:inherit;transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease);
 }
-.sf-mastery-row:hover{border-color:var(--sf-border)}
-.sf-mastery-list li.is-active .sf-mastery-row{border-color:var(--sf-accent);box-shadow:0 0 0 1px var(--sf-accent-soft)}
+.sf-mastery-row:hover{background:var(--sf-surface-hover)}
+.sf-mastery-list li.is-active .sf-mastery-row{background:var(--sf-surface-1);border-color:var(--sf-border-strong);box-shadow:0 1px 2px rgba(15,23,42,.05)}
 .sf-mastery-dot{width:8px;height:8px;border-radius:50%;background:var(--sf-ink-2)}
 .sf-mastery-dot.low{background:var(--sf-danger)}
 .sf-mastery-dot.mid{background:var(--sf-warn)}
