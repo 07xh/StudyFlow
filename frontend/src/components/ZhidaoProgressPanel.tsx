@@ -94,12 +94,15 @@ export function ZhidaoProgressPanel({courses,desktop,connected,onCoursesUpdated,
 
   if(detailMode){
     const statusText=view?.status==="verified"?"已核验":view?.status==="cached"?"历史缓存":"待核验";
+    const shortTime=current?.verified_at
+      ?new Date(current.verified_at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})
+      :"尚未核验";
     return <section className="sf-zhidao-progress-panel is-compact" aria-label="知到服务器进度核验">
       <div className="sf-zd-compact-row">
-        <div className="sf-zd-compact-status">
-          <ShieldCheck size={15} aria-hidden="true"/>
+        <div className="sf-zd-compact-status" title={timestamp}>
+          <ShieldCheck size={14} aria-hidden="true"/>
           <strong>服务器进度：{statusText}</strong>
-          <small>{timestamp}</small>
+          <small>{shortTime}</small>
         </div>
         <div className="sf-zd-compact-controls">
           <button className="sf-btn-ghost sf-zd-compact-verify" type="button"

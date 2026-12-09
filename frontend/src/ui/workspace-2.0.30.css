@@ -824,9 +824,16 @@
 .sf-auth-phase-pill[data-phase="expired"],.sf-auth-phase-pill[data-phase="failed"]{
   background:var(--sf-warn-soft);color:var(--sf-warn);
 }
+.sf-desktop-2030 .main .sf-course-progress-evidence.has-zhidao-verify{
+  padding:12px 14px;gap:10px;border:1px solid var(--sf-border);border-radius:11px;
+  background:var(--sf-surface-2);box-shadow:var(--sf-specular);
+}
+.sf-desktop-2030 .main .sf-course-progress-evidence.has-zhidao-verify > .sf-t2{
+  padding:0!important;border:0;border-radius:0;background:transparent;box-shadow:none;
+}
 .sf-desktop-2030 .main .sf-zhidao-progress-panel.is-compact{
-  display:grid;gap:4px;margin:0;padding:0 2px;
-  border:0;border-radius:0;
+  display:grid;gap:4px;margin:0;padding:9px 0 0;
+  border:0;border-top:1px solid var(--sf-border);border-radius:0;
   background:transparent;box-shadow:none;color:var(--sf-ink);
 }
 .sf-desktop-2030 .main .sf-record-verification-meta{

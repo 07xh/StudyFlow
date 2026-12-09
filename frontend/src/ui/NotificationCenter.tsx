@@ -26,6 +26,29 @@ function timeLabel(value:string){
   const time=Date.parse(value);
   return Number.isFinite(time)?new Date(time).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"—";
 }
+const ROUTINE_SILENT_ACTIONS=new Set([
+  "检测平台连接","自动同步课程","同步课程","读取章节视频",
+  "保存原版参数","保存课堂范围","同步学习进度"
+]);
+function isNotifiableEvent(event:ActivityEntry):boolean{
+  if(event.result==="warning")return true;
+  if(ROUTINE_SILENT_ACTIONS.has(event.action))return false;
+  if(event.action==="自动只读核验"&&event.result==="success")return false;
+  return true;
+}
+function dedupeNotifiable(events:ActivityEntry[]):ActivityEntry[]{
+  const seen=new Set<string>();
+  const result:ActivityEntry[]=[];
+  const sorted=[...events].filter(isNotifiableEvent).sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
+  for(const event of sorted){
+    const key=`${event.platform}|${event.action}|${event.result}|${event.detail}`;
+    if(seen.has(key))continue;
+    seen.add(key);
+    result.push(event);
+    if(result.length>=30)break;
+  }
+  return result;
+}
 function EventIcon({result}:{result:ActivityEntry["result"]}){
   if(result==="warning")return <span className="sf-notification-icon is-warning"><AlertTriangle size={15}/></span>;
   if(result==="success")return <span className="sf-notification-icon is-success"><CheckCircle2 size={15}/></span>;
@@ -37,6 +60,7 @@ export function NotificationCenter({open,events,notice,onToggle,onClose,onDismis
 }){
   const rootRef=useRef<HTMLDivElement>(null);
   const [filter,setFilter]=useState<Filter>("all");
+  const notifiableEvents=useMemo(()=>dedupeNotifiable(events),[events]);
   const [state,setState]=useState<NotificationState>(()=>readState(events));
   useEffect(()=>{
     try{window.localStorage.setItem(STORAGE_KEY,JSON.stringify({
@@ -52,19 +76,18 @@ export function NotificationCenter({open,events,notice,onToggle,onClose,onDismis
     return()=>document.removeEventListener("pointerdown",onPointerDown);
   },[open,onClose]);
   const visibleEvents=useMemo(()=>{
-    const visible=events.filter(event=>!state.dismissedIds.has(event.id));
-    const filtered=filter==="important"?visible.filter(event=>event.result==="warning"):
+    const visible=notifiableEvents.filter(event=>!state.dismissedIds.has(event.id));
+    return filter==="important"?visible.filter(event=>event.result==="warning"):
       filter==="read"?visible.filter(event=>state.readIds.has(event.id)):visible;
-    return filtered.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at));
-  },[events,filter,state.dismissedIds]);
-  const unreadCount=events.filter(event=>!state.dismissedIds.has(event.id)&&!state.readIds.has(event.id)).length;
+  },[notifiableEvents,filter,state.dismissedIds,state.readIds]);
+  const unreadCount=notifiableEvents.filter(event=>!state.dismissedIds.has(event.id)&&!state.readIds.has(event.id)).length;
   const hasNotice=notice.trim().length>0;
 
   function markAllRead(){
-    setState(previous=>({...previous,readIds:new Set([...previous.readIds,...events.filter(event=>!previous.dismissedIds.has(event.id)).map(event=>event.id)])}));
+    setState(previous=>({...previous,readIds:new Set([...previous.readIds,...notifiableEvents.filter(event=>!previous.dismissedIds.has(event.id)).map(event=>event.id)])}));
   }
   function clearNotifications(){
-    setState(previous=>({...previous,dismissedIds:new Set([...previous.dismissedIds,...events.map(event=>event.id)])}));
+    setState(previous=>({...previous,dismissedIds:new Set([...previous.dismissedIds,...notifiableEvents.map(event=>event.id)])}));
     if(hasNotice)onDismissNotice();
   }
   function openEvent(event:ActivityEntry){
