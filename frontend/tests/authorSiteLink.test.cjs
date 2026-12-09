@@ -15,8 +15,8 @@ test("developer website has its own in-app introduction and one external entry",
   assert.match(settings, /id:"about" as const,label:"校序与关于"/);
   assert.match(app, /systemSettingsTab==="developer"&&<DeveloperSitePanel desktop=\{desktop\} onBack=/);
   assert.match(app, /systemSettingsTab==="about"&&<AboutOpenSourcePanel desktop=\{desktop\} onOpenDeveloper=/);
-  assert.match(panel, /aria-label="开发者网站介绍"/);
-  assert.match(panel, /访问开发者网站/);
+  assert.match(panel, /aria-label="官方网站介绍"/);
+  assert.match(panel, /访问官方网站/);
   assert.match(panel, /href=\{AUTHOR_SITE_URL\}/);
   assert.match(panel, /rel="noopener noreferrer"/);
   assert.match(panel, /invoke\("studyflow_open_author_site"\)/);

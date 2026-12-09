@@ -5,6 +5,7 @@ import {rememberTaskRecovery,discardTaskRecovery} from "../taskRecovery";
 import type {YuketangScope,YuketangSessionMarker} from "../bridge";
 import {ZhsTaskSettingsPanel} from "./ZhsTaskSettingsPanel";
 import {useCallback, useEffect, useId, useRef, useState} from "react";
+import {createPortal} from "react-dom";
 import {Play, Square, RefreshCw, Activity} from "lucide-react";
 import type {ActivityEntry,TaskRecorder} from "../activity";
 import type {Course} from "../types";
@@ -46,7 +47,7 @@ const labels: Record<LegacyTaskStatus["state"], string> = {
 };
 
 export function LegacyPlaybackPanel({
-  platform, courses, desktop, connected, dark=true, onEvent, onCourseVerified, yuketangOptions, settingsReady=true, courseId, detailMode=false, events=[], onOpenTasks, courseSettingsOpen, onCourseSettingsClose
+  platform, courses, desktop, connected, dark=true, onEvent, onCourseVerified, yuketangOptions, settingsReady=true, courseId, detailMode=false, events=[], onOpenTasks, courseSettingsOpen, onCourseSettingsClose, headerActionSlot=null
 }: {
   platform: "zhidao" | "yuketang"; courses: Course[]; desktop: boolean; connected: boolean; dark?:boolean;
   onEvent?:TaskRecorder;
@@ -59,6 +60,7 @@ export function LegacyPlaybackPanel({
   onOpenTasks?:()=>void;
   courseSettingsOpen?:boolean;
   onCourseSettingsClose?:()=>void;
+  headerActionSlot?:HTMLElement|null;
 }) {
   const [status, setStatus] = useState<LegacyTaskStatus | null>(null);
   // Retain run ID after a failed status poll; never show cached telemetry as live.
@@ -339,7 +341,19 @@ export function LegacyPlaybackPanel({
       :desktop?"状态未确认":"仅 Windows 可运行";
     const resourceTitle=zhsContent?.resource_name??(status?.state==="running"&&ownsStatus
       ?"等待识别当前内容":status?.state==="exited"?"本次已结束":"待命");
-    return <section className="sf-course-runtime-control sf-zhs-runtime-control" aria-label="知到 ZHS 执行状态">
+    const zhsRunning=Boolean(status?.state==="running"&&ownsStatus);
+    const zhsIdlePorted=Boolean(headerActionSlot)&&!zhsRunning&&!statusReadFailed&&!message&&!startUnavailableReason&&verificationState==="idle"&&!(status?.run_id&&ownsStatus);
+    const headerCta=headerActionSlot?createPortal(
+      zhsRunning
+        ?<button className="secondary sf-header-run-btn" type="button" disabled={!desktop||busy||!status?.run_id} onClick={()=>void stop()}><Square size={13}/>停止本课</button>
+        :<button className="primary sf-header-run-btn" type="button" disabled={startUnavailableReason!==null}
+            aria-describedby={startUnavailableReason?startHintId:undefined} title={startUnavailableReason??undefined}
+            onClick={()=>void start()}><Play size={14}/>启动本课</button>,
+      headerActionSlot
+    ):null;
+    return <>
+      {headerCta}
+      <section className="sf-course-runtime-control sf-zhs-runtime-control" data-idle-ported={zhsIdlePorted?"true":undefined} aria-label="知到 ZHS 执行状态">
       <div className="sf-course-runtime-row">
         <div className="sf-course-runtime-state">
           <span className={"sf-course-runtime-dot"+(statusReadFailed?" is-error":status?.state==="running"?" is-running":"")} aria-hidden="true"/>
@@ -376,7 +390,8 @@ export function LegacyPlaybackPanel({
         onReady={setZhsOptions} onEvent={onEvent}/>
       {status?.run_id&&ownsStatus&&<RunParameters parameters={events.find(event=>
         event.runner==="zhs"&&event.runId===status.run_id&&event.parameters)?.parameters}/>}
-    </section>;
+      </section>
+    </>;
   }
 
   if(detailMode&&platform==="yuketang"){
@@ -385,7 +400,19 @@ export function LegacyPlaybackPanel({
       ?`批量 ${yktProgress.processed} / ${yktProgress.total??"—"} · 成功 ${yktProgress.success} · 跳过 ${yktProgress.skipped}`
       :status?.state==="running"?"批量执行器运行中":"待命";
     const hasLiveDetails=Boolean(status?.run_id&&status.state!=="idle")||Boolean(yktProgress?.available)||videoTasks.length>0;
-    return <section className="sf-course-runtime-control sf-ykt-runtime-control" aria-label="雨课堂批量任务执行">
+    const yktRunning=status?.state==="running";
+    const yktIdlePorted=Boolean(headerActionSlot)&&!yktRunning&&!statusReadFailed&&!message&&!startUnavailableReason&&!hasLiveDetails&&status?.state!=="exited";
+    const yktHeaderCta=headerActionSlot?createPortal(
+      yktRunning
+        ?<button className="secondary sf-header-run-btn" type="button" disabled={!desktop||busy||!status?.run_id} onClick={()=>void stop()}><Square size={13}/>停止任务</button>
+        :<button className="primary sf-header-run-btn" type="button" disabled={startUnavailableReason!==null}
+            aria-describedby={startUnavailableReason?startHintId:undefined} title={startUnavailableReason??undefined}
+            onClick={()=>void start()}><Play size={14}/>启动批量任务</button>,
+      headerActionSlot
+    ):null;
+    return <>
+      {yktHeaderCta}
+      <section className="sf-course-runtime-control sf-ykt-runtime-control" data-idle-ported={yktIdlePorted?"true":undefined} aria-label="雨课堂批量任务执行">
       <div className="sf-course-runtime-row">
         <div className="sf-course-runtime-state">
           <span className={"sf-course-runtime-dot"+(statusReadFailed?" is-error":status?.state==="running"?" is-running":"")} aria-hidden="true"/>
@@ -463,7 +490,8 @@ export function LegacyPlaybackPanel({
           {status?.run_id&&ownsStatus&&<RunParameters parameters={events.find(event=>event.runner==="yuketang"&&event.runId===status.run_id&&event.parameters)?.parameters}/>}
         </div>
       </details>
-    </section>;
+      </section>
+    </>;
   }
 
   return <section className="sf-execution-panel" aria-label={platform==="zhidao"?"知到原版任务执行":"雨课堂批量任务执行"}>

@@ -159,6 +159,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [zhsCourseSettingsOpen,setZhsCourseSettingsOpen]=useState(false);
   const [yuketangCourseSettingsOpen,setYuketangCourseSettingsOpen]=useState(false);
   const [courseLogsOpen,setCourseLogsOpen]=useState(false);
+  const [headerRunSlot,setHeaderRunSlot]=useState<HTMLSpanElement|null>(null);
   const [platformLoginExpanded,setPlatformLoginExpanded]=useState<Record<Platform,boolean>>(readPlatformLoginExpanded);
   const [yuketangScopeOpen,setYuketangScopeOpen]=useState(false);
   const [platformAccountIntent,setPlatformAccountIntent]=useState<"reauth"|"logout">("reauth");
@@ -712,6 +713,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           </button>
           <button className="secondary sf-course-logs-action" type="button"
             onClick={()=>{setCourseLogsOpen(true);}}>日志与诊断</button>
+          <span className="sf-course-header-run-slot" ref={setHeaderRunSlot}/>
         </div>
       </div>
       <div className={"sf-course-progress-evidence"+(course.platform==="zhidao"?" has-zhidao-verify":"")} aria-label="当前课程进度">
@@ -732,6 +734,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         <div className="sf-course-runtime-area">
           {course.platform==="zhidao"?<>
             <LegacyPlaybackPanel platform="zhidao" key={"zhs:"+course.course_id} dark={dark} courses={platforms.zhidao.courses} courseId={course.course_id} detailMode
+                headerActionSlot={headerRunSlot}
                 courseSettingsOpen={zhsCourseSettingsOpen}
                 onCourseSettingsClose={()=>setZhsCourseSettingsOpen(false)}
                 onCourseVerified={updateVerifiedZhidaoCourse} desktop={desktop} connected={platforms.zhidao.status==="connected"} events={activity} onOpenTasks={()=>openEngineTab("tasks")}
@@ -740,9 +743,11 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             <UCampusProgressVerifyPanel course={course} desktop={desktop}/>
           </>:course.platform==="xuexitong"?<>
             <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen}
+              headerActionSlot={headerRunSlot}
               onRuntimePercent={captureXuexitongProgress} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
           </>:<>
             <YuketangTaskArea courses={platforms.yuketang.courses} view="player" detailMode
+              headerActionSlot={headerRunSlot}
               desktop={desktop} connected={platforms.yuketang.status==="connected"&&!scopeDirty}
               events={activity}
               onEvent={(action,result,detail,context)=>recordEvent("雨课堂",action,result,detail,context)}/>

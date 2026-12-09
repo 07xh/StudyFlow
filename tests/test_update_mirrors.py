@@ -52,8 +52,12 @@ def test_public_proxies_only_accept_official_release_assets():
             update_sources.proxy_url(bad, "ghfast.top")
     with pytest.raises(ValueError):
         update_sources.proxy_url(GITHUB, "untrusted.example.org")
-    assert update_sources.source_order("auto", True) == ["gh-proxy.org", "ghfast.top", "github"]
-    assert update_sources.source_order("proxy", False) == ["gh-proxy.org", "ghfast.top"]
+    assert update_sources.source_order("auto", True) == [
+        "edgeone.gh-proxy.org", "hk.gh-proxy.org", "gh-proxy.com", "gh-proxy.org", "ghfast.top", "github"
+    ]
+    assert update_sources.source_order("proxy", False) == [
+        "edgeone.gh-proxy.org", "hk.gh-proxy.org", "gh-proxy.com", "gh-proxy.org", "ghfast.top"
+    ]
     assert update_sources.source_order("github", False) == ["github"]
 
 
@@ -98,8 +102,12 @@ def test_proxy_rotation_and_official_fallback_share_github_digest(monkeypatch, t
     monkeypatch.setattr(updater, "verified_download", download)
     result = update_manager.download("0.1.0", "v0.2.0")
     assert result["source"] == "github"
-    assert seen == [P1, P2, GITHUB]
+    assert seen == [update_sources.proxy_url(GITHUB, domain) for domain in update_sources.PROXIES] + [GITHUB]
     assert result["sha256"] == digest
+    progress = update_manager.download_progress()
+    assert progress["phase"] == "done"
+    assert progress["source"] == "github"
+    assert progress["downloaded_bytes"] == len(payload)
 
 
 def test_proxy_response_valid_digest_is_accepted(monkeypatch, tmp_path):

@@ -2,6 +2,7 @@
 // 通过 frontend/src/bridge.ts 的 IPC 访问 Tauri 长驻 Python Sidecar。
 // 本组件只显示本地任务与服务器返回值，不把本地申报计为平台已完成。
 import {useCallback,useEffect,useRef,useState} from "react";
+import {createPortal} from "react-dom";
 import {RefreshCw} from "lucide-react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
@@ -48,9 +49,10 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
-export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent}:{
+export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,headerActionSlot=null}:{
   course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;dark?:boolean;
   onRuntimePercent?:(courseId:string,percent:number|null)=>void;
+  headerActionSlot?:HTMLElement|null;
 }){
   const [speed,setSpeed]=useState(1);
   const [jobs,setJobs]=useState(2);
@@ -262,7 +264,17 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     ?`运行 ${queue.active_chapters}/${queue.total_chapters} · 排队 ${queue.queued_chapters}`
     :tasks.length?`${tasks.length} 项记录`:"待命";
 
-  return <section className="sf-course-runtime-control sf-xxt-runtime" aria-label="学习通执行状态">
+  const xxtIdlePorted=Boolean(headerActionSlot)&&!running&&!statusError&&!message&&tasks.length===0;
+  const headerCta=headerActionSlot?createPortal(
+    running
+      ?<button type="button" className="secondary sf-header-run-btn" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}>停止本课</button>
+      :<button type="button" className="primary sf-header-run-btn sf-header-run-xxt" disabled={busy||!desktop||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动本课</button>,
+    headerActionSlot
+  ):null;
+
+  return <>
+    {headerCta}
+    <section className="sf-course-runtime-control sf-xxt-runtime" data-idle-ported={xxtIdlePorted?"true":undefined} aria-label="学习通执行状态">
     <div className="sf-course-runtime-row">
       <div className="sf-course-runtime-state">
         <span className={"sf-course-runtime-dot"+(statusError?" is-error":running?(paused?" is-paused":" is-running"):"")} aria-hidden="true"/>
@@ -418,5 +430,6 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     </details>
       </div>
     </details>
-  </section>;
+  </section>
+  </>;
 }

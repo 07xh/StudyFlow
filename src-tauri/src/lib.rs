@@ -280,7 +280,7 @@ fn validate(request: &serde_json::Value) -> Result<(), String> {
                 })
             })
             => Ok(()),
-        "ping" | "platform.status" | "yuketang.clear" | "updates.settings.get" | "updates.latest" | "updates.sources"
+        "ping" | "platform.status" | "yuketang.clear" | "updates.settings.get" | "updates.latest" | "updates.sources" | "updates.download.progress"
         | "zhidao.qr.start" | "zhidao.qr.status" | "zhidao.qr.cancel"
         | "zhidao.progress.sync"
         | "zhidao.diagnose" | "zhidao.session.clear" | "zhidao.cache.clear"

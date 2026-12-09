@@ -37,7 +37,9 @@ test("settings and new-version dialog both open official releases in the system 
 
 test("mirror controls expose only packaged sources and safe failover",()=>{
   assert.ok(code.includes('operation:"updates.sources"'));
+  assert.ok(code.includes('operation:"updates.download.progress"'));
   assert.ok(code.includes('id="update-source"'));
   assert.ok(code.includes('id="update-fallback"'));
-  assert.ok(code.includes('<option value="proxy" disabled={!sources.proxy}>国内公共 GitHub 代理</option>'));
+  assert.ok(code.includes('国内公共 GitHub 代理'));
+  assert.ok(code.includes('aria-label="安装包下载进度"'));
 });

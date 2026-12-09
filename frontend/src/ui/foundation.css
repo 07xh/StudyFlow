@@ -1279,7 +1279,7 @@
 .sf-shell .sf-record-chapter-select select{
   width:100%;height:34px;min-width:0;
   padding:5px 24px 5px 10px;border:1px solid var(--line);border-radius:9px;
-  background:var(--panel);color:var(--text);font-size:11px;cursor:pointer;
+  background-color:var(--panel);color:var(--text);font-size:11px;cursor:pointer;
 }
 .sf-shell .sf-record-search-field{
   display:flex;align-items:center;gap:8px;min-width:0;

@@ -158,7 +158,7 @@ def release_notes(current_version: str, previous_version: str | None = None,
     return entries[:12 if history else 15]
 
 def verified_download(url: str, sha256: str, destination: Path, timeout: int = 60,
-                      *, mirror_host: str | None = None) -> Path:
+                      *, mirror_host: str | None = None, on_progress=None) -> Path:
     """Resume trusted HTTPS update bytes, verify GitHub digest, publish atomically.
 
     Network failures preserve a digest-scoped .part; invalid redirects, unexpected
@@ -230,12 +230,21 @@ def verified_download(url: str, sha256: str, destination: Path, timeout: int = 6
                     raise UpdateError("UPDATE_DOWNLOAD_FAILED", "Unexpected partial response")
                 else:
                     raise UpdateError("UPDATE_DOWNLOAD_FAILED", "Unexpected download response")
+                written = offset if mode == "ab" else 0
+                if on_progress is not None:
+                    on_progress(written, expected_end, "downloading")
                 with partial.open(mode) as output:
-                    while chunk := response.read(1024 * 1024):
+                    while chunk := response.read(256 * 1024):
                         output.write(chunk)
+                        written += len(chunk)
+                        if on_progress is not None:
+                            on_progress(written, expected_end, "downloading")
             if expected_end is not None and partial.stat().st_size < expected_end:
                 # Preserve partial data when a server closes early without an exception.
                 raise UpdateError("UPDATE_DOWNLOAD_FAILED", "Incomplete download response")
+            if on_progress is not None:
+                final_size = partial.stat().st_size
+                on_progress(final_size, expected_end or final_size, "verifying")
             digest = hashlib.sha256()
             with partial.open("rb") as stream:
                 while chunk := stream.read(1024 * 1024):

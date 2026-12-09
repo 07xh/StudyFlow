@@ -120,6 +120,63 @@ def sources() -> dict:
     return {"github": True, "proxy": True}
 
 
+def _progress_path() -> Path:
+    return home() / "download-progress.json"
+
+
+def _write_progress(phase: str, version: str = "", source: str = "",
+                    downloaded_bytes: int = 0, total_bytes: int | None = None) -> None:
+    try:
+        root = home()
+        root.mkdir(parents=True, exist_ok=True)
+        path = _progress_path()
+        if path.is_symlink():
+            return
+        percent = (
+            min(100.0, round(downloaded_bytes * 100 / total_bytes, 1))
+            if isinstance(total_bytes, int) and total_bytes > 0
+            else (100.0 if phase == "done" else None)
+        )
+        payload = {
+            "phase": phase,
+            "version": version,
+            "source": source,
+            "downloaded_bytes": max(0, int(downloaded_bytes)),
+            "total_bytes": total_bytes if isinstance(total_bytes, int) and total_bytes > 0 else None,
+            "percent": percent,
+        }
+        fd, temporary = tempfile.mkstemp(prefix=".progress-", dir=root)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as stream:
+                json.dump(payload, stream)
+            os.replace(temporary, path)
+        finally:
+            Path(temporary).unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def download_progress() -> dict:
+    idle = {"phase": "idle", "version": "", "source": "", "downloaded_bytes": 0, "total_bytes": None, "percent": None}
+    path = _progress_path()
+    try:
+        if not path.is_file() or path.is_symlink() or path.stat().st_size > 4096:
+            return idle
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or data.get("phase") not in ("idle", "downloading", "verifying", "done", "error"):
+            return idle
+        return {
+            "phase": data["phase"],
+            "version": str(data.get("version") or "")[:80],
+            "source": str(data.get("source") or "")[:64],
+            "downloaded_bytes": max(0, int(data.get("downloaded_bytes") or 0)),
+            "total_bytes": int(data["total_bytes"]) if isinstance(data.get("total_bytes"), int) and data["total_bytes"] > 0 else None,
+            "percent": float(data["percent"]) if isinstance(data.get("percent"), (int, float)) else None,
+        }
+    except (OSError, ValueError, TypeError):
+        return idle
+
+
 def download(current: str, version: str) -> dict:
     if not isinstance(version, str) or len(version) > 80 or not updater.VERSION_PATTERN.fullmatch(version):
         raise ValueError("INVALID_UPDATE_SETTINGS")
@@ -138,6 +195,8 @@ def download(current: str, version: str) -> dict:
                 while chunk := stream.read(1024 * 1024):
                     digest.update(chunk)
             if hmac.compare_digest(digest.hexdigest(), checksum):
+                size = target.stat().st_size
+                _write_progress("done", version, "cache", size, size)
                 return {"filename": target.name, "sha256": checksum, "source": "cache"}
     except OSError:
         pass
@@ -148,17 +207,31 @@ def download(current: str, version: str) -> dict:
     order = update_sources.source_order(pref["source"], pref["fallback"])
     last_error = None
     for source in order:
+        last_report = [0.0]
+
+        def report(downloaded_bytes: int, total_bytes: int | None, phase: str, _source: str = source) -> None:
+            import time
+            now = time.monotonic()
+            if phase != "downloading" or now - last_report[0] >= 0.2 or (total_bytes and downloaded_bytes >= total_bytes):
+                last_report[0] = now
+                _write_progress(phase, version, _source, downloaded_bytes, total_bytes)
+
         try:
+            _write_progress("downloading", version, source, 0, None)
             if source == "github":
-                updater.verified_download(url, checksum, target)
+                updater.verified_download(url, checksum, target, on_progress=report)
             else:
                 proxy = update_sources.proxy_url(url, source)
-                updater.verified_download(proxy, checksum, target, mirror_host=source)
+                updater.verified_download(proxy, checksum, target, mirror_host=source, on_progress=report)
+            final_size = target.stat().st_size if target.is_file() else 0
+            _write_progress("done", version, source, final_size, final_size or None)
             return {"filename": target.name, "sha256": checksum, "source": source}
         except updater.UpdateError as exc:
             last_error = exc
             if exc.code == "UPDATE_STORAGE_FAILED":
+                _write_progress("error", version, source, 0, None)
                 raise
+    _write_progress("error", version, order[-1] if order else "", 0, None)
     if last_error is not None:
         raise last_error
     raise updater.UpdateError("UPDATE_DOWNLOAD_FAILED", "No usable download source")

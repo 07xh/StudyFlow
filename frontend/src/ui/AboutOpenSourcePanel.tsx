@@ -235,7 +235,7 @@ export function AboutOpenSourcePanel({desktop,onOpenDeveloper}:{
             </a>
             <button type="button" onClick={onOpenDeveloper}>
               <span className="sf-setting-icon is-indigo"><Globe2 size={16} aria-hidden="true"/></span>
-              <span><strong>开发者网站</strong><small>在独立设置页面查看</small></span><ChevronRight size={15}/>
+              <span><strong>官方网站</strong><small>查看产品介绍、使用说明与最新发布</small></span><ChevronRight size={15}/>
             </button>
           </div>
         </section>

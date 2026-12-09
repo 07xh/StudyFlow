@@ -17,8 +17,9 @@ type Props={
   detailMode?:boolean;
   events?:ActivityEntry[];
   view?:"player"|"settings";
+  headerActionSlot?:HTMLElement|null;
 };
-export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=false,events=[],view="player"}:Props){
+export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=false,events=[],view="player",headerActionSlot=null}:Props){
   const [options,setOptions]=useState<OriginalYktOptions>({...originalYktDefaults});
   const [loaded,setLoaded]=useState(false);
   const [busy,setBusy]=useState<"load"|"save"|null>(null);
@@ -102,7 +103,7 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
   // The selected-course workspace owns execution and its parameter drawer owns configuration.
   if(view==="player")return <LegacyPlaybackPanel platform="yuketang" courses={courses} desktop={desktop}
     connected={connected} yuketangOptions={options} settingsReady={loaded}
-    detailMode={detailMode} onEvent={onEvent} events={events}/>;
+    detailMode={detailMode} headerActionSlot={headerActionSlot} onEvent={onEvent} events={events}/>;
   const numberRow=(id:string,label:string,description:string,min:number,max:number,step:number,value:number,onChange:(value:number)=>void)=>
     <div className="sf-course-setting-row" key={id}>
       <div className="sf-course-setting-copy">

@@ -90,6 +90,33 @@
   background-color:var(--sf-surface-control);color:var(--sf-ink);font-size:13px;
 }
 .sf-shell .sf-update-2030 .sf-update-select:disabled{opacity:.65;cursor:not-allowed}
+.sf-shell .sf-update-2030 .sf-update-segment{
+  display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px;padding:2.5px;
+  background:var(--sf-segment-bg);border:1px solid var(--sf-border);border-radius:10px;max-width:100%;
+}
+.sf-shell .sf-update-2030 .sf-update-segment button{
+  min-height:28px;height:28px;padding:0 11px;border:0;border-radius:7.5px;
+  background:transparent;color:var(--sf-ink-2);font-size:12.5px;font-weight:500;
+  white-space:nowrap;cursor:pointer;box-shadow:none;
+  transition:background-color 140ms var(--sf-ease),color 140ms var(--sf-ease),box-shadow 140ms var(--sf-ease);
+}
+.sf-shell .sf-update-2030 .sf-update-segment button:hover:not(:disabled){color:var(--sf-ink)}
+.sf-shell .sf-update-2030 .sf-update-segment button[aria-pressed="true"]{
+  background:var(--sf-segment-pill);color:var(--sf-ink);font-weight:600;
+  box-shadow:0 1px 3px rgba(15,23,42,.1),0 .5px 1px rgba(15,23,42,.06);
+}
+.sf-shell .sf-update-2030 .sf-update-segment button:disabled{opacity:.55;cursor:not-allowed}
+.sf-shell .sf-update-2030 .sf-update-progress-box{
+  display:grid;gap:7px;margin-top:12px;padding:11px 13px;border-radius:11px;
+  background:var(--sf-surface-2);border:1px solid var(--sf-border);
+}
+.sf-shell .sf-update-2030 .sf-update-progress-head{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;
+  font-size:12px;font-variant-numeric:tabular-nums;
+}
+.sf-shell .sf-update-2030 .sf-update-progress-head strong{font-weight:600;color:var(--sf-ink)}
+.sf-shell .sf-update-2030 .sf-update-progress-head strong.is-done{color:var(--sf-ok)}
+.sf-shell .sf-update-2030 .sf-update-progress-head span{color:var(--sf-ink-2)}
 .sf-shell .sf-update-2030 .sf-update-status{
   margin:10px 0 0;padding:8px 12px;border:0;border-radius:10px;
   background:var(--sf-surface-2);color:var(--sf-ink-2);font-size:12px;line-height:1.45;

@@ -331,17 +331,22 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
                   <strong>{token.label}</strong>
                   <span className={"sf-qb-token-role"+(token.active?" is-active":"")}>{token.active?"默认":"备用"}</span>
                 </div>
-                <span>{statusLabel(token)} · 最近检测 {dateLabel(token.checked_at)||"尚未检测"}</span>
-                <small>{token.balance_at?"余量更新："+dateLabel(token.balance_at):"余量尚未更新"}</small>
+                <span title={token.balance_at?"余量更新："+dateLabel(token.balance_at):"尚未更新余量"}>
+                  最近检测 {dateLabel(token.checked_at)||"尚未检测"}
+                  {token.balance_at?" · 余量 "+dateLabel(token.balance_at):""}
+                </span>
               </div>
               <div className="sf-qb-inline-token-side">
+                <span className={"sf-qb-token-status"+(token.validity==="valid"?" is-valid":token.validity==="invalid"?" is-invalid":"")}>
+                  {statusLabel(token)}
+                </span>
                 <strong>剩余 {typeof token.remaining==="number"&&token.validity!=="invalid"
                   ?token.remaining+" "+(provider.quota_unit||"次"):"未知"}</strong>
                 <div className="sf-qb-token-actions">
                   {provider.supports_check!==false&&<button className="secondary" type="button" disabled={busy||loading||refreshing}
                     onClick={()=>void checkOne(token.id)}>{checkingId===token.id?"检测中…":"检测"}</button>}
-                  <button className="secondary" type="button" disabled={busy||loading||refreshing||token.active}
-                    onClick={()=>void selectToken(token.id)}>{token.active?"默认":"设默认"}</button>
+                  {!token.active&&<button className="secondary" type="button" disabled={busy||loading||refreshing}
+                    onClick={()=>void selectToken(token.id)}>设默认</button>}
                   <button className="secondary" type="button" disabled={busy||loading||refreshing}
                     aria-label={"删除 Token "+token.label} onClick={()=>void removeToken(token.id)}>删除</button>
                 </div>

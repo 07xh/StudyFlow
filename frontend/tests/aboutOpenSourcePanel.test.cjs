@@ -47,7 +47,7 @@ test("About is a dedicated product workspace with live version and developer nav
  const release=view.root.findAllByType("a").find(a=>textOf(a).includes("发行版本"));
  await act(async()=>release.props.onClick({preventDefault(){}}));
  assert.deepEqual(calls.at(-1),{name:"studyflow_open_releases",args:{}});
- await act(async()=>button(view,"开发者网站").props.onClick());
+ await act(async()=>button(view,"官方网站").props.onClick());
  assert.equal(developerCount,1);
 });
 

@@ -2,9 +2,19 @@ import {useEffect,useRef,useState} from "react";
 import {getVersion} from "@tauri-apps/api/app";
 import {invoke} from "@tauri-apps/api/core";
 import {Download,ExternalLink,FolderOpen,GitBranch,Globe,History,RefreshCw,ShieldCheck} from "lucide-react";
-import {friendlyUpdateError,request,type AvailableUpdate,type UpdateSettings} from "../bridge";
+import {friendlyUpdateError,request,type AvailableUpdate,type UpdateDownloadProgress,type UpdateSettings} from "../bridge";
 import {OFFICIAL_RELEASES_URL,openOfficialReleases,openLatestRelease} from "../releaseNavigation";
 import {Switch} from "../ui/Switch";
+
+function formatMegabytes(bytes:number):string{
+  return (bytes/(1024*1024)).toFixed(1)+" MB";
+}
+
+function sourceDisplayName(source:string):string{
+  if(source==="github")return "GitHub 官方源";
+  if(source==="cache")return "已缓存的校验通过安装包";
+  return source||"国内加速源";
+}
 
 export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedded=false}:{
   desktop:boolean;visible:boolean;onDownloaded:(message:string)=>void;onOpenChangelog:()=>void;embedded?:boolean;
@@ -14,6 +24,8 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
   const [sources,setSources]=useState<{github:boolean;proxy:boolean}>({github:true,proxy:true});
   const [release,setRelease]=useState<AvailableUpdate|null>(null);
   const [busy,setBusy]=useState(false);
+  const [downloading,setDownloading]=useState(false);
+  const [progress,setProgress]=useState<UpdateDownloadProgress|null>(null);
   const [loaded,setLoaded]=useState(false);
   const [downloaded,setDownloaded]=useState("");
   const [message,setMessage]=useState("");
@@ -21,12 +33,26 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
   notify.current=onDownloaded;
 
   async function download(version:string,update:AvailableUpdate){
-    const result=await request<{filename:string;sha256:string;source:"github"|"gh-proxy.org"|"ghfast.top"|"cache"}>({operation:"updates.download",
-      current_version:version,release_version:update.version});
-    setDownloaded(result.filename);
-    const used=result.source==="gh-proxy.org"?"gh-proxy.org":result.source==="ghfast.top"?"ghfast.top":result.source==="github"?"GitHub 官方源":"已缓存的校验通过安装包";
-    const text="新版本已下载并通过 SHA-256 校验（"+used+"），可在设置中打开更新目录安装。";
-    setMessage(text);notify.current(text);
+    setDownloading(true);
+    setProgress({phase:"downloading",version:update.version,source:"",downloaded_bytes:0,total_bytes:null,percent:null});
+    try{
+      const result=await request<{filename:string;sha256:string;source:string}>({operation:"updates.download",
+        current_version:version,release_version:update.version});
+      setDownloaded(result.filename);
+      setProgress(previous=>({
+        phase:"done",version:update.version,source:result.source,
+        downloaded_bytes:previous?.total_bytes??previous?.downloaded_bytes??0,
+        total_bytes:previous?.total_bytes??null,percent:100
+      }));
+      const used=sourceDisplayName(result.source);
+      const text="新版本已下载并通过 SHA-256 校验（"+used+"），可在设置中打开更新目录安装。";
+      setMessage(text);notify.current(text);
+    }catch(error){
+      setProgress(previous=>previous?{...previous,phase:"error"}:null);
+      throw error;
+    }finally{
+      setDownloading(false);
+    }
   }
 
   async function check(version:string,preference:UpdateSettings){
@@ -60,11 +86,24 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
     return ()=>{active=false;};
   },[desktop]);
 
+  useEffect(()=>{
+    if(!desktop||!downloading)return;
+    let active=true;
+    const poll=()=>{
+      void request<UpdateDownloadProgress>({operation:"updates.download.progress"})
+        .then(snapshot=>{if(active&&snapshot.phase!=="idle")setProgress(snapshot);})
+        .catch(()=>{/* transient read errors never break active download */});
+    };
+    poll();
+    const timer=window.setInterval(poll,450);
+    return ()=>{active=false;window.clearInterval(timer);};
+  },[desktop,downloading]);
+
   async function save(next:UpdateSettings){
     setBusy(true);
     try{
       setSettings(await request<UpdateSettings>({operation:"updates.settings.save",settings:next}));
-      setRelease(null);setDownloaded("");setMessage("更新偏好已保存，点击检查更新以应用。");
+      setRelease(null);setDownloaded("");setProgress(null);setMessage("更新偏好已保存，点击检查更新以应用。");
     }catch{setMessage("无法保存更新偏好，请重试。");}
     finally{setBusy(false);}
   }
@@ -75,6 +114,10 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
     catch(error){setMessage(friendlyUpdateError(error));}
     finally{setBusy(false);}
   }
+
+  const controlsDisabled=!desktop||busy||!loaded;
+  const showProgressBar=Boolean(progress&&(progress.phase==="downloading"||progress.phase==="verifying"||(progress.phase==="done"&&downloaded)));
+  const barPercent=progress?.phase==="done"?100:typeof progress?.percent==="number"?Math.max(0,Math.min(100,progress.percent)):null;
 
   return <section className="sf-t1 sf-system-card-2030 sf-update-2030" hidden={!visible}>
     <div className="sf-update-header">
@@ -101,42 +144,67 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
         <span className="sf-setting-icon is-blue"><GitBranch size={16} aria-hidden="true"/></span>
         <div><label htmlFor="update-channel">更新通道</label><p className="sf-muted">稳定版或 Beta 预发布</p></div>
       </div>
-      <select id="update-channel" className="sf-update-select" value={settings.channel} disabled={!desktop||busy||!loaded}
-        onChange={e=>void save({...settings,channel:e.target.value as UpdateSettings["channel"]})}>
-        <option value="stable">稳定版</option><option value="beta">Beta 版</option>
-      </select>
+      <div id="update-channel" className="sf-update-segment" role="group" aria-label="更新通道">
+        {([["stable","稳定版"],["beta","Beta / RC"]] as const).map(([value,label])=>
+          <button key={value} type="button" aria-pressed={settings.channel===value} disabled={controlsDisabled}
+            onClick={()=>void save({...settings,channel:value})}>{label}</button>)}
+      </div>
     </div>
     <div className="sf-settings-line">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-indigo"><Download size={16} aria-hidden="true"/></span>
         <div><label htmlFor="update-mode">下载方式</label><p className="sf-muted">新版本自动下载或仅提示</p></div>
       </div>
-      <select id="update-mode" className="sf-update-select" value={settings.mode} disabled={!desktop||busy||!loaded}
-        onChange={e=>void save({...settings,mode:e.target.value as UpdateSettings["mode"]})}>
-        <option value="notify">仅提示</option><option value="download">后台下载并校验</option>
-      </select>
+      <div id="update-mode" className="sf-update-segment" role="group" aria-label="下载方式">
+        {([["notify","仅提示"],["download","后台下载并校验"]] as const).map(([value,label])=>
+          <button key={value} type="button" aria-pressed={settings.mode===value} disabled={controlsDisabled}
+            onClick={()=>void save({...settings,mode:value})}>{label}</button>)}
+      </div>
     </div>
     <div className="sf-settings-line">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-teal"><Globe size={16} aria-hidden="true"/></span>
-        <div><label htmlFor="update-source">安装包下载源</label><p className="sf-muted">优先线路与官方兜底</p></div>
+        <div><label htmlFor="update-source">安装包下载源</label><p className="sf-muted">多节点国内加速与 GitHub 官方源</p></div>
       </div>
-      <select id="update-source" className="sf-update-select" value={settings.source} disabled={!desktop||busy||!loaded}
-        onChange={e=>void save({...settings,source:e.target.value as UpdateSettings["source"]})}>
-        <option value="auto">自动（代理优先）</option>
-        <option value="github">GitHub 官方源</option>
-        <option value="proxy" disabled={!sources.proxy}>国内公共 GitHub 代理</option>
-      </select>
+      <div id="update-source" className="sf-update-segment" role="group" aria-label="安装包下载源">
+        <button type="button" aria-pressed={settings.source==="auto"} disabled={controlsDisabled}
+          onClick={()=>void save({...settings,source:"auto"})}>自动（代理优先）</button>
+        <button type="button" aria-pressed={settings.source==="proxy"} disabled={controlsDisabled||!sources.proxy}
+          onClick={()=>void save({...settings,source:"proxy"})}>国内公共 GitHub 代理</button>
+        <button type="button" aria-pressed={settings.source==="github"} disabled={controlsDisabled}
+          onClick={()=>void save({...settings,source:"github"})}>GitHub 官方源</button>
+      </div>
     </div>
     <div className="sf-settings-line sf-update-final-row">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-blue"><ShieldCheck size={16} aria-hidden="true"/></span>
-        <div><label htmlFor="update-fallback">故障切换</label><p className="sf-muted">下载失败自动回退备用源</p></div>
+        <div><label htmlFor="update-fallback">故障切换</label><p className="sf-muted">下载失败自动回退备用节点</p></div>
       </div>
-      <Switch id="update-fallback" checked={settings.fallback} disabled={!desktop||busy||!loaded}
+      <Switch id="update-fallback" checked={settings.fallback} disabled={controlsDisabled}
         aria-label="故障切换"
         onChange={checked=>void save({...settings,fallback:checked})}/>
     </div>
+    {showProgressBar&&progress&&<div className="sf-update-progress-box" role="status" aria-live="polite">
+      <div className="sf-update-progress-head">
+        <strong className={progress.phase==="done"?"is-done":""}>
+          {progress.phase==="done"?"SHA-256 校验通过，请手动运行安装包生效":
+            progress.phase==="verifying"?"正在进行 SHA-256 完整性校验…":
+            "后台下载安装包中…"}
+        </strong>
+        <span>
+          {progress.source&&<>{sourceDisplayName(progress.source)} · </>}
+          {progress.total_bytes
+            ?`${formatMegabytes(progress.downloaded_bytes)} / ${formatMegabytes(progress.total_bytes)}`
+            :progress.downloaded_bytes>0?formatMegabytes(progress.downloaded_bytes):""}
+          {barPercent!==null&&<> · {Math.round(barPercent)}%</>}
+        </span>
+      </div>
+      <div className={"sf-track"+(barPercent===null?" is-indeterminate":"")} role="progressbar"
+        aria-label="安装包下载进度" aria-valuemin={0} aria-valuemax={100} aria-valuenow={barPercent??undefined}>
+        <span className={"sf-track-confirmed"+(progress.phase==="done"?" is-done":"")}
+          style={{width:(barPercent??35)+"%"}}/>
+      </div>
+    </div>}
     {message&&<p className="sf-update-status" role="status">{message}</p>}
     {release&&<div className="sf-update-release-note"><strong>{release.version}</strong><p style={{whiteSpace:"pre-wrap"}}>{release.notes}</p></div>}
     {downloaded&&<p className="sf-update-status">{downloaded} · 关闭学序后运行安装包</p>}

@@ -46,7 +46,7 @@ export type UCampusTask = {id:string;unit_id:string;title:string;type:string;req
 export type YuketangScope = {classroom_id:string;university_id:string;has_session:boolean;has_sign:boolean};
 export type YuketangSessionMarker = {marker:string};
 export type BridgeRequest =
-  | {id: string; version: 1; operation: "updates.latest" | "updates.sources"}
+  | {id: string; version: 1; operation: "updates.latest" | "updates.sources" | "updates.download.progress"}
   | {id: string; version: 1; operation: "updates.settings.get"}
   | {id: string; version: 1; operation: "updates.settings.save"; settings: UpdateSettings}
   | {id: string; version: 1; operation: "updates.check"; current_version: string}
@@ -150,6 +150,7 @@ export type HeartbeatStartResult={
 export type XuexitongTaskItem = {id:string;type:string;title:string;chapter_id:string;completed:boolean|null};
 export type ZhidaoProgressSnapshot = {courses:Course[];incomplete:boolean;fetched_at:string|null};
 export type UpdateSettings = {channel:"stable"|"beta"; mode:"notify"|"download"; source:"auto"|"github"|"proxy"; fallback:boolean};
+export type UpdateDownloadProgress = {phase:"idle"|"downloading"|"verifying"|"done"|"error";version:string;source:string;downloaded_bytes:number;total_bytes:number|null;percent:number|null};
 export type AvailableUpdate = {version:string;notes:string;downloadable:boolean};
 export type ReleaseChangelogEntry = {version:string;title:string;notes:string;published_at:string};
 export type ZhidaoDiagnostic = {code:number;state:string;lines:string[]};
