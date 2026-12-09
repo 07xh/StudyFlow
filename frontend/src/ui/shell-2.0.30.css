@@ -71,9 +71,9 @@
   min-width:0;margin:0;color:var(--text);font-size:22px;font-weight:700;letter-spacing:-.028em;line-height:1.24;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
-.sf-v2-shell .sf-topbar-status{flex:none;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--sf-surface-2);color:var(--muted);font-size:12px;font-weight:600}
-.sf-v2-shell .sf-topbar-status.sf-connection-confirmed{color:var(--sf-ok);background:var(--sf-ok-soft)}
-.sf-v2-shell .sf-topbar-status.sf-connection-error{color:var(--sf-danger);background:var(--sf-danger-soft)}
+.sf-v2-shell .sf-topbar-status{flex:none;padding:2px 8px;border:1px solid var(--sf-border);border-radius:999px;background:var(--sf-surface-2);color:var(--sf-ink-3);font-size:11.5px;font-weight:550}
+.sf-v2-shell .sf-topbar-status.sf-connection-confirmed{border-color:transparent;color:var(--sf-ok);background:var(--sf-ok-soft)}
+.sf-v2-shell .sf-topbar-status.sf-connection-error{border-color:transparent;color:var(--sf-danger);background:var(--sf-danger-soft)}
 .sf-v2-shell .sf-live-pill{
   display:inline-flex;align-items:center;gap:7px;flex:none;min-width:0;max-width:300px;
   padding:3px 8px 3px 10px;border-radius:999px;background:var(--sf-surface-2);

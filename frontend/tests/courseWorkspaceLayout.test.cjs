@@ -30,7 +30,7 @@ test("chapter queues render directly without a redundant outer collapse shell",(
 });
 
 test("Zhidao AI mastery is a two-mode workspace and Rain Classroom parameters use a drawer",()=>{
- const workspace=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
+ const workspace=app.slice(app.indexOf("const renderPlatformDetail="),app.indexOf("const activeSelectedCourse="));
  assert.match(workspace,/sf-zhidao-mode-switch/);
  assert.match(workspace,/视频播放与 ZHS 并发/);
  assert.match(workspace,/AI 自动掌握度/);

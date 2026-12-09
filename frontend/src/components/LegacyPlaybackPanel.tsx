@@ -381,6 +381,94 @@ export function LegacyPlaybackPanel({
     </section>;
   }
 
+  if(detailMode&&platform==="yuketang"){
+    const compactStatus=statusReadFailed?"状态待核实":status?labels[status.state]:desktop?"状态未确认":"仅 Windows 可运行";
+    const activeSummary=yktProgress?.available
+      ?`批量 ${yktProgress.processed} / ${yktProgress.total??"—"} · 成功 ${yktProgress.success} · 跳过 ${yktProgress.skipped}`
+      :status?.state==="running"?"原版批量执行器正在运行":"启动后在此查看并发槽位与执行记录";
+    const hasLiveDetails=Boolean(status?.run_id&&status.state!=="idle")||Boolean(yktProgress?.available)||videoTasks.length>0;
+    return <section className="sf-course-runtime-control sf-ykt-runtime-control" aria-label="雨课堂批量任务执行">
+      <div className="sf-course-runtime-row">
+        <div className="sf-course-runtime-state">
+          <span className={"sf-course-runtime-dot"+(statusReadFailed?" is-error":status?.state==="running"?" is-running":"")} aria-hidden="true"/>
+          <div><strong>{compactStatus}</strong><small>{activeSummary}</small></div>
+        </div>
+        <div className="sf-course-runtime-actions">
+          <button className="primary" type="button" disabled={startUnavailableReason!==null}
+            aria-describedby={startUnavailableReason?startHintId:undefined} title={startUnavailableReason??undefined}
+            onClick={()=>void start()}><Play size={14}/>启动平台批量任务</button>
+          <button className="secondary" type="button" disabled={!desktop||busy||!ownsStatus||!status?.run_id||status?.state!=="running"}
+            onClick={()=>void stop()}><Square size={14}/>停止</button>
+          <button className="sf-runtime-icon-action" type="button" disabled={!desktop||busy}
+            title="查询运行状态" aria-label="查询运行状态" onClick={()=>void updateStatus()}><RefreshCw size={14}/></button>
+        </div>
+      </div>
+      {startUnavailableReason&&<p id={startHintId} className="sf-course-runtime-message" role="status">暂不能启动：{startUnavailableReason}</p>}
+      {statusReadFailed&&<p className="sf-course-runtime-message is-error" role="alert">当前运行状态读取失败；过期采样不会作为实时进度显示。</p>}
+      {status?.state==="exited"&&ownsStatus&&!statusReadFailed&&<p className="sf-course-runtime-message" role="status">
+        {legacyExitMessage(status)}（退出码：{status.exit_code ?? "未知"}）
+      </p>}
+      {message&&<p className="sf-course-runtime-message" role="status">{message}</p>}
+      <details className="sf-course-runtime-details" open={hasLiveDetails||undefined}>
+        <summary>并发槽位与执行详情 <span>{yktProgress?.available?`${yktProgress.processed}/${yktProgress.total??"—"}`:"空闲"}</span></summary>
+        <div className="sf-course-runtime-details-body">
+          <div className="sf-ykt-live sf-detail-live" aria-label="雨课堂原版实时进度">
+            <div className="sf-ykt-worker-grid" aria-label="并发任务独立状态">
+              {status?.run_id&&status.state!=="idle"?workerSlots.map(slot=>{
+                const video=slot.video_index!=null?videoByIndex.get(slot.video_index):undefined;
+                return <article className="sf-ykt-worker" key={slot.slot}>
+                  <div className="sf-ykt-worker-heading">
+                    <strong>{yktProgress?.concurrent===false?"视频任务":"并发槽位 "+slot.slot}</strong>
+                    <span>{workerStateLabels[slot.state]??"状态待核实"}</span>
+                  </div>
+                  <small>{slot.video_index==null?(slot.state==="waiting"?"尚未分配视频":"视频归属待核实"):"视频任务 #"+slot.video_index}</small>
+                  {video?.name&&<strong className="sf-ykt-video-name" title={video.name}>{video.name}</strong>}
+                  <YktVideoEvidence video={video}/>
+                </article>;
+              }):<p className="sf-muted">启动批量任务后显示实际并发状态。</p>}
+            </div>
+            {videoTasks.length>0&&<details className="sf-ykt-video-details">
+              <summary>逐视频详情 · {videoTasks.length} 项</summary>
+              <div className="sf-ykt-video-list">
+                {videoTasks.map(video=>{
+                  const state=status?.state==="stopped"&&["watching","preparing"].includes(video.state)
+                    ?"stopped":status?.state==="exited"&&["watching","preparing"].includes(video.state)
+                    ?"unknown":video.state;
+                  return <article className="sf-ykt-video-row" key={video.video_index}>
+                    <div className="sf-ykt-worker-heading">
+                      <strong>#{video.video_index} · {video.name||"视频名称尚未采集"}</strong>
+                      <span>{workerStateLabels[state]??"状态待核实"}</span>
+                    </div>
+                    <YktVideoEvidence video={video}/>
+                  </article>;
+                })}
+              </div>
+            </details>}
+            <details className="sf-ykt-diagnostics">
+              <summary>运行诊断 · 最近一次响应</summary>
+              <div className="sf-ykt-live-grid">
+                <div className="sf-ykt-live-item sf-ykt-live-dual-item">
+                  <span>本机与服务器进度对照</span>
+                  <DualTrackProgressBar sentPct={yktProgress?.simulation_percent??null}
+                    confirmedPct={yktProgress?.server_percent??null} metricLabel="服务器返回进度"/>
+                </div>
+                <div className="sf-ykt-live-item">
+                  <span>批量任务</span>
+                  <strong>{yktProgress?.available ? yktProgress.processed+" / "+(yktProgress.total??"—") : "—"}</strong>
+                  <small>{yktProgress?.available ?
+                    "成功 "+yktProgress.success+" · 跳过 "+yktProgress.skipped+
+                    " · 失败 "+yktProgress.failed+" · 停止 "+yktProgress.stopped : "等待原版任务统计"}</small>
+                </div>
+              </div>
+            </details>
+          </div>
+          {status?.run_id&&ownsStatus&&<RunParameters parameters={events.find(event=>event.runner==="yuketang"&&event.runId===status.run_id&&event.parameters)?.parameters}/>}
+        </div>
+      </details>
+      <small className="sf-course-runtime-footnote">并发执行记录与服务器章节核验分开显示；单节是否完成以服务器只读核验为准。</small>
+    </section>;
+  }
+
   return <section className="sf-execution-panel" aria-label={platform==="zhidao"?"知到原版任务执行":"雨课堂批量任务执行"}>
     <header className="sf-execution-header">
       <div className="sf-execution-title">

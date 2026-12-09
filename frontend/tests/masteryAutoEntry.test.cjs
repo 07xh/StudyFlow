@@ -5,7 +5,7 @@ const path=require("node:path");
 
 const read=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 const app=read("App.tsx");
-const start=app.indexOf("const renderCourseWorkspace=");
+const start=app.indexOf("const renderPlatformDetail=");
 const end=app.indexOf("const activeSelectedCourse=",start);
 const workspace=app.slice(start,end);
 

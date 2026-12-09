@@ -576,6 +576,12 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const selected=activeSelectedCourse?.platform===platform?activeSelectedCourse:null;
     const hasCourseData=platforms[platform].courses.length>0;
     return <div className={"sf-platform-workspace sf-platform-workspace-2030"+(!hasCourseData?" sf-platform-workspace-empty":"")}>
+      {hasCourseData&&platform==="zhidao"&&<div className="sf-zhidao-mode-bar">
+        <div className="sf-zhidao-mode-switch" role="tablist" aria-label="知到学习模式">
+          <button type="button" role="tab" aria-selected={zhidaoWorkspaceMode==="video"} className={zhidaoWorkspaceMode==="video"?"is-active":""} onClick={()=>setZhidaoWorkspaceMode("video")}>视频播放与 ZHS 并发</button>
+          <button type="button" role="tab" aria-selected={zhidaoWorkspaceMode==="mastery"} className={zhidaoWorkspaceMode==="mastery"?"is-active":""} onClick={()=>setZhidaoWorkspaceMode("mastery")}>AI 自动掌握度</button>
+        </div>
+      </div>}
       {hasCourseData
         ?<div className="sf-platform-split">
           {renderCourses(platform)}
@@ -660,10 +666,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const totalUnits=courseSummary?.complete&&!course.stale?courseSummary.total:undefined;
     const progressTone=course.platform==="ucampus"?"readonly":metric.status==="cached"?"warn":"default";
     return <PlatformCourseWorkspace course={course}>
-      {showMastery&&<div className="sf-zhidao-mode-switch" role="tablist" aria-label="知到学习模式">
-        <button type="button" role="tab" aria-selected={zhidaoWorkspaceMode==="video"} className={zhidaoWorkspaceMode==="video"?"is-active":""} onClick={()=>setZhidaoWorkspaceMode("video")}>视频播放与 ZHS 并发</button>
-        <button type="button" role="tab" aria-selected={zhidaoWorkspaceMode==="mastery"} className={zhidaoWorkspaceMode==="mastery"?"is-active":""} onClick={()=>setZhidaoWorkspaceMode("mastery")}>AI 自动掌握度</button>
-      </div>}
       {showMastery&&zhidaoWorkspaceMode==="mastery"
         ?course.course_type==="ai"
           ?<div className="sf-mastery-workspace-layout" aria-label="AI 掌握度双栏工作台">
@@ -700,11 +702,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             onClick={()=>{
               setCourseLogsOpen(false);
               if(course.platform!=="yuketang"){
-                
                 setYuketangCourseSettingsOpen(false);
                 setZhsCourseSettingsOpen(true);
               }else{
-                
                 setYuketangCourseSettingsOpen(true);
               }
             }}>
@@ -739,7 +739,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen}
               onRuntimePercent={captureXuexitongProgress} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
           </>:<>
-            
             <YuketangTaskArea courses={platforms.yuketang.courses} view="player" detailMode
               desktop={desktop} connected={platforms.yuketang.status==="connected"&&!scopeDirty}
               events={activity}

@@ -36,6 +36,9 @@ export function PlatformAuthView({definition,state,checking,checkFailed,desktop,
         <div className="sf-auth-heading-copy">
           <div className="sf-auth-title-line">
             <h2 id="sf-auth-title">连接 {definition.name} 账号</h2>
+            <span className="sf-status-pill sf-auth-phase-pill" data-phase={phase}>
+              {phase==="checking"?"检测中":phase==="expired"?"登录已过期":phase==="failed"?"连接异常":"尚未登录"}
+            </span>
           </div>
           <p>{subtitles[definition.id]}</p>
         </div>

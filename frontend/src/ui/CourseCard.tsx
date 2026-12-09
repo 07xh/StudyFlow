@@ -1,4 +1,4 @@
-import {ChevronRight,Star} from "lucide-react";
+import {Star} from "lucide-react";
 import type {Course} from "../types";
 import {presentCourse,courseMetric,type YuketangVideoSummary} from "../presentation";
 
@@ -33,7 +33,6 @@ export function CourseCard({course,onInspect,yuketangSummary,selected=false,runn
           {percentLabel&&<small className="sf-master-course-percent">{percentLabel}</small>}
         </span>}
       </span>
-      <ChevronRight size={14} aria-hidden="true"/>
     </button>
     {onToggleFavorite&&<button type="button" className={"sf-master-course-favorite"+(favorite?" is-favorite":"")}
       aria-label={favorite?"取消收藏课程 "+course.title:"收藏课程 "+course.title}

@@ -125,10 +125,10 @@ export function UCampusProgressVerifyPanel({course,desktop}:{course:Course;deskt
     finally{setSocketBusy(false);}
   }
 
-  return <section className="sf-platform-settings-view sf-xxt-runtime sf-execution-panel" aria-label="U校园服务器只读核验">
+  return <section className="sf-platform-settings-view sf-xxt-runtime sf-execution-panel sf-ucampus-runtime-compact" aria-label="U校园服务器只读核验">
     <header className="sf-execution-header">
       <div className="sf-execution-title">
-        <span className="sf-execution-mark" aria-hidden="true"><ShieldCheck size={16}/></span>
+        <span className="sf-execution-mark" aria-hidden="true"><ShieldCheck size={15}/></span>
         <div className="sf-execution-title-copy">
           <h3>U校园服务器核验</h3>
           <p>只读读取服务器进度，不发送学习事件</p>
@@ -136,7 +136,6 @@ export function UCampusProgressVerifyPanel({course,desktop}:{course:Course;deskt
       </div>
       <span className="sf-execution-status"><span className="sf-execution-status-dot" aria-hidden="true"/>只读模式</span>
     </header>
-    <p className="sf-execution-notice">读取当前课程真实单元的服务器通过状态；核验结果与本地模拟事件无关，也不证明进度变化的原因。</p>
     <div className="sf-settings-row sf-ucampus-verify-bar">
       <label>课程单元
         <select value={unitId} disabled={!desktop||unitsBusy}
@@ -155,8 +154,8 @@ export function UCampusProgressVerifyPanel({course,desktop}:{course:Course;deskt
         {serverBusy?"正在核验服务器进度…":"核验服务器进度"}
       </button>
     </div>
-    <div className="sf-xxt-evidence-note">
-      <strong>重启后续核验（只读）</strong>
+    <details className="sf-xxt-evidence-note sf-ucampus-monitor-disclosure" open={Boolean(monitor?.enabled)||undefined}>
+      <summary><strong>重启后续核验（只读）</strong><span>{monitor?.enabled?"已开启":"未开启"}</span></summary>
       <p className="sf-muted">启用后仅保存当前课程、单元和匿名会话标记。学序重新打开后自动恢复服务器进度查询；不会恢复或补发本地模拟心跳，也不等同于 Windows 开机自启动。</p>
       <div className="sf-execution-actions">
         <button type="button" className="sf-btn-ghost sf-execution-button"
@@ -179,7 +178,7 @@ export function UCampusProgressVerifyPanel({course,desktop}:{course:Course;deskt
         未知 {monitor.unknown} 项 ·
         {monitor.checked_at?"上次核验 "+monitor.checked_at:"暂无核验时间"}
       </p>}
-    </div>
+    </details>
     {unitsBusy&&<p role="status">正在读取真实课程单元…</p>}
     {unitsError&&<p role="alert">{unitsError}</p>}
     {!unitsBusy&&!unitsError&&units.length===0&&<p className="sf-muted">暂无可核验的课程单元。</p>}
