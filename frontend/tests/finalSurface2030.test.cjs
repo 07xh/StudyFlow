@@ -35,7 +35,7 @@ test("confirmation keyboard handler does not intercept IME composition",()=>{
 
 test("Sequoia shell keeps the canvas visible through a transparent, edge-aligned workspace",()=>{
  const shell=read("ui/shell-2.0.30.css");
- assert.match(shell,/grid-template-columns:248px minmax\(0,1fr\);grid-template-rows:52px minmax\(0,1fr\)/);
+ assert.match(shell,/grid-template-columns:216px minmax\(0,1fr\);grid-template-rows:52px minmax\(0,1fr\)/);
  assert.match(shell,/background:var\(--sf-canvas-grad\)/);
  assert.match(shell,/gap:0;width:100%;height:100vh[^}]*padding:0/);
  assert.match(shell,/\.sf-v2-shell \.sf-floating-nav\{[^}]*border-right:1px solid var\(--line\);border-radius:0/);

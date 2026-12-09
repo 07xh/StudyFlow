@@ -47,15 +47,18 @@
 }
 .sf-mastery-auto-scope-options{
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:6px;
+  gap:2px;padding:2.5px;border:1px solid var(--sf-border);border-radius:10px;
+  background:var(--sf-segment-bg);
 }
 .sf-mastery-auto-scope-options button{
-  min-width:0;border:1px solid var(--sf-border);border-radius:var(--sf-radius-inset,10px);
-  background:var(--sf-surface-control);color:var(--sf-ink);
-  font-size:var(--sf-text-meta,12px);padding:8px 4px;line-height:1.35;white-space:normal;
+  min-width:0;border:0;border-radius:7.5px;
+  background:transparent;color:var(--sf-ink-2);box-shadow:none;
+  font-size:var(--sf-text-meta,12px);font-weight:500;padding:6px 4px;line-height:1.35;white-space:normal;
+  transition:background-color 140ms var(--sf-ease),color 140ms var(--sf-ease);
 }
 .sf-mastery-auto-scope-options button.is-selected{
-  border-color:var(--sf-accent);color:var(--sf-accent-text);background:var(--sf-accent-soft);font-weight:720;
+  color:var(--sf-ink);background:var(--sf-segment-pill);font-weight:620;
+  box-shadow:0 1px 3px rgba(15,23,42,.1),0 .5px 1px rgba(15,23,42,.06);
 }
 .sf-mastery-auto-scope-options button:focus-visible,
 .sf-mastery-auto button:focus-visible,
@@ -121,7 +124,11 @@
   font-size:var(--sf-text-body,13px);white-space:normal;line-height:1.25;
 }
 .sf-mastery-auto-actions .sf-mastery-auto-start{
-  color:var(--sf-accent-text);background:var(--sf-accent-soft);border:1px solid var(--sf-accent);font-weight:700;
+  color:#fff;background:var(--sf-accent);border:1px solid transparent;font-weight:600;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.2);
+}
+.sf-mastery-auto-actions .sf-mastery-auto-start:hover:not(:disabled){
+  background:var(--sf-accent-hover);
 }
 .sf-mastery-auto-actions .sf-mastery-auto-mini{font-size:var(--sf-text-meta,12px)!important;padding:7px 10px!important}
 
@@ -139,8 +146,8 @@
 .sf-mastery-auto-progress-top b{font-size:17px;font-variant-numeric:tabular-nums}
 .sf-mastery-auto-progress-top small{font-size:var(--sf-text-meta,12px);color:var(--sf-ink-2);font-weight:normal}
 .sf-mastery-auto-progress{
-  height:7px;width:100%;border-radius:99px;overflow:hidden;
-  background:var(--sf-surface-control);border:0;
+  height:5px;width:100%;border-radius:999px;overflow:hidden;
+  background:var(--sf-track-bg);border:0;
 }
 .sf-mastery-auto-progress>span{
   display:block;height:100%;border-radius:inherit;background:var(--sf-accent);

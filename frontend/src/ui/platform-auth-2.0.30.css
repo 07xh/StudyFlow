@@ -4,7 +4,7 @@
 .sf-auth-heading{display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px}
 .sf-shell .sf-auth-heading>.platform-logo{width:48px;height:48px;min-width:48px;border-radius:14px;font-size:21px;font-weight:750;margin:0}
 .sf-auth-heading-copy{min-width:0}
-.sf-auth-title-line{display:flex;align-items:center;justify-content:center;gap:8px}
+.sf-auth-title-line{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px}
 .sf-shell .sf-auth-title-line h2{font-size:20px;font-weight:700;line-height:1.25;color:var(--sf-ink);margin:2px 0 0;letter-spacing:-.025em}
 .sf-auth-heading-copy p{font-size:13px;line-height:1.55;color:var(--sf-ink-2);margin:4px 0 0;overflow-wrap:anywhere}
 .sf-auth-feedback{font-size:12px;line-height:1.5;text-align:center;color:var(--sf-ink-3);margin:0;overflow-wrap:anywhere}

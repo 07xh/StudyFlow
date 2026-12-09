@@ -17,7 +17,7 @@ test("all Zhidao mastery operations use persistent sidecar, preserving backgroun
 
 test("AI mastery tab mounts the existing panels in one two-column workspace",()=>{
   const app=repo("frontend/src/App.tsx");
-  const workspace=app.slice(app.indexOf("const renderCourseWorkspace="),app.indexOf("const activeSelectedCourse="));
+  const workspace=app.slice(app.indexOf("const renderPlatformDetail="),app.indexOf("const activeSelectedCourse="));
   assert.match(workspace,/sf-zhidao-mode-switch/);
   assert.match(workspace,/setZhidaoWorkspaceMode\("mastery"\)/);
   assert.match(workspace,/sf-mastery-workspace-layout/);

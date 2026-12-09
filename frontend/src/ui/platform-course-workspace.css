@@ -96,26 +96,4 @@
 }
 
 
-/* One shared, collapsed-by-default execution disclosure across all providers.
-   The chapter workspace stays primary; provider controls remain available on demand. */
-.sf-shell .sf-course-runtime-disclosure{
-  min-width:0;overflow:hidden;border:1px solid var(--sf-border);border-radius:14px;
-  background:var(--sf-surface-1);box-shadow:var(--sf-shadow-card);
-}
-.sf-shell .sf-course-runtime-disclosure>summary{
-  display:flex;align-items:center;justify-content:space-between;gap:12px;
-  min-height:42px;padding:10px 14px;cursor:pointer;list-style:none;
-  color:var(--sf-ink);font-size:13px;font-weight:620;
-}
-.sf-shell .sf-course-runtime-disclosure>summary::-webkit-details-marker{display:none}
-.sf-shell .sf-course-runtime-disclosure>summary:after{
-  content:"";width:7px;height:7px;flex:none;border-right:1.5px solid var(--sf-ink-3);
-  border-bottom:1.5px solid var(--sf-ink-3);transform:rotate(45deg);transition:transform 140ms ease;
-}
-.sf-shell .sf-course-runtime-disclosure[open]>summary:after{transform:rotate(225deg)}
-.sf-shell .sf-course-runtime-disclosure>summary:hover{background:var(--sf-surface-2)}
-.sf-shell .sf-course-runtime-disclosure>summary small{margin-left:auto;color:var(--sf-ink-3);font-size:11px;font-weight:450}
-.sf-shell .sf-course-runtime-disclosure-body{display:grid;gap:12px;padding:0 14px 14px;min-width:0}
-.sf-shell .sf-course-runtime-disclosure .sf-course-playback-stage{margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 @media(min-width:1024px){.sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-context .sf-course-back{display:none}}
-@media(max-width:520px){.sf-shell .sf-course-runtime-disclosure>summary{align-items:flex-start;flex-wrap:wrap}.sf-shell .sf-course-runtime-disclosure>summary small{margin-left:0;flex:1 0 100%}}

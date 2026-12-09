@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState,type MouseEvent} from "react";
 import {invoke} from "@tauri-apps/api/core";
-import {BookOpen,ChevronRight,ExternalLink,Plus,RefreshCw,ShieldCheck} from "lucide-react";
+import {BookOpen,ChevronRight,Coins,Database,ExternalLink,Plus,RefreshCw,ShieldCheck} from "lucide-react";
 import {
   friendlyBridgeError,questionBankCheckToken,questionBankImportTokens,questionBankList,
   questionBankRemoveToken,questionBankSelectToken,questionBankSetRotation,
@@ -262,38 +262,47 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
     </div>
   </section>;
   return <section className="sf-qb-hub" aria-label="题库中心">
-    <div className="sf-qb-hub-top">
-      <div className="sf-qb-hub-title">
-        <div><strong>题库来源与本机 Token</strong><p>统一管理多个来源，供知到及已接入平台调用；凭据仅在本机加密保存。</p></div>
-        <span className="sf-qb-security"><ShieldCheck size={14}/>Windows DPAPI 本机加密</span>
-      </div>
-      <div className="sf-qb-hub-actions">
-        <button type="button" className="primary" disabled={busy||loading||refreshing||state.providers.length===0}
-          onClick={openAddToken}><Plus size={14}/>添加题库 Token</button>
-        <button type="button" className="secondary" disabled={busy||refreshing}
-          onClick={()=>void refreshList()}><RefreshCw size={14}/>{refreshing?"刷新中…":"刷新列表"}</button>
-        <button type="button" className="secondary" disabled={busy||loading||refreshing||eligible.length===0}
-          onClick={()=>void runAll(false)}><RefreshCw size={14}/>检测全部</button>
-        <button type="button" className="secondary" disabled={busy||loading||refreshing||eligible.length===0}
-          onClick={()=>setQuotaConfirm(true)}>检测并更新余量</button>
-      </div>
-    </div>
     <div className="sf-qb-overview" aria-label="全部题库汇总">
-      <div><span>已保存 Token</span><strong>{allStats.tokens}</strong></div>
-      <div><span>已识别可用</span><strong>{allStats.valid}<small> / {allStats.tokens}</small></strong></div>
-      <div><span>已知剩余总量</span><strong>{globalQuota}</strong>
-        <small>{allStats.known} / {allStats.tokens} 条有余量记录</small></div>
+      <div className="sf-qb-stat-cell">
+        <span className="sf-qb-stat-ico is-blue" aria-hidden="true"><Database size={16}/></span>
+        <div className="sf-qb-stat-copy"><span>已保存 Token</span><strong>{allStats.tokens}</strong></div>
+      </div>
+      <div className="sf-qb-stat-cell">
+        <span className="sf-qb-stat-ico is-green" aria-hidden="true"><ShieldCheck size={16}/></span>
+        <div className="sf-qb-stat-copy"><span>已识别可用</span><strong className="is-ok">{allStats.valid}<small> / {allStats.tokens}</small></strong></div>
+      </div>
+      <div className="sf-qb-stat-cell">
+        <span className="sf-qb-stat-ico is-indigo" aria-hidden="true"><Coins size={16}/></span>
+        <div className="sf-qb-stat-copy"><span>已知剩余总量</span><strong>{globalQuota}</strong>
+          <small>{allStats.known} / {allStats.tokens} 条有余量记录</small></div>
+      </div>
     </div>
-    <p className="sf-qb-hub-note">状态：{allStats.invalid} 条服务拒绝，{allStats.unknown} 条未检测或无法确认。总余量仅汇总有数值且未被判无效的 Token，并非实时保证值。</p>
-    {job&&<div role="status" className="sf-qb-job">
-      <span>{job.quota?"检测状态与余量":"检测可用性"}：{job.done} / {job.total}，请求失败 {job.failed}</span>
-      <progress max={job.total} value={job.done}/>
-    </div>}
-    {loading&&<p className="sf-qb-hub-note">正在读取本机题库配置…</p>}
     <div className="sf-qb-provider-heading">
-      <strong>已添加题库来源</strong><span>{state.providers.length} 个来源</span>
+      <strong>已添加题库来源（{state.providers.length}）</strong>
+      <span className="sf-qb-security"><ShieldCheck size={13}/>Windows DPAPI 本机加密</span>
     </div>
-    <div className="sf-qb-provider-list" aria-label="已接入题库">
+    <div className="sf-t1 sf-qb-main-card">
+      <div className="sf-qb-hub-top">
+        <div className="sf-qb-hub-title">
+          <div><strong>题库来源与本机 Token</strong><p>统一管理多个来源，供知到及已接入平台调用；状态：{allStats.invalid} 条服务拒绝，{allStats.unknown} 条未检测或无法确认。</p></div>
+        </div>
+        <div className="sf-qb-hub-actions">
+          <button type="button" className="secondary" disabled={busy||refreshing}
+            onClick={()=>void refreshList()} title="刷新列表" aria-label="刷新列表"><RefreshCw size={14}/>{refreshing?"刷新中…":"刷新列表"}</button>
+          <button type="button" className="secondary" disabled={busy||loading||refreshing||eligible.length===0}
+            onClick={()=>void runAll(false)}>检测全部</button>
+          <button type="button" className="secondary" disabled={busy||loading||refreshing||eligible.length===0}
+            onClick={()=>setQuotaConfirm(true)}>检测并更新余量</button>
+          <button type="button" className="primary" disabled={busy||loading||refreshing||state.providers.length===0}
+            onClick={openAddToken}><Plus size={14}/>添加题库 Token</button>
+        </div>
+      </div>
+      {job&&<div role="status" className="sf-qb-job">
+        <span>{job.quota?"检测状态与余量":"检测可用性"}：{job.done} / {job.total}，请求失败 {job.failed}</span>
+        <progress max={job.total} value={job.done}/>
+      </div>}
+      {loading&&<p className="sf-qb-hub-note">正在读取本机题库配置…</p>}
+      <div className="sf-qb-provider-list" aria-label="已接入题库">
       {state.providers.map(provider=>{
         const providerTokens=state.tokens.filter(t=>t.provider_id===provider.id);
         const stats=summarize(providerTokens);
@@ -338,8 +347,9 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
           </div>
         </article>;
       })}
+      </div>
+      {state.providers.length===0&&!loading&&<p className="sf-qb-hub-note">当前没有可用的题库来源适配器。</p>}
     </div>
-    {state.providers.length===0&&!loading&&<p className="sf-qb-hub-note">当前没有可用的题库来源适配器。</p>}
     {error&&<p className="sf-qb-error" role="alert">{error}</p>}
     {notice&&<p className="sf-qb-hub-note" role="status">{notice}</p>}
     <p className="sf-qb-hub-note">“检测全部”只验证状态；“检测并更新余量”可能因题库规则消耗查询额度，不会定时自动执行。</p>
