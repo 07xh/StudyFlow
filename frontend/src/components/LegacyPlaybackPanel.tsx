@@ -1,4 +1,4 @@
-import {RunParameters} from "./RunParameters";
+﻿import {RunParameters} from "./RunParameters";
 import {sameStatusSnapshot} from "../statusSnapshot";
 import {ZhsQueuePanel} from "./ZhsQueuePanel";
 import {rememberTaskRecovery,discardTaskRecovery} from "../taskRecovery";
@@ -353,7 +353,7 @@ export function LegacyPlaybackPanel({
     ):null;
     return <>
       {headerCta}
-      <section className="sf-course-runtime-control sf-zhs-runtime-control" data-idle-ported={zhsIdlePorted?"true":undefined} aria-label="知到 ZHS 执行状态">
+      <section className="sf-course-runtime-control sf-zhs-runtime-control" data-ported={headerActionSlot?"true":undefined} data-idle-ported={zhsIdlePorted?"true":undefined} aria-label="知到 ZHS 执行状态">
       <div className="sf-course-runtime-row">
         <div className="sf-course-runtime-state">
           <span className={"sf-course-runtime-dot"+(statusReadFailed?" is-error":status?.state==="running"?" is-running":"")} aria-hidden="true"/>
@@ -412,7 +412,7 @@ export function LegacyPlaybackPanel({
     ):null;
     return <>
       {yktHeaderCta}
-      <section className="sf-course-runtime-control sf-ykt-runtime-control" data-idle-ported={yktIdlePorted?"true":undefined} aria-label="雨课堂批量任务执行">
+      <section className="sf-course-runtime-control sf-ykt-runtime-control" data-ported={headerActionSlot?"true":undefined} data-idle-ported={yktIdlePorted?"true":undefined} aria-label="雨课堂批量任务执行">
       <div className="sf-course-runtime-row">
         <div className="sf-course-runtime-state">
           <span className={"sf-course-runtime-dot"+(statusReadFailed?" is-error":status?.state==="running"?" is-running":"")} aria-hidden="true"/>

@@ -95,11 +95,13 @@ export function ZhidaoProgressPanel({courses,desktop,connected,onCoursesUpdated,
   if(detailMode){
     const statusText=view?.status==="verified"?"已核验":view?.status==="cached"?"历史缓存":"待核验";
     return <section className="sf-zhidao-progress-panel is-compact" aria-label="知到服务器进度核验">
+      <details className="sf-zd-verify-fold" open={Boolean(visibleError)||undefined}>
+      <summary title={timestamp}>
+        <ShieldCheck size={14} aria-hidden="true"/>
+        <strong>服务器进度：{statusText}</strong>
+        {monitor&&<small>自动核验中</small>}
+      </summary>
       <div className="sf-zd-compact-row">
-        <div className="sf-zd-compact-status" title={timestamp}>
-          <ShieldCheck size={14} aria-hidden="true"/>
-          <strong>服务器进度：{statusText}</strong>
-        </div>
         <div className="sf-zd-compact-controls">
           <button className="sf-btn-ghost sf-zd-compact-verify" type="button"
             disabled={!desktop||!connected||!selected||busy!==null}
@@ -120,6 +122,7 @@ export function ZhidaoProgressPanel({courses,desktop,connected,onCoursesUpdated,
         服务器进度暂未更新：{visibleError}；{view?.status==="verified"?"已保留上次有效核验记录。":"当前没有可确认的服务器记录。"}
       </p>}
       {message&&!visibleError&&<p className="sf-zd-compact-note" role="status">{message}</p>}
+      </details>
     </section>;
   }
 

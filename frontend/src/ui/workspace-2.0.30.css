@@ -783,6 +783,12 @@
 .sf-desktop-2030 .main .sf-course-runtime-actions button.secondary:disabled{display:none}
 .sf-desktop-2030 .main .sf-course-runtime-details[data-idle="true"]{display:none}
 .sf-desktop-2030 .main .sf-course-runtime-control[data-idle-ported="true"]{display:none}
+.sf-desktop-2030 .main .sf-course-runtime-control[data-ported="true"] .sf-course-runtime-actions :is(button.primary,button.secondary){display:none}
+.sf-desktop-2030 .main .sf-zd-verify-fold>summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none;font-size:12.5px;font-weight:600;color:var(--sf-ink)}
+.sf-desktop-2030 .main .sf-zd-verify-fold>summary::-webkit-details-marker{display:none}
+.sf-desktop-2030 .main .sf-zd-verify-fold>summary::after{content:"›";margin-left:auto;color:var(--sf-ink-3);transition:transform 160ms var(--sf-ease)}
+.sf-desktop-2030 .main .sf-zd-verify-fold[open]>summary::after{transform:rotate(90deg)}
+.sf-desktop-2030 .main .sf-zd-verify-fold[open]>summary{margin-bottom:8px}
 .sf-desktop-2030 .main .sf-course-playback-stage:has(.sf-course-runtime-control[data-idle-ported="true"]){display:none}
 .sf-desktop-2030 .main .sf-zhidao-course-detail .sf-course-record-summary{display:none}
 .sf-desktop-2030 .main .sf-runtime-icon-action{

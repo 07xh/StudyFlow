@@ -1,4 +1,4 @@
-// 统一课程工作台内已接线的本地任务面板；沿用现有自定义后端模块。
+﻿// 统一课程工作台内已接线的本地任务面板；沿用现有自定义后端模块。
 // 通过 frontend/src/bridge.ts 的 IPC 访问 Tauri 长驻 Python Sidecar。
 // 本组件只显示本地任务与服务器返回值，不把本地申报计为平台已完成。
 import {useCallback,useEffect,useRef,useState} from "react";
@@ -274,7 +274,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
 
   return <>
     {headerCta}
-    <section className="sf-course-runtime-control sf-xxt-runtime" data-idle-ported={xxtIdlePorted?"true":undefined} aria-label="学习通执行状态">
+    <section className="sf-course-runtime-control sf-xxt-runtime" data-ported={headerActionSlot?"true":undefined} data-idle-ported={xxtIdlePorted?"true":undefined} aria-label="学习通执行状态">
     <div className="sf-course-runtime-row">
       <div className="sf-course-runtime-state">
         <span className={"sf-course-runtime-dot"+(statusError?" is-error":running?(paused?" is-paused":" is-running"):"")} aria-hidden="true"/>
