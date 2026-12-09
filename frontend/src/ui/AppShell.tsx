@@ -3,7 +3,7 @@ import {platformNames} from "../presentation";
 import type {ActivityEntry} from "../activity";
 import {useEffect,useState,type ReactNode,type Dispatch,type SetStateAction} from "react";
 import {
-  Activity,BookOpen,LayoutDashboard,Maximize2,Minus,Moon,PanelLeftClose,PanelLeftOpen,RefreshCw,Search,Settings,Star,Sun,X
+  Activity,BookOpen,Database,LayoutDashboard,Maximize2,Minus,Moon,PanelLeftClose,PanelLeftOpen,RefreshCw,Search,Settings,Star,Sun,X
 } from "lucide-react";
 import type {LucideIcon} from "lucide-react";
 import {getCurrentWindow} from "@tauri-apps/api/window";
@@ -208,13 +208,13 @@ export function AppShell({
           {onOpenQuestionBank&&<button type="button"
             className={["nav","sf-nav-btn",page==="questionbank"?"active":""] .filter(Boolean).join(" ")}
             title="题库中心" aria-label="题库中心" aria-current={page==="questionbank"?"page":undefined}
-            onClick={onOpenQuestionBank}><BookOpen size={17}/><span className="nav-label sf-nav-label">题库中心</span></button>}
+            onClick={onOpenQuestionBank}><Database size={16}/><span className="nav-label sf-nav-label">题库中心</span></button>}
           <button type="button" className={["nav","sf-nav-btn",page==="engine"?"active":""] .filter(Boolean).join(" ")}
             title="运行与诊断" aria-label="运行与诊断" aria-current={page==="engine"?"page":undefined}
-            onClick={()=>onNavigate("engine")}><Activity size={17}/><span className="nav-label sf-nav-label">运行与诊断</span></button>
+            onClick={()=>onNavigate("engine")}><Activity size={16}/><span className="nav-label sf-nav-label">运行与诊断</span></button>
           <button type="button" className={["nav","sf-nav-btn","sf-settings-button",page==="settings"?"active is-active":""] .filter(Boolean).join(" ")}
             title="系统设置" aria-label="系统设置" aria-current={page==="settings"?"page":undefined}
-            onClick={onOpenSettings}><Settings size={17}/><span className="nav-label sf-nav-label">系统设置</span></button>
+            onClick={onOpenSettings}><Settings size={16}/><span className="nav-label sf-nav-label">系统设置</span></button>
         </section>
       </nav>
 

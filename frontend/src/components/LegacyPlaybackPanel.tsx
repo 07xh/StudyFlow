@@ -338,12 +338,12 @@ export function LegacyPlaybackPanel({
       ?(!ownsStatus&&status.state==="running"?"其他课程任务运行中":labels[status.state])
       :desktop?"状态未确认":"仅 Windows 可运行";
     const resourceTitle=zhsContent?.resource_name??(status?.state==="running"&&ownsStatus
-      ?"等待识别当前内容":status?.state==="exited"?"本次任务已结束":"当前没有正在播放的内容");
+      ?"等待识别当前内容":status?.state==="exited"?"本次已结束":"待命");
     return <section className="sf-course-runtime-control sf-zhs-runtime-control" aria-label="知到 ZHS 执行状态">
       <div className="sf-course-runtime-row">
         <div className="sf-course-runtime-state">
           <span className={"sf-course-runtime-dot"+(statusReadFailed?" is-error":status?.state==="running"?" is-running":"")} aria-hidden="true"/>
-          <div><strong>{compactStatus}</strong><small>{resourceTitle}{zhsSegment!=null?" · 本机片段 "+zhsSegment.toFixed(1)+"%":""}</small></div>
+          <div><strong>{compactStatus}</strong><small>{resourceTitle}{zhsSegment!=null?" · "+zhsSegment.toFixed(1)+"%":""}</small></div>
         </div>
         <div className="sf-course-runtime-actions">
           <button className="primary" type="button" disabled={startUnavailableReason!==null}
@@ -353,7 +353,6 @@ export function LegacyPlaybackPanel({
             onClick={()=>void stop()}><Square size={14}/>停止</button>
           <button className="sf-runtime-icon-action" type="button" disabled={!desktop||busy}
             title="查询运行状态" aria-label="查询运行状态" onClick={()=>void updateStatus()}><RefreshCw size={14}/></button>
-          {onOpenTasks&&<button className="secondary" type="button" onClick={onOpenTasks}>运行详情</button>}
         </div>
       </div>
       {startUnavailableReason&&<p id={startHintId} className="sf-course-runtime-message" role="status">暂不能启动：{startUnavailableReason}</p>}
@@ -384,7 +383,7 @@ export function LegacyPlaybackPanel({
     const compactStatus=statusReadFailed?"状态待核实":status?labels[status.state]:desktop?"状态未确认":"仅 Windows 可运行";
     const activeSummary=yktProgress?.available
       ?`批量 ${yktProgress.processed} / ${yktProgress.total??"—"} · 成功 ${yktProgress.success} · 跳过 ${yktProgress.skipped}`
-      :status?.state==="running"?"原版批量执行器正在运行":"启动后在此查看并发槽位与执行记录";
+      :status?.state==="running"?"批量执行器运行中":"待命";
     const hasLiveDetails=Boolean(status?.run_id&&status.state!=="idle")||Boolean(yktProgress?.available)||videoTasks.length>0;
     return <section className="sf-course-runtime-control sf-ykt-runtime-control" aria-label="雨课堂批量任务执行">
       <div className="sf-course-runtime-row">
@@ -408,7 +407,7 @@ export function LegacyPlaybackPanel({
         {legacyExitMessage(status)}（退出码：{status.exit_code ?? "未知"}）
       </p>}
       {message&&<p className="sf-course-runtime-message" role="status">{message}</p>}
-      <details className="sf-course-runtime-details" open={hasLiveDetails||undefined}>
+      <details className="sf-course-runtime-details" data-idle={!hasLiveDetails?"true":undefined} open={hasLiveDetails||undefined}>
         <summary>并发槽位与执行详情 <span>{yktProgress?.available?`${yktProgress.processed}/${yktProgress.total??"—"}`:"空闲"}</span></summary>
         <div className="sf-course-runtime-details-body">
           <div className="sf-ykt-live sf-detail-live" aria-label="雨课堂原版实时进度">

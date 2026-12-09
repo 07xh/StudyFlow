@@ -91,8 +91,8 @@
 }
 .sf-shell .sf-update-2030 .sf-update-select:disabled{opacity:.65;cursor:not-allowed}
 .sf-shell .sf-update-2030 .sf-update-status{
-  margin:12px 0 0;padding:10px 12px;border:1px solid var(--sf-border);border-radius:10px;
-  background:var(--sf-surface-2);color:var(--sf-ink-2);font-size:12px;line-height:1.5;
+  margin:10px 0 0;padding:8px 12px;border:0;border-radius:10px;
+  background:var(--sf-surface-2);color:var(--sf-ink-2);font-size:12px;line-height:1.45;
 }
 .sf-shell .sf-update-2030 .sf-update-release-note{
   margin-top:12px;padding:12px 14px;border:1px solid var(--sf-border);border-radius:12px;

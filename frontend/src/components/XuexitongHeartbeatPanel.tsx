@@ -259,8 +259,8 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const statusLabel=statusError?"状态待核实":!currentStatus?"尚未读取":
     running?(paused?"已暂停":"运行中"):tasks.length?"本次任务已结束":"空闲";
   const queueSummary=queue
-    ?`运行章节 ${queue.active_chapters} / ${queue.total_chapters} · 排队 ${queue.queued_chapters}`
-    :tasks.length?`${tasks.length} 项任务记录`:"尚无运行任务";
+    ?`运行 ${queue.active_chapters}/${queue.total_chapters} · 排队 ${queue.queued_chapters}`
+    :tasks.length?`${tasks.length} 项记录`:"待命";
 
   return <section className="sf-course-runtime-control sf-xxt-runtime" aria-label="学习通执行状态">
     <div className="sf-course-runtime-row">
@@ -355,7 +355,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     </section>}
     {message&&<p className="sf-course-runtime-message" role="status">{message}</p>}
     {statusError&&<p className="sf-course-runtime-message is-error" role="alert">后台状态待核实，已隐藏过期数据；请刷新后操作。{statusError}</p>}
-    <details className="sf-course-runtime-details">
+    <details className="sf-course-runtime-details" data-idle={!running&&tasks.length===0?"true":undefined}>
       <summary>运行详情与任务记录 <span>{tasks.length} 项</span></summary>
       <div className="sf-course-runtime-details-body">
     <h4 className="sf-xxt-section-heading">运行概览</h4>

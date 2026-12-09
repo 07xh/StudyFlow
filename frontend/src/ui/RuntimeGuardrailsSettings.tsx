@@ -30,14 +30,14 @@ export function RuntimeGuardrailsSettings({desktop,consentAccepted,tasks,loading
     <div className="sf-settings-line">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-teal"><ShieldCheck size={16} aria-hidden="true"/></span>
-        <div><strong>首次使用声明</strong><p className="sf-muted">{desktop?"启动本机任务前需确认使用声明":"预览模式不连接本机任务进程"}</p></div>
+        <div><strong>首次使用声明</strong><p className="sf-muted">{desktop?"启动任务前需确认声明":"仅桌面端生效"}</p></div>
       </div>
       <span className={"sf-guardrails-status"+(desktop&&consentAccepted?" is-ok":desktop?" is-warn":"")}>{consent}</span>
     </div>
     <div className="sf-settings-line">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-blue"><Activity size={16} aria-hidden="true"/></span>
-        <div><strong>后台任务监控</strong><p className="sf-muted">{desktop?"实时读取已接入监控的本机执行器状态":"仅 Windows 桌面端提供后台监控"}</p></div>
+        <div><strong>后台任务监控</strong><p className="sf-muted">{desktop?"实时读取本机执行器状态":"仅桌面端可用"}</p></div>
       </div>
       <span className={"sf-guardrails-status"+(running>0?" is-ok":unavailable>0?" is-warn":"")}>{monitor}</span>
     </div>
@@ -57,7 +57,7 @@ export function RuntimeGuardrailsSettings({desktop,consentAccepted,tasks,loading
     <div className="sf-settings-line sf-guardrails-final-row">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-blue"><ShieldCheck size={16} aria-hidden="true"/></span>
-        <div><strong>进度确认规则</strong><p className="sf-muted">课程完成状态以平台服务端确认结果为准</p></div>
+        <div><strong>进度确认规则</strong><p className="sf-muted">以平台服务端核验为准</p></div>
       </div>
       <span className="sf-guardrails-status is-ok">服务端核验</span>
     </div>

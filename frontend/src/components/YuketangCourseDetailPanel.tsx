@@ -361,18 +361,13 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
   return <CourseRecordWorkspace label="雨课堂章节学习进度"
     className="sf-ykt-course-chapters course-v2-detail sf-zhidao-course-detail sf-unified-records"
     summary={(checkedAt!==null||lastPlaybackAt!==null)&&!blocked&&<div className="sf-record-verification-meta" role="status">
-      {checkedAt!==null&&<span>上次全课核验：{new Date(checkedAt).toLocaleString()}</span>}
-      {lastPlaybackAt!==null&&<span>最近播放视频复核：{new Date(lastPlaybackAt).toLocaleString()}</span>}
+      {checkedAt!==null&&<span>上次全课核验：{new Date(checkedAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</span>}
+      {lastPlaybackAt!==null&&<span> · 最近播放视频复核：{new Date(lastPlaybackAt).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})}</span>}
     </div>}
-    status={Boolean(state==="loading"||(state==="ready"&&videos.length>0)||message||singleCheckMessage)&&<>{state==="loading"&&<p className="sf-ykt-scan-state" role="status" aria-live="polite">
-      首次或手动全课核验中：本轮已读取 {scanningCount} / {scanningTotal??"…"} 节视频。
+    status={Boolean(state==="loading"||(state==="ready"&&unknown>0)||message||singleCheckMessage)&&<>{state==="loading"&&<p className="sf-ykt-scan-state" role="status" aria-live="polite">
+      全课核验中：{scanningCount} / {scanningTotal??"…"} 节
     </p>}
-    {state==="ready"&&videos.length>0&&<>
-      {unknown>0&&<p className="sf-record-pending" role="status">{unknown} 节待核验</p>}
-      <details className="sf-technical-note"><summary>核验摘要</summary>
-        <p>本次已读取 {videos.length} / {total} 节；{unknown>0?unknown+" 节尚无服务器确认记录。":"全部视频均有可确认的服务器进度。"}</p>
-      </details>
-    </>}
+    {state==="ready"&&unknown>0&&<p className="sf-record-pending" role="status">{unknown} 节尚无服务器确认记录</p>}
     {message&&<p className="sf-zd-progress-message" role="status">{message}</p>}
     {singleCheckMessage&&<p className="sf-ykt-scan-state" role="status">{singleCheckMessage}</p>}</>}
     toolbar={<CourseRecordToolbar key={course.course_id}
@@ -391,6 +386,9 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
         {"继续核验剩余视频（剩余 "+Math.max(0,total-resumeOffset)+" 节）"}
       </button>
     </div>}
+      {state==="ready"&&videos.length>0&&<details className="sf-technical-note"><summary>核验摘要</summary>
+        <p>本次已读取 {videos.length} / {total} 节；{unknown>0?unknown+" 节尚无服务器确认记录。":"全部视频均有可确认的服务器进度。"}</p>
+      </details>}
       <details className="sf-technical-note">
       <summary>进度口径</summary>
       <p className="sf-muted">首次进入或手动刷新时逐批核验全课（每批最多 {PAGE_SIZE} 节）；播放中仅按唯一名称定位的视频进行单节服务器只读复核，结束后有限补查，也可手动复核某一节。完成状态优先使用服务器明确返回的完成标志；观看率可能不是 100%，但不影响已确认完成的归类。统计只包括真实服务端记录。
@@ -442,18 +440,19 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
                         ?"服务器已确认完成 · 原始观看进度 "+verifiedPercentLabel(video.progress_percent)+"（口径不同）"
                         :"服务器已确认完成"
                       :"服务器已核验 · 尚未完成"}
-                    {video.last_point_seconds!==null&&" · 最后位置 "+duration(video.last_point_seconds)}
-                    {video.duration_seconds!==null&&" / 总时长 "+duration(video.duration_seconds)}
+                    {video.last_point_seconds!==null&&" · "+duration(video.last_point_seconds)}
+                    {video.duration_seconds!==null&&" / "+duration(video.duration_seconds)}
                   </small>
                   {reachedServerVideoEnd(video)&&<small className="sf-muted">
-                    播放位置已到末尾，但平台仍未确认完成；可只复核这一节。
+                    播放位置已到末尾，但平台仍未确认完成，可点击“复核”。
                   </small>}
                 </>}
                 actions={video.server_completed!==true&&checkedAt!==null&&nextOffset===null&&
                   <button type="button" className="secondary sf-ykt-single-recheck"
+                    aria-label="只复核此节" title="只复核此节"
                     disabled={!desktop||!connected||scopeDirty||state==="loading"||checkingVideo!==null}
                     onClick={()=>void recheckVideo(video)}>
-                    <RefreshCw size={13}/>{checkingVideo===video.id?"复核中…":"只复核此节"}
+                    <RefreshCw size={12}/>{checkingVideo===video.id?"复核中…":"复核"}
                   </button>}
                 onOpen={()=>setDrawerId(video.id)}
               />)}

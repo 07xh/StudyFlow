@@ -712,7 +712,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           </button>
           <button className="secondary sf-course-logs-action" type="button"
             onClick={()=>{setCourseLogsOpen(true);}}>日志与诊断</button>
-          {!catalogOnly&&<button className="secondary" onClick={()=>{setCourseLogsOpen(false);openEngineTab("tasks");}}>运行任务</button>}
         </div>
       </div>
       <div className={"sf-course-progress-evidence"+(course.platform==="zhidao"?" has-zhidao-verify":"")} aria-label="当前课程进度">
@@ -798,12 +797,13 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           onEvent={(action,result,detail,context)=>recordEvent("雨课堂",action,result,detail,context)}/>
       </SettingsDialog>}
       </>}
-      <SettingsDialog open={courseLogsOpen} dark={dark} title={course.title+" · 日志与诊断"}
-        onClose={()=>setCourseLogsOpen(false)}>
+      <SettingsDialog open={courseLogsOpen} dark={dark} drawer title={course.title+" · 日志与诊断"}
+        kicker={platformNames[course.platform]}
+        onClose={()=>setCourseLogsOpen(false)}
+        footer={<button className="secondary" type="button" onClick={()=>{setCourseLogsOpen(false);openEngineTab("logs");}}>
+          查看完整操作日志
+        </button>}>
         <ZhidaoActivityPanel embedded events={courseEvents(activity,course.platform,course.course_id)}/>
-        <button className="secondary" type="button" onClick={()=>{setCourseLogsOpen(false);openEngineTab("logs");}}>
-          查看平台与历史未归属记录
-        </button>
       </SettingsDialog>
     </PlatformCourseWorkspace>;
   };

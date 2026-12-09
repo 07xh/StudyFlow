@@ -35,8 +35,8 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
     setRelease(result.release);
     if(!result.release){
       setMessage(preference.channel==="stable"
-        ?"稳定版通道当前没有检测到更新。RC 预发布版本请切换到 Beta 通道；本机版本请以顶部版本号为准。"
-        :"没有检测到比本机版本更新的 Beta 发布版；若已下载安装包，仍需手动安装。");
+        ?"稳定版通道暂无更新，RC 预发布请切至 Beta 通道。"
+        :"当前已是最新 Beta 版本。");
       return;
     }
     setMessage(result.release.downloadable?"发现新版本。":"新版本尚未提供可校验的 Windows x64 安装包。");
@@ -99,7 +99,7 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
     <div className="sf-settings-line">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-blue"><GitBranch size={16} aria-hidden="true"/></span>
-        <div><label htmlFor="update-channel">更新通道</label><p className="sf-muted">选择接收正式稳定版或 Beta 预览版更新</p></div>
+        <div><label htmlFor="update-channel">更新通道</label><p className="sf-muted">稳定版或 Beta 预发布</p></div>
       </div>
       <select id="update-channel" className="sf-update-select" value={settings.channel} disabled={!desktop||busy||!loaded}
         onChange={e=>void save({...settings,channel:e.target.value as UpdateSettings["channel"]})}>
@@ -109,21 +109,21 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
     <div className="sf-settings-line">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-indigo"><Download size={16} aria-hidden="true"/></span>
-        <div><label htmlFor="update-mode">下载方式</label><p className="sf-muted">发现新版本时仅提示或在后台下载并校验</p></div>
+        <div><label htmlFor="update-mode">下载方式</label><p className="sf-muted">新版本自动下载或仅提示</p></div>
       </div>
       <select id="update-mode" className="sf-update-select" value={settings.mode} disabled={!desktop||busy||!loaded}
         onChange={e=>void save({...settings,mode:e.target.value as UpdateSettings["mode"]})}>
-        <option value="notify">A · 仅提示</option><option value="download">B · 后台下载并校验</option>
+        <option value="notify">仅提示</option><option value="download">后台下载并校验</option>
       </select>
     </div>
     <div className="sf-settings-line">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-teal"><Globe size={16} aria-hidden="true"/></span>
-        <div><label htmlFor="update-source">安装包下载源</label><p className="sf-muted">优先选择可用的安装包镜像或 GitHub 官方源</p></div>
+        <div><label htmlFor="update-source">安装包下载源</label><p className="sf-muted">优先线路与官方兜底</p></div>
       </div>
       <select id="update-source" className="sf-update-select" value={settings.source} disabled={!desktop||busy||!loaded}
         onChange={e=>void save({...settings,source:e.target.value as UpdateSettings["source"]})}>
-        <option value="auto">自动（公共代理优先，GitHub 兜底）</option>
+        <option value="auto">自动（代理优先）</option>
         <option value="github">GitHub 官方源</option>
         <option value="proxy" disabled={!sources.proxy}>国内公共 GitHub 代理</option>
       </select>
@@ -131,7 +131,7 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
     <div className="sf-settings-line sf-update-final-row">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-blue"><ShieldCheck size={16} aria-hidden="true"/></span>
-        <div><label htmlFor="update-fallback">故障切换</label><p className="sf-muted">下载失败时自动尝试另一下载源</p></div>
+        <div><label htmlFor="update-fallback">故障切换</label><p className="sf-muted">下载失败自动回退备用源</p></div>
       </div>
       <Switch id="update-fallback" checked={settings.fallback} disabled={!desktop||busy||!loaded}
         aria-label="故障切换"
@@ -141,7 +141,7 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
     {release&&<div className="sf-update-release-note"><strong>{release.version}</strong><p style={{whiteSpace:"pre-wrap"}}>{release.notes}</p></div>}
     {downloaded&&<p className="sf-update-status">{downloaded} · 关闭学序后运行安装包</p>}
     <div className="sf-update-footer">
-      <p className="sf-muted sf-update-footnote">当前版本 {current||"读取中"} · 更新包不会自动安装；手动安装后重启生效。</p>
+      <p className="sf-muted sf-update-footnote">更新包不会自动安装，手动安装后生效。</p>
       <div className="sf-update-footer-links">
         <button className="secondary" type="button" disabled={!desktop||!current} onClick={onOpenChangelog}>
           <History size={14}/>历史更新日志

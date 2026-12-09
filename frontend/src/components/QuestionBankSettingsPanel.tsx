@@ -284,7 +284,7 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
     <div className="sf-t1 sf-qb-main-card">
       <div className="sf-qb-hub-top">
         <div className="sf-qb-hub-title">
-          <div><strong>题库来源与本机 Token</strong><p>统一管理多个来源，供知到及已接入平台调用；状态：{allStats.invalid} 条服务拒绝，{allStats.unknown} 条未检测或无法确认。</p></div>
+          <div><strong>题库来源与本机 Token</strong><p>本机加密管理{allStats.invalid>0?` · 异常 ${allStats.invalid} 条`:""}</p></div>
         </div>
         <div className="sf-qb-hub-actions">
           <button type="button" className="secondary" disabled={busy||refreshing}

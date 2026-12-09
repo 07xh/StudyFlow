@@ -119,8 +119,8 @@ export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,yuketangS
         :tasks.length!==3
           ?"执行器状态尚未完整返回；暂不判断是否空闲。"
           :complete
-            ?"当前没有正在运行的已接入任务。启动后，真实运行状态会显示在这里。"
-            :"当前运行状态尚未完整核对。";
+            ?"当前没有正在运行的已接入任务"
+            :"运行状态核对中";
   return <section className="sf-active-runtime-section" aria-label="正在运行">
     <div className="section-head">
       <h3>正在运行</h3>
@@ -245,9 +245,9 @@ export function RecentCourses({courses,filter="all",runtimeTasks=[],yuketangSumm
             {data.percent===100&&<span className="sf-completed-tag">内容全部完成</span>}
           </div>
           <div className="sf-overview-course-meta">
-            <span>{data.percent===null?"暂无平台核验记录":data.label+"："+(data.percent===100?"100":(Math.floor(data.percent*10)/10).toFixed(1))+"%"}</span>
-            {course.platform==="ucampus"&&<span>只读监控</span>}
-            {course.stale&&<span>数据可能已过期</span>}
+            <span>{data.percent===null?"待核验":(data.percent===100?"100":(Math.floor(data.percent*10)/10).toFixed(1))+"%"}</span>
+            {course.platform==="ucampus"&&<span>只读</span>}
+            {course.stale&&<span>待刷新</span>}
           </div>
           {data.percent!==null&&<div className="sf-track" role="progressbar"
             aria-label={data.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={data.percent}>
