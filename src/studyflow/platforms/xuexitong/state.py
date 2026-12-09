@@ -110,11 +110,6 @@ class StateStore:
                 if snapshot.server_confirmed or snapshot.confirmed:
                     snapshot.state = "succeeded"
                     snapshot.confirmed = True
-                    if snapshot.confirmation_source == "none":
-                        snapshot.confirmation_source = (
-                            "readback" if snapshot.confirmed and not snapshot.server_confirmed
-                            else "write_response"
-                        )
                     snapshot.end_reason = snapshot.end_reason or "server_confirmed_before_restart"
                 else:
                     snapshot.state = "interrupted"

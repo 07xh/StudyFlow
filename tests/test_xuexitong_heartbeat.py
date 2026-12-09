@@ -1021,6 +1021,19 @@ class HeartbeatReliabilityTests(unittest.TestCase):
             confirmed = store.load("confirmed")
             self.assertEqual(confirmed.state, TaskState.SUCCEEDED.value)
             self.assertTrue(confirmed.confirmed)
+            self.assertEqual(confirmed.confirmation_source, "none")
+
+    def test_legacy_local_confirmation_does_not_invent_readback_provenance(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            store = StateStore(os.path.join(folder, "state.json"))
+            store.save(TaskSnapshot(task_id="legacy", course_key="c1", state="running",
+                                    confirmed=True, server_confirmed=False))
+            store.interrupt_orphaned(now=200)
+            snapshot = store.load("legacy")
+            self.assertEqual(snapshot.state, TaskState.SUCCEEDED.value)
+            self.assertTrue(snapshot.confirmed)
+            self.assertFalse(snapshot.server_confirmed)
+            self.assertEqual(snapshot.confirmation_source, "none")
 
     def test_stop_during_inflight_send_keeps_stop_state_and_server_evidence(self) -> None:
         entered = threading.Event()
