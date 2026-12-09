@@ -209,7 +209,7 @@ test("Xuexitong parameter drawer matches 2.0.30 controls and passes saved verifi
     if(message.operation==="xuexitong.settings.save"){settings={...message.settings};return {...settings};}
     if(message.operation==="xuexitong.heartbeat.status")return {
       ok:true,running:false,paused:false,run_id:"",course_key:message.course_id,
-      config:{speed:1,jobs:2,instant_complete:false,randomize_interval:false},
+      config:{speed:1,jobs:2,randomize_interval:false},
       task_count:0,heartbeats:{sent:0,server_confirmed:0},
       queue_controls:{pause:false,resume:false,stop:false},tasks:[]
     };
@@ -238,9 +238,9 @@ test("Xuexitong parameter drawer matches 2.0.30 controls and passes saved verifi
     await act(async()=>{speed.props.onChange({target:{value:"1.5"}});});
     await act(async()=>{view.root.findAllByType("button").find(node=>textOf(node)==="3 路").props.onClick();});
     const checks=view.root.findAllByType("input").filter(node=>node.props.type==="checkbox");
-    assert.equal(checks.length,3);
+    assert.equal(checks.length,2);
+    await act(async()=>{checks[0].props.onChange({currentTarget:{checked:false}});});
     await act(async()=>{checks[1].props.onChange({currentTarget:{checked:false}});});
-    await act(async()=>{checks[2].props.onChange({currentTarget:{checked:false}});});
     const start=view.root.findAllByType("button").find(node=>textOf(node)==="启动任务");
     await act(async()=>{start.props.onClick();});
     const saved=requests.filter(message=>message.operation==="xuexitong.settings.save").at(-1);

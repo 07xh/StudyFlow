@@ -146,6 +146,25 @@ def test_legacy_cli_rejects_unknown_commands():
     assert legacy.main(["--legacy-unknown"]) == 2
 
 
+def test_yuketang_installs_parent_pipe_watchdog_before_start(monkeypatch):
+    from studyflow.services import zhs_queue
+
+    calls = []
+    monkeypatch.setenv("STUDYFLOW_WATCH_PARENT_PIPE", "1")
+    monkeypatch.setattr(zhs_queue, "watch_parent_pipe", lambda: calls.append("watch"))
+    monkeypatch.setattr(legacy, "_run_exclusive",
+                        lambda platform, callback: calls.append(platform) or 0)
+
+    assert legacy.main(["--legacy-yuketang"]) == 0
+    assert calls == ["watch", "yuketang"]
+
+
+def test_tauri_yuketang_launcher_owns_parent_pipe():
+    source = (ROOT / "src-tauri" / "src" / "legacy_tasks.rs").read_text(encoding="utf-8")
+    assert 'command.env("STUDYFLOW_WATCH_PARENT_PIPE", "1")' in source
+    assert "command.stdin(Stdio::piped());" in source
+
+
 def test_tauri_task_manager_keeps_original_qr_and_supported_platforms():
     root = ROOT / "src-tauri" / "src"
     lib = (root / "lib.rs").read_text(encoding="utf-8")

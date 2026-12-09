@@ -14,7 +14,7 @@ const task=(id,state,seconds,confirmed)=>({
 });
 const status={
   ok:true,running:true,paused:false,run_id:"abc",course_key:course.course_id,
-  config:{speed:1,jobs:3,instant_complete:false,randomize_interval:true},
+  config:{speed:1,jobs:3,randomize_interval:true},
   task_count:2,tasks:[task("1","running",240,false),task("2","pending",0,true)],
   queue:{total_chapters:2,active_chapters:1,paused_chapters:0,
     queued_chapters:1,pending_tasks:1,running_tasks:1},
@@ -53,8 +53,8 @@ test("runtime shows real active and queued counts without equating local time to
     assert.equal(bars.length,2);
     assert.match(bars[0].props["aria-label"],/40\.0%/);
     assert.match(bars[1].props["aria-label"],/100%/);
-    const check=view.root.findAllByType("input").find(item=>item.props.type==="checkbox");
-    assert.equal(check.props.checked,false,"instant-complete opt-in must default unchecked");
+    const syntheticToggles=view.root.findAllByType("input").filter(item=>item.props.type==="checkbox");
+     assert.equal(syntheticToggles.length,0,"synthetic instant-complete control must not be exposed");
     const metrics=view.root.findByProps({className:"sf-stat-grid"});
     const values=metrics.findAllByType("dd").flatMap(node=>node.children.filter(value=>typeof value==="string"));
     assert.ok(values.includes("1 / 2"),"active count must reflect actual running chapters");

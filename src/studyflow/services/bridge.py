@@ -33,8 +33,6 @@ from studyflow.platforms.xuexitong import credentials as xuexitong_credentials
 from studyflow.platforms.xuexitong import settings as xuexitong_settings
 from studyflow.services.xuexitong_heartbeat_bridge import dispatch as xuexitong_heartbeat_dispatch
 from studyflow.services.ucampus_socket_diagnostics import diagnose_legacy_socket
-from studyflow.services import ucampus_fabricated_bridge
-from studyflow.services.ucampus_fabricated_bridge import dispatch as ucampus_fabricated_dispatch
 from studyflow.services import xuexitong_heartbeat_bridge
 from studyflow.platforms.yuketang.adapter import YuketangAdapter
 from studyflow.platforms.ucampus.adapter import UCampusAdapter, UCampusCatalogError
@@ -122,12 +120,6 @@ def dispatch(request: dict[str, Any]) -> dict[str, Any]:
             return {"id": request_id, "ok": True, "data": heartbeat}
         return {"id": request_id, "ok": False,
                 "error": str(heartbeat.get("error") or "XUEXITONG_INTERNAL_ERROR")}
-    uc_fabricated = ucampus_fabricated_dispatch(operation, request)
-    if uc_fabricated is not None:
-        if uc_fabricated.get("ok") is True:
-            return {"id": request_id, "ok": True, "data": uc_fabricated}
-        return {"id": request_id, "ok": False,
-                "error": str(uc_fabricated.get("error") or "UCAMPUS_RUNTIME_UNAVAILABLE")}
     if operation == "ucampus.socket.diagnose":
         socket_status = diagnose_legacy_socket()
         if socket_status.get("ok") is True:
@@ -295,7 +287,6 @@ def dispatch(request: dict[str, Any]) -> dict[str, Any]:
         except Exception:
             return {"id": request_id, "ok": False, "error": "UCAMPUS_LOGIN_UNAVAILABLE"}
         try:
-            ucampus_fabricated_bridge.reset_runner()
             ucampus_credentials.save(config.__dict__)
             monitor_reset = _clear_ucampus_monitor_safely()
             return {"id": request_id, "ok": True, "data": {
@@ -312,7 +303,6 @@ def dispatch(request: dict[str, Any]) -> dict[str, Any]:
                 config = ucampus_enrich_school(config)
             except Exception:
                 pass
-            ucampus_fabricated_bridge.reset_runner()
             ucampus_credentials.save(config.__dict__)
             monitor_reset = _clear_ucampus_monitor_safely()
             return {"id": request_id, "ok": True, "data": {
@@ -323,7 +313,6 @@ def dispatch(request: dict[str, Any]) -> dict[str, Any]:
             return {"id": request_id, "ok": False, "error": "UCAMPUS_CREDENTIAL_STORAGE_FAILED"}
     if operation == "ucampus.session.clear":
         try:
-            ucampus_fabricated_bridge.reset_runner()
             ucampus_credentials.clear()
             monitor_reset = _clear_ucampus_monitor_safely()
             return {"id": request_id, "ok": True, "data": {

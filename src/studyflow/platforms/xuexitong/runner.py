@@ -29,7 +29,6 @@ from .heartbeat import (
     HeartbeatSender,
     SendState,
     VideoTarget,
-    build_completion_packet,
     build_packet,
 )
 from .pacing import (
@@ -62,7 +61,6 @@ class RunConfig:
     """自定义运行参数。速度范围对齐 settings.py v1（0.25–2.0）。"""
 
     speed: float = 1.0
-    instant_complete: bool = False
     tick_seconds: float = 1.0
     heartbeat_interval_video_seconds: float = 60.0
     dtype: str = "Video"
@@ -275,23 +273,8 @@ class HeartbeatTaskRunner:
         if self._is_terminal() or not self._wait_while_paused():
             return self.snapshot
 
-        # 首包：直接申报整段时长 / 完成状态（上游 study_video 的瞬间完成路径）。
-        # 这是虚构完成包，只用于试探服务端是否接受；不得污染本地渐进进度，
-        # 否则 speed / 心跳间隔 / 暂停计时会全部失效。
-        if self.config.instant_complete and self._snapshot.playing_time < self.target.duration:
-            result = self._send(
-                build_completion_packet(self.target, dtype=getattr(self.target, "dtype", self.config.dtype)),
-                apply_progress=False,
-            )
-            if result.completed:
-                # 服务端已确认：把展示进度对齐到申报值；未确认时仍不污染本地进度
-                self._snapshot.playing_time = result.playing_time
-                self._finish(TaskState.SUCCEEDED, "confirmed")
-                return self.snapshot
-            if result.state.fatal:
-                self._finish(TaskState.FAILED, result.state.value)
-                return self.snapshot
-
+        # Completion packets are emitted only when the server-calibrated or
+        # persisted checkpoint reaches the actual target duration.
         play_time = float(self._snapshot.playing_time)
         self._runtime_playing_time = play_time
         last_log_time = play_time
@@ -340,6 +323,11 @@ class HeartbeatTaskRunner:
                     dtype=getattr(self.target, "dtype", self.config.dtype),
                 )
                 result = self._send(packet)
+                # A stop accepted while the request was in flight owns the
+                # local lifecycle state. Preserve factual server evidence,
+                # but never let a late response resurrect the task.
+                if self._stopped.is_set() or self._cancelled():
+                    return self.snapshot
                 if result.completed:
                     self._finish(TaskState.SUCCEEDED, "confirmed")
                     return self.snapshot
@@ -409,10 +397,12 @@ class HeartbeatTaskRunner:
             return
         self._snapshot.server_play_time = status.play_time
         self._emit("heartbeat.calibrated", {"task_id": self.target.task_id, **status.public_dict()})
-        if status.passed and (self.config.skip_completed or complete_if_passed):
+        if status.passed:
             self._snapshot.server_confirmed = True
-            self._finish(TaskState.SUCCEEDED, "server_already_passed")
-            return
+            self._snapshot.confirmation_source = "readback"
+            if self.config.skip_completed or complete_if_passed:
+                self._finish(TaskState.SUCCEEDED, "server_already_passed")
+                return
         calibrated = calibrate_target(self.target, status)
         if calibrated != self.target:
             self.target = calibrated
@@ -440,6 +430,7 @@ class HeartbeatTaskRunner:
         self._snapshot.server_play_time = status.play_time
         if status.passed:
             self._snapshot.server_confirmed = True
+            self._snapshot.confirmation_source = "readback"
         self._emit("heartbeat.verified", {"task_id": self.target.task_id, **status.public_dict()})
         return status.passed
 
@@ -451,6 +442,8 @@ class HeartbeatTaskRunner:
         self._snapshot.attempts += result.attempts
         self._snapshot.last_send_state = result.state.value
         self._snapshot.server_confirmed = self._snapshot.server_confirmed or result.server_confirmed
+        if result.server_confirmed and self._snapshot.confirmation_source != "readback":
+            self._snapshot.confirmation_source = "write_response"
         if apply_progress and result.state in (SendState.REPORTED, SendState.CONFIRMED):
             self._snapshot.playing_time = max(self._snapshot.playing_time, result.playing_time)
         self._persist()
@@ -559,6 +552,7 @@ class HeartbeatTaskRunner:
 
     def _persist(self) -> None:
         if self.store is not None:
+            self._snapshot.updated_at = time.time()
             self.store.save(self.snapshot)
 
     def _emit(self, event: str, payload: dict[str, Any]) -> None:
@@ -743,6 +737,12 @@ class ChapterQueue:
                     state="pending" if running and not self._cancelled.is_set() else "not_started",
                 ))
         return items
+
+    def interrupt_unfinished(self, reason: str = "service_exit") -> None:
+        """Persist a terminal interruption for any runner left live by a queue exception."""
+        for runner in self._current_runners():
+            if not runner._is_terminal():
+                runner._finish(TaskState.INTERRUPTED, reason)
 
     def _current_runners(self) -> list[HeartbeatTaskRunner]:
         with self._lock:

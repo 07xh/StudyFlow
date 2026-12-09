@@ -10,27 +10,6 @@ export type UCampusSocketDiagnostic={
   transport:"legacy_socketio_v3";handshake:"namespace_joined";
   learning_events_sent:0;progress_verified:false;ai5_compatible:null;
 };
-export type UCampusFabricatedStatus={
-  run_id:string;course_id:string;unit_id:string;phase:string;active:boolean;paused:boolean;
-  generated:number;sent:number;transport_accepted:number;server_confirmed:number;
-  completed:number;reported:number;sender_connected:boolean;last_error:string;
-  progress_causality:"unverified";source_kind:"synthetic_activity";
-  restart_resume_supported:boolean;snapshot_store_configured:boolean;
-  tasks:Array<{resource_id:string;title:string;dtype:string;duration_seconds:number;
-    state:string;generated:number;sent:number;accepted:number;confirmed:number;
-    position_seconds:number;server_completed:boolean|null;last_error:string}>;
-};
-export type UCampusFabricatedHistory={
-  records:Array<{run_id:string;course_id:string;unit_id:string;phase:string;
-    resources:number;generated:number;sent:number;server_readback_passed:number;
-    resume_available:false;progress_causality:"unverified"}>;
-  resume_available:false;
-};
-export type UCampusFabricatedCapabilities={
-  ok:boolean;local_generation:boolean;socket_transport_available:boolean;
-  session_configured:boolean;official_player_required:boolean;
-  activity_heartbeat:string;completion_packet:string;server_readback:string;message:string;
-};
 export type UCampusVerifiedProgress={
   course_id:string;unit_id:string;verified_at:string;
   total:number;passed:number;not_passed:number;unknown:number;
@@ -68,11 +47,6 @@ export type BridgeRequest =
   | {id: string; version: 1; operation: "ucampus.monitor.status" | "ucampus.monitor.tick"}
   | {id: string; version: 1; operation: "ucampus.monitor.configure"; enabled: boolean; course_id?: string; unit_id?: string}
   | {id: string; version: 1; operation: "ucampus.socket.diagnose"}
-  | {id: string; version: 1; operation: "ucampus.fabricated.capabilities"}
-  | {id: string; version: 1; operation: "ucampus.fabricated.start"; course_id: string; unit_id: string; pulses?: number; speed?: number; duration_seconds?: number; heartbeat_interval?: number; instant_complete?: boolean}
-  | {id: string; version: 1; operation: "ucampus.fabricated.status"; course_id: string}
-  | {id: string; version: 1; operation: "ucampus.fabricated.history"; course_id: string}
-  | {id: string; version: 1; operation: "ucampus.fabricated.pause" | "ucampus.fabricated.resume" | "ucampus.fabricated.stop"; course_id: string; run_id: string}
   | {id: string; version: 1; operation: "ucampus.session.info"}
   | {id: string; version: 1; operation: "ucampus.session.configure"; configuration: UCampusConfig}
   | {id: string; version: 1; operation: "ucampus.session.login"; username: string; password: string}
@@ -115,7 +89,7 @@ export type BridgeRequest =
   | {id: string; version: 1; operation: "studyflow.consent.status" | "studyflow.consent.accept"}
   | {id: string; version: 1; operation: "zhidao.qr.start" | "zhidao.qr.status" | "zhidao.qr.cancel"}
   | {id:string;version:1;operation:"xuexitong.heartbeat.start";course_id:string;
-     speed?:number;jobs?:number;instant_complete?:boolean;settings?:XuexitongSettings;
+     speed?:number;jobs?:number;settings?:XuexitongSettings;
      heartbeat_interval_video_seconds?:number;max_wall_seconds?:number;
      max_unconfirmed_rounds?:number;completion_rounds?:number;max_ticks?:number;
      dtype?:"Video"|"Audio"}
@@ -130,11 +104,12 @@ export type HeartbeatTaskView={
   task_id:string;run_id:string;course_key:string;chapter_id?:string;chapter:string;title:string;
   state:string;playing_time:number;duration:number;speed:number;
   last_send_state:string;sent_count:number;server_confirmed:boolean;
+  confirmation_source:"write_response"|"readback"|"none";
   server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
 };
 export type HeartbeatStatus={
   ok:boolean;running:boolean;paused:boolean;run_id:string;course_key:string;
-  config:{speed:number;jobs:number;instant_complete:boolean;randomize_interval:boolean};
+  config:{speed:number;jobs:number;randomize_interval:boolean};
   task_count:number;tasks:HeartbeatTaskView[];
   queue?:{total_chapters:number;active_chapters:number;paused_chapters:number;
     queued_chapters:number;pending_tasks:number;running_tasks:number}|null;
@@ -145,7 +120,7 @@ export type HeartbeatLog={event:string;at:number;[key:string]:unknown};
 export type HeartbeatControlResult={ok:boolean;action?:string;run_id?:string;error?:string};
 export type HeartbeatStartResult={
   ok:boolean;started:boolean;run_id:string;course_key:string;
-  task_count:number;chapter_count:number;speed:number;jobs:number;instant_complete:boolean;
+  task_count:number;chapter_count:number;speed:number;jobs:number;
 };
 export type XuexitongTaskItem = {id:string;type:string;title:string;chapter_id:string;completed:boolean|null};
 export type ZhidaoProgressSnapshot = {courses:Course[];incomplete:boolean;fetched_at:string|null};

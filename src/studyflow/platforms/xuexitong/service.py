@@ -62,6 +62,8 @@ class XuexitongHeartbeatService:
         status_provider: Callable[[VideoTarget], VideoStatus | None] | None = None,
     ) -> None:
         self.store = StateStore(state_path)
+        self.store.interrupt_orphaned()
+        self.store.prune_terminal()
         if clock is None:
             self._clock = time.monotonic
             self._wall_clock = wall_clock or time.time
@@ -121,6 +123,8 @@ class XuexitongHeartbeatService:
                 self._starting = False
 
     def _start_reserved(self, request: dict[str, Any]) -> dict[str, Any]:
+        if "instant_complete" in request:
+            raise ServiceError("XUEXITONG_INVALID_PARAMETER")
         course_key = str(request.get("course_key") or "")
         if not course_key:
             raise ServiceError("XUEXITONG_COURSE_REQUIRED")
@@ -140,8 +144,6 @@ class XuexitongHeartbeatService:
         for request_key, config_key, caster in numeric_keys:
             if request_key in request:
                 overrides[config_key] = caster(request[request_key])
-        if "instant_complete" in request:
-            overrides["instant_complete"] = bool(request["instant_complete"])
         if "dtype" in request:
             overrides["dtype"] = str(request["dtype"])
         try:
@@ -216,7 +218,6 @@ class XuexitongHeartbeatService:
             "chapter_count": len(chapters),
             "speed": config.speed,
             "jobs": config.max_workers,
-            "instant_complete": config.instant_complete,
         }
 
     def wait(self, timeout: float = 5.0) -> bool:
@@ -287,7 +288,6 @@ class XuexitongHeartbeatService:
             "config": {
                 "speed": config.speed if active_scope and config else 1.0,
                 "jobs": config.max_workers if active_scope and config else 2,
-                "instant_complete": config.instant_complete if active_scope and config else False,
                 "randomize_interval": config.randomize_interval if active_scope and config else False,
             },
             "task_count": len(tasks), "tasks": tasks,
@@ -356,6 +356,8 @@ class XuexitongHeartbeatService:
             self._record("service.finished", {"task_count": len(results)})
         except Exception:
             self._record("service.failed", {"error": "XUEXITONG_INTERNAL_ERROR"})
+        finally:
+            queue.interrupt_unfinished("service_exit")
 
     def _make_session(self) -> Any:
         if self._session_factory is not None:
@@ -403,6 +405,7 @@ class XuexitongHeartbeatService:
             "last_send_state": snapshot.last_send_state,
             "sent_count": snapshot.sent_count,
             "server_confirmed": snapshot.server_confirmed,
+            "confirmation_source": snapshot.confirmation_source,
             "server_play_time": snapshot.server_play_time,
             "end_reason": snapshot.end_reason,
             "confirmed": snapshot.confirmed,

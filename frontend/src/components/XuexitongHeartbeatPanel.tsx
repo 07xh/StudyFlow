@@ -13,12 +13,13 @@ export type HeartbeatTaskView={
   task_id:string;run_id:string;course_key:string;chapter_id?:string;chapter:string;title:string;
   state:string;playing_time:number;duration:number;speed:number;
   last_send_state:string;sent_count:number;server_confirmed:boolean;
+  confirmation_source:"write_response"|"readback"|"none";
   server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
 };
 
 export type HeartbeatStatus={
   ok:boolean;running:boolean;paused:boolean;run_id:string;course_key:string;
-  config:{speed:number;jobs:number;instant_complete:boolean;randomize_interval:boolean};
+  config:{speed:number;jobs:number;randomize_interval:boolean};
   task_count:number;tasks:HeartbeatTaskView[];
   queue?:{total_chapters:number;active_chapters:number;paused_chapters:number;
     queued_chapters:number;pending_tasks:number;running_tasks:number}|null;
@@ -61,7 +62,6 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const verifyEdited=useRef(false);
   const [skipCompleted,setSkipCompleted]=useState(true);
   const [verifyAfterRun,setVerifyAfterRun]=useState(true);
-  const [instant,setInstant]=useState(false);
   const [mediaType,setMediaType]=useState<"all"|"Video"|"Audio">("all");
   const [status,setStatus]=useState<HeartbeatStatus|null>(null);
   const [logs,setLogs]=useState<HeartbeatLog[]>([]);
@@ -149,7 +149,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     // latest saved local preset instead of inheriting the previous course's draft.
     speedEdited.current=false;jobsEdited.current=false;
     skipEdited.current=false;verifyEdited.current=false;
-    setInstant(false);setMediaType("all");
+    setMediaType("all");
     void request<XuexitongSettings>({operation:"xuexitong.settings.get"})
       .then(settings=>{
         if(active){
@@ -204,7 +204,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         await request<{ok:boolean;run_id:string}>({
           operation:"xuexitong.heartbeat.start",course_id:actionCourse,
           speed:launchSettings.playback_speed,jobs:launchSettings.concurrency,
-          settings:launchSettings,instant_complete:instant,
+          settings:launchSettings,
           ...(mediaType!=="all"?{dtype:mediaType}:{}),
         });
         if(selectedCourse.current===actionCourse)setMessage("本地任务已启动，实际完成状态以平台核验为准。");
@@ -248,11 +248,6 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
           <option value="Video">仅视频</option>
           <option value="Audio">仅音频</option>
         </select>
-      </label>
-      <label className="sf-check">
-        <input type="checkbox" checked={instant} disabled={running||busy||!desktop}
-          onChange={event=>setInstant(event.target.checked)}/>
-        首包申报整段完成
       </label>
     </div>);
 
@@ -313,17 +308,6 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         <details className="sf-course-setting-advanced">
           <summary>高级参数与播放器设置</summary>
           <div className="sf-course-setting-group">
-            <div className="sf-course-setting-row">
-              <div className="sf-course-setting-copy">
-                <strong>首包申报整段完成</strong>
-                <small>本机执行器选项；最终任务状态仍以学习通返回记录为准。</small>
-              </div>
-              <label className="sf-course-setting-toggle">
-                <input type="checkbox" checked={instant} disabled={running||busy||!desktop}
-                  onChange={event=>setInstant(event.currentTarget.checked)}/>
-                <span>{instant?"开启":"关闭"}</span>
-              </label>
-            </div>
             <div className="sf-course-setting-row">
               <div className="sf-course-setting-copy">
                 <strong>跳过服务器确认已完成的任务</strong>
@@ -397,7 +381,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             <td>
               <strong>{task.server_confirmed?"已确认完成":task.last_send_state?"未确认完成":"待核验"}</strong>
               <small className="sf-xxt-task-chapter">
-                {task.server_play_time>0?`平台返回 ${formatDuration(task.server_play_time)}`:"未获取可确认的平台观看时长"}
+                {task.confirmation_source==="readback"?"只读回读确认":task.confirmation_source==="write_response"?"写入响应确认":task.server_play_time>0?`平台返回 ${formatDuration(task.server_play_time)}`:"未获取可确认的平台观看时长"}
               </small>
             </td>
             <td>{sendLabels[task.last_send_state]||task.last_send_state}</td>
