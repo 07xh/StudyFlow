@@ -130,6 +130,27 @@ def test_release_version_gate_runs_against_current_manifests():
     assert "Version manifests aligned:" in completed.stdout
 
 
+
+def test_frozen_sidecar_rejects_every_retired_ucampus_fabricated_operation():
+    script = (ROOT / "scripts/build-sidecar.ps1").read_text(encoding="utf-8")
+    operations = (
+        "ucampus.fabricated.capabilities",
+        "ucampus.fabricated.start",
+        "ucampus.fabricated.status",
+        "ucampus.fabricated.history",
+        "ucampus.fabricated.pause",
+        "ucampus.fabricated.resume",
+        "ucampus.fabricated.stop",
+    )
+    assert "$retiredUCampusOperations = @(" in script
+    assert "foreach ($operation in $retiredUCampusOperations)" in script
+    assert "$response = Invoke-JsonlProbe $request" in script
+    assert "$response.error -cne 'UNKNOWN_OPERATION'" in script
+    assert "course-v2:packaging-probe" in script
+    for operation in operations:
+        assert f"'{operation}'" in script
+
+
 def test_official_previous_release_is_verified_before_real_windows_upgrade():
     fetch = (ROOT / "scripts/fetch-previous-installer.ps1").read_text(encoding="utf-8")
     smoke = (ROOT / "scripts/test-windows-install.ps1").read_text(encoding="utf-8")
