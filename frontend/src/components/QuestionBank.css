@@ -21,10 +21,12 @@
 .sf-qb-overview strong.is-ok{color:var(--sf-ok)}
 .sf-qb-overview strong small{font-size:var(--sf-text-meta,12px);font-weight:400;color:var(--sf-ink-2)}
 .sf-qb-stat-copy>small{color:var(--sf-ink-3);font-size:11.5px;line-height:1.35;margin-top:2px}
-.sf-qb-main-card{padding:16px 18px;display:grid;gap:12px}
+.sf-qb-main-card{padding:18px 20px;display:grid;gap:14px}
 .sf-qb-main-card .sf-qb-hub-top{padding-bottom:14px;border-bottom:1px solid var(--sf-border)}
-.sf-qb-main-card .sf-qb-provider-list{border:0;border-radius:0;background:transparent;box-shadow:none}
-.sf-qb-main-card .sf-qb-provider{padding:14px 2px}
+.sf-qb-main-card .sf-qb-provider-list{display:grid;gap:12px;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.sf-qb-main-card .sf-qb-provider{padding:14px 16px;border:1px solid var(--sf-border);border-radius:13px;background:var(--sf-surface-2);transition:border-color 140ms var(--sf-ease)}
+.sf-qb-main-card .sf-qb-provider:last-child{border-bottom:1px solid var(--sf-border)}
+.sf-qb-main-card .sf-qb-provider:hover{border-color:var(--sf-border-strong)}
 .sf-qb-hub-note{margin:0;color:var(--sf-ink-2);font-size:12px;line-height:1.6}
 .sf-qb-error{margin:0;color:var(--sf-danger);font-size:12px}
 .sf-qb-job{display:grid;gap:6px;color:var(--sf-ink-2);font-size:12px}
@@ -53,8 +55,9 @@
 .sf-qb-detail-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sf-qb-detail-toolbar label{display:flex;align-items:center;gap:9px;color:var(--sf-ink-2);font-size:var(--sf-text-meta,12px)}
 .sf-qb-details :is(select,textarea),.sf-qb-inline select{box-sizing:border-box;min-width:0;
-  padding:8px 10px;border:1px solid var(--sf-border-strong);border-radius:var(--sf-control-radius);background:var(--sf-surface-control);
+  padding:8px 10px;border:1px solid var(--sf-border-strong);border-radius:var(--sf-control-radius);background-color:var(--sf-surface-control);
   color:var(--sf-ink);font:inherit}
+.sf-qb-details select,.sf-qb-inline select{padding-right:30px}
 .sf-qb-detail-toolbar select{min-width:142px}
 .sf-qb-token-rows{display:grid;gap:0;max-height:330px;overflow-y:auto;overscroll-behavior:contain;border:1px solid var(--sf-border);border-radius:var(--sf-radius-inset,10px);background:var(--sf-surface-1)}
 .sf-qb-token-rows:empty{display:none}
@@ -101,10 +104,10 @@
 .sf-qb-provider-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 6px;margin:2px 0 -4px}
 .sf-qb-provider-heading strong{font-size:12px;font-weight:600;color:var(--sf-ink-3);letter-spacing:.01em}
 .sf-qb-provider-heading span{font-size:12px}
-.sf-qb-provider-token-list{grid-column:1/-1;display:grid;gap:0;border-top:1px solid var(--sf-border);min-width:0}
+.sf-qb-provider-token-list{grid-column:1/-1;display:grid;gap:8px;margin-top:2px;border-top:0;min-width:0}
 .sf-qb-provider-token-list:empty{display:none}
-.sf-qb-inline-token-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 14px;padding:11px 2px;border-bottom:1px solid var(--sf-border)}
-.sf-qb-inline-token-row:last-child{border-bottom:0}
+.sf-qb-inline-token-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px 14px;padding:10px 12px;border:1px solid var(--sf-border);border-radius:10px;background:var(--sf-surface-1);box-shadow:0 1px 2px rgba(15,23,42,.03);transition:border-color 140ms var(--sf-ease)}
+.sf-qb-inline-token-row:hover{border-color:var(--sf-border-strong)}
 .sf-qb-inline-token-info{display:grid;gap:3px;min-width:0;flex:1 1 200px;overflow-wrap:anywhere}
 .sf-qb-inline-token-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .sf-qb-inline-token-title strong{font-size:13.5px;color:var(--sf-ink);font-weight:600}
@@ -117,7 +120,7 @@
 .sf-qb-inline-token-side{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:10px;flex:none;min-width:0}
 .sf-qb-inline-token-side>strong{font-size:13px;color:var(--sf-ink);font-weight:600;font-variant-numeric:tabular-nums;min-width:68px;text-align:right}
 .sf-qb-inline-token-side .sf-qb-token-actions button{min-height:28px;height:28px;padding:0 10px;font-size:12px}
-.sf-qb-empty-token{margin:0;padding:11px 0;color:var(--sf-ink-3);font-size:12px}
+.sf-qb-empty-token{margin:0;padding:10px 12px;border:1px dashed var(--sf-border);border-radius:10px;background:var(--sf-surface-1);color:var(--sf-ink-3);font-size:12px}
 .sf-qb-add-provider{display:grid;gap:6px;color:var(--sf-ink-2);font-size:12px;font-weight:600}
 .sf-qb-add-provider select{width:100%}
 

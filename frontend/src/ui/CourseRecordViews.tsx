@@ -1,5 +1,5 @@
 import {useId} from "react";
-import type {ReactNode} from "react";
+import type {MouseEvent,ReactNode} from "react";
 import {CourseWorkspaceSection} from "./CourseWorkspaceSection";
 import {CheckCircle2,ChevronDown,ChevronRight,Search,X} from "lucide-react";
 
@@ -154,7 +154,12 @@ export function CourseRecordRow({
   const titleAction=<button type="button" className="sf-chapter-detail-link"
     data-open-drawer aria-keyshortcuts="ArrowUp ArrowDown Enter"
     aria-label={titleLabel??title} title={titleLabel??title} onClick={onOpen}>{title}</button>;
-  return <Element className={rowClassName} data-record-row="true">
+  const handleRowClick=(event:MouseEvent<HTMLElement>)=>{
+    const target=event.target as HTMLElement|null;
+    if(target?.closest("button,a,input,select,summary,[role='button']"))return;
+    onOpen();
+  };
+  return <Element className={rowClassName} data-record-row="true" onClick={handleRowClick}>
     <div className="sf-zd-detail-item-head sf-record-row-main">
       {leading}
       <div className="sf-record-row-copy">

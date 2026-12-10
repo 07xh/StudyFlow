@@ -49,22 +49,27 @@
 .sf-shell select option{background-color:var(--sf-surface-opaque);color:var(--sf-ink)}
 @supports (appearance: base-select){
   .sf-shell select,.sf-shell select::picker(select){appearance:base-select}
-  .sf-shell select{display:inline-flex;align-items:center}
+  .sf-shell select{
+    display:inline-block;vertical-align:middle;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:normal;
+  }
   .sf-shell select::picker-icon{display:none}
   .sf-shell select::picker(select){
-    margin-top:5px;padding:4px;min-width:anchor-size(width);
+    margin-top:6px;padding:4px;min-width:max(anchor-size(width),160px);max-width:min(320px,calc(100vw - 24px));
     border:1px solid var(--sf-border-strong);border-radius:12px;
     background:var(--sf-pill-bg);color:var(--sf-ink);
-    box-shadow:var(--sf-shadow-popover);font-size:13px;line-height:1.4;
+    backdrop-filter:blur(18px) saturate(160%);-webkit-backdrop-filter:blur(18px) saturate(160%);
+    box-shadow:var(--sf-shadow-popover),var(--sf-specular);font-size:13px;line-height:1.4;
   }
   .sf-shell select option{
-    padding:7px 10px;border-radius:8px;gap:8px;
+    display:flex;align-items:center;gap:8px;
+    padding:7px 10px;border-radius:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
     background:transparent;color:var(--sf-ink);
     transition:background-color 120ms var(--sf-ease),color 120ms var(--sf-ease);
   }
   .sf-shell select option:hover,.sf-shell select option:focus{background:var(--sf-surface-hover)}
-  .sf-shell select option:checked{background:var(--sf-accent-soft);color:var(--sf-accent-text);font-weight:550}
-  .sf-shell select option::checkmark{color:var(--sf-accent-text);font-size:12px}
+  .sf-shell select option:checked{background:var(--sf-accent-soft);color:var(--sf-accent-text);font-weight:580}
+  .sf-shell select option::checkmark{color:var(--sf-accent-text);font-size:12px;margin-left:auto;order:2}
 }
 .sf-shell .eyebrow{
   display:block;color:var(--accent-text);font-size:9px;font-weight:750;
