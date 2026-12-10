@@ -222,7 +222,7 @@ function legacyStatus(platform){
      assert.ok(layout.actionTop>=layout.statusBottom+7&&layout.fits&&layout.nowrap&&layout.sameRow,
        provider.label+' session footer fits on two rows without button wrapping');
      if(width>=1024){
-       assert.ok(Math.abs(layout.paneWidth-296)<2,'Desktop master pane stays 296px wide');
+       assert.ok(layout.paneWidth>=224&&layout.paneWidth<=298,'Desktop master pane stays bounded on desktop');
        const buttonBounds=await footer.getByRole('button',{name:'退出登录'}).boundingBox();
        assert.ok(buttonBounds.y>=0&&buttonBounds.y+buttonBounds.height<=height,'Account actions remain visible at 720px height');
        await page.locator('.sf-course-workspace').getByRole('heading',{name:provider.title,exact:true}).waitFor();

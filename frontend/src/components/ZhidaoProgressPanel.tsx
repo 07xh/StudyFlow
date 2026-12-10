@@ -94,25 +94,27 @@ export function ZhidaoProgressPanel({courses,desktop,connected,onCoursesUpdated,
 
   if(detailMode){
     const statusText=view?.status==="verified"?"已核验":view?.status==="cached"?"历史缓存":"待核验";
-    return <section className="sf-zhidao-progress-panel is-compact" aria-label="知到服务器进度核验">
-      <details className="sf-zd-verify-fold" open={Boolean(visibleError)||undefined}>
-      <summary title={timestamp}>
-        <ShieldCheck size={14} aria-hidden="true"/>
-        <strong>服务器进度：{statusText}</strong>
-        {monitor&&<small>自动核验中</small>}
-      </summary>
-      <div className="sf-zd-compact-row">
-        <div className="sf-zd-compact-controls">
+    return <section className="sf-zhidao-progress-panel is-in-drawer" aria-label="知到服务器进度核验">
+      <h4 className="sf-course-setting-section-title">服务器进度核验</h4>
+      <div className="sf-course-setting-group">
+        <div className="sf-course-setting-row">
+          <div className="sf-course-setting-copy">
+            <strong>服务器进度：{statusText}</strong>
+            <small>{timestamp}</small>
+          </div>
           <button className="sf-btn-ghost sf-zd-compact-verify" type="button"
             disabled={!desktop||!connected||!selected||busy!==null}
             onClick={()=>void run("verify")}>
             <ShieldCheck size={14}/>{busy==="verify"?"核验中…":"核验当前课程"}
           </button>
-          <label className="sf-zd-compact-auto">
-            <Switch checked={monitor} disabled={!desktop||!connected||!selected||busy!==null}
-              onChange={checked=>onAutoVerifyChange(selected,checked)} aria-label="开启每两分钟知到单课只读核验"/>
-            <span>自动核验</span>
-          </label>
+        </div>
+        <div className="sf-course-setting-row">
+          <div className="sf-course-setting-copy">
+            <strong>自动核验</strong>
+            <small>每 2 分钟只读核验一次当前课程进度</small>
+          </div>
+          <Switch checked={monitor} disabled={!desktop||!connected||!selected||busy!==null}
+            onChange={checked=>onAutoVerifyChange(selected,checked)} aria-label="开启每两分钟知到单课只读核验"/>
         </div>
       </div>
       {autoVerifyEnabled&&autoVerifyCourseId!==selected&&<small className="sf-zd-compact-note" role="status">
@@ -122,7 +124,6 @@ export function ZhidaoProgressPanel({courses,desktop,connected,onCoursesUpdated,
         服务器进度暂未更新：{visibleError}；{view?.status==="verified"?"已保留上次有效核验记录。":"当前没有可确认的服务器记录。"}
       </p>}
       {message&&!visibleError&&<p className="sf-zd-compact-note" role="status">{message}</p>}
-      </details>
     </section>;
   }
 

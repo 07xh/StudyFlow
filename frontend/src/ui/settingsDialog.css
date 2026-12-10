@@ -25,9 +25,10 @@
 .sf-settings-modal-close{
   display:grid;place-items:center;flex:none;width:32px;height:32px;padding:0;
   border:0;border-radius:999px;color:var(--sf-ink-2);background:transparent;cursor:pointer;
-  transition:background-color 140ms var(--sf-ease),color 140ms var(--sf-ease);
+  transition:background-color 140ms var(--sf-ease),color 140ms var(--sf-ease),transform 120ms var(--sf-ease);
 }
 .sf-settings-modal-close:hover{color:var(--sf-ink);background:var(--sf-surface-hover)}
+.sf-settings-modal-close:active{transform:scale(.92)}
 .sf-settings-modal-close:focus-visible,.sf-settings-menu button:focus-visible{
   outline:2px solid var(--sf-accent);outline-offset:2px;
 }
@@ -55,9 +56,10 @@
   min-height:31px;padding:6px 12px;border:1px solid transparent;border-radius:8px;
   color:var(--sf-ink-2);background:transparent;font-size:12px;font-weight:550;
   cursor:pointer;white-space:nowrap;
-  transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease),color 140ms var(--sf-ease);
+  transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease),color 140ms var(--sf-ease),transform 110ms var(--sf-ease);
 }
 .sf-settings-menu button:hover:not(:disabled){color:var(--sf-ink);background:var(--sf-surface-hover)}
+.sf-settings-menu button:active:not(:disabled){transform:scale(.97)}
 .sf-settings-menu button[aria-pressed="true"]{
   border-color:var(--sf-border);color:var(--sf-ink);background:var(--sf-segment-pill);
   box-shadow:0 1px 3px rgba(15,23,42,.09),var(--sf-specular);
@@ -68,15 +70,15 @@
   overflow:hidden;border:1px solid var(--sf-border);border-radius:12px;
   background:var(--sf-surface-1);box-shadow:var(--sf-shadow-card);
 }
-:is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-fold-toggle{min-height:44px;padding:10px 14px;color:var(--sf-ink)}
+:is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-fold-toggle{min-height:44px;padding:10px 14px;color:var(--sf-ink);transition:background-color 140ms var(--sf-ease)}
 :is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-fold-toggle:hover{background:var(--sf-surface-2)}
 :is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-fold-toggle strong{color:var(--sf-ink);font-size:14px;font-weight:630}
 :is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-fold-body{gap:10px;padding:0 14px 14px}
 .sf-shell :is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-zd-progress-grid>label{min-height:0;padding:12px}
 .sf-shell :is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-zd-progress-value{min-height:0;background:var(--sf-accent-soft)}
 .sf-shell :is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-zd-progress-grid>label select{
-  padding:9px 11px;border:1px solid var(--sf-border-strong);border-radius:10px;
-  background:var(--sf-surface-control);color:var(--sf-ink);overflow:hidden;text-overflow:ellipsis;
+  padding:9px 30px 9px 11px;border:1px solid var(--sf-border-strong);border-radius:10px;
+  background-color:var(--sf-surface-control);color:var(--sf-ink);overflow:hidden;text-overflow:ellipsis;
 }
 .sf-shell :is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-zd-verification-progress{
   display:block;width:100%;height:6px;border:0;border-radius:99px;overflow:hidden;
@@ -89,7 +91,7 @@
 :is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-zd-progress-auto small{color:var(--sf-ink-2)}
 :is(.sf-settings-modal-body,.sf-platform-settings-content) .text-button{align-self:flex-start}
 :is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-platform-settings-view :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){
-  border-color:var(--sf-border-strong);border-radius:10px;background:var(--sf-surface-control);color:var(--sf-ink);
+  border-color:var(--sf-border-strong);border-radius:10px;background-color:var(--sf-surface-control);color:var(--sf-ink);
 }
 @media(max-width:650px){
   .app.sf-shell.sf-settings-overlay{padding:8px}
@@ -139,7 +141,9 @@
 .sf-course-settings-drawer .sf-settings-modal-navigation{padding:10px 20px;background:transparent;border:0}
 .sf-course-settings-drawer .sf-settings-modal-footer{padding:14px 20px;justify-content:space-between;gap:12px}
 .sf-course-settings-drawer .sf-settings-modal-footer .actions{gap:8px;justify-content:flex-end;margin-left:auto}
-.sf-course-settings-drawer .sf-settings-modal-footer button{min-height:32px;min-width:0;padding:5px 12px;border-radius:999px;font-size:13px;line-height:1.35}
+.sf-course-settings-drawer .sf-settings-modal-footer button{min-height:32px;min-width:0;padding:5px 12px;border-radius:999px;font-size:13px;line-height:1.35;transition:background-color 140ms var(--sf-ease),transform 120ms var(--sf-ease)}
+.sf-course-settings-drawer .sf-settings-modal-footer button:active:not(:disabled){transform:scale(.965)}
+.sf-course-settings-drawer input[type="range"]{accent-color:var(--sf-accent);cursor:pointer}
 .sf-course-settings-drawer .sf-settings-menu{padding:2.5px;gap:2px;border-radius:10px;width:fit-content}
 .sf-course-settings-drawer .sf-settings-menu button{min-height:28px;padding:4px 12px;border:0;border-radius:7.5px;font-size:13px;font-weight:500;flex:0 1 auto}
 .sf-course-settings-drawer .sf-settings-menu button[aria-pressed="true"]{font-weight:600}
@@ -208,8 +212,14 @@
 .sf-course-settings-drawer .sf-course-setting-control{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex:0 1 220px;max-width:100%;min-width:0}
 .sf-course-settings-drawer .sf-course-setting-control :is(input:not([type="checkbox"]),select){
   width:min(100%,220px);min-width:0;min-height:32px;height:32px;padding:5px 10px;
-  border:1px solid var(--sf-border-strong);border-radius:9px;background:var(--sf-surface-control);
+  border:1px solid var(--sf-border-strong);border-radius:9px;background-color:var(--sf-surface-control);
   color:var(--sf-ink);font-size:13px;line-height:1.25;box-sizing:border-box;
+}
+.sf-course-settings-drawer .sf-course-setting-control select{padding-right:30px}
+.sf-course-settings-drawer .sf-zhidao-progress-panel.is-in-drawer{margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+.sf-course-settings-drawer .sf-zhidao-progress-panel.is-in-drawer .sf-zd-compact-verify{
+  min-height:30px;padding:4px 12px;border-radius:999px;font-size:12.5px;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:5px;
 }
 .sf-course-settings-drawer .sf-course-setting-control input[type="number"]{
   width:96px;max-width:100%;text-align:right;font-variant-numeric:tabular-nums;

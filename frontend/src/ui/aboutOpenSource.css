@@ -29,9 +29,10 @@
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   min-height:30px;padding:5px 12px;font-size:12px;font-weight:550;color:var(--sf-ink-2);
   background:transparent;border:0;border-radius:7.5px;cursor:pointer;
-  transition:background-color 140ms var(--sf-ease),color 140ms var(--sf-ease);
+  transition:background-color 140ms var(--sf-ease),color 140ms var(--sf-ease),transform 110ms var(--sf-ease);
 }
 .sf-shell .sf-about-tabs button:hover{color:var(--sf-ink)}
+.sf-shell .sf-about-tabs button:active{transform:scale(.97)}
 .sf-shell .sf-about-tabs button.active{
   background:var(--sf-segment-pill,var(--sf-surface-1));color:var(--sf-ink);font-weight:620;
   box-shadow:0 1px 3px rgba(15,23,42,.12),var(--sf-specular);
@@ -73,7 +74,10 @@
 .sf-shell .sf-about-legal-list small{display:block;margin-top:2px;color:var(--sf-ink-3);font-size:12px;line-height:1.45;overflow-wrap:anywhere}
 .sf-shell .sf-about-destinations>:is(a,button)>svg:last-child,
 .sf-shell .sf-about-source-list>a>svg:last-child,
-.sf-shell .sf-about-legal-list>button>svg:last-child{flex:none;color:var(--sf-ink-3)}
+.sf-shell .sf-about-legal-list>button>svg:last-child{flex:none;color:var(--sf-ink-3);transition:transform 140ms var(--sf-ease),color 140ms var(--sf-ease)}
+.sf-shell .sf-about-destinations>:is(a,button):hover>svg:last-child,
+.sf-shell .sf-about-source-list>a:hover>svg:last-child,
+.sf-shell .sf-about-legal-list>button:hover:not(:disabled)>svg:last-child{transform:translateX(2px);color:var(--sf-ink-2)}
 .sf-shell .sf-about-disclaimer{margin:0 2px;color:var(--sf-ink-3);font-size:12px;line-height:1.55}
 .sf-shell .sf-about-section-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .sf-shell .sf-about-section-heading h3{margin:0}

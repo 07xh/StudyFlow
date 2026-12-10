@@ -31,10 +31,10 @@ function safeItems(detail:ZhidaoCourseDetail|null,courseId:string):Item[]{
       (item.chapter_name||"未分组章节"),completed:detail.course_type==="ai"?Boolean(item.fully_progressed):Boolean(item.server_completed)}];
   });
 }
-export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,courseType,onReady,onEvent,settingsOpen,onSettingsClose,hideTrigger=false}:{
+export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,courseType,onReady,onEvent,settingsOpen,onSettingsClose,hideTrigger=false,serverVerifySection}:{
   desktop:boolean;dark?:boolean;courseId:string;courseTitle?:string;courseType?:"ai"|"shared"|null;
   onReady?:(options:OriginalZhsOptions|null)=>void;onEvent?:TaskRecorder;
-  settingsOpen?:boolean;onSettingsClose?:()=>void;hideTrigger?:boolean;
+  settingsOpen?:boolean;onSettingsClose?:()=>void;hideTrigger?:boolean;serverVerifySection?:ReactNode;
 }){
   const idPrefix=useId().replace(/:/g,"");
   const fieldId=(name:string)=>idPrefix+"-"+name;
@@ -357,6 +357,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
               <summary>阈值与倍速说明</summary>
               <p className="sf-course-setting-note">本课程默认继承 ZHS 原版对不同课程类型的执行阈值。自定义百分比只控制本地执行目标，不代表平台已经确认完成；平台仍返回未完成时，界面不会标为完成。阈值随课程独立保存。“跳过已完成”由 ZHS 0.1.5 原版自动执行；共享课上游倍速含 ±0.15× 波动，学序会降低传入基准值以遵守上限。</p>
             </details>
+            {serverVerifySection}
           </>
 
           <details className="sf-course-setting-advanced">
@@ -499,7 +500,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
       当前课程参数已修改但尚未保存，请在设置中保存后启动。
     </p>}
     {selectedScopeUnavailable&&<div className="sf-task-context" role="status">
-      <span>上次选择的资源范围暂时无法在当前课程目录中核验；请从本课参数设置 → 课程范围与资源选择调整，或刷新课程目录。</span>
+      <span>上次选择的资源范围暂时无法在当前课程目录中核验；请从本课设置 → 课程范围与资源选择调整，或刷新课程目录。</span>
       {!hideTrigger&&<button className="secondary" type="button" disabled={busy}
         onClick={()=>{updateScope("all",[]);setInternalOpened(true);}}>改为整门课程</button>}
     </div>}

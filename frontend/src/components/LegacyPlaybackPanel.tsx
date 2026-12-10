@@ -4,7 +4,7 @@ import {ZhsQueuePanel} from "./ZhsQueuePanel";
 import {rememberTaskRecovery,discardTaskRecovery} from "../taskRecovery";
 import type {YuketangScope,YuketangSessionMarker} from "../bridge";
 import {ZhsTaskSettingsPanel} from "./ZhsTaskSettingsPanel";
-import {useCallback, useEffect, useId, useRef, useState} from "react";
+import {useCallback, useEffect, useId, useRef, useState, type ReactNode} from "react";
 import {createPortal} from "react-dom";
 import {Play, Square, RefreshCw, Activity} from "lucide-react";
 import type {ActivityEntry,TaskRecorder} from "../activity";
@@ -47,7 +47,7 @@ const labels: Record<LegacyTaskStatus["state"], string> = {
 };
 
 export function LegacyPlaybackPanel({
-  platform, courses, desktop, connected, dark=true, onEvent, onCourseVerified, yuketangOptions, settingsReady=true, courseId, detailMode=false, events=[], onOpenTasks, courseSettingsOpen, onCourseSettingsClose, headerActionSlot=null
+  platform, courses, desktop, connected, dark=true, onEvent, onCourseVerified, yuketangOptions, settingsReady=true, courseId, detailMode=false, events=[], onOpenTasks, courseSettingsOpen, onCourseSettingsClose, headerActionSlot=null, serverVerifySection
 }: {
   platform: "zhidao" | "yuketang"; courses: Course[]; desktop: boolean; connected: boolean; dark?:boolean;
   onEvent?:TaskRecorder;
@@ -61,6 +61,7 @@ export function LegacyPlaybackPanel({
   courseSettingsOpen?:boolean;
   onCourseSettingsClose?:()=>void;
   headerActionSlot?:HTMLElement|null;
+  serverVerifySection?:ReactNode;
 }) {
   const [status, setStatus] = useState<LegacyTaskStatus | null>(null);
   // Retain run ID after a failed status poll; never show cached telemetry as live.
@@ -387,6 +388,7 @@ export function LegacyPlaybackPanel({
       <ZhsTaskSettingsPanel desktop={desktop} dark={dark} courseId={selection}
         courseTitle={selectedCourse?.title} courseType={selectedCourse?.course_type}
         settingsOpen={courseSettingsOpen} onSettingsClose={onCourseSettingsClose} hideTrigger
+        serverVerifySection={serverVerifySection}
         onReady={setZhsOptions} onEvent={onEvent}/>
       {status?.run_id&&ownsStatus&&<RunParameters parameters={events.find(event=>
         event.runner==="zhs"&&event.runId===status.run_id&&event.parameters)?.parameters}/>}
@@ -651,6 +653,7 @@ export function LegacyPlaybackPanel({
     </div>}
     {platform === "zhidao"&&<ZhsTaskSettingsPanel desktop={desktop} dark={dark} courseId={selection} courseTitle={selectedCourse?.title} courseType={selectedCourse?.course_type}
       settingsOpen={courseSettingsOpen} onSettingsClose={onCourseSettingsClose} hideTrigger={detailMode}
+      serverVerifySection={serverVerifySection}
       onReady={setZhsOptions} onEvent={onEvent}/>}
     {platform === "zhidao"&&!detailMode&&<div className="sf-execution-context">
       <label htmlFor="legacy-zhidao-course">原版 ZHS 0.1.5 · 选择知到课程</label>

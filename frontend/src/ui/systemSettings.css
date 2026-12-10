@@ -2,8 +2,9 @@
 .sf-system-settings-page{width:100%;max-width:1080px;margin:0 auto;min-width:0}
 .sf-system-settings-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;align-items:start;min-width:0;max-width:1080px}
 .sf-system-settings-nav{display:grid;align-content:start;gap:4px;padding:10px;min-width:0}
-.sf-system-settings-nav .sf-settings-category{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:42px;padding:8px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--sf-ink-2);text-align:left;font-size:14px;cursor:pointer}
+.sf-system-settings-nav .sf-settings-category{display:flex;align-items:center;gap:10px;width:100%;min-width:0;min-height:42px;padding:8px 10px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--sf-ink-2);text-align:left;font-size:14px;cursor:pointer;transition:background-color 140ms var(--sf-ease),color 140ms var(--sf-ease),transform 110ms var(--sf-ease)}
 .sf-system-settings-nav .sf-settings-category:hover{background:var(--sf-surface-hover);color:var(--sf-ink)}
+.sf-system-settings-nav .sf-settings-category:active{transform:scale(.985)}
 .sf-system-settings-nav .sf-settings-category.is-active{background:var(--sf-accent-soft);color:var(--sf-accent-text);font-weight:620}
 .sf-system-settings-nav .sf-settings-category:focus-visible{outline:var(--sf-focus-width) solid var(--sf-accent);outline-offset:var(--sf-focus-offset)}
 .sf-system-settings-nav .sf-setting-icon{width:24px;height:24px;flex:none;border-radius:7px}

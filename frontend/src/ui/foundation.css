@@ -1008,7 +1008,7 @@
 .sf-shell .sf-sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .sf-shell .sf-notice-banner{position:static;width:auto;max-width:none;margin:0 0 12px;box-shadow:none}
 .sf-shell .sf-header-course-picker{display:grid;gap:6px;font-size:11px;color:var(--muted);min-width:0}
-.sf-shell .sf-header-course-picker select{width:100%;min-width:0;background:var(--panel);border:1px solid var(--line);border-radius:9px;color:var(--text);padding:7px 10px;font:inherit;font-size:13px}
+.sf-shell .sf-header-course-picker select{width:100%;min-width:0;background-color:var(--sf-surface-control);border:1px solid var(--sf-border-strong);border-radius:9px;color:var(--sf-ink);padding:7px 30px 7px 10px;font:inherit;font-size:13px}
 .sf-shell .sf-content-scope input{height:36px;border:1px solid var(--line);border-radius:9px;background:var(--panel);padding:7px 10px;color:var(--text);font:inherit}
 
 

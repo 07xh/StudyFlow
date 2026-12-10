@@ -716,15 +716,11 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <span className="sf-course-header-run-slot" ref={setHeaderRunSlot}/>
         </div>
       </div>
-      <div className={"sf-course-progress-evidence"+(course.platform==="zhidao"?" has-zhidao-verify":"")} aria-label="当前课程进度">
+      <div className="sf-course-progress-evidence" aria-label="当前课程进度">
         <DualTrackProgressBar confirmedPct={metric.percent} sentPct={sentPct} sentLabel="当前资源本机进度"
           metricLabel={metric.label} lastSyncAt={metric.verifiedAt??undefined}
           completedUnits={completedUnits} totalUnits={totalUnits} tone={progressTone}/>
         <p className="sf-course-progress-note">{metric.detail}</p>
-        {course.platform==="zhidao"&&<ZhidaoProgressPanel key={"server:"+course.course_id} courses={platforms.zhidao.courses} desktop={desktop} connected={platforms.zhidao.status==="connected"} onCoursesUpdated={updateCourses} courseId={course.course_id} courseTitle={course.title} detailMode
-          autoVerifyCourseId={autoVerify.courseId} autoVerifyEnabled={autoVerify.enabled} autoVerifyError={autoVerifyError}
-          onAutoVerifyChange={configureAutoVerify}
-          onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>}
       </div>
       {course.platform==="yuketang"&&<div className="sf-course-scope-note" role="note">
         <span>当前课堂范围可能包含其他课程。</span>
@@ -735,6 +731,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           {course.platform==="zhidao"?<>
             <LegacyPlaybackPanel platform="zhidao" key={"zhs:"+course.course_id} dark={dark} courses={platforms.zhidao.courses} courseId={course.course_id} detailMode
                 headerActionSlot={headerRunSlot}
+                serverVerifySection={course.platform==="zhidao"&&<ZhidaoProgressPanel key={"server:"+course.course_id} courses={platforms.zhidao.courses} desktop={desktop} connected={platforms.zhidao.status==="connected"} onCoursesUpdated={updateCourses} courseId={course.course_id} courseTitle={course.title} detailMode
+                  autoVerifyCourseId={autoVerify.courseId} autoVerifyEnabled={autoVerify.enabled} autoVerifyError={autoVerifyError}
+                  onAutoVerifyChange={configureAutoVerify}
+                  onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>}
                 courseSettingsOpen={zhsCourseSettingsOpen}
                 onCourseSettingsClose={()=>setZhsCourseSettingsOpen(false)}
                 onCourseVerified={updateVerifiedZhidaoCourse} desktop={desktop} connected={platforms.zhidao.status==="connected"} events={activity} onOpenTasks={()=>openEngineTab("tasks")}
