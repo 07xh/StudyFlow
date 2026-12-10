@@ -30,3 +30,16 @@ def test_unused_network_wrappers_stay_removed():
     assert not hasattr(FabricatedReceipt, "to_dict")
     assert callable(getattr(FabricatedTransport, "send_result"))
     assert callable(getattr(FabricatedTransport, "confirm"))
+
+
+def test_formal_bridge_rejects_all_fabricated_ucampus_operations():
+    for operation in (
+        "ucampus.fabricated.capabilities", "ucampus.fabricated.start",
+        "ucampus.fabricated.status", "ucampus.fabricated.history",
+        "ucampus.fabricated.pause", "ucampus.fabricated.resume",
+        "ucampus.fabricated.stop",
+    ):
+        result = dispatch({"id": "retired", "version": 1, "operation": operation,
+                           "course_id": "course-v2:123", "unit_id": "U1",
+                           "run_id": "0123456789abcdef0123456789abcdef"})
+        assert result == {"id": "retired", "ok": False, "error": "UNKNOWN_OPERATION"}
