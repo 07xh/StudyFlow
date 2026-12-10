@@ -1,4 +1,4 @@
-// Isolated Playwright fixture for real course-scoped parameter drawers.
+﻿// Isolated Playwright fixture for real course-scoped parameter drawers.
 // All course/task records below are synthetic test data, progress percentages stay null,
 // and the mock native bridge never contacts or mutates a real learning platform.
 const {chromium}=require('playwright');
@@ -242,11 +242,11 @@ function legacyStatus(platform){
      await courseButton.waitFor({state:'visible',timeout:10000});
      await courseButton.click();
      await page.locator('.sf-course-workspace').waitFor({state:'visible'});
-     const settingsButton=page.getByRole('button',{name:provider.key==='ucampus'?'本课监控':'本课参数',exact:true});
+     const settingsButton=page.getByRole('button',{name:provider.key==='ucampus'?'本课监控':'本课设置',exact:true});
      await settingsButton.click();
      const drawer=page.locator('.sf-course-settings-drawer');
      await drawer.waitFor({state:'visible',timeout:10000});
-     assert.equal(await drawer.getByRole('heading',{name:provider.key==='ucampus'?'本课监控':'本课参数设置'}).count(),1,
+     assert.equal(await drawer.getByRole('heading',{name:provider.key==='ucampus'?'本课监控':'本课设置'}).count(),1,
        provider.label+' opens its course-scoped 2.0.30 drawer');
      if(provider.key==='zhidao'){
        for(const label of ['1 路','2 路','3 路','跨章节并行','单章内并行'])

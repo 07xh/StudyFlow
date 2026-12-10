@@ -1,4 +1,4 @@
-const test=require("node:test");
+﻿const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
@@ -45,11 +45,11 @@ test("platform account and classroom scope stay in a connection dialog; course p
   assert.match(course,/sf-course-settings-action/);
   const courseToolbar=course.slice(course.indexOf('className="sf-course-detail-topline"'),course.indexOf('className="sf-course-playback-stage"'));
   assert.ok(courseToolbar.includes("sf-course-back")&&courseToolbar.includes("打开课程列表"));
-  assert.ok(courseToolbar.includes("sf-course-settings-action")&&courseToolbar.includes("本课参数"));
+  assert.ok(courseToolbar.includes("sf-course-settings-action")&&courseToolbar.includes("本课设置"));
   assert.doesNotMatch(courseToolbar,/sf-course-sync-action|同步课程列表/);
   assert.doesNotMatch(course,/sf-course-favorite-action/);
   assert.match(source("ui/PlatformCourseList.tsx"),/sf-platform-sync-action/);
-  assert.ok(courseToolbar.indexOf("打开课程列表")<courseToolbar.indexOf("本课参数"));
+  assert.ok(courseToolbar.indexOf("打开课程列表")<courseToolbar.indexOf("本课设置"));
   assert.doesNotMatch(course,/sf-course-platform-settings-action|>平台设置</);
   assert.match(app,/<YuketangTaskArea courses=\{platforms\.yuketang\.courses\} view="settings"/);
   assert.match(ykt,/view\?:\"player\"\|\"settings\"/);

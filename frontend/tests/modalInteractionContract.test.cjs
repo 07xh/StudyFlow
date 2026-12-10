@@ -1,4 +1,4 @@
-const test=require("node:test");
+﻿const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
@@ -60,7 +60,7 @@ test("course parameter drawers own edits without a global platform-settings navi
  assert.doesNotMatch(app,/settingsDraft|guardSettingsNavigation|discardSettingsOpen/);
  assert.match(app,/className="secondary sf-course-settings-action"/);
  assert.match(app,/<SettingsDialog open=\{yuketangCourseSettingsOpen\}/);
- assert.match(zhs,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课参数设置" drawer/);
+ assert.match(zhs,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课设置" drawer/);
  assert.match(xxt,/<SettingsDialog open=\{parametersOpen\} dark=\{dark\} drawer/);
  assert.match(ykt,/return <section className="sf-course-prototype-form sf-course-parameter-form sf-yuketang-settings-panel"/);
 });

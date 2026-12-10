@@ -1,4 +1,4 @@
-const test=require("node:test"),assert=require("node:assert/strict");
+﻿const test=require("node:test"),assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const src=p=>fs.readFileSync(path.join(__dirname,"..","src",p),"utf8");
 
@@ -14,7 +14,7 @@ test("settings actions stay in a dedicated footer, independent of scrollable con
 
 test("ZHS parameters retain original save handlers and show a single save button in the footer",()=>{
  const source=src("components/ZhsTaskSettingsPanel.tsx");
- assert.match(source,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课参数设置" drawer/);
+ assert.match(source,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课设置" drawer/);
  assert.match(source,/footer=\{<div className="actions">/);
  assert.equal((source.match(/<Save size=\{15\}\/>保存参数/g)||[]).length,1);
  assert.equal((source.match(/onClick=\{\(\)=>void load\(\)\}><RefreshCw size=\{15\}\/>重新读取/g)||[]).length,1);

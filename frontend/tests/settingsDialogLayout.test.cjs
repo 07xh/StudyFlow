@@ -1,4 +1,4 @@
-const test=require("node:test"),assert=require("node:assert/strict");
+﻿const test=require("node:test"),assert=require("node:assert/strict");
 const fs=require("node:fs"),path=require("node:path");
 const source=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 
@@ -17,7 +17,7 @@ test("course parameters use a right drawer and platform settings retain their wo
   const zhs=source("components/ZhsTaskSettingsPanel.tsx");
   const ykt=source("components/YuketangTaskArea.tsx");
   const legacy=source("components/LegacyPlaybackPanel.tsx");
-  assert.match(zhs,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课参数设置" drawer/);
+  assert.match(zhs,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课设置" drawer/);
   assert.match(source("components/XuexitongHeartbeatPanel.tsx"),/<SettingsDialog open=\{parametersOpen\} dark=\{dark\} drawer/);
   assert.match(source("ui/SettingsDialog.tsx"),/drawer\?" sf-course-settings-drawer":""/);
   assert.doesNotMatch(ykt,/<SettingsDialog|settingsOpen/);

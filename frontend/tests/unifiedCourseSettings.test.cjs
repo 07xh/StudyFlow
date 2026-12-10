@@ -1,4 +1,4 @@
-const test=require("node:test");
+﻿const test=require("node:test");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 const path=require("node:path");
@@ -29,9 +29,9 @@ test("selected course offers one parameter entry and hides duplicate ZHS entry",
   assert.match(runtime,/hideTrigger=\{detailMode\}/);
   assert.match(zhs,/!hideTrigger&&<button/);
   assert.doesNotMatch(course,/sf-course-platform-settings-action|>平台设置</);
-  assert.match(course,/course\.platform==="ucampus"\?"本课监控":"本课参数"/);
+  assert.match(course,/course\.platform==="ucampus"\?"本课监控":"本课设置"/);
   assert.match(course,/parametersOpen=\{zhsCourseSettingsOpen\}/);
-  assert.match(zhs,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课参数设置" drawer/);
+  assert.match(zhs,/<SettingsDialog open=\{opened\} dark=\{dark\} title="本课设置" drawer/);
 });
 
 test("Yuketang and ZHS parameter editors use the 2.0.30 setting rows instead of legacy LightC form markup",()=>{

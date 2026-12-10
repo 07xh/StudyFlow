@@ -117,7 +117,7 @@
 .sf-v2-shell .sf-window-close:hover{background:var(--sf-danger-soft);color:var(--sf-danger)}
 .sf-v2-shell .main{
   grid-column:2;grid-row:2;width:auto;max-width:none;min-width:0;min-height:0;height:100%;max-height:100%;
-  margin:0;padding:22px 28px 36px;overflow-y:auto;overscroll-behavior:contain;
+  margin:0;padding:18px 22px 28px;overflow-y:auto;overscroll-behavior:contain;
   border:0;border-radius:0;background:transparent!important;box-shadow:none;
   scrollbar-width:thin;scrollbar-color:var(--sf-border-strong) transparent;
 }

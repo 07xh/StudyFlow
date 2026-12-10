@@ -288,7 +288,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         <button type="button" className="sf-runtime-icon-action" title="刷新运行状态" aria-label="刷新运行状态" disabled={busy} onClick={()=>void refresh()}><RefreshCw size={14}/></button>
       </div>
     </div>
-    {onParametersClose?<SettingsDialog open={parametersOpen} dark={dark} drawer title="本课参数设置"
+    {onParametersClose?<SettingsDialog open={parametersOpen} dark={dark} drawer title="本课设置"
       kicker={"学习通 · "+course.title} onClose={onParametersClose}
       footer={<><span className="sf-course-settings-draft-note">当前修改用于下次启动</span><button type="button" className="primary" onClick={onParametersClose}>确定</button></>}>
       <section className="sf-course-parameter-form sf-course-prototype-form" aria-label="学习通本课参数">

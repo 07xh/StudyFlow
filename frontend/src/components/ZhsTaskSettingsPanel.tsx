@@ -234,7 +234,7 @@ export function ZhsTaskSettingsPanel({desktop,dark=true,courseId,courseTitle,cou
   },[items]);
 
   const hasInlineContent=!hideTrigger||(loadState==="ready"&&dirty)||selectedScopeUnavailable||loadState==="loading"||loadState==="failed";
-  const dialog=<SettingsDialog open={opened} dark={dark} title="本课参数设置" drawer
+  const dialog=<SettingsDialog open={opened} dark={dark} title="本课设置" drawer
       kicker={courseTitle?"知到 · "+courseTitle:"知到 · 当前课程"}
       onClose={closeSettings}
       footer={<div className="actions">
