@@ -32,11 +32,12 @@ import os
 import re
 import tempfile
 import threading
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from enum import Enum
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 CONTENT_ORIGIN = "https://ucontent.unipus.cn"
 SUBMIT_PATH = "/course/api/v3/newExploration/submit"
@@ -125,7 +126,7 @@ class FabricatedTarget:
     def from_progress_row(cls, course_id: str, unit_id: str,
                           row: Mapping[str, Any], *, open_id: str = "",
                           duration_seconds: float = DEFAULT_DURATION_SECONDS,
-                          title_prefix: str = "") -> "FabricatedTarget":
+                          title_prefix: str = "") -> FabricatedTarget:
         """Build from ``UCampusProgressReader.list_tasks()`` output.
 
         Legacy Socket.IO activity fields are derived from the real ids, not

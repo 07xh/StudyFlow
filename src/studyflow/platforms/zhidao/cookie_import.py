@@ -7,8 +7,8 @@ temporary credential input, or course API is needed for login.
 from __future__ import annotations
 
 import json
-from pathlib import Path
 import re
+from pathlib import Path
 from typing import Any
 
 from .login_environment import initialize_login
@@ -16,7 +16,7 @@ from .qr_login_core import save_cookies_atomic
 
 MAX_COOKIE_BYTES = 262_144
 _NAME = re.compile(r"^[!#$%&'*+.^_`|~0-9A-Za-z-]+$")
-_DOMAIN = re.compile(r"^(?:[a-z0-9-]+\.)*zhihuishu\.com$", re.I)
+_DOMAIN = re.compile(r"^(?:[a-z0-9-]+\.)*zhihuishu\.com$", re.IGNORECASE)
 
 
 def parse_cookie(content: Any, mode: Any) -> list[dict[str, str]]:
@@ -36,7 +36,7 @@ def parse_cookie(content: Any, mode: Any) -> list[dict[str, str]]:
     else:
         if "\r" in value or "\n" in value:
             raise invalid()
-        value = re.sub(r"^Cookie:\s*", "", value, flags=re.I)
+        value = re.sub(r"^Cookie:\s*", "", value, flags=re.IGNORECASE)
         rows = []
         for part in value.split(";"):
             name, sep, item = part.strip().partition("=")

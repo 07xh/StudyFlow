@@ -11,7 +11,7 @@ import base64
 import json
 import math
 import re
-from typing import Any, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
 import requests

@@ -57,9 +57,10 @@ import base64
 import json
 import os
 import time
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterable, Mapping
+from typing import Any
 
 try:  # desktop/test builds may run without the HTTP dependency
     import requests
@@ -93,9 +94,9 @@ __all__ = [
     "ZhsApiError",
     "ZhsMasteryClient",
     "answer_payload",
-    "decode_answer",
     "answer_shape",
     "answer_text",
+    "decode_answer",
     "exam_ref_payload",
     "format_answer",
     "load_session_cookies",

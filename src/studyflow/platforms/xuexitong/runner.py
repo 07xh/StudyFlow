@@ -19,10 +19,11 @@ from __future__ import annotations
 import random
 import threading
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable
+from typing import Any
 
 from .heartbeat import (
     HeartbeatResult,
@@ -110,7 +111,7 @@ class RunConfig:
         cls,
         settings: dict[str, Any] | None = None,
         **overrides: Any,
-    ) -> "RunConfig":
+    ) -> RunConfig:
         """把 UI 保存的 settings.py v1 契约映射到心跳运行器。
 
         playback_speed -> speed；concurrency -> max_workers；
@@ -521,9 +522,7 @@ class HeartbeatTaskRunner:
 
     def _consume_tick(self) -> bool:
         self._ticks += 1
-        if self.config.max_ticks and self._ticks >= self.config.max_ticks:
-            return False
-        return True
+        return not (self.config.max_ticks and self._ticks >= self.config.max_ticks)
 
     def _is_terminal(self) -> bool:
         return self._snapshot.state in (

@@ -22,9 +22,10 @@ import random
 import re
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Callable, Protocol
+from typing import Any, Protocol
 
 ENC_SALT = "d_yHJ!$pdA~5"
 LOG_URL_TEMPLATE = "https://mooc1.chaoxing.com/mooc-ans/multimedia/log/a/{cpi}/{dtoken}"
@@ -104,7 +105,7 @@ class VideoTarget:
         return f"{self.course_key}:{self.chapter_id}:{self.object_id}:{self.job_id}"
 
     @classmethod
-    def from_adapter_task(cls, task: Any, *, userid: str, fid: str = "1024") -> "VideoTarget":
+    def from_adapter_task(cls, task: Any, *, userid: str, fid: str = "1024") -> VideoTarget:
         """把开发分支 adapter.list_video_tasks() 的结果转换成本模块目标。"""
         return cls(
             course_key=getattr(task, "course_key", ""),

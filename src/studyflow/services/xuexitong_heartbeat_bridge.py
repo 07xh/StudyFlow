@@ -69,11 +69,12 @@ def dispatch(operation: str, request: dict[str, Any]) -> dict[str, Any] | None:
             return {"ok": False, "error": "XUEXITONG_RUN_ID_REQUIRED"}
     service = get_service()
     result = service.handle(operation, payload)
-    if operation == "xuexitong.heartbeat.stop" and request.get("graceful") is True:
-        # Rust requests graceful=True before reaping the persistent worker.
-        # A plain stop only signals cancellation; it does not ensure disk flush.
-        if not service.wait(8.0):
-            return {"ok": False, "error": "XUEXITONG_TASK_STOP_TIMEOUT"}
+    # Rust requests graceful=True before reaping the persistent worker.
+    # A plain stop only signals cancellation; it does not ensure disk flush.
+    if (operation == "xuexitong.heartbeat.stop"
+            and request.get("graceful") is True
+            and not service.wait(8.0)):
+        return {"ok": False, "error": "XUEXITONG_TASK_STOP_TIMEOUT"}
     return result
 
 

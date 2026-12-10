@@ -10,12 +10,13 @@ import json
 import os
 import threading
 import uuid
+from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
-from studyflow.services import yanxi_question_bank as yanxi
 from studyflow.services import dpapi_storage
+from studyflow.services import yanxi_question_bank as yanxi
 from studyflow.services import yanxi_token_diagnostics as yanxi_diagnostics
 
 ROOT = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".studyflow") / "StudyFlow" / "question-bank"

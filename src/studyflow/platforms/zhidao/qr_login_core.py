@@ -8,11 +8,11 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import re
 import sys
 import tempfile
 import time
+from pathlib import Path
 
 MONITOR_TOKEN = re.compile(r"^[0-9a-f]{32}$")
 STAGES = frozenset({
@@ -224,6 +224,7 @@ def main(argv: list[str] | None = None) -> int:
         observation = LoginObservation(args[0])
         observation.record("requesting")
         from loguru import logger
+
         from .login_environment import initialize_login
         # Never output an upstream exception that could contain QR tokens,
         # one-time passwords or cookies.

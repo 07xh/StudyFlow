@@ -9,8 +9,8 @@ import argparse
 import hashlib
 import importlib.metadata
 import importlib.util
-from pathlib import Path
 import shutil
+from pathlib import Path
 
 PATCH_ID = "studyflow-zhs-reliability-20261115-v1"
 MARKER = "STUDYFLOW_ZHS_RELIABILITY_PATCH = " + repr(PATCH_ID)

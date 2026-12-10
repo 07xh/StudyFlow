@@ -8,10 +8,10 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
 import re
 import tempfile
 import time
+from pathlib import Path
 
 # ZHS 0.1.5 formats differ: AI prints "playing [bar] 12.3%", while
 # shared courses print "playing VIDEO_ID [bar] 12.3%". The immutable vendor

@@ -15,6 +15,7 @@ import tempfile
 import threading
 import time
 import unittest
+import unittest.mock
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -727,7 +728,9 @@ class TestRunnerAuditFixes(unittest.TestCase):
     """审计整改：虚构完成包隔离、403 恢复、暂停计时、退出边界、队列取消。"""
 
     def test_settings_contract_is_the_default(self) -> None:
-        config = RunConfig.from_settings(None)
+        with tempfile.TemporaryDirectory() as tmp:
+            with unittest.mock.patch.dict(os.environ, {"LOCALAPPDATA": tmp}):
+                config = RunConfig.from_settings(None)
         self.assertEqual(config.speed, 1.0)
         self.assertEqual(config.max_workers, 2)
         self.assertTrue(config.randomize_interval)

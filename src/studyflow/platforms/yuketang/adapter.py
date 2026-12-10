@@ -6,7 +6,8 @@ from datetime import datetime, timezone
 
 from studyflow.core.models import Course, Platform
 from studyflow.core.platform_api import ConnectionInfo
-from .credentials import YuketangConfig, load, SessionStorageError
+
+from .credentials import SessionStorageError, YuketangConfig, load
 from .readonly import YuketangReadOnly
 
 

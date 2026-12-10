@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 from . import credentials
-from .course_progress import UCampusProgressReader, UCampusProgressError, _identifier
+from .course_progress import UCampusProgressError, UCampusProgressReader, _identifier
 
 _LOCK = threading.RLock()
 _MIN_INTERVAL_SECONDS = 60

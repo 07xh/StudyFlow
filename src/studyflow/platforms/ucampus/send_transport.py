@@ -11,10 +11,11 @@ a video heartbeat endpoint. That upstream code does not establish one.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
 import re
-from typing import Any, Callable, Mapping, Protocol
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from typing import Any, Protocol
 from urllib.parse import urlsplit
 
 import requests
@@ -125,7 +126,7 @@ class UCampusHTTPTransport:
             raise ValueError("UCAMPUS_INVALID_PULSE")
         try:
             activity = self._evidence.get(pulse.run_id, pulse.course_id, pulse.resource_id)
-        except Exception as exc:
+        except Exception:
             raise UCampusSendError("UCAMPUS_ACTIVITY_NOT_VERIFIED") from None
         if (activity is None or not isinstance(activity, PlaybackEvidence)
                 or not activity.actively_playing
@@ -141,7 +142,7 @@ class UCampusHTTPTransport:
             encoded = json.dumps(dict(payload), allow_nan=False, separators=(",", ":"))
             if len(encoded.encode("utf-8")) > 16_384:
                 raise ValueError
-        except (ValueError, TypeError, OverflowError) as exc:
+        except (ValueError, TypeError, OverflowError):
             raise UCampusSendError("UCAMPUS_INVALID_SEND_PAYLOAD") from None
         try:
             response = self._post(

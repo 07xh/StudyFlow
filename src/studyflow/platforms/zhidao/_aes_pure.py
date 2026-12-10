@@ -54,7 +54,7 @@ def _round_keys(key: bytes) -> list[bytes]:
             temp = [_SBOX[byte] for byte in temp]
             temp[0] ^= _RCON[index // 4 - 1]
         words.append([words[index - 4][position] ^ temp[position] for position in range(4)])
-    return [bytes(sum(words[round_index * 4:round_index * 4 + 4], [])) for round_index in range(11)]
+    return [bytes(b for word in words[round_index * 4:round_index * 4 + 4] for b in word) for round_index in range(11)]
 
 
 def _add_round_key(state: list[int], round_key: bytes) -> None:

@@ -105,9 +105,9 @@ def scoped_upstream_play(options: dict | None, is_ai: bool, on_resource=None, ta
 
         def list_resources(manager, course_id, class_id, knowledge_id):
             resources = original_list(manager, course_id, class_id, knowledge_id)
-            if target_resource is not None and knowledge_id == target_resource[0]:
-                if not any(r.resources_detail.resources_uid == target_resource[1] for r in resources):
-                    raise ScopeInvalid()
+            if (target_resource is not None and knowledge_id == target_resource[0]
+                    and not any(r.resources_detail.resources_uid == target_resource[1] for r in resources)):
+                raise ScopeInvalid()
             return resources
 
 
@@ -153,8 +153,8 @@ def scoped_upstream_play(options: dict | None, is_ai: bool, on_resource=None, ta
             if target_resource is not None and callable(original_list):
                 AiCourseManager.list_knowledge_resources = original_list
     else:
-        from zhs.zhidao.video import ZhidaoVideoPlayer
         from zhs.exceptions import CaptchaRequired, TimeLimitExceeded
+        from zhs.zhidao.video import ZhidaoVideoPlayer
 
         original_course = ZhidaoVideoPlayer.play_course
         original_video = ZhidaoVideoPlayer.play_video

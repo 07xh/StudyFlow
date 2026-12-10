@@ -8,45 +8,84 @@ from __future__ import annotations
 import atexit
 import json
 import sys
-from datetime import datetime, timezone
 from contextlib import redirect_stdout
+from datetime import datetime, timezone
 from typing import Any
 
-from studyflow.platforms.zhidao.adapter import ZhidaoAdapter
-from studyflow.platforms.zhidao.zhs_knowledge_detail import read_knowledge_detail as read_zhs_knowledge_detail
-from studyflow.platforms.zhidao.zhs_settings import read_settings as read_zhs_settings, save_settings as save_zhs_settings
 from studyflow.platforms.zhidao import qr_runtime
+from studyflow.platforms.zhidao.adapter import ZhidaoAdapter
 from studyflow.platforms.zhidao.cookie_import import import_cookie
 from studyflow.platforms.zhidao.legacy_runtime import (
-    refresh_progress as refresh_zhidao_progress, verify_course as verify_zhidao_course,
-    diagnose_server as diagnose_zhidao_server,
-    clear_session as clear_zhidao_session, clear_course_cache as clear_zhidao_course_cache,
-    read_document as read_zhidao_document,
-    read_course_detail as read_zhidao_course_detail,
-    consent_status as get_consent_status, accept_consent as accept_studyflow_consent,
+    accept_consent as accept_studyflow_consent,
 )
+from studyflow.platforms.zhidao.legacy_runtime import (
+    clear_course_cache as clear_zhidao_course_cache,
+)
+from studyflow.platforms.zhidao.legacy_runtime import (
+    clear_session as clear_zhidao_session,
+)
+from studyflow.platforms.zhidao.legacy_runtime import (
+    consent_status as get_consent_status,
+)
+from studyflow.platforms.zhidao.legacy_runtime import (
+    diagnose_server as diagnose_zhidao_server,
+)
+from studyflow.platforms.zhidao.legacy_runtime import (
+    read_course_detail as read_zhidao_course_detail,
+)
+from studyflow.platforms.zhidao.legacy_runtime import (
+    read_document as read_zhidao_document,
+)
+from studyflow.platforms.zhidao.legacy_runtime import (
+    refresh_progress as refresh_zhidao_progress,
+)
+from studyflow.platforms.zhidao.legacy_runtime import (
+    verify_course as verify_zhidao_course,
+)
+from studyflow.platforms.zhidao.zhs_knowledge_detail import (
+    read_knowledge_detail as read_zhs_knowledge_detail,
+)
+from studyflow.platforms.zhidao.zhs_settings import read_settings as read_zhs_settings
+from studyflow.platforms.zhidao.zhs_settings import save_settings as save_zhs_settings
 
 # Best-effort cleanup when the persistent JSONL process reaches normal EOF.
 atexit.register(qr_runtime.cancel)
-from studyflow.platforms.xuexitong.adapter import XuexitongAdapter
-from studyflow.platforms.xuexitong import credentials as xuexitong_credentials
-from studyflow.platforms.xuexitong import settings as xuexitong_settings
-from studyflow.services.xuexitong_heartbeat_bridge import dispatch as xuexitong_heartbeat_dispatch
-from studyflow.services.ucampus_socket_diagnostics import diagnose_legacy_socket
-from studyflow.services import ucampus_fabricated_bridge
-from studyflow.services.ucampus_fabricated_bridge import dispatch as ucampus_fabricated_dispatch
-from studyflow.services import xuexitong_heartbeat_bridge
-from studyflow.platforms.yuketang.adapter import YuketangAdapter
-from studyflow.platforms.ucampus.adapter import UCampusAdapter, UCampusCatalogError
-from studyflow.platforms.ucampus.course_progress import UCampusProgressReader, UCampusProgressError
 from studyflow.platforms.ucampus import credentials as ucampus_credentials
 from studyflow.platforms.ucampus import readonly_monitor as ucampus_monitor
-from studyflow.platforms.ucampus.sso_login import (authenticate as ucampus_authenticate,
-    enrich_school_from_account as ucampus_enrich_school, UCampusLoginError)
+from studyflow.platforms.ucampus.adapter import UCampusAdapter, UCampusCatalogError
+from studyflow.platforms.ucampus.course_progress import (
+    UCampusProgressError,
+    UCampusProgressReader,
+)
+from studyflow.platforms.ucampus.sso_login import UCampusLoginError
+from studyflow.platforms.ucampus.sso_login import authenticate as ucampus_authenticate
+from studyflow.platforms.ucampus.sso_login import (
+    enrich_school_from_account as ucampus_enrich_school,
+)
+from studyflow.platforms.xuexitong import credentials as xuexitong_credentials
+from studyflow.platforms.xuexitong import settings as xuexitong_settings
+from studyflow.platforms.xuexitong.adapter import XuexitongAdapter
 from studyflow.platforms.yuketang import credentials
+from studyflow.platforms.yuketang.adapter import YuketangAdapter
+from studyflow.platforms.yuketang.legacy_config import (
+    read_settings as get_original_ykt_settings,
+)
+from studyflow.platforms.yuketang.legacy_config import (
+    save_settings as save_original_ykt_settings,
+)
+from studyflow.services import (
+    ucampus_fabricated_bridge,
+    update_manager,
+    xuexitong_heartbeat_bridge,
+)
+from studyflow.services.ucampus_fabricated_bridge import (
+    dispatch as ucampus_fabricated_dispatch,
+)
+from studyflow.services.ucampus_socket_diagnostics import diagnose_legacy_socket
+from studyflow.services.xuexitong_heartbeat_bridge import (
+    dispatch as xuexitong_heartbeat_dispatch,
+)
 from studyflow.services.yuketang_progress import RUN_ID, read_session_progress
-from studyflow.services import update_manager
-from studyflow.platforms.yuketang.legacy_config import read_settings as get_original_ykt_settings, save_settings as save_original_ykt_settings
 
 MAX_LINE = 600000
 ADAPTERS = {"zhidao": ZhidaoAdapter(), "yuketang": YuketangAdapter(),

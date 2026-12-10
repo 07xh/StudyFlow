@@ -7,8 +7,8 @@ A per-launch log directory ensures stale progress from earlier tasks is excluded
 from __future__ import annotations
 
 import os
-from pathlib import Path
 import re
+from pathlib import Path
 
 RUN_ID = re.compile(r"^[0-9]{1,15}-[0-9]{1,20}$")
 MAX_LOG_BYTES = 512 * 1024

@@ -145,8 +145,8 @@ def read_knowledge_detail(course_key: str, knowledge_id: int) -> dict:
     if course["course_type"] != "ai":
         raise ValueError("INVALID_KNOWLEDGE_ID")
     cid, class_id = int(course["course_id"]), int(course["class_id"])
-    from zhs.cli.bootstrap import load_config_and_session
     from zhs.ai.course import AiCourseManager
+    from zhs.cli.bootstrap import load_config_and_session
 
     loaded = load_config_and_session(debug=False, console_log=False, proxy=None)
     if loaded is None:
@@ -279,8 +279,8 @@ def enter_knowledge_once(course_key: str, knowledge_id: int) -> dict:
     if course["course_type"] != "ai":
         raise ValueError("INVALID_KNOWLEDGE_ID")
     cid, class_id = int(course["course_id"]), int(course["class_id"])
-    from zhs.cli.bootstrap import load_config_and_session
     from zhs.ai.course import AiCourseManager
+    from zhs.cli.bootstrap import load_config_and_session
 
     loaded = load_config_and_session(debug=False, console_log=False, proxy=None)
     if loaded is None:

@@ -56,7 +56,7 @@ class TaskSnapshot:
         return data
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "TaskSnapshot":
+    def from_dict(cls, data: dict[str, Any]) -> TaskSnapshot:
         if data.get("version") not in (STATE_VERSION, LEGACY_STATE_VERSION):
             raise ValueError("UNSUPPORTED_XUEXITONG_STATE_VERSION")
         return cls(**{key: data[key] for key in _SNAPSHOT_FIELDS if key in data})

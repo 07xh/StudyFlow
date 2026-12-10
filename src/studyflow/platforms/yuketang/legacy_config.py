@@ -9,10 +9,9 @@ from __future__ import annotations
 import importlib.util
 import math
 import os
-from pathlib import Path
 import sys
+from pathlib import Path
 from typing import Any
-
 
 DEFAULTS = {
     "VIDEO_SPEED": "1.5",

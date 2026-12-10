@@ -11,7 +11,8 @@ from __future__ import annotations
 import math
 import threading
 import uuid
-from typing import Any, Callable
+from collections.abc import Callable
+from typing import Any
 
 from . import fabricated_heartbeat as fh
 from .fabricated_transport import FabricatedTransport

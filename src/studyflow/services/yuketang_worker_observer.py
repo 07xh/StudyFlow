@@ -8,9 +8,9 @@ HTTP requests, heartbeat generator, timings, and original main.py are unchanged.
 from __future__ import annotations
 
 import builtins
-from contextlib import contextmanager
 import re
 import sys
+from contextlib import contextmanager
 
 _FLOAT = r"([0-9]+(?:\.[0-9]+)?)"
 _LOCAL = re.compile(

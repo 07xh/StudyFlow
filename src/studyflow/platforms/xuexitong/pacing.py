@@ -14,8 +14,9 @@ from __future__ import annotations
 
 import math
 import random
+from collections.abc import Callable
 from dataclasses import dataclass, replace
-from typing import Any, Callable, Protocol
+from typing import Any, Protocol
 from urllib.parse import quote
 
 from .heartbeat import STATUS_URL_TEMPLATE, VIDEO_HEADERS, VideoTarget

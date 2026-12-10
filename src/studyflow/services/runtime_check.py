@@ -9,7 +9,6 @@ import concurrent.futures.thread  # noqa: F401
 import copy  # noqa: F401
 import json  # noqa: F401
 import os
-from pathlib import Path
 import random  # noqa: F401
 import runpy
 import struct  # noqa: F401
@@ -17,14 +16,15 @@ import sys
 import tempfile
 import threading  # noqa: F401
 from datetime import datetime  # noqa: F401
+from pathlib import Path
 
 import requests  # noqa: F401
 from dotenv import load_dotenv  # noqa: F401
 
 
 def check_yuketang() -> int:
-    from studyflow.services.legacy_playback import _legacy_source
     from studyflow.platforms.yuketang.legacy_config import _launcher
+    from studyflow.services.legacy_playback import _legacy_source
     stdout, stderr, cwd = sys.stdout, sys.stderr, Path.cwd()
     environment = dict(os.environ)
     try:
@@ -61,8 +61,11 @@ def check_ucampus_socket() -> int:
     """
     try:
         import websocket
+
         from studyflow.platforms.ucampus.socketio_client import (
-            SocketSession, UCampusLegacySocket, _default_connect,
+            SocketSession,
+            UCampusLegacySocket,
+            _default_connect,
         )
         from studyflow.services.ucampus_socket_diagnostics import diagnose_legacy_socket
         if not (

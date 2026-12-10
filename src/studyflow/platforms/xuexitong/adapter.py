@@ -15,9 +15,15 @@ from bs4 import BeautifulSoup
 
 from studyflow.core.models import Course, Platform
 from studyflow.core.platform_api import ConnectionInfo
+
 from . import credentials
-from .taskparse import (CATALOG_KINDS, extract_marg_payload, iter_attachments,
-                        iter_media_cards, normalize_card_fields)
+from .taskparse import (
+    CATALOG_KINDS,
+    extract_marg_payload,
+    iter_attachments,
+    iter_media_cards,
+    normalize_card_fields,
+)
 
 COURSES_URL = "https://mooc2-ans.chaoxing.com/mooc2-ans/visit/courselistdata"
 CHAPTERS_URL = "https://mooc2-ans.chaoxing.com/mooc2-ans/mycourse/studentcourse"

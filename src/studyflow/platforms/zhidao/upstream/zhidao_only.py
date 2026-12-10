@@ -7,28 +7,35 @@ question submission, or exam APIs. Official web player handles normal study reco
 """
 from __future__ import annotations
 
-import json
-import socket
-import hmac
 import hashlib
+import hmac
+import json
 import math
+import os
+import socket
+import sys
 import tempfile
 import time
 from contextlib import contextmanager
-import os
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from zhs.ai.course import AiCourseManager
 from zhs.cli.bootstrap import load_config_and_session
 from zhs.zhidao.course import ZhidaoCourseManager
 from zhs.zhidao.models import extract_course_id
-from zhs.ai.course import AiCourseManager
+
+from .zhidao_courses import (
+    identity,
+    merge_source_lists,
+    official_learning_url,
+    progress_key,
+    source_type,
+)
 
 # Keep the original adapter exports for existing tests and CLI callers.
 from .zhidao_diagnostics import ResponseShapeError, diagnose, diagnostic, emit_failure
-from .zhidao_courses import official_learning_url, source_type, identity, progress_key, merge_source_lists
 
 DATA = Path.home() / ".zhs"
 COURSES = "zhidao-courses.json"
@@ -223,7 +230,7 @@ def doctor_session() -> int:
         print("[SESSION_OK] 服务端登录校验通过。")
         return 0
     except Exception as exc:
-        code, advice = diagnose(exc)
+        _, advice = diagnose(exc)
         print(f"[SESSION_CHECK_ERROR] 登录状态检测未完成：{advice}")
         return 5
     finally:
@@ -649,12 +656,12 @@ def main(mode: str) -> int:
             key = identity(row)
             try:
                 if source_type(row) == "ai":
-                    detail = read_with_retry(lambda: ai_progress(ai_mgr, row))
+                    detail = read_with_retry(lambda r=row: ai_progress(ai_mgr, r))
                 else:
                     raw = lookups.get(key)
                     if raw is None:
                         raise ValueError("本次未成功获取共享课内部标识")
-                    detail = read_with_retry(lambda: shared_progress(shared_mgr, raw, row))
+                    detail = read_with_retry(lambda raw_item=raw, r=row: shared_progress(shared_mgr, raw_item, r))
                 progress_rows.append(detail)
             except Exception as exc:
                 failed_courses.append(row["name"])

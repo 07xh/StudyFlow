@@ -1,21 +1,21 @@
 """Course-local process scheduling; the bundled ZHS player owns all reporting."""
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
 import math
 import os
-from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import threading
 import time
 import uuid
+from dataclasses import dataclass
+from pathlib import Path
 
-from studyflow.services.zhs_resource_monitor import safe_resource_title
 from studyflow.platforms.zhidao.zhs_scope import ScopeInvalid
+from studyflow.services.zhs_resource_monitor import safe_resource_title
 
 
 @dataclass(frozen=True)
@@ -102,8 +102,11 @@ def discover_targets(course: dict, options: dict) -> tuple[list[QueueTarget], bo
             # finishedResourceCount. It is read-only, and 0/0 is NOT a fake
             # completion or a progress heartbeat.
             from studyflow.platforms.zhidao.zhs_knowledge_detail import (
-                official_catalog_entry, _counts, read_course_catalogs,
-                mobile_study_progress, effective_knowledge_progress,
+                _counts,
+                effective_knowledge_progress,
+                mobile_study_progress,
+                official_catalog_entry,
+                read_course_catalogs,
             )
             # Resource counts and mobile studyProgress are distinct server
             # signals. Read each without sending a completion request.
@@ -499,9 +502,10 @@ def supervise(targets: list[QueueTarget], concurrency: int, token: str, director
 
 
 def run_queue(course_key: str, token: str, options: dict) -> int:
-    from studyflow.services.legacy_playback import _current_course_row
     from dataclasses import asdict
+
     from studyflow.platforms.zhidao.zhs_scope import ScopeInvalid
+    from studyflow.services.legacy_playback import _current_course_row
     started = time.monotonic()
     root = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData/Local") / "StudyFlow"
     try:
@@ -550,8 +554,9 @@ def verify_server_advancement(course_key: str, target: QueueTarget) -> int:
     A transport success or local exit code does not prove a persisted study record.
     The original ZHS reporting algorithm and request format remain untouched.
     """
-    from studyflow.services.legacy_playback import _current_course_row
     from zhs.cli.bootstrap import load_config_and_session
+
+    from studyflow.services.legacy_playback import _current_course_row
 
     session = None
     try:
@@ -614,7 +619,11 @@ def verify_server_advancement(course_key: str, target: QueueTarget) -> int:
 
 def video_worker(args: list[str]) -> int:
     from studyflow.platforms.zhidao.zhs_settings import validate_run_settings
-    from studyflow.services.legacy_playback import run_zhidao_original, MONITOR_TOKEN, COURSE_KEY
+    from studyflow.services.legacy_playback import (
+        COURSE_KEY,
+        MONITOR_TOKEN,
+        run_zhidao_original,
+    )
     if len(args) != 4 or not COURSE_KEY.fullmatch(args[0]) or not MONITOR_TOKEN.fullmatch(args[1]):
         return 2
     try:

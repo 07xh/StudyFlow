@@ -1,16 +1,16 @@
 """Bounded update operations for UI; server assets decide URL and checksum."""
 from __future__ import annotations
 
-import json
 import hashlib
 import hmac
+import json
 import os
-from pathlib import Path
 import re
 import tempfile
+from pathlib import Path
 from urllib.parse import urlparse
 
-from . import updater, update_sources
+from . import update_sources, updater
 
 # RC-only release line: new installations follow beta; persisted user preferences win.
 DEFAULTS = {"channel": "beta", "mode": "download", "source": "auto", "fallback": True}
@@ -209,11 +209,17 @@ def download(current: str, version: str) -> dict:
     for source in order:
         last_report = [0.0]
 
-        def report(downloaded_bytes: int, total_bytes: int | None, phase: str, _source: str = source) -> None:
+        def report(
+            downloaded_bytes: int,
+            total_bytes: int | None,
+            phase: str,
+            _source: str = source,
+            _last_report: list[float] = last_report,
+        ) -> None:
             import time
             now = time.monotonic()
-            if phase != "downloading" or now - last_report[0] >= 0.2 or (total_bytes and downloaded_bytes >= total_bytes):
-                last_report[0] = now
+            if phase != "downloading" or now - _last_report[0] >= 0.2 or (total_bytes and downloaded_bytes >= total_bytes):
+                _last_report[0] = now
                 _write_progress(phase, version, _source, downloaded_bytes, total_bytes)
 
         try:

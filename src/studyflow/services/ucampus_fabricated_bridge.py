@@ -14,10 +14,13 @@ from typing import Any
 from studyflow.platforms.ucampus import credentials as ucampus_credentials
 from studyflow.platforms.ucampus import fabricated_heartbeat as fh
 from studyflow.platforms.ucampus.course_progress import (
-    UCampusProgressError, UCampusProgressReader, _jwt_open_id,
+    UCampusProgressError,
+    UCampusProgressReader,
+    _jwt_open_id,
 )
 from studyflow.platforms.ucampus.fabricated_runner import (
-    FabricatedRunError, FabricatedRunner,
+    FabricatedRunError,
+    FabricatedRunner,
 )
 from studyflow.platforms.ucampus.fabricated_transport import FabricatedTransport
 

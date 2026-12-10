@@ -11,27 +11,34 @@ import hashlib
 import hmac
 import json
 import os
-from pathlib import Path
 import re
 import runpy
 import subprocess
 import sys
 import tempfile
-from contextlib import contextmanager, ExitStack
 import threading
 import time
+from contextlib import ExitStack, contextmanager
+from pathlib import Path
 
+from studyflow.platforms.yuketang.credentials import load as load_yuketang
+from studyflow.platforms.yuketang.legacy_config import (
+    default_config_home,
+    prepare_environment,
+)
 from studyflow.platforms.zhidao.courses import progress_key
 from studyflow.platforms.zhidao.legacy_runtime import installation_root
+from studyflow.platforms.zhidao.zhs_scope import (
+    ScopeFailed,
+    ScopeInvalid,
+    ScopeLimitReached,
+    ScopeUnconfirmed,
+    scoped_upstream_play,
+)
 from studyflow.platforms.zhidao.zhs_settings import (
     validate_run_settings as validate_zhs_settings,
 )
 from studyflow.services.zhs_resource_monitor import create_resource_monitor
-from studyflow.platforms.zhidao.zhs_scope import (
-    scoped_upstream_play, ScopeLimitReached, ScopeFailed, ScopeUnconfirmed, ScopeInvalid,
-)
-from studyflow.platforms.yuketang.credentials import load as load_yuketang
-from studyflow.platforms.yuketang.legacy_config import default_config_home, prepare_environment
 
 COURSE_KEY = re.compile(r"^[a-f0-9]{64}$")
 ID = re.compile(r"^[0-9]{1,20}$")
@@ -80,7 +87,9 @@ def run_yuketang_original() -> int:
     # Upstream main.py configures its own task settings and app logger.
     # Do not import it in the GUI/JSONL process: it redirects stdout/stderr.
     try:
-        from studyflow.services.yuketang_worker_observer import attribute_worker_progress
+        from studyflow.services.yuketang_worker_observer import (
+            attribute_worker_progress,
+        )
         # Only annotate output from the original Worker's actual call stack.
         # This never modifies legacy/yuketang/main.py or network payloads.
         with attribute_worker_progress():
@@ -321,7 +330,7 @@ def _observe_zhs_cli_stages(completion_threshold: int | None = None, is_ai: bool
                                 markers["failure"] = "ZHS_COOKIE_RESTORE_FAILED"
                             return outcome
                         restored["try_restore_cookies"] = restore_cookies
-                        setattr(bootstrap, "try_restore_cookies", observed_restore)
+                        bootstrap.try_restore_cookies = observed_restore
                     verify_session = getattr(bootstrap, "verify_session", None)
                     if callable(verify_session):
                         def observed_verify(*a, **kw):
@@ -333,7 +342,7 @@ def _observe_zhs_cli_stages(completion_threshold: int | None = None, is_ai: bool
                                 markers["failure"] = "ZHS_SESSION_UNAVAILABLE"
                             return outcome
                         restored["verify_session"] = verify_session
-                        setattr(bootstrap, "verify_session", observed_verify)
+                        bootstrap.verify_session = observed_verify
                 try:
                     result = original_load(*args, **kwargs)
                     # Per-course local execution target only. The platform's
@@ -354,7 +363,7 @@ def _observe_zhs_cli_stages(completion_threshold: int | None = None, is_ai: bool
                     markers["failure"] = "ZHS_SESSION_PREFLIGHT_FAILED"
                 return result
             originals["_load_config_and_session"] = original_load
-            setattr(upstream, "_load_config_and_session", checked_load)
+            upstream._load_config_and_session = checked_load
         original_url = getattr(upstream, "_dispatch_play_url", None)
         if callable(original_url):
             def checked_url(*args, **kwargs):
@@ -364,7 +373,7 @@ def _observe_zhs_cli_stages(completion_threshold: int | None = None, is_ai: bool
                     markers["failure"] = "ZHS_COURSE_URL_FAILED"
                     raise
             originals["_dispatch_play_url"] = original_url
-            setattr(upstream, "_dispatch_play_url", checked_url)
+            upstream._dispatch_play_url = checked_url
     try:
         yield markers
     finally:

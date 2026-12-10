@@ -5,8 +5,9 @@ No video progress submission or synthetic watching is exposed.
 """
 from __future__ import annotations
 
-from typing import Any
 import math
+from typing import Any
+
 import requests
 
 BASE_URL = "https://changjiang.yuketang.cn"

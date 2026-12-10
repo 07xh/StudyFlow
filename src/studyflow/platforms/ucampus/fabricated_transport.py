@@ -21,8 +21,9 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any, Callable, Mapping, Protocol
+from typing import Any, Protocol
 from urllib.parse import quote
 
 from . import fabricated_heartbeat as fh
@@ -61,7 +62,8 @@ def session_headers(credentials_loader: Callable[[], Any] | None = None) -> tupl
 
     Returns ``(headers, open_id)``. ``Content-Type`` is added for the POST.
     """
-    from . import course_progress, credentials as credentials_module
+    from . import course_progress
+    from . import credentials as credentials_module
 
     loader = credentials_loader or credentials_module.load
     config = loader()

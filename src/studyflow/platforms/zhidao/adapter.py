@@ -1,6 +1,7 @@
 """Zhidao adapter preserving the original installed runtime."""
 from studyflow.core.models import Course, Platform
 from studyflow.core.platform_api import ConnectionInfo
+
 from .legacy_runtime import probe_login, read_courses
 
 

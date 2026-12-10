@@ -12,7 +12,6 @@ from typing import Any
 
 from studyflow.services import question_bank
 
-
 LABELS = {1: "单选", 2: "多选", 3: "填空", 14: "判断"}
 
 
@@ -59,7 +58,7 @@ def convert(question: dict[str, Any], answer: Any) -> tuple[Any, str, list[str]]
         return None
     kind = question.get("question_type")
     text = answer.strip()
-    text = re.sub(r"^(?:参考)?答案\s*[:：]\s*", "", text, flags=re.I).strip()
+    text = re.sub(r"^(?:参考)?答案\s*[:：]\s*", "", text, flags=re.IGNORECASE).strip()
     if not text:
         return None
     if kind == 3:

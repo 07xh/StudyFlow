@@ -69,7 +69,7 @@ def merge_source_lists(fresh: dict[str, list[dict[str, Any]]], old: list[dict[st
     results: list[dict[str, Any]] = []
     for typ in ("shared", "ai"):
         previous = [c for c in old if isinstance(c, dict) and c.get("courseType") == typ]
-        if typ in fresh and fresh[typ]:
+        if fresh.get(typ):
             results.extend(fresh[typ])
         elif typ in fresh and not previous:
             continue  # confirmed valid empty list for this previously empty source

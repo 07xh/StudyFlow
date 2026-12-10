@@ -4,11 +4,10 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
-import tempfile
-from urllib.request import Request, urlopen
+from pathlib import Path
 from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
 
 OWNER = "07xh"
 REPO = "StudyFlow"

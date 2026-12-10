@@ -261,7 +261,7 @@ def read_mastery_stat(session, course_id: int, knowledge_id: int) -> dict[str, A
         "band": band,
         "threshold": HOMEWORK_THRESHOLD_DEFAULT,
         "reached_threshold": score > HOMEWORK_THRESHOLD_DEFAULT,
-        "raw_keys": sorted(str(key) for key in data.keys())[:20],
+        "raw_keys": sorted(str(key) for key in data)[:20],
         "verified_at": _iso_now(),
         "source": "mastery-statistics/get-knowledge-mastery-stat",
     }

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import socket
 
+
 class ResponseShapeError(ValueError):
     """An API response changed shape; no raw response or token should reach UI logs."""
 

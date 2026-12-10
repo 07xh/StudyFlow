@@ -10,9 +10,10 @@ No production learning event is automatically registered or sent by this code.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import json
-from typing import Any, Callable, Protocol
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any, Protocol
 from urllib.parse import urlencode, urlsplit
 
 _ENDPOINT = "wss://ucontent.unipus.cn/unipusio/"
@@ -95,7 +96,7 @@ class UCampusLegacySocket:
             if frame == "1":
                 self.close()
                 raise SocketProtocolError("UCAMPUS_SOCKET_REMOTE_CLOSED")
-            if frame.startswith("44" + _NAMESPACE) or frame.startswith("41" + _NAMESPACE):
+            if frame.startswith(("44" + _NAMESPACE, "41" + _NAMESPACE)):
                 self.close()
                 raise SocketProtocolError("UCAMPUS_SOCKET_NAMESPACE_REJECTED")
             return frame
@@ -180,7 +181,7 @@ class UCampusLegacySocket:
             except Exception:
                 pass
 
-    def __enter__(self) -> "UCampusLegacySocket":
+    def __enter__(self) -> UCampusLegacySocket:
         self.connect()
         return self
 

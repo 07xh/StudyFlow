@@ -8,12 +8,11 @@ captcha/rate limits or infer authentication from locally generated data.
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 
 import requests
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 from cryptography.hazmat.primitives.padding import PKCS7
-
-from dataclasses import replace
 
 from .credentials import UCampusConfig
 

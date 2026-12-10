@@ -8,14 +8,15 @@ from __future__ import annotations
 import base64
 import json
 import os
-from pathlib import Path
 import secrets
 import subprocess
 import sys
 import threading
 import time
+from pathlib import Path
 
 from .qr_login_core import STAGES
+
 
 def installation_root() -> Path:
     """Private StudyFlow QR directory, never the old Zhidao install tree."""

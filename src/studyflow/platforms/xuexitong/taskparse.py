@@ -16,7 +16,8 @@ from __future__ import annotations
 
 import json
 import re
-from typing import Any, Iterator
+from collections.abc import Iterator
+from typing import Any
 
 _MARG_ASSIGNMENT = re.compile(r"\bmArg\s*=\s*")
 _VIDEO_KINDS = frozenset({"video", "audio"})

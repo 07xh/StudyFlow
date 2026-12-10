@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import re
 import sys
-from typing import Sequence
+from collections.abc import Sequence
 
 COURSE_KEY = re.compile(r"^[a-f0-9]{64}$")
 
@@ -13,8 +13,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     if len(args) != 1 or not COURSE_KEY.fullmatch(args[0]):
         return 2
 
-    from .legacy_runtime import _session_course_cache
     from .courses import progress_key
+    from .legacy_runtime import _session_course_cache
     key = args[0]
     # Apply exactly the same current-login, completeness and cache-schema
     # checks as the UI bridge. A direct --zhidao-verify-one invocation must not

@@ -5,9 +5,17 @@ Does not generate or send learning events, or claim AI 5.0 compatibility.
 from __future__ import annotations
 
 from typing import Any
+
 from studyflow.platforms.ucampus import credentials as ucampus_credentials
-from studyflow.platforms.ucampus.course_progress import UCampusProgressError, _jwt_open_id
-from studyflow.platforms.ucampus.socketio_client import SocketSession, SocketProtocolError, UCampusLegacySocket
+from studyflow.platforms.ucampus.course_progress import (
+    UCampusProgressError,
+    _jwt_open_id,
+)
+from studyflow.platforms.ucampus.socketio_client import (
+    SocketProtocolError,
+    SocketSession,
+    UCampusLegacySocket,
+)
 
 
 def diagnose_legacy_socket() -> dict[str, Any]:

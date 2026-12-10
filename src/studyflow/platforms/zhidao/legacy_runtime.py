@@ -11,11 +11,11 @@ import hmac
 import json
 import os
 import re
+import subprocess
+import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
-import subprocess
-import sys
 
 from studyflow.core.models import Course, Platform
 from studyflow.platforms.zhidao.courses import progress_key

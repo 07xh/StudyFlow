@@ -28,6 +28,7 @@ def offline_login_probe() -> int:
     """
     import os
     import tempfile
+
     from .cookie_import import parse_cookie
 
     previous = Path.cwd()
@@ -39,7 +40,7 @@ def offline_login_probe() -> int:
             os.chdir(home)
             try:
                 _, session, directory = initialize_login(home)
-                from zhs.utils.cookie import list_to_cookies, cookies_to_list
+                from zhs.utils.cookie import cookies_to_list, list_to_cookies
                 rows = parse_cookie('[{"name":"studyflow_test","value":"synthetic","domain":".zhihuishu.com","path":"/"}]', "file")
                 session.cookies = list_to_cookies(rows)
                 if not any(row["name"] == "studyflow_test" for row in cookies_to_list(session.cookies)):

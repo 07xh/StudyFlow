@@ -133,7 +133,7 @@ def search(title: Any, options: Any = "", question_type: Any = "",
         if exc.code == 429:
             raise QuestionBankError("YANXI_RATE_LIMITED") from None
         raise QuestionBankError("YANXI_UPSTREAM_UNAVAILABLE") from None
-    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+    except (urllib.error.URLError, TimeoutError, OSError):
         raise QuestionBankError("YANXI_NETWORK_FAILED") from None
     if len(raw) > MAX_REPLY:
         raise QuestionBankError("YANXI_BAD_RESPONSE")

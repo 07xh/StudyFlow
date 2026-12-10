@@ -10,10 +10,12 @@ We accept only recognizable structures and never present guessed data.
 from __future__ import annotations
 
 from typing import Any
+
 import requests
 
 from studyflow.core.models import Course, Platform
 from studyflow.core.platform_api import ConnectionInfo
+
 from . import credentials
 
 AI_BOOKSHELF_URL = "https://uai.unipus.cn/api/cmgt/course/my/bookshelf"
@@ -192,7 +194,7 @@ class UCampusAdapter:
         if authorization:
             headers["Authorization"] = authorization
         if config.variant == "ai" and (jwt or config.authorization):
-            from .course_progress import _jwt_open_id, UCampusProgressError
+            from .course_progress import UCampusProgressError, _jwt_open_id
             try:
                 open_id = _jwt_open_id(config)
                 headers["u-openid"] = open_id

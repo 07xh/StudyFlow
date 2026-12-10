@@ -25,7 +25,8 @@ from pathlib import Path
 from typing import Any
 
 from studyflow.platforms.zhidao import zhs_mastery_service as service
-from studyflow.platforms.zhidao.zhs_mastery_ai import AiAnswerError, suggest as ai_suggest
+from studyflow.platforms.zhidao.zhs_mastery_ai import AiAnswerError
+from studyflow.platforms.zhidao.zhs_mastery_ai import suggest as ai_suggest
 from studyflow.platforms.zhidao.zhs_mastery_external import suggest as external_suggest
 from studyflow.services import question_bank
 
@@ -116,7 +117,7 @@ def _update(**fields: Any) -> None:
 
 
 def _step(course_key: str, point: dict[str, Any], *, done: bool = False,
-          reason: str = "", mastery: int | float | None = None) -> None:
+          reason: str = "", mastery: float | None = None) -> None:
     with _LOCK:
         tasks = _STATUS.setdefault("tasks", [])
         task = next((x for x in tasks if x["knowledge_id"] == point["knowledge_id"]), None)
@@ -416,9 +417,9 @@ def _execute_point(
                 texts: list[str] = []
                 source = "trial"
 
-                def consult_external() -> None:
+                def consult_external(_verified=verified, _question=question) -> None:
                     nonlocal choice, identity, texts, source
-                    if (not config.get("use_external_bank") or verified is not None
+                    if (not config.get("use_external_bank") or _verified is not None
                             or not identity or identity in external_attempted
                             or _STATUS.get("external_calls", 0) >= config["max_external_calls"]
                             or deadline - _active_now() <= 13):
@@ -428,7 +429,7 @@ def _execute_point(
                     _update(external_calls=_STATUS.get("external_calls", 0) + 1)
                     try:
                         candidate = external_suggest(
-                            question, config["external_provider_id"],
+                            _question, config["external_provider_id"],
                             config["external_token_id"])
                         if candidate is not None:
                             choice, identity, texts = candidate
