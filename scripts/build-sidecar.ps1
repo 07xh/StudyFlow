@@ -67,6 +67,34 @@ if ($oldPlayer.id -cne 'packaging-player-retired' -or $oldPlayer.ok -or
     $oldPlayer.error -cne 'UNKNOWN_OPERATION') {
   throw 'Retired official player IPC was unexpectedly restored'
 }
+
+# Verify every retired UCampus fabricated operation is absent from the frozen sidecar.
+# These probes use synthetic identifiers and never contact the UCampus service.
+$retiredUCampusOperations = @(
+  'ucampus.fabricated.capabilities',
+  'ucampus.fabricated.start',
+  'ucampus.fabricated.status',
+  'ucampus.fabricated.history',
+  'ucampus.fabricated.pause',
+  'ucampus.fabricated.resume',
+  'ucampus.fabricated.stop'
+)
+foreach ($operation in $retiredUCampusOperations) {
+  $request = @{
+    id = 'packaging-ucampus-fabricated-retired'
+    version = 1
+    operation = $operation
+    course_id = 'course-v2:packaging-probe'
+    unit_id = 'unit-packaging-probe'
+    run_id = '0123456789abcdef0123456789abcdef'
+    enabled = $false
+  } | ConvertTo-Json -Compress
+  $response = Invoke-JsonlProbe $request
+  if ($response.id -cne 'packaging-ucampus-fabricated-retired' -or
+      $response.ok -or $response.error -cne 'UNKNOWN_OPERATION') {
+    throw "Retired UCampus fabricated IPC was unexpectedly restored: $operation"
+  }
+}
 # Isolate the probe from any settings already present on the build machine.
 $oldYktHome = $env:YKT_HOME
 $probeHome = Join-Path $env:TEMP ('studyflow-ykt-probe-' + [Guid]::NewGuid().ToString('N'))
