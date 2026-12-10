@@ -108,10 +108,13 @@
 }
 .sf-v2-shell .sf-mode{padding:4px 8px;border:1px solid var(--line);border-radius:8px;font-size:12px}
 .sf-v2-shell .theme-button,.sf-v2-shell .sf-window-control{
-  width:32px;height:32px;display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:8px;
+  width:32px;height:32px;display:grid;place-items:center;flex:none;padding:0;border:0;border-radius:999px;
   background:transparent;color:var(--muted);cursor:pointer;
+  transition:background-color 140ms var(--sf-ease),color 140ms var(--sf-ease),transform 110ms var(--sf-ease);
 }
+.sf-v2-shell .sf-window-control{border-radius:8px}
 .sf-v2-shell .theme-button:hover,.sf-v2-shell .sf-window-control:hover{background:var(--sf-surface-hover);color:var(--text)}
+.sf-v2-shell .theme-button:active,.sf-v2-shell .sf-window-control:active:not(:disabled){transform:scale(.94)}
 .sf-v2-shell .sf-window-control:disabled{opacity:.38;cursor:default}
 .sf-v2-shell .sf-window-control-separator{width:1px;height:18px;flex:none;background:var(--line);margin:0 3px}
 .sf-v2-shell .sf-window-close:hover{background:var(--sf-danger-soft);color:var(--sf-danger)}

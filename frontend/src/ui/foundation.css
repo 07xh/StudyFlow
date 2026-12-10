@@ -131,6 +131,9 @@
 .sf-shell .primary:hover:not(:disabled){
   background:var(--sf-accent-hover);
 }
+.sf-shell .primary:active:not(:disabled),.sf-shell .secondary:active:not(:disabled){
+  transform:scale(.965);
+}
 .sf-shell .secondary{
   color:var(--sf-ink-2);background:var(--sf-surface-control);
   border:1px solid var(--sf-border-strong);box-shadow:var(--sf-specular);
@@ -192,6 +195,14 @@
   background:var(--sf-border-strong);cursor:pointer;transition:background-color 180ms var(--sf-ease);
 }
 .sf-shell .sf-switch input:checked{background:var(--sf-ok)}
+.sf-shell .sf-switch:active input:not(:disabled)+span,
+.sf-shell .sf-switch:active input:not(:disabled)::after{width:24px}
+.sf-shell ::-webkit-scrollbar{width:7px;height:7px}
+.sf-shell ::-webkit-scrollbar-track{background:transparent}
+.sf-shell ::-webkit-scrollbar-thumb{background:rgba(100,116,139,.24);border-radius:999px}
+.sf-shell ::-webkit-scrollbar-thumb:hover{background:rgba(100,116,139,.42)}
+.sf-shell.dark ::-webkit-scrollbar-thumb{background:rgba(148,163,184,.24)}
+.sf-shell.dark ::-webkit-scrollbar-thumb:hover{background:rgba(148,163,184,.4)}
 .sf-shell .sf-switch input:focus-visible{outline:2px solid var(--sf-accent);outline-offset:3px}
 .sf-shell .sf-switch input:disabled{opacity:.5;cursor:not-allowed}
 .sf-shell .sf-switch-thumb{

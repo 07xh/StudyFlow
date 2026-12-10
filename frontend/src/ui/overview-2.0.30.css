@@ -44,7 +44,14 @@
 .sf-shell .sf-overview-segment button{display:flex;align-items:center;justify-content:center;gap:5px;padding:4px 12px;min-height:28px;border:0;box-shadow:none;border-radius:7.5px;background:transparent;color:var(--sf-ink-2);font-size:13px;font-weight:500;white-space:nowrap;transition:color 150ms var(--sf-ease)}
 .sf-shell .sf-overview-segment button[aria-pressed=true]{background:var(--sf-segment-pill);color:var(--sf-ink);font-weight:600;box-shadow:0 1px 3px rgba(15,23,42,.1),0 .5px 1px rgba(15,23,42,.06)}
 .sf-overview-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow:visible}
-.sf-overview-card-grid .sf-overview-course-row{flex-wrap:wrap;align-items:flex-start;border:1px solid var(--sf-border);border-radius:16px;background:var(--sf-surface-1);box-shadow:var(--sf-shadow-card)}
+.sf-overview-card-grid .sf-overview-course-row{
+  flex-wrap:wrap;align-items:flex-start;border:1px solid var(--sf-border);border-radius:16px;
+  background:var(--sf-surface-1);box-shadow:var(--sf-shadow-card);
+  transition:transform 150ms var(--sf-ease),border-color 150ms var(--sf-ease),box-shadow 160ms var(--sf-ease),background-color 140ms var(--sf-ease);
+}
+.sf-overview-card-grid .sf-overview-course-row:hover{
+  transform:translateY(-1px);border-color:var(--sf-border-strong);box-shadow:var(--sf-shadow-stage);background:var(--sf-surface-1);
+}
 .sf-overview-card-grid .sf-overview-details{margin-left:auto}
 .sf-shell .sf-overview-expand{display:block;margin:12px auto 0;padding:7px 16px}
 .sf-platform-strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));overflow:hidden}

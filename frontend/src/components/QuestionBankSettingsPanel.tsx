@@ -348,7 +348,7 @@ export function QuestionBankSettingsPanel({desktop,dark=false}:{desktop:boolean;
                   {!token.active&&<button className="secondary" type="button" disabled={busy||loading||refreshing}
                     onClick={()=>void selectToken(token.id)}>设默认</button>}
                   <button className="secondary" type="button" disabled={busy||loading||refreshing}
-                    aria-label={"删除 Token "+token.label} onClick={()=>void removeToken(token.id)}>删除</button>
+                    aria-label={"删除 Token "+(token.label||token.id)} onClick={()=>void removeToken(token.id)}>删除</button>
                 </div>
               </div>
             </div>)}
