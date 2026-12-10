@@ -1,4 +1,4 @@
-// Real empty-account UI regression: platform parameters stay course-scoped and system settings is a workspace route.
+﻿// Real empty-account UI regression: platform parameters stay course-scoped and system settings is a workspace route.
 const {chromium}=require('playwright');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'../dist'),output=path.resolve(__dirname,'../test-artifacts');
@@ -70,8 +70,8 @@ const server=http.createServer((req,res)=>{
    await settingsPage.getByRole('tab',{name:'产品概览'}).click();
    await settingsButton.click();
    assert.equal(await settingsPage.getByRole('heading',{name:'校序同步与关于'}).count(),1,'Reopening the settings route preserves its active category');
-   await settingsPage.getByRole('button',{name:/开发者网站/}).click();
-   assert.equal(await settingsPage.getByRole('heading',{name:'开发者网站'}).count(),1);
+   await settingsPage.getByRole('button',{name:/官方网站/}).click();
+   assert.equal(await settingsPage.getByRole('heading',{name:'官方网站'}).count(),1);
 
    await settingsPage.getByRole('button',{name:'返回校序与关于'}).click();
    await categories.getByRole('button',{name:'外观与桌面',exact:true}).click();
