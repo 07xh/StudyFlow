@@ -1108,11 +1108,13 @@ pub fn run() {
                 const WAIT_OBJECT_0: u32 = 0;
                 const WAIT_TIMEOUT: u32 = 258;
 
-                let event = single_instance_event as HANDLE;
+                let event_handle = single_instance_event;
                 let stop = Arc::clone(&setup_listener_stop);
                 let listener_app = app.handle().clone();
-                let listener = std::thread::spawn(move || loop {
-                    let result = unsafe { WaitForSingleObject(event, 500) };
+                let listener = std::thread::spawn(move || {
+                    let event = event_handle as HANDLE;
+                    loop {
+                        let result = unsafe { WaitForSingleObject(event, 500) };
                     if stop.load(Ordering::Acquire) {
                         break;
                     }
@@ -1123,6 +1125,7 @@ pub fn run() {
                         });
                     } else if result != WAIT_TIMEOUT {
                         break;
+                    }
                     }
                 });
                 let mut slot = setup_listener_thread.lock()
