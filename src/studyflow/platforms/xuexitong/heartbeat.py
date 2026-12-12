@@ -407,6 +407,19 @@ class HeartbeatSender:
         self._clock = clock if clock is not None else time.time
         self._timeout = timeout
 
+    def _acquire_send_lock(self, cancel_event: CancellationEvent | None) -> bool:
+        """Wait for the shared session lock without making stop wait behind another request."""
+        if cancel_event is None:
+            self._send_lock.acquire()
+            return True
+        while not cancel_event.is_set():
+            if self._send_lock.acquire(timeout=0.05):
+                if cancel_event.is_set():
+                    self._send_lock.release()
+                    return False
+                return True
+        return False
+
     def send(
         self,
         packet: HeartbeatPacket,
@@ -414,8 +427,13 @@ class HeartbeatSender:
         attempts: int = 1,
         cancel_event: CancellationEvent | None = None,
     ) -> HeartbeatResult:
-        """发出一个心跳包；节流与网络请求处于同一串行临界区。"""
-        with self._send_lock:
+        """Serialize session I/O while keeping lock acquisition and rate waits cancellable."""
+        if not self._acquire_send_lock(cancel_event):
+            return self._result(
+                SendState.CANCELLED, packet, self._clock(),
+                sent=False, http_status=None, excerpt="cancelled", attempts=0,
+            )
+        try:
             allowed = self._limiter.limit_rate(cancel_event=cancel_event)
             # Check immediately after the interruptible wait, before doing any
             # further send work. A stop must never fall through to session.get().
@@ -426,6 +444,12 @@ class HeartbeatSender:
                 )
             sent_at = self._clock()
             try:
+                # Last cancellation boundary before starting network I/O.
+                if cancel_event is not None and cancel_event.is_set():
+                    return self._result(
+                        SendState.CANCELLED, packet, sent_at,
+                        sent=False, http_status=None, excerpt="cancelled", attempts=0,
+                    )
                 response = self._session.get(
                     packet.url,
                     params=packet.params,
@@ -449,6 +473,8 @@ class HeartbeatSender:
                 excerpt=text[:300], attempts=attempts,
                 confirmed=confirmed,
             )
+        finally:
+            self._send_lock.release()
 
     def send_with_rt_fallback(
         self,
