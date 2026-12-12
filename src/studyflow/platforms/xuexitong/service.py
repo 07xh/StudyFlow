@@ -224,6 +224,9 @@ class XuexitongHeartbeatService:
                 )
             except RuntimeError as exc:
                 code = str(exc)
+                if code == "XUEXITONG_DISCOVERY_CANCELLED" and self._preparation_cancelled.is_set():
+                    self._record("service.cancelled", {"run_id": run_id, "phase": "discovery"})
+                    return
                 allowed = {
                     "XUEXITONG_SESSION_MISSING", "XUEXITONG_SESSION_EXPIRED",
                     "XUEXITONG_SESSION_REJECTED", "XUEXITONG_CARDS_UNAVAILABLE",
@@ -484,6 +487,7 @@ class XuexitongHeartbeatService:
         from .adapter import XuexitongAdapter
         return XuexitongAdapter().list_video_tasks(
             course_key, skip_completed=skip_completed,
+            cancel_event=self._preparation_cancelled,
         )
 
     def _record(self, event: str, payload: dict[str, Any]) -> None:
@@ -507,6 +511,7 @@ class XuexitongHeartbeatService:
             "speed": snapshot.speed,
             "last_send_state": snapshot.last_send_state,
             "sent_count": snapshot.sent_count,
+            "request_attempts": snapshot.attempts,
             "server_confirmed": snapshot.server_confirmed,
             "server_play_time": snapshot.server_play_time,
             "end_reason": snapshot.end_reason,

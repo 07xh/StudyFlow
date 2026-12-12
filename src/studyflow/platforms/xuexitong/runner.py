@@ -503,7 +503,7 @@ class HeartbeatTaskRunner:
         result = self.sender.send(packet)
         if result.state is SendState.FORBIDDEN:
             result = self._recover_after_forbidden(packet, result)
-        self._snapshot.sent_count += result.attempts
+        self._snapshot.sent_count += int(result.sent)
         self._snapshot.attempts += result.attempts
         self._snapshot.last_send_state = result.state.value
         self._snapshot.server_confirmed = self._snapshot.server_confirmed or result.server_confirmed

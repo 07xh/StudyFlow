@@ -385,7 +385,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             {activeTask.title||activeTask.task_id}
           </strong>
           <span style={{flex:"none",fontVariantNumeric:"tabular-nums"}}>
-            {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"} · 请求尝试 {activeTask.sent_count} 次
+            {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"} · 已响应 {activeTask.sent_count} 包 · 请求尝试 {activeTask.request_attempts} 次
           </span>
         </div>
         <DualTrackProgressBar
@@ -404,7 +404,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     <h4 className="sf-xxt-section-heading">运行概览</h4>
     <dl className="sf-stat-grid">
       <div><dt>运行状态</dt><dd>{statusError?"状态待核实":!currentStatus?"尚未读取":running?(paused?"已暂停":"运行中"):tasks.length?"历史记录（未运行）":"空闲"}</dd></div>
-      <div><dt>请求尝试</dt><dd>{currentStatus?.heartbeats.sent??0}</dd></div>
+      <div><dt>已响应请求</dt><dd>{currentStatus?.heartbeats.sent??0}</dd></div>
       <div><dt>服务端确认</dt><dd>{currentStatus?.heartbeats.server_confirmed??0}</dd></div>
       <div><dt>正在运行章节</dt><dd>{queue?`${queue.active_chapters} / ${queue.total_chapters}`:"—"}</dd></div>
       <div><dt>排队章节</dt><dd>{queue?queue.queued_chapters:"—"}</dd></div>
@@ -435,7 +435,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
               </div>
               <DualTrackProgressBar sentPct={percent} confirmedPct={serverPercent}
                 metricLabel="学习通返回进度" tone={task.server_confirmed?"done":"default"}/>
-              <small className="sf-xxt-task-chapter">本地记录 · 请求尝试 {task.sent_count} 次</small>
+              <small className="sf-xxt-task-chapter">本地记录 · 已响应 {task.sent_count} 包 · 请求尝试 {task.request_attempts} 次</small>
             </td>
             <td>
               <strong>{task.server_confirmed?"已确认完成":task.last_send_state?"未确认完成":"待核验"}</strong>

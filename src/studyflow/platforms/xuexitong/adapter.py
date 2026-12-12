@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import math
 import re
+import threading
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
@@ -262,11 +263,20 @@ class XuexitongAdapter:
                     })
             return result
 
-    def list_video_tasks(self, course_key: str, *, skip_completed: bool = True) -> list[VideoTask]:
+    def list_video_tasks(
+        self, course_key: str, *, skip_completed: bool = True,
+        cancel_event: threading.Event | None = None,
+    ) -> list[VideoTask]:
+        def check_cancelled() -> None:
+            if cancel_event is not None and cancel_event.is_set():
+                raise RuntimeError("XUEXITONG_DISCOVERY_CANCELLED")
+
+        check_cancelled()
         course_id, clazz_id, cpi = _course_ids(course_key)
         session = _session()
         try:
             chapters = self.list_chapters(course_key, session=session)
+            check_cancelled()
             fid = session.cookies.get("fid", "1024")
             results: list[VideoTask] = []
             seen_media: set[tuple[str, str, str]] = set()
@@ -274,13 +284,16 @@ class XuexitongAdapter:
             status_failures = 0
             status_failure_codes: set[str] = set()
             for chapter in chapters:
+                check_cancelled()
                 if chapter["locked"] or (skip_completed and chapter["completed"]):
                     continue
                 for card_num in range(7):
+                    check_cancelled()
                     response = session.get(CARDS_URL, params={
                         "clazzid": clazz_id, "courseid": course_id, "knowledgeid": chapter["id"],
                         "ut": "s", "cpi": cpi, "v": "2025-0424-1038-3", "mooc2": 1, "num": card_num,
                     }, timeout=(5, 12), allow_redirects=False)
+                    check_cancelled()
                     if response.status_code != 200 or response.is_redirect:
                         raise RuntimeError("XUEXITONG_CARDS_UNAVAILABLE")
                     # 与 list_chapter_tasks 共用平衡括号解析器，避免浅正则
@@ -289,6 +302,7 @@ class XuexitongAdapter:
                     if not payload:
                         continue
                     for card in iter_media_cards(payload):
+                        check_cancelled()
                         # 视频 / 音频共用 /ananas/status 取 dtoken 与 duration；
                         # dtype 随任务卡下传，发包时按目标自身类型选择 headers。
                         dtype = "Audio" if card["type"] == "audio" else "Video"
@@ -301,6 +315,7 @@ class XuexitongAdapter:
                         media_count += 1
                         video_response = session.get(STATUS_URL + quote(object_id, safe=""),
                             params={"k": fid, "flag": "normal"}, timeout=(5, 12), allow_redirects=False)
+                        check_cancelled()
                         status_code = int(getattr(video_response, "status_code", 0) or 0)
                         if status_code != 200 or video_response.is_redirect:
                             status_failures += 1
