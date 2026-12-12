@@ -13,7 +13,7 @@ import "./XuexitongHeartbeatPanel.css";
 export type HeartbeatTaskView={
   task_id:string;run_id:string;course_key:string;chapter_id?:string;chapter:string;title:string;
   state:string;playing_time:number;duration:number;speed:number;
-  last_send_state:string;sent_count:number;server_confirmed:boolean;
+  last_send_state:string;sent_count:number;request_attempts?:number;server_confirmed:boolean;
   server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
 };
 
