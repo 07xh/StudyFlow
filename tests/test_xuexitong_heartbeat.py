@@ -370,6 +370,59 @@ class TestRunner(unittest.TestCase):
         self.assertEqual(runner.state, TaskState.STOPPED.value)
         self.assertFalse(runner.snapshot.confirmed)
 
+    def test_sender_cancellation_interrupts_serialized_session_spacing_wait(self) -> None:
+        from studyflow.platforms.xuexitong.service import _SerializedSession
+        inner = FakeSession([])
+        session = _SerializedSession(inner, min_interval=1.0)
+        session._last_get_started = time.monotonic()
+        sender = HeartbeatSender(session, limiter=quiet_limiter())
+        cancel = threading.Event()
+        results = []
+        worker = threading.Thread(
+            target=lambda: results.append(sender.send(
+                build_packet(make_target(), 30), cancel_event=cancel,
+            )),
+            daemon=True,
+        )
+        worker.start()
+        time.sleep(0.05)
+        cancel.set()
+        worker.join(0.5)
+        self.assertFalse(worker.is_alive(),
+                         "stop must interrupt the serialized-session spacing wait")
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].state, SendState.CANCELLED)
+        self.assertEqual(inner.calls, [])
+
+    def test_sender_cancellation_interrupts_serialized_session_lock_wait(self) -> None:
+        from studyflow.platforms.xuexitong.service import _SerializedSession
+        inner = FakeSession([])
+        session = _SerializedSession(inner, min_interval=0.0)
+        sender = HeartbeatSender(session, limiter=quiet_limiter())
+        session._lock.acquire()
+        cancel = threading.Event()
+        results = []
+        worker = threading.Thread(
+            target=lambda: results.append(sender.send(
+                build_packet(make_target(), 30), cancel_event=cancel,
+            )),
+            daemon=True,
+        )
+        try:
+            worker.start()
+            time.sleep(0.05)
+            cancel.set()
+            worker.join(0.5)
+            self.assertFalse(worker.is_alive(),
+                             "stop must interrupt waiting for the serialized-session lock")
+            self.assertEqual(len(results), 1)
+            self.assertEqual(results[0].state, SendState.CANCELLED)
+            self.assertEqual(inner.calls, [])
+        finally:
+            session._lock.release()
+            worker.join(1)
+
+
     def test_sender_cancellation_interrupts_waiting_for_shared_send_lock(self) -> None:
         from studyflow.platforms.xuexitong.heartbeat import HeartbeatSender
         session = FakeSession([])
