@@ -75,8 +75,7 @@ function readableFailure(error:unknown):string{
     "当前课堂范围与上次不同，不能恢复原任务。",
     "当前雨课堂登录会话与上次不同，不能恢复原任务。",
     "当前已有任务运行，请先在学习任务中查看。",
-    "服务器进度未核验成功，暂不恢复。",
-    "当前课程记录显示已全部完成，无需恢复。"
+    "服务器进度未核验成功，暂不恢复。"
   ].includes(error.message))return error.message;
   return "恢复前核验或任务启动失败，请检查网络、登录与课程状态后重试。";
 }
