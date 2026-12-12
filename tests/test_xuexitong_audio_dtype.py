@@ -97,7 +97,7 @@ class CapturingSender:
     def __init__(self) -> None:
         self.packets = []
 
-    def send(self, packet, *, attempts: int = 1) -> HeartbeatResult:
+    def send(self, packet, *, attempts: int = 1, cancel_event=None) -> HeartbeatResult:
         self.packets.append(packet)
         return HeartbeatResult(
             state=SendState.CONFIRMED,
@@ -111,6 +111,7 @@ class CapturingSender:
         )
 
     def send_with_rt_fallback(self, target, playing_time, **kwargs):
+        kwargs.pop("cancel_event", None)
         return self.send(build_packet(target, playing_time, **kwargs))
 
 
