@@ -408,10 +408,12 @@ class TestRunner(unittest.TestCase):
             return None
 
         session = FakeSession([FakeResponse(status=403, text="blocked")], on_get=on_get)
+        clock = FakeClock()
         runner = HeartbeatTaskRunner(
-            make_target(initial_seconds=600), make_sender(session),
+            make_target(initial_seconds=600), make_sender(session, clock=clock),
             RunConfig(max_forbidden_retries=1, status_provider=provider,
                       verify_after_run=False),
+            clock=clock, sleeper=clock.sleep,
         )
         thread = threading.Thread(target=runner.start, daemon=True)
         thread.start()
