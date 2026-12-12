@@ -141,7 +141,7 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
             await invoke("updates_open_folder");
             if(stopTasksBeforeInstall)await invoke("studyflow_exit");
           })}>
-          <FolderOpen size={14}/>打开更新目录</button>}
+          <FolderOpen size={14}/>{stopTasksBeforeInstall?"打开目录并退出学序":"打开更新目录"}</button>}
       </div>
     </div>
     <div className="sf-settings-line">
