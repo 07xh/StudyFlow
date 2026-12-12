@@ -304,6 +304,6 @@ test("legacy course playback waits for an authoritative task status before enabl
   const panel=fs.readFileSync(path.join(__dirname,"..","src","components","LegacyPlaybackPanel.tsx"),"utf8");
   assert.match(panel,/!status\?"正在读取本地任务状态，请稍候。"/);
   assert.match(panel,/if \(!status\|\|statusReadFailed\)/);
-  assert.match(panel,/status\?\.state==="idle"[^;]*zhsIdlePorted/);
-  assert.match(panel,/status\?\.state==="idle"[^;]*yktIdlePorted/);
+  assert.match(panel,/const zhsIdlePorted=Boolean\(headerActionSlot\)&&status\?\.state==="idle"/);
+  assert.match(panel,/const yktIdlePorted=Boolean\(headerActionSlot\)&&status\?\.state==="idle"/);
 });
