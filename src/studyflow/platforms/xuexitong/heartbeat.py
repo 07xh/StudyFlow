@@ -417,12 +417,14 @@ class HeartbeatSender:
         """发出一个心跳包；节流与网络请求处于同一串行临界区。"""
         with self._send_lock:
             allowed = self._limiter.limit_rate(cancel_event=cancel_event)
-            sent_at = self._clock()
+            # Check immediately after the interruptible wait, before doing any
+            # further send work. A stop must never fall through to session.get().
             if not allowed or (cancel_event is not None and cancel_event.is_set()):
                 return self._result(
-                    SendState.CANCELLED, packet, sent_at,
+                    SendState.CANCELLED, packet, self._clock(),
                     sent=False, http_status=None, excerpt="cancelled", attempts=0,
                 )
+            sent_at = self._clock()
             try:
                 response = self._session.get(
                     packet.url,
