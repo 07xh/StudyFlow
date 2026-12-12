@@ -545,11 +545,12 @@ class TestRunner(unittest.TestCase):
     def test_state_store_prunes_old_terminal_history_but_keeps_active(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             store = StateStore(os.path.join(folder, "state.json"))
+            now = time.time()
             store.save(TaskSnapshot(task_id="old", course_key="c1", state="succeeded",
-                                    updated_at=1))
+                                    updated_at=now - 1))
             store.save(TaskSnapshot(task_id="active", course_key="c1", state="running",
-                                    updated_at=1))
-            removed = store.prune_terminal(now=200 * 86400, retention_days=180)
+                                    updated_at=now - 1))
+            removed = store.prune_terminal(now=now + 181 * 86400, retention_days=180)
             self.assertEqual(removed, 1)
             self.assertIsNone(store.load("old"))
             self.assertEqual(store.load("active").state, "running")
