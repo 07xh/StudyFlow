@@ -982,6 +982,80 @@ fn zhidao_open_data_folder() -> Result<(), String> {
     }
 }
 
+// Windows named mutex + auto-reset event: no extra runtime dependency is needed.
+#[cfg(windows)]
+mod windows_single_instance {
+    use std::{thread, time::Duration};
+    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, HANDLE};
+    use windows_sys::Win32::System::Threading::{
+        CreateEventW, CreateMutexW, OpenEventW, SetEvent,
+    };
+
+    const ERROR_ALREADY_EXISTS: u32 = 183;
+    const EVENT_MODIFY_STATE: u32 = 0x0002;
+
+    fn wide(value: &str) -> Vec<u16> {
+        value.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    pub struct Guard {
+        mutex: HANDLE,
+        event: HANDLE,
+    }
+
+    impl Guard {
+        pub fn event_handle(&self) -> usize {
+            self.event as usize
+        }
+    }
+
+    impl Drop for Guard {
+        fn drop(&mut self) {
+            unsafe {
+                CloseHandle(self.event);
+                CloseHandle(self.mutex);
+            }
+        }
+    }
+
+    // Returns None in a second launch after notifying the existing instance.
+    pub fn acquire() -> Result<Option<Guard>, &'static str> {
+        let mutex_name = wide("Local\\app.studyflow.desktop.single-instance");
+        let event_name = wide("Local\\app.studyflow.desktop.activate");
+        let mutex = unsafe { CreateMutexW(std::ptr::null(), 0, mutex_name.as_ptr()) };
+        if mutex.is_null() {
+            return Err("SINGLE_INSTANCE_MUTEX_FAILED");
+        }
+
+        if unsafe { GetLastError() } == ERROR_ALREADY_EXISTS {
+            unsafe { CloseHandle(mutex); }
+            // The first process creates its event immediately after the mutex.
+            // Retry briefly to cover the small startup race.
+            for _ in 0..20 {
+                let event = unsafe {
+                    OpenEventW(EVENT_MODIFY_STATE, 0, event_name.as_ptr())
+                };
+                if !event.is_null() {
+                    unsafe {
+                        SetEvent(event);
+                        CloseHandle(event);
+                    }
+                    break;
+                }
+                thread::sleep(Duration::from_millis(25));
+            }
+            return Ok(None);
+        }
+
+        let event = unsafe { CreateEventW(std::ptr::null(), 0, 0, event_name.as_ptr()) };
+        if event.is_null() {
+            unsafe { CloseHandle(mutex); }
+            return Err("SINGLE_INSTANCE_EVENT_FAILED");
+        }
+        Ok(Some(Guard { mutex, event }))
+    }
+}
+
 // Restore the existing renderer and its live IPC state; never open a second window.
 fn show_main_from_tray(app: &tauri::AppHandle) {
     if let Some(window) = app.get_webview_window("main") {
@@ -992,12 +1066,63 @@ fn show_main_from_tray(app: &tauri::AppHandle) {
 }
 
 pub fn run() {
-    tauri::Builder::default()
+    // Keep the named mutex alive for the complete native app lifetime.
+    // A repeated desktop-icon launch signals the first instance and exits.
+    #[cfg(windows)]
+    let _single_instance_guard = match windows_single_instance::acquire() {
+        Ok(Some(guard)) => guard,
+        Ok(None) => return,
+        Err(error) => {
+            eprintln!("StudyFlow single-instance initialization failed: {error}");
+            return;
+        }
+    };
+    #[cfg(windows)]
+    let single_instance_event = _single_instance_guard.event_handle();
+    #[cfg(windows)]
+    let listener_stop = Arc::new(AtomicBool::new(false));
+    #[cfg(windows)]
+    let listener_thread = Arc::new(Mutex::new(None::<std::thread::JoinHandle<()>>));
+    #[cfg(windows)]
+    let setup_listener_stop = Arc::clone(&listener_stop);
+    #[cfg(windows)]
+    let setup_listener_thread = Arc::clone(&listener_thread);
+
+    let builder = tauri::Builder::default()
         .manage(Arc::new(Mutex::new(None::<QrBridgeWorker>)))
         .manage(legacy_tasks::LegacyTasks::default())
         .manage(zhidao_player::ZhidaoPlayerManager::default())
         .manage(ShutdownState::default())
-        .setup(|app| {
+        .setup(move |app| {
+            #[cfg(windows)]
+            {
+                use windows_sys::Win32::Foundation::HANDLE;
+                use windows_sys::Win32::System::Threading::WaitForSingleObject;
+                const WAIT_OBJECT_0: u32 = 0;
+                const WAIT_TIMEOUT: u32 = 258;
+
+                let event = single_instance_event as HANDLE;
+                let stop = Arc::clone(&setup_listener_stop);
+                let listener_app = app.handle().clone();
+                let listener = std::thread::spawn(move || loop {
+                    let result = unsafe { WaitForSingleObject(event, 500) };
+                    if stop.load(Ordering::Acquire) {
+                        break;
+                    }
+                    if result == WAIT_OBJECT_0 {
+                        let target = listener_app.clone();
+                        let _ = listener_app.run_on_main_thread(move || {
+                            show_main_from_tray(&target);
+                        });
+                    } else if result != WAIT_TIMEOUT {
+                        break;
+                    }
+                });
+                let mut slot = setup_listener_thread.lock()
+                    .map_err(|_| std::io::Error::other("single-instance listener state poisoned"))?;
+                *slot = Some(listener);
+            }
+
             // Built-in Windows tray; no OCS UI or second browser/HTTP listener.
             let show = MenuItem::with_id(app, "tray-show", "显示学序", true, None::<&str>)?;
             let quit = MenuItem::with_id(app, "tray-quit", "完全退出学序", true, None::<&str>)?;
@@ -1060,9 +1185,19 @@ pub fn run() {
                 }
                 _ => {}
             }
-        })
-        .run(tauri::generate_context!())
-        .expect("Failed to launch StudyFlow");
+        });
+
+    let run_result = builder.run(tauri::generate_context!());
+    #[cfg(windows)]
+    {
+        listener_stop.store(true, Ordering::Release);
+        if let Ok(mut slot) = listener_thread.lock() {
+            if let Some(listener) = slot.take() {
+                let _ = listener.join();
+            }
+        }
+    }
+    run_result.expect("Failed to launch StudyFlow");
 }
 
 
