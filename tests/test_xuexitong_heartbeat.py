@@ -1538,7 +1538,7 @@ class AuditRemediationTests(unittest.TestCase):
             return VideoStatus(target.object_id, "refreshed-token", 300, 120, False)
 
         config = RunConfig(
-            instant_complete=True, max_forbidden_retries=1,
+            instant_complete=True,
             max_ticks=1, tick_seconds=1.0, status_provider=provider,
             verify_after_run=False,
         )

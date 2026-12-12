@@ -44,7 +44,7 @@
 | `view` | `pc` | 客户端形态 |
 | `dtype` | `Video` / `Audio` | 任务类型 |
 | `enc` | **本地 MD5** | 见下 |
-| `rt` | `0.9` / `1` | 优先 `job.rt`，其次 `otherInfo` 推导，最后回退 |
+| `rt` | `0.9` / `1` | 只使用 `job.rt` 或 `otherInfo` 推导值；缺失时不猜测 |
 | `_t` | 毫秒时间戳 | 每次发包重算 |
 | `videoFaceCaptureEnc` / `attDuration` / `attDurationEnc` | 可选 | 由 adapter 透传 |
 
@@ -182,8 +182,8 @@ service.handle() → JSONL IPC          只输出公开错误码与状态
 | `lispringing/SuperStar` | `1f93cd18b6738e88dc4138545a99e87145c19350` | `api/base.py`：同源 `get_enc()` / `video_progress_log()`，仅用于算法一致性比对 | 仓库根目录**未见 LICENSE**。属同源派生，不作为主集成来源，须补做许可证核对 |
 | `07xh/StudyFlow` 开发分支 | `f91f1d68fa8acb1e9cc0c234179a0059a1335b5a` | `adapter.py` / `credentials.py` / `core` 契约，原样保留 | 项目自有 |
 
-差异结论：两个上游的心跳包构造与 `enc` 拼串**完全一致**；`chaoxing` 额外维护了
-验证码处理、403 会话恢复与 `_refresh_video_status()`，维护质量更好，定为主参考。
+差异结论：两个上游的心跳包构造与 `enc` 拼串**完全一致**；`chaoxing` 另有验证码处理与 403 会话恢复。
+本项目保留只读状态校准，但不复制 403 后轮换 rt 或重发的行为。
 本模块删去题库、通知、Captcha OCR、tqdm 终端进度条，保留限流与基于任务元数据的 rt 解析；明确 403 后不轮换 rt、不重发。
 
 GPL-3.0 属强 copyleft：本模块为衍生实现，公开分发时须随包提供许可证全文、
@@ -204,7 +204,7 @@ python -m compileall -q src/studyflow/platforms/xuexitong tests/... — COMPILE_
 | `enc` 与上游公式字节一致 | 通过（含不同 playingTime 的对照） |
 | 完成态首包 `playingTime=duration` / `isdrag=4` | 通过 |
 | 任意观看时长包 `isdrag=3` | 通过 |
-| 参数齐全、可选人脸/时长字段、rt 解析与 0.9→1 回退 | 通过 |
+| 参数齐全、可选人脸/时长字段、rt 解析；403 后不轮换 rt、不重发 | 通过 |
 | 200+`isPassed=true` → `CONFIRMED`；`false` → `REPORTED` 且不置成功 | 通过 |
 | 403 / 验证码 / 会话失效 / 协议异常 / 网络异常 / HTTP 异常分类 | 通过 |
 | `speed=1.0→30s`、`speed=2.0→40s` 实际作用于 `playingTime` | 通过 |
@@ -254,7 +254,7 @@ python -m unittest discover -s tests -p "test_xuexitong*.py" -v
 | 上游 `Samueli924/chaoxing` | v2 落地 |
 | --- | --- |
 | `study_video()` 每次上报后重抽 `wait_time = random.uniform(30, 90)` 视频秒 | `pacing.PacingPolicy.next_interval()`，生产路径默认开启 |
-| 403 后 `_recover_after_forbidden()` → `/ananas/status` 刷新 dtoken/duration/playTime | `runner._recover_after_forbidden()` + `pacing.calibrate_target()`，再走 rt 回退重试 |
+| 403 后只读 `/ananas/status` 刷新 dtoken/duration/playTime | `runner._recover_after_forbidden()` 只校准快照；不轮换 rt、不重发被拒绝请求 |
 | `_job["playTime"] // 1000`（毫秒） | `pacing._as_seconds()` 按「超过时长即降级」自适应，修掉旧的 `duration*100` 阈值误判 |
 | 首包 `_isdrag=4` 申报完成、后续 `isdrag=3` | 保持；并隔离首包对本地渐进进度的影响 |
 | `attachments[].objectId/jobid/property/otherInfo/playTime` | `taskparse.normalize_card_fields()` 统一字段别名与大小写 |
