@@ -255,7 +255,7 @@ class XuexitongHeartbeatService:
                         and active_account == account_marker and bool(run_id))
         running = bool(active_scope and thread is not None and thread.is_alive())
         paused = bool(running and queue is not None and queue.paused)
-        selected_course = course_key or active_course
+        selected_course = course_key or (active_course if active_scope else "")
         queue_metrics: dict[str, int] | None = None
         if active_scope and queue is not None:
             # Use the actual in-memory chapter queue, not configured jobs or
@@ -327,13 +327,16 @@ class XuexitongHeartbeatService:
         return {"ok": True, "events": events[-count:] if count else []}
 
     def _control(self, action: str, run_id: str | None = None) -> dict[str, Any]:
+        # Public requests carry a run ID. Only internal shutdown/reset may
+        # omit it and stop the previous account's owned queue for cleanup.
+        requested_account = self._current_account_marker() if run_id is not None else None
         with self._lock:
             queue = self._queue
             current = self._run_id
+            active_account = self._account_marker
         if queue is None:
             raise ServiceError("XUEXITONG_NO_ACTIVE_TASK")
-        # runner_port.py 契约：控制操作必须校验 run_id，避免控制到已替换的批次
-        if run_id and current and str(run_id) != current:
+        if run_id is not None and (run_id != current or requested_account != active_account):
             raise ServiceError("XUEXITONG_RUN_ID_MISMATCH")
         getattr(queue, f"{action}_all")()
         self._record(f"service.{action}", {"run_id": current})

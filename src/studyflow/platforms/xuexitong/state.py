@@ -12,6 +12,7 @@ import threading
 import time
 from dataclasses import asdict, dataclass
 from typing import Any
+from uuid import uuid4
 
 _SNAPSHOT_FIELDS = frozenset({
     "task_id", "run_id", "account_marker", "course_key", "chapter_id", "chapter", "title", "object_id",
@@ -85,33 +86,38 @@ class StateStore:
 
     def save(self, snapshot: TaskSnapshot) -> None:
         with self._lock:
-            data = self._read()
+            data = self._read(preserve_corruption=True)
             data[self._key(snapshot.task_id, snapshot.account_marker)] = snapshot.to_dict()
             self._write(data)
 
     def load(self, task_id: str, account_marker: str = "") -> TaskSnapshot | None:
         with self._lock:
             data = self._read()
-        record = data.get(self._key(task_id, account_marker))
+        key = self._key(task_id, account_marker)
+        snapshot = self._decode(key, data.get(key))
+        if snapshot and snapshot.task_id == task_id and snapshot.account_marker == account_marker:
+            return snapshot
+        return None
+
+    @classmethod
+    def _decode(cls, key: str, record: Any) -> TaskSnapshot | None:
         if not isinstance(record, dict):
             return None
         try:
-            return TaskSnapshot.from_dict(record)
+            snapshot = TaskSnapshot.from_dict(record)
         except (ValueError, TypeError, KeyError):
             return None
+        if (not isinstance(snapshot.task_id, str) or not snapshot.task_id
+                or not isinstance(snapshot.account_marker, str)
+                or cls._key(snapshot.task_id, snapshot.account_marker) != key):
+            return None
+        return snapshot
 
     def list_all(self) -> list[TaskSnapshot]:
         with self._lock:
             data = self._read()
-        result: list[TaskSnapshot] = []
-        for record in data.values():
-            if not isinstance(record, dict):
-                continue
-            try:
-                result.append(TaskSnapshot.from_dict(record))
-            except (ValueError, TypeError, KeyError):
-                continue
-        return result
+        return [snapshot for key, record in data.items()
+                if (snapshot := self._decode(key, record)) is not None]
 
     def list_resumable(self, *, course_key: str | None = None) -> list[TaskSnapshot]:
         return [
@@ -129,19 +135,30 @@ class StateStore:
 
     def clear(self, task_id: str, account_marker: str = "") -> None:
         with self._lock:
-            data = self._read()
-            data.pop(self._key(task_id, account_marker), None)
-            self._write(data)
+            data = self._read(preserve_corruption=True)
+            if data.pop(self._key(task_id, account_marker), None) is not None:
+                self._write(data)
 
-    def _read(self) -> dict[str, Any]:
-        if not os.path.exists(self.path):
-            return {}
+    def _read(self, *, preserve_corruption: bool = False) -> dict[str, Any]:
         try:
             with open(self.path, "r", encoding="utf-8") as handle:
                 data = json.load(handle)
-        except (OSError, ValueError):
+        except FileNotFoundError:
             return {}
-        return data if isinstance(data, dict) else {}
+        except (ValueError, RecursionError):
+            data = None
+        except OSError:
+            # A read failure is not an empty store. A writer must not replace
+            # this file unless it can read or preserve it first.
+            if preserve_corruption:
+                raise
+            return {}
+        if isinstance(data, dict):
+            return data
+        if preserve_corruption:
+            quarantine = f"{self.path}.corrupt-{uuid4().hex}"
+            os.replace(self.path, quarantine)
+        return {}
 
     def _write(self, data: dict[str, Any]) -> None:
         payload = json.dumps(data, ensure_ascii=False, sort_keys=True)
