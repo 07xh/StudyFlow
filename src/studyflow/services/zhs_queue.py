@@ -560,6 +560,20 @@ def watch_parent_pipe(grace_seconds: float = 1.5) -> None:
     threading.Thread(target=wait_for_eof, daemon=True).start()
 
 
+def _progress_delta_status(current: object, baseline: object) -> int:
+    """0=server advanced, 16=unchanged, 17=unavailable.
+
+    Missing or malformed baselines are not evidence of progress. In particular,
+    a positive post-run value without a pre-run value cannot be attributed to
+    this run.
+    """
+    if type(current) not in (int, float) or not math.isfinite(current):
+        return 17
+    if type(baseline) not in (int, float) or not math.isfinite(baseline):
+        return 17
+    return 0 if current > baseline else 16
+
+
 def verify_server_advancement(course_key: str, target: QueueTarget) -> int:
     """Read-only post-run check: 0=server advanced/completed, 16=unchanged, 17=unavailable.
 
@@ -591,11 +605,8 @@ def verify_server_advancement(course_key: str, target: QueueTarget) -> int:
             if record.study_status == 1:
                 return 0
             if type(record.schedule) is int:
-                if target.baseline_progress is not None and record.schedule > target.baseline_progress:
-                    return 0
-                if target.baseline_progress is None and record.schedule > 0:
-                    return 0
-            return 16
+                return _progress_delta_status(record.schedule, target.baseline_progress)
+            return 17
 
         if course["courseType"] != "shared":
             return 17
@@ -613,13 +624,9 @@ def verify_server_advancement(course_key: str, target: QueueTarget) -> int:
             return 17
         if video.watch_state == 1:
             return 0
-        if (type(video.study_total_time) in (int, float)
-                and math.isfinite(video.study_total_time)):
-            if target.baseline_progress is not None and video.study_total_time > target.baseline_progress:
-                return 0
-            if target.baseline_progress is None and video.study_total_time > 0:
-                return 0
-        return 16
+        if type(video.study_total_time) in (int, float):
+            return _progress_delta_status(video.study_total_time, target.baseline_progress)
+        return 17
     except Exception:
         # An unreadable platform status is not evidence of a reporting failure.
         return 17
