@@ -13,6 +13,7 @@ import json
 import os
 import re
 import runpy
+import stat
 import subprocess
 import sys
 import tempfile
@@ -622,6 +623,18 @@ def _run_exclusive(platform: str, callback) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if args == ["--legacy-yuketang"]:
+        if os.environ.get("STUDYFLOW_WATCH_PARENT_PIPE") == "1":
+            from studyflow.services.zhs_queue import watch_parent_pipe
+
+            try:
+                # The managed Rain worker never reads interactive input.
+                # Reject invalid stdio before reading credentials or acquiring
+                # the worker lock; only a pipe can be the launcher lease.
+                if sys.stdin is None or not stat.S_ISFIFO(os.fstat(sys.stdin.fileno()).st_mode):
+                    return 15
+                watch_parent_pipe()
+            except (OSError, ValueError, RuntimeError):
+                return 15
         return _run_exclusive("yuketang", run_yuketang_original)
     if len(args) in (2, 3, 4) and args[0] == "--legacy-zhidao":
         if os.environ.get("STUDYFLOW_WATCH_PARENT_PIPE") == "1":
