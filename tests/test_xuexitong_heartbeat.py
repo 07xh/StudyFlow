@@ -1027,7 +1027,7 @@ class TestRunnerAuditFixes(unittest.TestCase):
             calls["n"] += 1
             if calls["n"] < 2:
                 return None  # 启动前校准不可用，确保刷新确实由 403 触发
-            return VideoStatus(target.object_id, "refreshed-token", 600, 45, False)
+            return VideoStatus(target.object_id, "refreshed-token", 30, 600, False)
 
         config = RunConfig(heartbeat_interval_video_seconds=30,
                            tick_seconds=10, max_ticks=4, speed=1.0,
