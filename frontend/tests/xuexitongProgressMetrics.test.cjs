@@ -67,3 +67,67 @@ test("runtime shows real active and queued counts without equating local time to
     if(view)await act(async()=>{view.unmount();});
   }
 });
+
+test("runtime details auto-expand on start but preserve manual collapse across polling",async()=>{
+  const originalWindow=global.window;
+  let poll;
+  let nextStatus={...status};
+  global.window={
+    setInterval(callback){poll=callback;return 1;},
+    clearInterval(){}
+  };
+  const {XuexitongHeartbeatPanel}=load("components/XuexitongHeartbeatPanel.tsx",{
+    "../bridge":{
+      friendlyBridgeError:error=>String(error),
+      request:async ({operation})=>{
+        if(operation==="xuexitong.settings.get")return {
+          playback_speed:1,concurrency:3,skip_completed:true,verify_after_run:true
+        };
+        if(operation==="xuexitong.heartbeat.logs")return {ok:true,events:[]};
+        if(operation==="xuexitong.heartbeat.status")return nextStatus;
+        throw Error("Unexpected IPC "+operation);
+      }
+    }
+  });
+  let view;
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  const details=()=>view.root.findByProps({className:"sf-course-runtime-details"});
+  try{
+    await act(async()=>{
+      view=create(React.createElement(XuexitongHeartbeatPanel,{course,desktop:true}));
+      await flush();
+    });
+    assert.equal(details().props.open,true,"entering running should auto-expand details");
+
+    await act(async()=>{
+      details().props.onToggle({currentTarget:{open:false}});
+    });
+    assert.equal(details().props.open,false,"manual collapse should update details state");
+
+    await act(async()=>{
+      poll();
+      await flush();
+    });
+    assert.equal(details().props.open,false,
+      "a running status refresh must not reopen details after manual collapse");
+
+    nextStatus={...status,running:false,paused:false};
+    await act(async()=>{
+      poll();
+      await flush();
+    });
+    assert.equal(details().props.open,false);
+
+    nextStatus={...status,running:true,paused:false,run_id:"next-run"};
+    await act(async()=>{
+      poll();
+      await flush();
+    });
+    assert.equal(details().props.open,true,
+      "a later transition into running should auto-expand details again");
+  }finally{
+    if(view)await act(async()=>{view.unmount();});
+    if(originalWindow===undefined)delete global.window;
+    else global.window=originalWindow;
+  }
+});
