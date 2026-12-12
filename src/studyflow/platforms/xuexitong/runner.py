@@ -190,6 +190,7 @@ class HeartbeatTaskRunner:
         self._cancel_event = cancel_event
         self._paused = threading.Event()
         self._stopped = threading.Event()
+        self._state_lock = threading.RLock()
         self._started = False
         self._ticks = 0
         self._network_retries = 0
@@ -221,7 +222,8 @@ class HeartbeatTaskRunner:
 
     @property
     def snapshot(self) -> TaskSnapshot:
-        return TaskSnapshot(**self._snapshot.__dict__.copy())
+        with self._state_lock:
+            return TaskSnapshot(**self._snapshot.__dict__.copy())
 
     @property
     def status_snapshot(self) -> TaskSnapshot:
@@ -239,36 +241,39 @@ class HeartbeatTaskRunner:
         return self._snapshot.state
 
     def pause(self) -> None:
-        if self._stopped.is_set() or self._is_terminal():
-            return
-        # A queue may pause between runner registration and start().
-        # Latch the request even before _started becomes true.
-        self._paused.set()
-        if self._started:
-            self._transition(TaskState.PAUSED)
+        with self._state_lock:
+            if not self._can_apply_local_result():
+                return
+            # A queue may pause between runner registration and start().
+            self._paused.set()
+            if self._started:
+                self._transition(TaskState.PAUSED)
 
     def resume(self) -> None:
-        if not self._paused.is_set() or self._stopped.is_set():
-            return
-        self._paused.clear()
-        self._last_iter = self._clock()
-        if self._started:
-            self._transition(TaskState.RUNNING)
+        with self._state_lock:
+            if not self._paused.is_set() or not self._can_apply_local_result():
+                return
+            self._paused.clear()
+            self._last_iter = self._clock()
+            if self._started:
+                self._transition(TaskState.RUNNING)
 
     def stop(self) -> None:
-        if not self._started or self._is_terminal():
-            return
-        self._stopped.set()
-        self._paused.clear()
-        self._transition(TaskState.STOPPED)
+        with self._state_lock:
+            if not self._started or self._is_terminal():
+                return
+            self._stopped.set()
+            self._paused.clear()
+            self._transition(TaskState.STOPPED)
 
     def start(self) -> TaskSnapshot:
-        if self._started:
-            raise RuntimeError("XUEXITONG_TASK_ALREADY_STARTED")
-        self._started = True
-        self._transition(TaskState.RUNNING)
-        if self._paused.is_set():
-            self._transition(TaskState.PAUSED)
+        with self._state_lock:
+            if self._started:
+                raise RuntimeError("XUEXITONG_TASK_ALREADY_STARTED")
+            self._started = True
+            self._transition(TaskState.RUNNING)
+            if self._paused.is_set():
+                self._transition(TaskState.PAUSED)
         # Respect a pause/stop latched before this runner entered start().
         if not self._wait_while_paused():
             return self.snapshot
@@ -285,8 +290,11 @@ class HeartbeatTaskRunner:
                 apply_progress=False,
             )
             if result.completed:
-                # 服务端已确认：把展示进度对齐到申报值；未确认时仍不污染本地进度
-                self._snapshot.playing_time = result.playing_time
+                with self._state_lock:
+                    if not self._can_apply_local_result():
+                        return self.snapshot
+                    # A late acknowledgement must not replace the stopped checkpoint.
+                    self._snapshot.playing_time = result.playing_time
                 self._finish(TaskState.SUCCEEDED, "confirmed")
                 return self.snapshot
             if result.state.fatal:
@@ -341,6 +349,8 @@ class HeartbeatTaskRunner:
                     dtype=getattr(self.target, "dtype", self.config.dtype),
                 )
                 result = self._send(packet)
+                if self._stopped.is_set() or self._cancelled():
+                    return self.snapshot
                 if result.completed:
                     self._finish(TaskState.SUCCEEDED, "confirmed")
                     return self.snapshot
@@ -353,7 +363,10 @@ class HeartbeatTaskRunner:
                     return self.snapshot
                 if result.state is SendState.REPORTED:
                     last_log_time = play_time
-                    self._snapshot.playing_time = int(play_time)
+                    with self._state_lock:
+                        if not self._can_apply_local_result():
+                            return self.snapshot
+                        self._snapshot.playing_time = int(play_time)
                 if at_end:
                     completion_rounds += 1
                     if completion_rounds >= self.config.completion_rounds:
@@ -408,54 +421,50 @@ class HeartbeatTaskRunner:
         status = self._read_server_status("heartbeat.calibration_unavailable")
         if status is None:
             return
-        self._snapshot.server_play_time = status.play_time
-        self._emit("heartbeat.calibrated", {"task_id": self.target.task_id, **status.public_dict()})
-        if status.passed and (self.config.skip_completed or complete_if_passed):
-            self._snapshot.server_confirmed = True
-            self._finish(TaskState.SUCCEEDED, "server_already_passed")
-            return
-        calibrated = calibrate_target(self.target, status)
-        if calibrated != self.target:
-            self.target = calibrated
-            self._snapshot.duration = calibrated.duration
-            # A refreshed server duration may be shorter than a persisted resume offset.
-            # Keep the checkpoint valid before build_packet() validates this target.
-            self._snapshot.playing_time = min(
-                calibrated.duration,
-                max(self._snapshot.playing_time, calibrated.initial_seconds),
-            )
+        with self._state_lock:
+            if not self._can_apply_local_result():
+                return
+            self._snapshot.server_play_time = status.play_time
+            self._emit("heartbeat.calibrated", {"task_id": self.target.task_id, **status.public_dict()})
+            if not self._can_apply_local_result():
+                return
+            if status.passed and (self.config.skip_completed or complete_if_passed):
+                self._snapshot.server_confirmed = True
+                self._finish(TaskState.SUCCEEDED, "server_already_passed")
+                return
+            calibrated = calibrate_target(self.target, status)
+            if calibrated != self.target:
+                self.target = calibrated
+                self._snapshot.duration = calibrated.duration
+                # Keep the checkpoint valid when the provider returns a shorter duration.
+                self._snapshot.playing_time = min(
+                    calibrated.duration,
+                    max(self._snapshot.playing_time, calibrated.initial_seconds),
+                )
 
-    def _verify_at_end(self, reason: str) -> bool:
-        """结束时用只读 status 接口核对服务端记录；返回是否已被服务端判定通过。
-
-        本地申报成功（sent / reported）与服务端正式记录是两个口径，
-        这里只用 status 纠正任务级终态，不推断整门课程是否完成。
-        """
+    def _verify_at_end(self, reason: str) -> VideoStatus | None:
+        """Read the final platform state; the caller decides if the result is still current."""
         if reason in ("server_already_passed", "confirmed"):
-            return False
+            return None
         if not self.config.verify_after_run or self.config.status_provider is None:
-            return False
-        status = self._read_server_status("heartbeat.verification_unavailable")
-        if status is None:
-            return False
-        self._snapshot.server_play_time = status.play_time
-        if status.passed:
-            self._snapshot.server_confirmed = True
-        self._emit("heartbeat.verified", {"task_id": self.target.task_id, **status.public_dict()})
-        return status.passed
+            return None
+        return self._read_server_status("heartbeat.verification_unavailable")
 
     def _send(self, packet: Any, *, apply_progress: bool = True) -> HeartbeatResult:
         result = self.sender.send(packet)
         if result.state is SendState.FORBIDDEN:
             result = self._recover_after_forbidden(packet, result)
-        self._snapshot.sent_count += int(result.sent)
-        self._snapshot.attempts += result.attempts
-        self._snapshot.last_send_state = result.state.value
-        self._snapshot.server_confirmed = self._snapshot.server_confirmed or result.server_confirmed
-        if apply_progress and result.state in (SendState.REPORTED, SendState.CONFIRMED):
-            self._snapshot.playing_time = max(self._snapshot.playing_time, result.playing_time)
-        self._persist()
-        self._emit("heartbeat.sent", result.public_dict())
+        with self._state_lock:
+            if not self._can_apply_local_result():
+                return result
+            self._snapshot.sent_count += int(result.sent)
+            self._snapshot.attempts += result.attempts
+            self._snapshot.last_send_state = result.state.value
+            self._snapshot.server_confirmed = self._snapshot.server_confirmed or result.server_confirmed
+            if apply_progress and result.state in (SendState.REPORTED, SendState.CONFIRMED):
+                self._snapshot.playing_time = max(self._snapshot.playing_time, result.playing_time)
+            self._persist()
+            self._emit("heartbeat.sent", result.public_dict())
         return result
 
     def _recover_after_forbidden(self, packet: Any, result: HeartbeatResult) -> HeartbeatResult:
@@ -536,25 +545,41 @@ class HeartbeatTaskRunner:
         self._persist()
         self._emit("task.state", {"task_id": self.target.task_id, "state": state.value})
 
+    def _can_apply_local_result(self) -> bool:
+        """Check under the state lock before committing results from external work."""
+        return not (self._stopped.is_set() or self._cancelled() or self._is_terminal())
+
     def _finish(self, state: TaskState, reason: str = "") -> None:
-        # 服务端只读记录优先：本地判中断/失败，但 status 已通过时纠正为成功
-        verified_passed = self._verify_at_end(reason)
-        effective = TaskState.SUCCEEDED if verified_passed else state
-        self._snapshot.state = effective.value
-        self._snapshot.confirmed = effective is TaskState.SUCCEEDED
-        self._snapshot.end_reason = reason
-        self._snapshot.updated_at = time.time()
-        self._persist()
-        self._emit("task.finished", {
-            "task_id": self.target.task_id,
-            "run_id": self._snapshot.run_id,
-            "state": effective.value,
-            "end_reason": reason,
-            "server_confirmed": self._snapshot.server_confirmed,
-            "server_play_time": self._snapshot.server_play_time,
-            "playing_time": self._snapshot.playing_time,
-            "duration": self._snapshot.duration,
-        })
+        with self._state_lock:
+            if not self._can_apply_local_result():
+                return
+        # Never keep the state lock across a potentially blocking read.
+        status = self._verify_at_end(reason)
+        with self._state_lock:
+            if not self._can_apply_local_result():
+                return
+            if status is not None:
+                self._snapshot.server_play_time = status.play_time
+                if status.passed:
+                    self._snapshot.server_confirmed = True
+            effective = TaskState.SUCCEEDED if status is not None and status.passed else state
+            self._snapshot.state = effective.value
+            self._snapshot.confirmed = effective is TaskState.SUCCEEDED
+            self._snapshot.end_reason = reason
+            self._snapshot.updated_at = time.time()
+            self._persist()
+            if status is not None:
+                self._emit("heartbeat.verified", {"task_id": self.target.task_id, **status.public_dict()})
+            self._emit("task.finished", {
+                "task_id": self.target.task_id,
+                "run_id": self._snapshot.run_id,
+                "state": effective.value,
+                "end_reason": reason,
+                "server_confirmed": self._snapshot.server_confirmed,
+                "server_play_time": self._snapshot.server_play_time,
+                "playing_time": self._snapshot.playing_time,
+                "duration": self._snapshot.duration,
+            })
 
     def _persist(self) -> None:
         if self.store is not None:
