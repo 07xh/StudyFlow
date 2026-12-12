@@ -356,7 +356,7 @@ class TestRunner(unittest.TestCase):
     def test_failed_network_call_is_not_counted_as_sent(self) -> None:
         target = make_target()
         session = FakeSession([OSError("offline")])
-        runner = HeartbeatTaskRunner(target, make_sender(session), RunConfig(instant_complete=False))
+        runner = HeartbeatTaskRunner(target, make_sender(session), RunConfig())
         runner._send(build_packet(target, 12))
         self.assertEqual(runner.snapshot.sent_count, 0)
         self.assertEqual(runner.snapshot.last_send_state, SendState.NETWORK_ERROR.value)
@@ -516,7 +516,7 @@ class TestChapterQueue(unittest.TestCase):
         events: list[str] = []
         clock = FakeClock()
         config = RunConfig(
-            instant_complete=False,
+            ,
             tick_seconds=30.0,
             heartbeat_interval_video_seconds=30.0,
             max_workers=1,
@@ -1103,7 +1103,7 @@ class HeartbeatReliabilityTests(unittest.TestCase):
         session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(5)])
         target = make_target(duration=600)
         config = RunConfig(
-            instant_complete=False,
+            ,
             tick_seconds=1.0,
             heartbeat_interval_video_seconds=30.0,
             speed=2.0,
@@ -1140,7 +1140,7 @@ class HeartbeatReliabilityTests(unittest.TestCase):
 
         session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(5)])
         config = RunConfig(
-            instant_complete=False,
+            ,
             tick_seconds=2.0,
             heartbeat_interval_video_seconds=30.0,
             speed=1.0,
@@ -1169,7 +1169,7 @@ class HeartbeatReliabilityTests(unittest.TestCase):
 
         session.get = tracking_get  # type: ignore[method-assign]
         config = RunConfig(
-            instant_complete=False,
+            ,
             tick_seconds=1.0,
             heartbeat_interval_video_seconds=30.0,
             completion_rounds=2,
@@ -1230,7 +1230,7 @@ class HeartbeatReliabilityTests(unittest.TestCase):
                 observed_checkpoints.append(runner_holder[0].snapshot.playing_time)
 
         config = RunConfig(
-            instant_complete=False,
+            ,
             tick_seconds=10.0,
             heartbeat_interval_video_seconds=30.0,
             max_network_retries=2,
@@ -1453,7 +1453,7 @@ class AuditRemediationTests(unittest.TestCase):
         session = FakeSession(responses)
         clock = FakeClock(start=1000.0)
         config = RunConfig(
-            instant_complete=False,
+            ,
             tick_seconds=30.0,
             heartbeat_interval_video_seconds=60.0,
             max_unconfirmed_rounds=12,
@@ -1552,7 +1552,7 @@ class AuditRemediationTests(unittest.TestCase):
         session = FakeSession([FakeResponse(status=500, text="err") for _ in range(10)])
         clock = FakeClock(start=100.0)
         config = RunConfig(
-            instant_complete=False,
+            ,
             tick_seconds=1.0,
             heartbeat_interval_video_seconds=30.0,
             max_network_retries=3,
@@ -1628,7 +1628,7 @@ class AuditRemediationTests(unittest.TestCase):
         session = FakeSession([FakeResponse(status=429, text="Too Many Requests") for _ in range(5)])
         clock = FakeClock(start=100.0)
         config = RunConfig(
-            instant_complete=False,
+            ,
             tick_seconds=10.0,
             heartbeat_interval_video_seconds=30.0,
             max_network_retries=3,
@@ -1731,7 +1731,7 @@ class AuditRemediationTests(unittest.TestCase):
         session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(10)])
         clock = FakeClock()
         config = RunConfig(
-            instant_complete=False,
+            ,
             tick_seconds=10.0,
             heartbeat_interval_video_seconds=30.0,
             mid_calibration_every_rounds=2,
@@ -1755,7 +1755,7 @@ class AuditRemediationTests(unittest.TestCase):
     def test_event_driven_sleep_wakes_immediately_on_stop(self) -> None:
         session = FakeSession([FakeResponse(payload={"isPassed": False})])
         config = RunConfig(
-            instant_complete=False,
+            ,
             tick_seconds=5.0,
             heartbeat_interval_video_seconds=60.0,
             verify_after_run=False,
