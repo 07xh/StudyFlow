@@ -487,12 +487,23 @@ class TestChapterQueue(unittest.TestCase):
         self.assertEqual(len(results), 2)
 
     def test_failure_isolation(self) -> None:
-        session = FakeSession([FakeResponse(status=403, text="blocked"),
+        session = FakeSession([FakeResponse(status=500, text="server error"),
                                FakeResponse(payload={"isPassed": True})])
         events: list[str] = []
+        clock = FakeClock()
+        config = RunConfig(
+            instant_complete=False,
+            tick_seconds=30.0,
+            heartbeat_interval_video_seconds=30.0,
+            max_workers=1,
+            max_network_retries=0,
+            verify_after_run=False,
+        )
         queue = ChapterQueue(
-            make_sender(session), self.queue_config(),
+            make_sender(session, clock=clock), config,
             on_event=lambda name, _payload: events.append(name),
+            clock=clock,
+            sleeper=clock.sleep,
         )
         queue.submit_chapter("c1", [make_target(object_id="v1", job_id="j1")])
         queue.submit_chapter("c2", [make_target(object_id="v2", job_id="j2")])
@@ -788,6 +799,7 @@ class TestRunnerAuditFixes(unittest.TestCase):
 
         config = RunConfig(instant_complete=True, heartbeat_interval_video_seconds=30,
                            tick_seconds=10, max_ticks=4, speed=1.0,
+                           max_forbidden_retries=2,
                            status_provider=provider)
         runner = HeartbeatTaskRunner(
             make_target(), make_sender(session, clock=clock), config,
@@ -1399,6 +1411,7 @@ class AuditRemediationTests(unittest.TestCase):
         events: list[str] = []
         config = RunConfig(
             instant_complete=True,
+            max_forbidden_retries=2,
             status_provider=broken_provider,
             verify_after_run=False,
         )
@@ -1485,6 +1498,67 @@ class AuditRemediationTests(unittest.TestCase):
         self.assertEqual(snapshot.state, TaskState.FAILED.value)
         self.assertEqual(snapshot.end_reason, SendState.RATE_LIMITED.value)
         self.assertEqual(len(session.calls), 1)
+
+    def test_429_rate_limit_aborts_entire_chapter_queue(self) -> None:
+        session = FakeSession([
+            FakeResponse(status=429, text="Too Many Requests"),
+            FakeResponse(payload={"isPassed": True}),
+            FakeResponse(payload={"isPassed": True}),
+        ])
+        events: list[str] = []
+        clock = FakeClock(start=100.0)
+        config = RunConfig(
+            instant_complete=True,
+            max_workers=1,
+            verify_after_run=False,
+        )
+        queue = ChapterQueue(
+            make_sender(session, clock=clock),
+            config,
+            on_event=lambda name, _p: events.append(name),
+            clock=clock,
+            sleeper=clock.sleep,
+        )
+        queue.submit_chapter("c1", [
+            make_target(object_id="v1", job_id="j1", chapter_id="c1"),
+            make_target(object_id="v2", job_id="j2", chapter_id="c1"),
+            make_target(object_id="v3", job_id="j3", chapter_id="c1"),
+        ])
+        results = queue.run()
+        self.assertEqual(len(session.calls), 1)
+        self.assertEqual(len(results), 1)
+        self.assertEqual(next(iter(results.values())).end_reason, SendState.RATE_LIMITED.value)
+        self.assertIn("queue.aborted", events)
+
+    def test_403_forbidden_stops_immediately_by_default_and_aborts_queue(self) -> None:
+        session = FakeSession([
+            FakeResponse(status=403, text="blocked"),
+            FakeResponse(payload={"isPassed": True}),
+        ])
+        events: list[str] = []
+        clock = FakeClock(start=100.0)
+        config = RunConfig(
+            instant_complete=True,
+            max_workers=1,
+            verify_after_run=False,
+        )
+        self.assertEqual(config.max_forbidden_retries, 0)
+        queue = ChapterQueue(
+            make_sender(session, clock=clock),
+            config,
+            on_event=lambda name, _p: events.append(name),
+            clock=clock,
+            sleeper=clock.sleep,
+        )
+        queue.submit_chapter("c1", [
+            make_target(object_id="v1", job_id="j1", chapter_id="c1"),
+            make_target(object_id="v2", job_id="j2", chapter_id="c1"),
+        ])
+        results = queue.run()
+        self.assertEqual(len(session.calls), 1)
+        self.assertEqual(len(results), 1)
+        self.assertEqual(next(iter(results.values())).end_reason, SendState.FORBIDDEN.value)
+        self.assertIn("queue.aborted", events)
 
 
 if __name__ == "__main__":

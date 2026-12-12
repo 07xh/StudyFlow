@@ -47,6 +47,13 @@ from .state import StateStore, TaskSnapshot
 
 EventSink = Callable[[str, dict[str, Any]], None]
 
+_PLATFORM_ABORT_STATES = frozenset({
+    SendState.FORBIDDEN,
+    SendState.RATE_LIMITED,
+    SendState.CAPTCHA,
+    SendState.SESSION_EXPIRED,
+})
+
 
 class TaskState(str, Enum):
     PENDING = "pending"
@@ -68,7 +75,7 @@ class RunConfig:
     heartbeat_interval_video_seconds: float = 60.0
     dtype: str = "Video"
     max_network_retries: int = 3
-    max_forbidden_retries: int = 2
+    max_forbidden_retries: int = 0
     max_ticks: int = 0
     max_workers: int = 4
     # 随机节奏与退出边界
@@ -176,6 +183,7 @@ class HeartbeatTaskRunner:
         sleeper: Callable[[float], None] = time.sleep,
         resume_playing_time: int | None = None,
         cancel_event: threading.Event | None = None,
+        on_platform_abort: Callable[[str], None] | None = None,
     ) -> None:
         config = config or RunConfig()
         config.validate()
@@ -188,6 +196,7 @@ class HeartbeatTaskRunner:
         self._clock = clock
         self._sleeper = sleeper
         self._cancel_event = cancel_event
+        self._on_platform_abort = on_platform_abort
         self._paused = threading.Event()
         self._stopped = threading.Event()
         self._started = threading.Event()
@@ -299,6 +308,7 @@ class HeartbeatTaskRunner:
                 return self.snapshot
             if result.state.fatal:
                 self._finish(TaskState.FAILED, result.state.value)
+                self._maybe_abort_batch(result.state)
                 return self.snapshot
 
         play_time = float(self._snapshot.playing_time)
@@ -363,6 +373,7 @@ class HeartbeatTaskRunner:
                     return self.snapshot
                 if result.state.fatal or not self._allow_retry(result.state):
                     self._finish(TaskState.FAILED, result.state.value)
+                    self._maybe_abort_batch(result.state)
                     return self.snapshot
                 if result.state is SendState.REPORTED:
                     first_heartbeat = False
@@ -604,6 +615,10 @@ class HeartbeatTaskRunner:
         if self.store is not None:
             self.store.save(self.snapshot)
 
+    def _maybe_abort_batch(self, state: SendState) -> None:
+        if state in _PLATFORM_ABORT_STATES and self._on_platform_abort is not None:
+            self._on_platform_abort(state.value)
+
     def _emit(self, event: str, payload: dict[str, Any]) -> None:
         if self._on_event is not None:
             self._on_event(event, payload)
@@ -718,6 +733,12 @@ class ChapterQueue:
                         })
         return results
 
+    def _abort_batch(self, reason: str) -> None:
+        if not self._cancelled.is_set():
+            if self._on_event is not None:
+                self._on_event("queue.aborted", {"reason": reason})
+            self.stop_all()
+
     def _run_chapter(self, chapter_id: str, targets: list[VideoTarget]) -> list[TaskSnapshot]:
         snapshots: list[TaskSnapshot] = []
         for target in targets:
@@ -741,6 +762,7 @@ class ChapterQueue:
                 sleeper=self._sleeper,
                 resume_playing_time=resume_at,
                 cancel_event=self._cancelled,
+                on_platform_abort=self._abort_batch,
             )
             with self._lock:
                 self._runners[target.task_id] = runner
