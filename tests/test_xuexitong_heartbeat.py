@@ -1354,7 +1354,7 @@ class HeartbeatReliabilityTests(unittest.TestCase):
 
             with mock.patch("studyflow.platforms.xuexitong.state.os.replace", side_effect=flaky_replace), \
                  mock.patch("studyflow.platforms.xuexitong.state.time.sleep", return_value=None):
-                store.save(TaskSnapshot(task_id="retry-ok", course_key="c1", run_id="r1", playing_time=88))
+                store.save(TaskSnapshot(task_id="retry-ok", course_key="c1", run_id="r1", duration=100, playing_time=88))
 
             self.assertEqual(attempts["count"], 3)
             loaded = store.load("retry-ok")

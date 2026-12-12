@@ -317,13 +317,14 @@ class HeartbeatTaskRunner:
                 build_completion_packet(self.target, dtype=getattr(self.target, "dtype", self.config.dtype)),
                 apply_progress=False,
             )
-            if self._stopped.is_set() or self._cancelled():
-                self.stop()
-                return self.snapshot
             if result.completed:
-                # 服务端已确认：把展示进度对齐到申报值；未确认时仍不污染本地进度
+                # A completed response already in flight is authoritative even if
+                # Stop was requested while the HTTP request was finishing.
                 self._snapshot.playing_time = result.playing_time
                 self._finish(TaskState.SUCCEEDED, "confirmed")
+                return self.snapshot
+            if self._stopped.is_set() or self._cancelled():
+                self.stop()
                 return self.snapshot
             if result.state.fatal:
                 self._finish(TaskState.FAILED, result.state.value)
@@ -388,6 +389,9 @@ class HeartbeatTaskRunner:
                     isdrag=drag,
                 )
                 result = self._send(packet)
+                if result.completed:
+                    self._finish(TaskState.SUCCEEDED, "confirmed")
+                    return self.snapshot
                 if self._stopped.is_set() or self._cancelled():
                     self.stop()
                     return self.snapshot
@@ -396,9 +400,6 @@ class HeartbeatTaskRunner:
                 duration = float(self.target.duration)
                 play_time = min(duration, max(play_time, float(self._snapshot.playing_time)))
                 self._runtime_playing_time = play_time
-                if result.completed:
-                    self._finish(TaskState.SUCCEEDED, "confirmed")
-                    return self.snapshot
                 if result.state.fatal or not self._allow_retry(result.state):
                     self._finish(TaskState.FAILED, result.state.value)
                     self._maybe_abort_batch(result.state)
