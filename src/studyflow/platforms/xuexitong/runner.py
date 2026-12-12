@@ -48,6 +48,12 @@ from .state import StateStore, TaskSnapshot
 EventSink = Callable[[str, dict[str, Any]], None]
 
 
+_ACCESS_STOP_REASONS = frozenset({
+    SendState.FORBIDDEN.value, SendState.CAPTCHA.value,
+    SendState.SESSION_EXPIRED.value, SendState.RATE_LIMITED.value,
+})
+
+
 class TaskState(str, Enum):
     PENDING = "pending"
     RUNNING = "running"
@@ -194,7 +200,6 @@ class HeartbeatTaskRunner:
         self._started = False
         self._ticks = 0
         self._network_retries = 0
-        self._forbidden_retries = 0
         self._last_iter = clock()
         self._paused_wall = 0.0
         self._snapshot = TaskSnapshot(
@@ -260,7 +265,7 @@ class HeartbeatTaskRunner:
 
     def stop(self) -> None:
         with self._state_lock:
-            if not self._started or self._is_terminal():
+            if self._is_terminal():
                 return
             self._stopped.set()
             self._paused.clear()
@@ -271,6 +276,9 @@ class HeartbeatTaskRunner:
             if self._started:
                 raise RuntimeError("XUEXITONG_TASK_ALREADY_STARTED")
             self._started = True
+            if self._stopped.is_set() or self._cancelled():
+                self.stop()
+                return self.snapshot
             self._transition(TaskState.RUNNING)
             if self._paused.is_set():
                 self._transition(TaskState.PAUSED)
@@ -297,7 +305,7 @@ class HeartbeatTaskRunner:
                     self._snapshot.playing_time = result.playing_time
                 self._finish(TaskState.SUCCEEDED, "confirmed")
                 return self.snapshot
-            if result.state.fatal:
+            if result.state.fatal or result.state in (SendState.HTTP_ERROR, SendState.PROTOCOL_ERROR):
                 self._finish(TaskState.FAILED, result.state.value)
                 return self.snapshot
 
@@ -444,7 +452,7 @@ class HeartbeatTaskRunner:
 
     def _verify_at_end(self, reason: str) -> VideoStatus | None:
         """Read the final platform state; the caller decides if the result is still current."""
-        if reason in ("server_already_passed", "confirmed"):
+        if reason in ("server_already_passed", "confirmed") or reason in _ACCESS_STOP_REASONS:
             return None
         if not self.config.verify_after_run or self.config.status_provider is None:
             return None
@@ -452,8 +460,6 @@ class HeartbeatTaskRunner:
 
     def _send(self, packet: Any, *, apply_progress: bool = True) -> HeartbeatResult:
         result = self.sender.send(packet)
-        if result.state is SendState.FORBIDDEN:
-            result = self._recover_after_forbidden(packet, result)
         with self._state_lock:
             if not self._can_apply_local_result():
                 return result
@@ -467,42 +473,11 @@ class HeartbeatTaskRunner:
             self._emit("heartbeat.sent", result.public_dict())
         return result
 
-    def _recover_after_forbidden(self, packet: Any, result: HeartbeatResult) -> HeartbeatResult:
-        """借鉴上游 _recover_after_forbidden：403 后刷新 dtoken/duration/playTime 再重试。
-
-        上游还会更新会话 cookie；本项目凭据由 credentials 统一管理，
-        这里只做只读刷新 + rt 回退重试，不改动登录态。
-        """
-        provider = self.config.status_provider
-        if provider is None or self._forbidden_retries >= self.config.max_forbidden_retries:
-            return result
-        self._forbidden_retries += 1
-        status = provider(self.target)
-        if status is None or not status.usable:
-            self._emit("heartbeat.recovery_unavailable", {"task_id": self.target.task_id})
-            return result
-        calibrated = calibrate_target(self.target, status)
-        self.target = calibrated
-        self._snapshot.duration = calibrated.duration
-        self._snapshot.server_play_time = status.play_time
-        self._emit("heartbeat.recovered", {
-            "task_id": self.target.task_id,
-            "attempt": self._forbidden_retries,
-            **status.public_dict(),
-        })
-        return self.sender.send_with_rt_fallback(
-            self.target,
-            min(packet.playing_time, calibrated.duration),
-            failed_rt=result.rt,
-            completion=packet.claims_completion,
-            dtype=packet.dtype,
-        )
-
     def _allow_retry(self, state: SendState) -> bool:
         if state is SendState.NETWORK_ERROR:
             self._network_retries += 1
             return self._network_retries <= self.config.max_network_retries
-        return True
+        return state is SendState.REPORTED
 
     def _sleep_interruptible(self, seconds: float) -> bool:
         remaining = max(0.0, seconds)
@@ -729,7 +704,11 @@ class ChapterQueue:
             # remains set until resume_all, so latch a pre-start pause here.
             if self._paused.is_set():
                 runner.pause()
-            snapshots.append(runner.start())
+            snapshot = runner.start()
+            snapshots.append(snapshot)
+            if snapshot.end_reason in _ACCESS_STOP_REASONS:
+                self.stop_all()
+                break
         return snapshots
 
 

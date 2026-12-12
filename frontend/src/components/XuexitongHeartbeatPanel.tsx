@@ -45,7 +45,7 @@ const localPercent=(task:HeartbeatTaskView):number|null=>
 
 const sendLabels:Record<string,string>={
   confirmed:"服务端确认",reported:"已发出未确认",forbidden:"风控拒绝(403)",
-  captcha:"触发验证码",session_expired:"会话失效",protocol_error:"响应异常",
+  captcha:"触发验证码",session_expired:"会话失效",rate_limited:"平台限流 (429)，已停止",protocol_error:"响应异常",
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 

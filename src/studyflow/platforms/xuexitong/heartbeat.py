@@ -53,6 +53,7 @@ class SendState(str, Enum):
     CONFIRMED = "confirmed"              # 200 + isPassed True，服务端确认完成
     REPORTED = "reported"                # 200 + isPassed False，包已发出但未完成
     FORBIDDEN = "forbidden"              # 403，风控/rt 不匹配
+    RATE_LIMITED = "rate_limited"         # 429，不自动重试
     CAPTCHA = "captcha"                  # 触发验证码
     SESSION_EXPIRED = "session_expired"  # 返回登录页
     PROTOCOL_ERROR = "protocol_error"    # 200 但响应结构不可解析
@@ -70,7 +71,7 @@ class SendState(str, Enum):
     @property
     def fatal(self) -> bool:
         return self in (
-            SendState.FORBIDDEN, SendState.CAPTCHA,
+            SendState.FORBIDDEN, SendState.RATE_LIMITED, SendState.CAPTCHA,
             SendState.SESSION_EXPIRED, SendState.INVALID_TARGET,
         )
 
@@ -380,7 +381,7 @@ class HeartbeatSender:
         timeout: tuple[float, float] = REQUEST_TIMEOUT_S,
     ) -> None:
         self._session = session
-        self._limiter = limiter or RateLimiter(clock=clock, sleeper=sleeper)
+        self._limiter = limiter or RateLimiter(sleeper=sleeper)
         self._clock = clock
         self._timeout = timeout
 
@@ -436,22 +437,22 @@ class HeartbeatSender:
         for index, candidate in enumerate(candidates, start=1):
             packet = build_packet(target, playing_time, rt=candidate, **kwargs)
             last = self.send(packet, attempts=index)
-            # 上游在 403 时切换 rt 继续尝试，只有会话/验证码类失败才提前终止
-            if last.http_status == 200 or last.state in (
-                SendState.CAPTCHA, SendState.SESSION_EXPIRED, SendState.INVALID_TARGET,
-            ):
+            # Never try alternate request parameters after an HTTP response.
+            if last.http_status is not None or last.state.fatal:
                 return last
         assert last is not None
         return last
 
     @staticmethod
     def _classify(response: ResponseLike, status: int, text: str) -> SendState:
-        if status == 403:
-            return SendState.FORBIDDEN
+        if status == 429:
+            return SendState.RATE_LIMITED
         if any(marker in text for marker in _CAPTCHA_MARKERS):
             return SendState.CAPTCHA
         if any(marker in text for marker in _SESSION_MARKERS):
             return SendState.SESSION_EXPIRED
+        if status == 403:
+            return SendState.FORBIDDEN
         if status != 200:
             return SendState.HTTP_ERROR
         try:

@@ -39,6 +39,37 @@ class TestStoppedSnapshot(unittest.TestCase):
         self.assertFalse(persisted.resumable)
         self.assertFalse(any(evt == "task.finished" for evt, _ in self.events))
 
+    def test_stop_before_start_never_reads_or_sends(self):
+        provider = Mock(side_effect=AssertionError("unexpected status request"))
+        session = FakeSession()
+        runner = self.make_runner(session, instant_complete=False, status_provider=provider)
+        runner.stop()
+        runner.start()
+        self.assert_stopped(runner)
+        provider.assert_not_called()
+        self.assertEqual(session.calls, [])
+        self.assertFalse(any(evt == "task.state" and data["state"] == "running"
+                             for evt, data in self.events))
+
+    def test_auth_challenge_and_access_denial_never_send_again(self):
+        for status, text, reason in (
+            (403, "请输入验证码", "captcha"),
+            (403, "https://passport2.chaoxing.com/login", "session_expired"),
+            (403, "forbidden", "forbidden"),
+            (429, "too many requests", "rate_limited"),
+            (503, "unavailable", "http_error"),
+        ):
+            with self.subTest(reason=reason):
+                provider = Mock(return_value=VideoStatus("unused", "", 5, 0, False))
+                session = FakeSession([FakeResponse(status=status, text=text)])
+                runner = self.make_runner(session, instant_complete=False,
+                                          status_provider=provider, verify_after_run=True)
+                snapshot = runner.start()
+                self.assertEqual(snapshot.end_reason, reason)
+                self.assertEqual(snapshot.state, TaskState.FAILED.value)
+                self.assertEqual(len(session.calls), 1)
+                self.assertEqual(provider.call_count, 2 if reason == "http_error" else 1)
+
     def test_delayed_confirmed_result_does_not_change_stopped_checkpoint(self):
         session = FakeSession([FakeResponse(payload={"isPassed": True})])
         runner = self.make_runner(session, instant_complete=False)

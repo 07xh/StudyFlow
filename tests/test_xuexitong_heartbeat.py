@@ -214,6 +214,18 @@ class TestPacketGeneration(unittest.TestCase):
 
 
 class TestResponseClassification(unittest.TestCase):
+    def test_wall_clock_rollback_does_not_extend_rate_wait(self) -> None:
+        clock = FakeClock(start=10000.0)
+        sleeps = []
+        session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(2)])
+        sender = HeartbeatSender(session, clock=clock, sleeper=sleeps.append)
+        packet = build_packet(make_target(), 0)
+        sender.send(packet)
+        clock.t -= 7200
+        result = sender.send(packet)
+        self.assertEqual(result.sent_at, clock())
+        self.assertLess(max(sleeps, default=0), 30)
+
     def test_confirmed(self) -> None:
         session = FakeSession([FakeResponse(payload={"isPassed": True})])
         result = make_sender(session).send(build_completion_packet(make_target()))
@@ -254,16 +266,16 @@ class TestResponseClassification(unittest.TestCase):
         self.assertEqual(result.state, SendState.NETWORK_ERROR)
         self.assertFalse(result.sent)
 
-    def test_rt_fallback_tries_both_values(self) -> None:
+    def test_rt_fallback_stops_after_forbidden(self) -> None:
         target = make_target(rt=0.0, other_info="plain")
         session = FakeSession([
             FakeResponse(status=403, text="blocked"),
             FakeResponse(payload={"isPassed": True}),
         ])
         result = make_sender(session).send_with_rt_fallback(target, 600, completion=True)
-        self.assertEqual(result.state, SendState.CONFIRMED)
-        self.assertEqual([call["params"]["rt"] for call in session.calls], ["0.9", "1"])
-        self.assertEqual(result.attempts, 2)
+        self.assertEqual(result.state, SendState.FORBIDDEN)
+        self.assertEqual([call["params"]["rt"] for call in session.calls], ["0.9"])
+        self.assertEqual(result.attempts, 1)
 
     def test_rate_limiter_spacing(self) -> None:
         clock = FakeClock()
@@ -487,7 +499,7 @@ class TestChapterQueue(unittest.TestCase):
         self.assertEqual(len(results), 2)
 
     def test_failure_isolation(self) -> None:
-        session = FakeSession([FakeResponse(status=403, text="blocked"),
+        session = FakeSession([FakeResponse(status=503, text="unavailable"),
                                FakeResponse(payload={"isPassed": True})])
         events: list[str] = []
         queue = ChapterQueue(
@@ -501,6 +513,15 @@ class TestChapterQueue(unittest.TestCase):
         states = {s.task_id: s.state for s in results.values()}
         self.assertIn(TaskState.FAILED.value, states.values())
         self.assertIn(TaskState.SUCCEEDED.value, states.values())
+
+    def test_access_denial_prevents_later_chapters_from_starting(self) -> None:
+        session = FakeSession([FakeResponse(status=403, text="blocked")])
+        queue = ChapterQueue(make_sender(session), self.queue_config())
+        queue.submit_chapter("c1", [make_target(object_id="v1", job_id="j1")])
+        queue.submit_chapter("c2", [make_target(object_id="v2", job_id="j2")])
+        results = queue.run()
+        self.assertEqual([s.end_reason for s in results.values()], ["forbidden"])
+        self.assertEqual(len(session.calls), 1)
 
 
 class TestSidecarService(unittest.TestCase):
@@ -769,35 +790,26 @@ class TestRunnerAuditFixes(unittest.TestCase):
         self.assertEqual(len(session.calls), 1)
         self.assertEqual(session.calls[0]["params"]["playingTime"], 300)
 
-    def test_forbidden_refreshes_token_before_retry(self) -> None:
-        from studyflow.platforms.xuexitong.pacing import VideoStatus
-        events: list[str] = []
-        session = FakeSession(
-            [FakeResponse(status=403, text="forbidden"),
-             FakeResponse(payload={"isPassed": False})]
-            + [FakeResponse(payload={"isPassed": False}) for _ in range(8)]
-        )
+    def test_forbidden_never_refreshes_status_after_denial(self) -> None:
         clock = FakeClock()
-        calls = {"n": 0}
+        session = FakeSession([FakeResponse(status=403, text="forbidden")])
+        calls = []
 
         def provider(target):
-            calls["n"] += 1
-            if calls["n"] < 2:
-                return None  # 启动前校准不可用，确保刷新确实由 403 触发
-            return VideoStatus(target.object_id, "refreshed-token", 600, 45, False)
+            calls.append(target.task_id)
+            if len(calls) > 1:
+                raise AssertionError("access denial must not cause a refresh")
+            return None
 
-        config = RunConfig(instant_complete=True, heartbeat_interval_video_seconds=30,
-                           tick_seconds=10, max_ticks=4, speed=1.0,
-                           status_provider=provider)
         runner = HeartbeatTaskRunner(
-            make_target(), make_sender(session, clock=clock), config,
+            make_target(), make_sender(session, clock=clock),
+            RunConfig(instant_complete=False, heartbeat_interval_video_seconds=30,
+                      tick_seconds=10, max_ticks=8, speed=1.0, status_provider=provider),
             clock=clock, sleeper=clock.sleep,
-            on_event=lambda name, _payload: events.append(name),
         )
-        runner.start()
-        self.assertIn("heartbeat.recovered", events)
-        self.assertNotIn("refreshed-token", session.calls[0]["url"])
-        self.assertIn("refreshed-token", session.calls[1]["url"])
+        self.assertEqual(runner.start().end_reason, "forbidden")
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(session.calls), 1)
 
     def test_paused_wall_time_is_excluded_from_timeout_budget(self) -> None:
         clock = FakeClock()
@@ -1158,7 +1170,7 @@ class HeartbeatReliabilityTests(unittest.TestCase):
         self.assertEqual(sent_events[1]["state"], SendState.CONFIRMED.value)
         self.assertEqual(sent_events[1]["playing_time"], 40)
 
-    def test_forbidden_recovery_switches_rt_from_1_to_0_9(self) -> None:
+    def test_forbidden_never_switches_rt_or_refreshes_after_denial(self) -> None:
         from studyflow.platforms.xuexitong.pacing import VideoStatus
 
         clock = FakeClock(start=1000.0)
@@ -1188,10 +1200,10 @@ class HeartbeatReliabilityTests(unittest.TestCase):
             clock=clock, sleeper=clock.sleep,
         )
         snapshot = runner.start()
-        self.assertEqual(snapshot.state, TaskState.SUCCEEDED.value)
-        self.assertEqual(len(session.calls), 2)
+        self.assertEqual(snapshot.state, TaskState.FAILED.value)
+        self.assertEqual(snapshot.end_reason, "forbidden")
+        self.assertEqual(len(session.calls), 1)
         self.assertEqual(session.calls[0]["params"]["rt"], "1")
-        self.assertEqual(session.calls[1]["params"]["rt"], "0.9")
 
     def test_state_store_concurrent_rw_and_permission_error_retry(self) -> None:
         from unittest import mock
