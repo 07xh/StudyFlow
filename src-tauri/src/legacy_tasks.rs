@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{mpsc, Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
@@ -162,11 +162,13 @@ impl ZhsOptions {
 }
 #[derive(Default)]
 pub struct LegacyTasks {
-    jobs: Mutex<HashMap<String, LegacyJob>>,
+    jobs: Arc<Mutex<HashMap<String, LegacyJob>>>,
 }
 
 struct LegacyJob {
     child: Option<Child>,
+    // Only the owned run holds this sender. Dropping it wakes the watchdog.
+    wallclock_cancel: Option<mpsc::Sender<()>>,
     #[cfg(windows)]
     process_job: Option<WindowsJob>,
     state: String,
@@ -358,6 +360,7 @@ fn status_of(platform: &str, task: &mut LegacyJob) -> Result<LegacyStatus, Strin
         }
     }
     if let Some(code) = exit_status {
+        task.wallclock_cancel.take();
         task.exit_code = code.code();
         task.last_diagnostic_code = task.monitor_token.as_deref().and_then(read_zhs_diagnostic);
         task.state = "exited".into();
@@ -449,6 +452,7 @@ impl LegacyTasks {
     pub(crate) fn shutdown(&self) {
         if let Ok(mut guard) = self.jobs.lock() {
             for (_, task) in guard.iter_mut() {
+                task.wallclock_cancel.take();
                 if let Some(mut child) = task.child.take() {
                     #[cfg(windows)]
                     let finished = terminate_tree(&mut child, task.process_job.as_ref()).is_ok();
@@ -472,6 +476,78 @@ impl LegacyTasks {
             }
         }
     }
+}
+
+fn wait_for_wallclock(
+    cancel: &mpsc::Receiver<()>, duration: Duration, poll_interval: Duration,
+    mut still_owned: impl FnMut() -> bool,
+) -> bool {
+    let deadline = Instant::now() + duration;
+    loop {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        match cancel.recv_timeout(remaining.min(poll_interval)) {
+            Ok(()) | Err(mpsc::RecvTimeoutError::Disconnected) => return false,
+            Err(mpsc::RecvTimeoutError::Timeout) if Instant::now() >= deadline => return true,
+            Err(mpsc::RecvTimeoutError::Timeout) if !still_owned() => return false,
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+        }
+    }
+}
+
+fn owns_zhidao_run(task: &LegacyJob, expected: &str) -> bool {
+    task.run_id.as_deref() == Some(expected) && task.state == "running" && task.child.is_some()
+}
+
+fn start_zhidao_wallclock_watchdog(
+    state: &LegacyTasks, expected: &str, duration: Duration,
+) -> std::io::Result<mpsc::Sender<()>> {
+    // A weak registry avoids keeping the app alive via a detached deadline
+    // thread. Never join while holding the registry lock.
+    let registry = Arc::downgrade(&state.jobs);
+    let expected = expected.to_owned();
+    let (sender, cancel) = mpsc::channel();
+    std::thread::Builder::new().name("studyflow-zhidao-wallclock".into()).spawn(move || {
+        let expired = wait_for_wallclock(&cancel, duration, Duration::from_secs(1), || {
+            let Some(jobs) = registry.upgrade() else { return false; };
+            let Ok(mut jobs) = jobs.lock() else { return false; };
+            let Some(task) = jobs.get_mut("zhidao") else { return false; };
+            if !owns_zhidao_run(task, &expected) { return false; }
+            // Reap a natural exit even when no window polls status. Do no
+            // telemetry or filesystem work on an ordinary live-process tick.
+            if matches!(task.child.as_mut().map(Child::try_wait), Some(Ok(Some(_)))) {
+                let _ = status_of("zhidao", task);
+                return false;
+            }
+            true
+        });
+        if !expired { return; }
+        let Some(jobs) = registry.upgrade() else { return; };
+        let Ok(mut jobs) = jobs.lock() else { return; };
+        let Some(task) = jobs.get_mut("zhidao") else { return; };
+        // Cancellation can race the deadline. Recheck exact run ownership
+        // and actual process state under the same lock before termination.
+        if !owns_zhidao_run(task, &expected)
+            || !status_of("zhidao", task).is_ok_and(|status| status.state == "running") {
+            return;
+        }
+        let Some(process) = task.child.as_mut() else { return; };
+        #[cfg(windows)]
+        let finished = terminate_tree(process, task.process_job.as_ref()).is_ok();
+        #[cfg(not(windows))]
+        let finished = terminate_tree(process).is_ok();
+        if finished {
+            task.wallclock_cancel.take();
+            task.child = None;
+            #[cfg(windows)]
+            { task.process_job = None; }
+            task.exit_code = Some(12);
+            task.state = "exited".into();
+            remove_zhs_snapshot(task.monitor_token.as_deref());
+            remove_zhs_diagnostic(task.monitor_token.as_deref());
+            if let Some(token) = task.monitor_token.as_deref() { crate::zhs_queue::cleanup(token); }
+        }
+    })?;
+    Ok(sender)
 }
 
 /// ZHS 0.1.5 resolves .zhs/ relative to the child working directory.
@@ -571,14 +647,23 @@ fn legacy_start_blocking(
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000); // CREATE_NO_WINDOW
     }
-    let child = command.spawn().map_err(|_| "LEGACY_LAUNCH_FAILED")?;
-    #[cfg(windows)]
-    let process_job = WindowsJob::attach(&child);
     let wallclock_limit = if platform == "zhidao" {
         zhs_options.as_ref().map(|x| x.limit_minutes).unwrap_or(0)
     } else { 0 };
+    let wallclock_cancel = if wallclock_limit == 0 {
+        None
+    } else {
+        Some(start_zhidao_wallclock_watchdog(
+            state, run_id.as_deref().ok_or("LEGACY_LAUNCH_FAILED")?,
+            Duration::from_secs(u64::from(wallclock_limit) * 60),
+        ).map_err(|_| "LEGACY_LAUNCH_FAILED")?)
+    };
+    let child = command.spawn().map_err(|_| "LEGACY_LAUNCH_FAILED")?;
+    #[cfg(windows)]
+    let process_job = WindowsJob::attach(&child);
     guard.insert(platform.clone(), LegacyJob {
         child: Some(child),
+        wallclock_cancel,
         #[cfg(windows)]
         process_job,
         state: "running".into(), exit_code: None,
@@ -589,39 +674,6 @@ fn legacy_start_blocking(
         last_diagnostic_code: None,
         last_zhs_queue: None,
     });
-    if wallclock_limit > 0 {
-        // Dedicated timer enforces the cap even when the UI is minimized or not polling.
-        // It never owns a heartbeat generator; it only stops this run's child tree.
-        let watcher_app = app.clone();
-        let expected = run_id.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_secs(u64::from(wallclock_limit) * 60));
-            let managed = watcher_app.state::<LegacyTasks>();
-            if let Ok(mut tasks) = managed.jobs.lock() {
-                if let Some(task) = tasks.get_mut("zhidao") {
-                    if task.run_id == expected &&
-                       status_of("zhidao", task).map(|s| s.state == "running").unwrap_or(false) {
-                        if let Some(process) = task.child.as_mut() {
-                            #[cfg(windows)]
-                            let finished = terminate_tree(process, task.process_job.as_ref()).is_ok();
-                            #[cfg(not(windows))]
-                            let finished = terminate_tree(process).is_ok();
-                            if finished {
-                                task.child = None;
-                                #[cfg(windows)]
-                                { task.process_job = None; }
-                                task.exit_code = Some(12);
-                                task.state = "exited".into();
-                                remove_zhs_snapshot(task.monitor_token.as_deref());
-                                remove_zhs_diagnostic(task.monitor_token.as_deref());
-                                if let Some(token) = task.monitor_token.as_deref() { crate::zhs_queue::cleanup(token); }
-                            }
-                        }
-                    }
-                }
-            };
-        });
-    }
     Ok(LegacyStatus {
         platform: platform.clone(), state: "running".into(), exit_code: None, run_id,
         course_id: if platform == "zhidao" { course_id } else { None },
@@ -672,6 +724,7 @@ fn legacy_stop_blocking(state: &LegacyTasks, platform: String, expected_run_id: 
             terminate_tree(child, job.process_job.as_ref())?;
             #[cfg(not(windows))]
             terminate_tree(child)?;
+            job.wallclock_cancel.take();
             job.child = None;
             #[cfg(windows)]
             { job.process_job = None; }
@@ -709,6 +762,38 @@ pub async fn zhs_queue_stop_video(app: AppHandle, expected_run_id: String, task_
 mod tests {
     use super::*;
     #[test]
+    fn wallclock_wait_cancelled_owner_never_reaches_timeout() {
+        use std::sync::mpsc;
+        use std::time::Duration;
+        let (owner, cancellation) = mpsc::channel();
+        drop(owner);
+        assert!(!wait_for_wallclock(
+            &cancellation, Duration::from_millis(50), Duration::from_millis(5),
+            || panic!("cancelled watchdog must not inspect a task"),
+        ));
+    }
+
+    #[test]
+    fn wallclock_wait_stops_if_owned_run_already_exited() {
+        use std::sync::mpsc;
+        use std::time::Duration;
+        let (_owner, cancellation) = mpsc::channel();
+        assert!(!wait_for_wallclock(
+            &cancellation, Duration::from_secs(1), Duration::from_millis(5), || false,
+        ));
+    }
+
+    #[test]
+    fn wallclock_wait_reaches_timeout_independently_of_ui_polling() {
+        use std::sync::mpsc;
+        use std::time::Duration;
+        let (_owner, cancellation) = mpsc::channel();
+        assert!(wait_for_wallclock(
+            &cancellation, Duration::from_millis(15), Duration::from_millis(5), || true,
+        ));
+    }
+
+    #[test]
     fn course_keys_allow_only_exact_lowercase_hex() {
         assert!(valid_course_key(&"a".repeat(64)));
         assert!(!valid_course_key(&"A".repeat(64)));
@@ -729,6 +814,7 @@ mod tests {
         };
         let mut task = LegacyJob {
             child: None,
+            wallclock_cancel: None,
             #[cfg(windows)]
             process_job: None,
             state: "running".into(), exit_code: None, run_id: None,

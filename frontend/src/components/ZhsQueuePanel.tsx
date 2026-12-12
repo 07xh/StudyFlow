@@ -2,13 +2,14 @@ import {useEffect,useRef,useState} from "react";
 import {Square,RefreshCw} from "lucide-react";
 import {stopZhsVideo,legacyError,legacyExitMessage,zhsDiagnosticMessage,type LegacyTaskStatus} from "../legacyPlayback";
 import {friendlyBridgeError,request,type ZhsKnowledgeDetail} from "../bridge";
+import {zhsQueueObservationKey,zhsUnchangedNotice} from "../zhsLocalObservation";
 
 const labels:Record<string,string>={queued:"排队中",running:"运行中",exited:"本轮结束 · 待核验",
   failed:"执行失败",unconfirmed:"服务器未确认",stopped:"已停止",informational:"只有详情 · 暂无可执行资源",unknown:"状态待核实"};
 const kinds={video:"视频",ppt:"PPT",article:"文章",other:"其他资源",detail:"无资源知识点"};
 const requirementLabels:Record<string,string>={required:"必学",optional:"选学",unknown:"分类待核验",shared:"共享课"};
-export function ZhsQueuePanel({status,unavailable=false,onRefresh}:{
-  status:LegacyTaskStatus;unavailable?:boolean;onRefresh:()=>Promise<void>;
+export function ZhsQueuePanel({status,unavailable=false,onRefresh,unchangedKeys}:{
+  status:LegacyTaskStatus;unavailable?:boolean;onRefresh:()=>Promise<void>;unchangedKeys?:ReadonlySet<string>;
 }){
   const [requested,setRequested]=useState<Set<string>>(new Set());
   const [message,setMessage]=useState("");
@@ -113,6 +114,8 @@ export function ZhsQueuePanel({status,unavailable=false,onRefresh}:{
     const pendingStop=active&&inProgress&&requested.has(task.task_id);
     const percent=!stale&&!task.stale&&task.kind==="video"&&task.state==="running"&&
       task.playback_phase!=="paused"&&task.playback_phase!=="answering"?task.percent:null;
+    const unchanged=percent!=null&&percent<100&&!pendingStop&&
+      unchangedKeys?.has(zhsQueueObservationKey(status,task.task_id));
     const phaseLabel=task.playback_phase==="paused"?"播放暂停":task.playback_phase==="answering"?"处理题目":null;
     return <article className="sf-ykt-worker" key={task.task_id}>
       <div className="sf-ykt-worker-heading">
@@ -156,7 +159,7 @@ export function ZhsQueuePanel({status,unavailable=false,onRefresh}:{
         task.stale?"视频采样中断或一直没有有效数值；是否仍在播放尚需核对运行状态":
         task.playback_phase==="paused"?"检测到原程序处于暂停阶段；不将暂停计时当作播放进度":
         task.playback_phase==="answering"?"检测到原程序正在处理题目；当前没有有效播放进度采样":
-        percent==null?(task.state==="queued"?(withinChapter?"等待空闲运行路数":"等待本章节的上一资源结束"):"正在等待本视频的有效采样"):"本地观测 · 非服务器完成进度"}</small>
+        percent==null?(task.state==="queued"?(withinChapter?"等待空闲运行路数":"等待本章节的上一资源结束"):"正在等待本视频的有效采样"):unchanged?zhsUnchangedNotice:"本地观测 · 非服务器完成进度"}</small>
     </article>;
   }
   function grouped(rows:Row[]){

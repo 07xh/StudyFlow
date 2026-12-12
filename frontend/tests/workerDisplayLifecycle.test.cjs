@@ -17,6 +17,7 @@ async function renderStatus(state,progress){
   if(name==='../legacyPlayback')return legacy;
   if(name==='../ui/DualTrackProgressBar')return {DualTrackProgressBar:()=>null};
   if(name==='../statusSnapshot')return require('./helpers/load.cjs')('statusSnapshot.ts');
+  if(name==='../zhsLocalObservation')return require('./helpers/load.cjs')('zhsLocalObservation.ts');
   if(name==='../taskRecovery')return {rememberTaskRecovery:()=>true,discardTaskRecovery:()=>{}};
   if(name==='./RunParameters')return require('./helpers/load.cjs')('components/RunParameters.tsx');
    if(name==='./ZhsTaskSettingsPanel')return {ZhsTaskSettingsPanel:()=>null};

@@ -191,3 +191,23 @@ test('stop then restart always uses a fresh run ID and never stops the previous 
   assert.equal(events.filter(entry=>entry[0]==='启动原版任务').length,1);
  }finally{if(view)act(()=>view.unmount());env.restore();}
 });
+
+test('unchanged native responses accumulate only continuous local position observations',async()=>{
+ const original=Object.getOwnPropertyDescriptor(global,'performance');
+ let now=0, pollStatus={...running,zhs_progress:{resource_index:1,resource_kind:'video',video_segment_percent:48.5}};
+ Object.defineProperty(global,'performance',{configurable:true,value:{now:()=>now}});
+ const env=setup({getLegacyStatus:async()=>pollStatus});let view;
+ try{
+  await act(async()=>{view=create(React.createElement(env.Panel,props));});
+  assert.doesNotMatch(words(view.root),/本地片段位置连续/);
+  for(now=2000;now<=30000;now+=2000)await act(async()=>env.tick());
+  assert.match(words(view.root),/本地片段位置连续 30 秒未变化；无法据此判断播放状态或服务器进度/);
+  pollStatus={...pollStatus,zhs_progress:{...pollStatus.zhs_progress,video_segment_percent:49}};
+  await act(async()=>env.tick());
+  assert.doesNotMatch(words(view.root),/本地片段位置连续/);
+  assert.match(words(view.root),/49.0%/);
+ }finally{
+  if(view)act(()=>view.unmount());
+  env.restore();if(original)Object.defineProperty(global,'performance',original);else delete global.performance;
+ }
+});

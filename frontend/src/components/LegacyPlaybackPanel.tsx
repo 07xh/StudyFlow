@@ -1,6 +1,7 @@
 ﻿import {RunParameters} from "./RunParameters";
 import {sameStatusSnapshot} from "../statusSnapshot";
 import {ZhsQueuePanel} from "./ZhsQueuePanel";
+import {observeZhsPosition,zhsSingleObservationKey,zhsUnchangedNotice,type ZhsObservationTracks} from "../zhsLocalObservation";
 import {rememberTaskRecovery,discardTaskRecovery} from "../taskRecovery";
 import type {YuketangScope,YuketangSessionMarker} from "../bridge";
 import {ZhsTaskSettingsPanel} from "./ZhsTaskSettingsPanel";
@@ -66,6 +67,13 @@ export function LegacyPlaybackPanel({
   const [status, setStatus] = useState<LegacyTaskStatus | null>(null);
   // Retain run ID after a failed status poll; never show cached telemetry as live.
   const [statusReadFailed, setStatusReadFailed] = useState(false);
+  const zhsObservations=useRef<ZhsObservationTracks>(new Map());
+  const [unchangedZhsKeys,setUnchangedZhsKeys]=useState<ReadonlySet<string>>(()=>new Set());
+  const recordZhsObservation=useCallback((next:LegacyTaskStatus|null)=>{
+    zhsObservations.current=observeZhsPosition(zhsObservations.current,next,performance.now());
+    const keys=new Set([...zhsObservations.current].filter(([,sample])=>sample.unchanged).map(([key])=>key));
+    setUnchangedZhsKeys(previous=>previous.size===keys.size&&[...keys].every(key=>previous.has(key))?previous:keys);
+  },[]);
   const [verificationState, setVerificationState] = useState<"idle"|"checking"|"verified"|"unknown">("idle");
   const verifiedRunRef = useRef<string | null>(null);
   const [verificationRetry, setVerificationRetry] = useState(0);
@@ -102,6 +110,9 @@ export function LegacyPlaybackPanel({
   // frame is still video-only; retain its bounded percent during upgrades.
   const zhsSegment=!liveZhs?.resource_kind||liveZhs.resource_kind==="video"
     ?liveZhs?.video_segment_percent:null;
+  const zhsObservationKey=zhsSingleObservationKey(status);
+  const zhsPositionUnchanged=status?.state==="running"&&liveZhs&&zhsSegment!=null&&
+    zhsObservationKey!==null&&unchangedZhsKeys.has(zhsObservationKey);
   const selectedCourse=courses.find(course=>course.platform==="zhidao"&&course.course_id===selection)??null;
   const startHintId=useId();
   // Keep the existing launch gates; expose the first blocking condition instead of an unexplained disabled button.
@@ -159,6 +170,9 @@ export function LegacyPlaybackPanel({
       if (platform==="zhidao" && next.state==="running" && next.course_id) {
         setSelection(previous => previous || next.course_id || "");
       }
+      // Process successful polls even when every native field equals the previous
+      // response and ordinary status rendering skips the identical snapshot.
+      if(platform==="zhidao")recordZhsObservation(next);
       setStatus(previous=>sameStatusSnapshot(previous,next)?previous:next);
       setStatusReadFailed(false);
       setMessage(previous => previous.startsWith("无法读取本地任务状态；") ? "" : previous);
@@ -172,6 +186,7 @@ export function LegacyPlaybackPanel({
       } else setYktProgress(null);
     } catch {
       if (requestId !== latestStatusRequest.current || taskActionInFlight.current || currentPlatform.current !== platform) return;
+      if(platform==="zhidao")recordZhsObservation(null);
       // The prior run ID can still be stopped after verifying it again.
       setStatusReadFailed(true);setYktProgress(null);
       setMessage("无法读取本地任务状态；显示的是上次记录，请重新查询。可尝试停止当前任务，停止前会核对运行标识。");
@@ -179,7 +194,7 @@ export function LegacyPlaybackPanel({
       if(timeoutId!==undefined)window.clearTimeout(timeoutId);
       if (statusPollInFlight.current === platform) statusPollInFlight.current = null;
     }
-  }, [desktop, platform]);
+  }, [desktop, platform, recordZhsObservation]);
 
   useEffect(() => {
     if(courseId)setSelection(courseId);
@@ -187,11 +202,12 @@ export function LegacyPlaybackPanel({
 
   useEffect(() => {
     setStatus(null);
+    recordZhsObservation(null);
     setStatusReadFailed(false);
     setYktProgress(null);
     setMessage("");
     setVerificationRetry(0);
-  }, [platform]);
+  }, [platform, recordZhsObservation]);
 
   useEffect(() => {
     void updateStatus();
@@ -375,6 +391,7 @@ export function LegacyPlaybackPanel({
       {status?.zhs_stale&&ownsStatus&&status.state==="running"&&<p className="sf-course-runtime-message" role="status">
         本地进度输出已过期；{zhsContext?"上次识别 · "+zhsKindLabel+" · "+(zhsContext.resource_name??"资源名称待确认")+"。":""}未沿用旧进度值。
       </p>}
+      {zhsPositionUnchanged&&<p className="sf-course-runtime-message">{zhsUnchangedNotice}</p>}
       {message&&<p className="sf-course-runtime-message" role="status">{message}</p>}
       {ownsStatus&&verificationState!=="idle"&&<p className="sf-course-runtime-message" role="status">
         {verificationState==="checking"?"正在只读核验当前课程的服务器记录…":
@@ -524,7 +541,7 @@ export function LegacyPlaybackPanel({
     {startUnavailableReason&&<p id={startHintId} className="sf-execution-feedback is-warning sf-start-unavailable-reason" role="status">
       暂不能启动：{startUnavailableReason}
     </p>}
-    {platform==="zhidao"&&ownsStatus&&status?.zhs_queue&&<ZhsQueuePanel status={status} unavailable={statusReadFailed} onRefresh={updateStatus}/>}
+    {platform==="zhidao"&&ownsStatus&&status?.zhs_queue&&<ZhsQueuePanel status={status} unavailable={statusReadFailed} onRefresh={updateStatus} unchangedKeys={unchangedZhsKeys}/>}
     {platform==="zhidao"&&(!ownsStatus||!status?.zhs_queue)&&<div className={"sf-live-progress-summary sf-has-zhs"+(detailMode?" sf-detail-simulation-only":"")} aria-label="当前内容与播放位置">
       <div className="sf-live-state sf-zhs-now-playing">
         <div className="sf-zhs-now-heading">
@@ -557,7 +574,7 @@ export function LegacyPlaybackPanel({
           <span style={{width:zhsSegment!=null?zhsSegment+"%":"0%"}}/>
         </div>
         <small className="sf-zhs-now-footnote">
-          {zhsSegment!=null?"本地片段位置 · 非课程总进度":
+          {zhsPositionUnchanged?zhsUnchangedNotice:zhsSegment!=null?"本地片段位置 · 非课程总进度":
             status?.state==="running"&&ownsStatus
               ?status.zhs_stale?"运行中 · 最近采样已过期":"正在等待播放进度":
               "本次暂无可展示的播放位置"}
