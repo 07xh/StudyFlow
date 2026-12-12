@@ -629,7 +629,9 @@ class TestRunner(unittest.TestCase):
             path = os.path.join(folder, "state.json")
             Path(path).write_text(json.dumps({
                 "bad": {"version": 2, "task_id": "bad", "duration": True,
-                        "playing_time": 0, "server_play_time": 0, "speed": 1.0}
+                        "playing_time": 0, "server_play_time": 0, "speed": 1.0},
+                "overflow": {"version": 1, "task_id": "overflow",
+                             "updated_at": 10 ** 400},
             }), encoding="utf-8")
             self.assertEqual(StateStore(path).list_all(), [])
 
@@ -711,6 +713,7 @@ class TestRunner(unittest.TestCase):
         data = {
             "bad-string": {"state": "succeeded", "updated_at": "not-a-timestamp"},
             "bad-nan": {"state": "failed", "updated_at": float("nan")},
+            "overflow": {"state": "failed", "updated_at": 10 ** 400},
             "valid": {"state": "stopped", "updated_at": 10},
             "active": {"state": "running", "updated_at": "bad"},
         }
@@ -871,6 +874,40 @@ class TestSidecarService(unittest.TestCase):
             clock=clock,
             sleeper=lambda _seconds: None,
         )
+
+    def test_service_status_and_logs_are_scoped_by_current_account(self) -> None:
+        from studyflow.platforms.xuexitong import credentials
+        from studyflow.platforms.xuexitong.service import XuexitongHeartbeatService
+
+        with tempfile.TemporaryDirectory() as folder:
+            service = XuexitongHeartbeatService(
+                os.path.join(folder, "state.json"),
+                targets_provider=lambda _key: [],
+            )
+            account_a = {"_uid": "account-a", "fid": "1024"}
+            account_b = {"_uid": "account-b", "fid": "1024"}
+            with unittest.mock.patch.object(credentials, "load", return_value=account_a):
+                marker_a = service._current_account_marker()
+                service.store.save(TaskSnapshot(
+                    task_id="account-a-task", run_id="run-a",
+                    account_marker=marker_a, course_key="c1", state="interrupted",
+                ))
+                service._account_marker = marker_a
+                service._course_key = "c1"
+                service._run_id = "run-a"
+                service._record("account.a.event", {})
+                status_a = service.status("c1")
+                logs_a = service.logs()
+            with unittest.mock.patch.object(credentials, "load", return_value=account_b):
+                status_b = service.status("c1")
+                logs_b = service.logs()
+
+            self.assertEqual(status_a["task_count"], 1)
+            self.assertEqual(status_a["tasks"][0]["task_id"], "account-a-task")
+            self.assertEqual([event["event"] for event in logs_a["events"]], ["account.a.event"])
+            self.assertEqual(status_b["task_count"], 0)
+            self.assertEqual(logs_b["events"], [])
+            self.assertNotIn("account-a", repr(status_a) + repr(logs_a))
 
     def test_start_status_logs_and_public_output(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

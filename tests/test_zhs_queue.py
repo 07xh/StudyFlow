@@ -383,7 +383,7 @@ def test_public_worker_routes_parallel_options_to_supervisor(monkeypatch, tmp_pa
 
 def test_child_parent_watchdog_exits_when_owner_pipe_closes():
     script = ("from studyflow.services.zhs_queue import watch_parent_pipe; "
-              "import time; watch_parent_pipe(); time.sleep(30)")
+              "import time; watch_parent_pipe(grace_seconds=0.1); time.sleep(30)")
     child = subprocess.Popen([sys.executable, "-c", script], stdin=subprocess.PIPE)
     try:
         assert child.poll() is None
@@ -414,6 +414,58 @@ def test_legacy_fallback_tree_is_reaped_when_parent_lease_is_lost():
         if child.poll() is None:
             child.kill()
             child.wait()
+
+
+def test_legacy_fallback_kills_descendants_that_ignore_sigterm(tmp_path):
+    if not sys.platform.startswith("linux"):
+        pytest.skip("Linux /proc is used to verify the reaped grandchild")
+    from pathlib import Path
+    from studyflow.services import legacy_playback, zhs_queue
+
+    pid_file = tmp_path / "grandchild.pid"
+    grandchild_code = (
+        "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)"
+    )
+    parent_code = (
+        "import pathlib,subprocess,sys,time; "
+        f"child=subprocess.Popen([sys.executable,'-c',{grandchild_code!r}]); "
+        f"pathlib.Path({str(pid_file)!r}).write_text(str(child.pid)); "
+        "time.sleep(30)"
+    )
+    parent = subprocess.Popen(
+        [sys.executable, "-c", parent_code],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    zhs_queue._PARENT_DISCONNECTED.clear()
+    try:
+        deadline = time.monotonic() + 3
+        while not pid_file.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert pid_file.exists(), "fallback parent did not start its descendant"
+        grandchild_pid = int(pid_file.read_text())
+        zhs_queue._PARENT_DISCONNECTED.set()
+        assert legacy_playback._wait_for_owned_fallback(parent, poll_interval=0.01) == 15
+        assert parent.poll() is not None
+
+        def grandchild_is_running():
+            try:
+                stat = Path(f"/proc/{grandchild_pid}/stat").read_text()
+            except FileNotFoundError:
+                return False
+            return stat.split()[2] != "Z"
+
+        deadline = time.monotonic() + 2
+        while grandchild_is_running() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert not grandchild_is_running(), "fallback descendant survived parent-lease cleanup"
+    finally:
+        zhs_queue._PARENT_DISCONNECTED.clear()
+        if parent.poll() is None:
+            parent.kill()
+            parent.wait()
 
 
 def test_worker_can_exit_normally_while_parent_still_owns_stdin():
