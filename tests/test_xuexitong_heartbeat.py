@@ -389,6 +389,19 @@ class TestRunner(unittest.TestCase):
             self.assertEqual(backups[0].read_text(encoding="utf-8"), "{broken-json")
             self.assertEqual(store.load("safe-task").task_id, "safe-task")
 
+    def test_state_store_loads_v2_without_inventing_confirmation_source(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "state.json")
+            legacy = TaskSnapshot(task_id="legacy-v2", course_key="c1").to_dict()
+            legacy.pop("confirmation_source", None)
+            Path(path).write_text(json.dumps({
+                "version": 2, "tasks": {"legacy-v2": legacy},
+            }), encoding="utf-8")
+            snapshot = StateStore(path).load("legacy-v2")
+            self.assertIsNotNone(snapshot)
+            self.assertEqual(snapshot.confirmation_source, "none")
+
+
     def test_invalid_snapshot_schema_is_ignored(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "state.json")
@@ -630,7 +643,7 @@ class TestSidecarService(unittest.TestCase):
             )
             started = service.handle("xuexitong.heartbeat.start", {
                 "course_key": "100001:200002:300003", "speed": 1.5, "jobs": 2,
-                  # This fixture's clock is intentionally static.
+                  # The end checkpoint is already server-calibrated.
             })
             self.assertTrue(started["ok"])
             self.assertTrue(started["preparing"])
@@ -864,7 +877,7 @@ class TestPacingAndParsing(unittest.TestCase):
 
 
 class TestRunnerAuditFixes(unittest.TestCase):
-    """审计整改：虚构完成包隔离、403 恢复、暂停计时、退出边界、队列取消。"""
+    """审计整改：终点确认、403 恢复、暂停计时、退出边界、队列取消。"""
 
     def test_settings_contract_is_the_default(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
