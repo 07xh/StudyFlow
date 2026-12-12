@@ -463,7 +463,8 @@ fn validate(request: &serde_json::Value) -> Result<(), String> {
             && request.get("dtype").map_or(true, |value|
                 matches!(value.as_str(), Some("Video" | "Audio")))
             && request.get("speed").map_or(true, |v| v.as_f64().is_some_and(|n| (0.25..=2.0).contains(&n)))
-            && request.get("jobs").map_or(true, |v| v.as_u64().is_some_and(|n| (1..=4).contains(&n))) => Ok(()),
+            && request.get("jobs").map_or(true, |v| v.as_u64().is_some_and(|n| (1..=4).contains(&n)))
+            && request.get("instant_complete").is_none() => Ok(()),
         "xuexitong.heartbeat.status" if request.get("course_id").map_or(true, |v| v.as_str()
             .is_some_and(|key| key.len() <= 96 && {
                 let parts: Vec<&str> = key.split(':').collect();
