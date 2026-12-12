@@ -349,7 +349,13 @@ class RateLimiter:
         self._last_call = clock()
         self._lock = threading.Lock()
 
-    def limit_rate(self, random_time: bool = True, random_max: float = LOG_JITTER_S) -> None:
+    def limit_rate(
+        self,
+        random_time: bool = True,
+        random_max: float = LOG_JITTER_S,
+        *,
+        cancel_event: threading.Event | None = None,
+    ) -> None:
         with self._lock:
             now = self._clock()
             base_wait = max(self._last_call + self.call_interval - now, 0.0)
@@ -357,7 +363,10 @@ class RateLimiter:
             wait = base_wait + extra
             self._last_call = now + wait
         if wait > 0:
-            self._sleeper(wait)
+            if cancel_event is not None and self._sleeper is time.sleep:
+                cancel_event.wait(wait)
+            else:
+                self._sleeper(wait)
 
 
 def identity_from_cookies(cookies: dict[str, str]) -> tuple[str, str]:
@@ -387,9 +396,15 @@ class HeartbeatSender:
         self._clock = clock if clock is not None else time.time
         self._timeout = timeout
 
-    def send(self, packet: HeartbeatPacket, *, attempts: int = 1) -> HeartbeatResult:
+    def send(
+        self,
+        packet: HeartbeatPacket,
+        *,
+        attempts: int = 1,
+        cancel_event: threading.Event | None = None,
+    ) -> HeartbeatResult:
         """发出一个心跳包并分类响应。"""
-        self._limiter.limit_rate()
+        self._limiter.limit_rate(cancel_event=cancel_event)
         sent_at = self._clock()
         try:
             response = self._session.get(
@@ -422,23 +437,30 @@ class HeartbeatSender:
         playing_time: int,
         *,
         failed_rt: str | None = None,
+        cancel_event: threading.Event | None = None,
         **kwargs: Any,
     ) -> HeartbeatResult:
         """rt 缺失或指定旧 rt 403 时按上游顺序尝试备选 0.9 / 1，任一 200 即返回该结果。"""
         explicit_rt = kwargs.pop("rt", None)
         if explicit_rt:
-            return self.send(build_packet(target, playing_time, rt=explicit_rt, **kwargs))
+            return self.send(
+                build_packet(target, playing_time, rt=explicit_rt, **kwargs),
+                cancel_event=cancel_event,
+            )
         if failed_rt is None:
             rt = resolve_rt(target)
             if rt:
-                return self.send(build_packet(target, playing_time, rt=rt, **kwargs))
+                return self.send(
+                    build_packet(target, playing_time, rt=rt, **kwargs),
+                    cancel_event=cancel_event,
+                )
             candidates = _RT_FALLBACKS
         else:
             candidates = tuple(c for c in _RT_FALLBACKS if c != failed_rt) or _RT_FALLBACKS
         last: HeartbeatResult | None = None
         for index, candidate in enumerate(candidates, start=1):
             packet = build_packet(target, playing_time, rt=candidate, **kwargs)
-            last = self.send(packet, attempts=index)
+            last = self.send(packet, attempts=index, cancel_event=cancel_event)
             # 上游在 403 时切换 rt 继续尝试，只有会话/验证码类失败才提前终止
             if last.http_status == 200 or last.state in (
                 SendState.RATE_LIMITED, SendState.CAPTCHA,

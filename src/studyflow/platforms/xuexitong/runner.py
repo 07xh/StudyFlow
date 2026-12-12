@@ -92,6 +92,10 @@ class RunConfig:
     status_provider: Callable[[VideoTarget], VideoStatus | None] | None = None
     skip_completed: bool = True
     verify_after_run: bool = True
+    # 长视频中途定期向服务端校准（按成功上报轮数计数，0 表示关闭）
+    mid_calibration_every_rounds: int = 8
+    # 多章节并发启动错峰上限（秒，0 表示关闭）
+    chapter_stagger_max_seconds: float = 0.0
 
     def validate(self) -> None:
         if not 0.25 <= self.speed <= 2.0:
@@ -108,7 +112,13 @@ class RunConfig:
             raise ValueError("INVALID_XUEXITONG_JOBS")
         if self.max_network_retries < 0 or self.max_forbidden_retries < 0:
             raise ValueError("INVALID_XUEXITONG_RETRY")
-        if self.max_wall_seconds <= 0 or self.max_unconfirmed_rounds < 1 or self.completion_rounds < 1:
+        if (
+            self.max_wall_seconds <= 0
+            or self.max_unconfirmed_rounds < 1
+            or self.completion_rounds < 1
+            or self.mid_calibration_every_rounds < 0
+            or self.chapter_stagger_max_seconds < 0.0
+        ):
             raise ValueError("INVALID_XUEXITONG_PACING_LIMIT")
         if self.max_ticks < 0:
             raise ValueError("INVALID_XUEXITONG_TICK")
@@ -140,8 +150,10 @@ class RunConfig:
         config = cls(
             speed=float(raw.get("playback_speed", 1.0)),
             max_workers=int(raw.get("concurrency", 2)),
+            max_forbidden_retries=int(raw.get("max_forbidden_retries", 0)),
             skip_completed=bool(raw.get("skip_completed", True)),
             verify_after_run=bool(raw.get("verify_after_run", True)),
+            chapter_stagger_max_seconds=float(raw.get("chapter_stagger_max_seconds", 3.0)),
             randomize_interval=True,
             rng=random.Random(),
         )
@@ -323,6 +335,7 @@ class HeartbeatTaskRunner:
         duration = float(self.target.duration)
         stalled_rounds = 0
         completion_rounds = 0
+        reported_rounds = 0
 
         while not self._stopped.is_set() and not self._cancelled():
             if not self._wait_while_paused():
@@ -380,6 +393,7 @@ class HeartbeatTaskRunner:
                     self._resumed_since_last_send = False
                     self._network_retries = 0
                     self._http_retries = 0
+                    reported_rounds += 1
                     reported_sec = int(play_time)
                     if reported_sec > last_reported_play_time:
                         stalled_rounds = 0
@@ -425,12 +439,24 @@ class HeartbeatTaskRunner:
                         self._finish(TaskState.INTERRUPTED, "tick_limit")
                         return self.snapshot
                     continue
+                if (
+                    result.state is SendState.REPORTED
+                    and self.config.mid_calibration_every_rounds > 0
+                    and reported_rounds % self.config.mid_calibration_every_rounds == 0
+                    and self.config.status_provider is not None
+                ):
+                    self._calibrate_from_server(complete_if_passed=True)
+                    if self._is_terminal():
+                        return self.snapshot
+                    duration = float(self.target.duration)
+                    play_time = min(duration, max(play_time, float(self._snapshot.playing_time)))
+                    self._runtime_playing_time = play_time
                 wait_time = self.config.next_interval()
 
             if not self._consume_tick():
                 self._finish(TaskState.INTERRUPTED, "tick_limit")
                 return self.snapshot
-            self._sleeper(self.config.tick_seconds)
+            self._sleep_tick(self.config.tick_seconds)
 
         return self.snapshot
 
@@ -494,7 +520,7 @@ class HeartbeatTaskRunner:
         return status.passed
 
     def _send(self, packet: Any, *, apply_progress: bool = True) -> HeartbeatResult:
-        result = self.sender.send(packet)
+        result = self.sender.send(packet, cancel_event=self._stopped)
         if result.state is SendState.FORBIDDEN:
             result = self._recover_after_forbidden(packet, result)
         self._snapshot.sent_count += int(result.sent)
@@ -537,6 +563,7 @@ class HeartbeatTaskRunner:
             self.target,
             min(packet.playing_time, calibrated.duration),
             failed_rt=result.rt,
+            cancel_event=self._stopped,
             completion=packet.claims_completion,
             dtype=packet.dtype,
         )
@@ -550,13 +577,27 @@ class HeartbeatTaskRunner:
             return self._http_retries <= self.config.max_network_retries
         return True
 
+    def _sleep_tick(self, seconds: float) -> None:
+        """事件驱动休眠：真实 time.sleep 路径下 stop/cancel 立即唤醒，测试注入假时钟保持原语义。"""
+        if seconds <= 0.0:
+            return
+        if self._sleeper is time.sleep:
+            deadline = time.monotonic() + seconds
+            while not self._stopped.is_set() and not self._cancelled():
+                remaining = deadline - time.monotonic()
+                if remaining <= 0.0:
+                    return
+                self._stopped.wait(min(remaining, 0.1))
+            return
+        self._sleeper(seconds)
+
     def _sleep_interruptible(self, seconds: float) -> bool:
         remaining = max(0.0, seconds)
         while remaining > 0.0 and not self._stopped.is_set() and not self._cancelled():
             if not self._wait_while_paused():
                 return False
             step = min(self.config.tick_seconds, remaining)
-            self._sleeper(step)
+            self._sleep_tick(step)
             self._last_iter = self._clock()
             remaining -= step
         return not self._stopped.is_set() and not self._cancelled()
@@ -568,7 +609,7 @@ class HeartbeatTaskRunner:
         while self._paused.is_set() and not self._stopped.is_set() and not self._cancelled():
             before = self._clock()
             # Paused time must not consume the execution tick budget.
-            self._sleeper(self.config.tick_seconds)
+            self._sleep_tick(self.config.tick_seconds)
             now = self._clock()
             # 暂停期间既不计入播放时间，也不计入墙钟超时预算
             self._paused_wall += max(0.0, now - before)
@@ -718,8 +759,8 @@ class ChapterQueue:
         results: dict[str, TaskSnapshot] = {}
         with ThreadPoolExecutor(max_workers=self.config.max_workers) as pool:
             futures = {
-                chapter_id: pool.submit(self._run_chapter, chapter_id, targets)
-                for chapter_id, targets in chapters.items()
+                chapter_id: pool.submit(self._run_chapter, chapter_id, targets, index)
+                for index, (chapter_id, targets) in enumerate(chapters.items())
             }
             for chapter_id, future in futures.items():
                 try:
@@ -739,8 +780,25 @@ class ChapterQueue:
                 self._on_event("queue.aborted", {"reason": reason})
             self.stop_all()
 
-    def _run_chapter(self, chapter_id: str, targets: list[VideoTarget]) -> list[TaskSnapshot]:
+    def _run_chapter(
+        self,
+        chapter_id: str,
+        targets: list[VideoTarget],
+        chapter_index: int = 0,
+    ) -> list[TaskSnapshot]:
         snapshots: list[TaskSnapshot] = []
+        if (
+            chapter_index > 0
+            and self.config.chapter_stagger_max_seconds > 0.0
+            and not self._cancelled.is_set()
+        ):
+            rng = self.config.rng or random
+            delay = rng.uniform(0.0, self.config.chapter_stagger_max_seconds)
+            if delay > 0.0:
+                if self._sleeper is time.sleep:
+                    self._cancelled.wait(delay)
+                else:
+                    self._sleeper(delay)
         for target in targets:
             if not self._wait_for_queue_resume():
                 break
