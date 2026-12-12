@@ -290,3 +290,18 @@ def test_readonly_supports_configurable_and_cookie_detected_yuketang_domains():
         resolve_base_url("https://evil.example.com")
     with pytest.raises(ValueError, match="Unsupported Rain Classroom domain"):
         resolve_base_url("http://pro.yuketang.cn")
+
+
+def test_make_reader_forwards_configured_base_url():
+    from studyflow.platforms.yuketang import adapter
+    from studyflow.platforms.yuketang.credentials import YuketangConfig
+
+    cfg = YuketangConfig.from_dict({
+        "session_id": "own",
+        "csrf_token": "tok",
+        "classroom_id": "123",
+        "university_id": "456",
+        "base_url": "https://pro.yuketang.cn",
+    })
+    reader = adapter.make_reader(cfg)
+    assert reader.base_url == "https://pro.yuketang.cn"

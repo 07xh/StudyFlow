@@ -1464,6 +1464,28 @@ class AuditRemediationTests(unittest.TestCase):
         self.assertEqual(session.calls[0]["headers"], AUDIO_HEADERS)
         self.assertEqual(session.calls[1]["headers"], VIDEO_HEADERS)
 
+    def test_http_429_is_rate_limited_fatal_and_stops_immediately(self) -> None:
+        session = FakeSession([FakeResponse(status=429, text="Too Many Requests") for _ in range(5)])
+        clock = FakeClock(start=100.0)
+        config = RunConfig(
+            instant_complete=False,
+            tick_seconds=10.0,
+            heartbeat_interval_video_seconds=30.0,
+            max_network_retries=3,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            make_target(duration=300, initial_seconds=0),
+            make_sender(session, clock=clock),
+            config,
+            clock=clock,
+            sleeper=clock.sleep,
+        )
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.FAILED.value)
+        self.assertEqual(snapshot.end_reason, SendState.RATE_LIMITED.value)
+        self.assertEqual(len(session.calls), 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

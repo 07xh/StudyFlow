@@ -20,6 +20,7 @@ def make_reader(config: YuketangConfig) -> YuketangReadOnly:
             "login_type": "WX", "xtbz": "ykt", "platform_id": "3", "platform_type": "1",
         },
         university_id=config.university_id, csrf_token=config.csrf_token,
+        base_url=config.base_url or None,
     )
 
 

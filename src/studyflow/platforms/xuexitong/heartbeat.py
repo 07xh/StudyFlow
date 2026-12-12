@@ -53,6 +53,7 @@ class SendState(str, Enum):
     CONFIRMED = "confirmed"              # 200 + isPassed True，服务端确认完成
     REPORTED = "reported"                # 200 + isPassed False，包已发出但未完成
     FORBIDDEN = "forbidden"              # 403，风控/rt 不匹配
+    RATE_LIMITED = "rate_limited"        # 429，服务端限流，立即停机
     CAPTCHA = "captcha"                  # 触发验证码
     SESSION_EXPIRED = "session_expired"  # 返回登录页
     PROTOCOL_ERROR = "protocol_error"    # 200 但响应结构不可解析
@@ -70,7 +71,7 @@ class SendState(str, Enum):
     @property
     def fatal(self) -> bool:
         return self in (
-            SendState.FORBIDDEN, SendState.CAPTCHA,
+            SendState.FORBIDDEN, SendState.RATE_LIMITED, SendState.CAPTCHA,
             SendState.SESSION_EXPIRED, SendState.INVALID_TARGET,
         )
 
@@ -440,7 +441,8 @@ class HeartbeatSender:
             last = self.send(packet, attempts=index)
             # 上游在 403 时切换 rt 继续尝试，只有会话/验证码类失败才提前终止
             if last.http_status == 200 or last.state in (
-                SendState.CAPTCHA, SendState.SESSION_EXPIRED, SendState.INVALID_TARGET,
+                SendState.RATE_LIMITED, SendState.CAPTCHA,
+                SendState.SESSION_EXPIRED, SendState.INVALID_TARGET,
             ):
                 return last
         assert last is not None
@@ -454,6 +456,8 @@ class HeartbeatSender:
             return SendState.SESSION_EXPIRED
         if status == 403:
             return SendState.FORBIDDEN
+        if status == 429:
+            return SendState.RATE_LIMITED
         if status != 200:
             return SendState.HTTP_ERROR
         try:
