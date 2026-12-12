@@ -76,9 +76,13 @@ class TaskSnapshot:
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ValueError("INVALID_XUEXITONG_STATE_INTEGER")
         speed = values.get("speed", 1.0)
-        if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not math.isfinite(float(speed)):
+        if isinstance(speed, bool) or not isinstance(speed, (int, float)):
             raise ValueError("INVALID_XUEXITONG_STATE_SPEED")
-        if not 0.25 <= float(speed) <= 2.0:
+        try:
+            speed_value = float(speed)
+        except (OverflowError, TypeError, ValueError) as exc:
+            raise ValueError("INVALID_XUEXITONG_STATE_SPEED") from exc
+        if not math.isfinite(speed_value) or not 0.25 <= speed_value <= 2.0:
             raise ValueError("INVALID_XUEXITONG_STATE_SPEED")
         for key in ("confirmed", "server_confirmed"):
             if key in values and not isinstance(values[key], bool):
@@ -87,8 +91,13 @@ class TaskSnapshot:
         if confirmation_source not in ("none", "write_response", "readback"):
             raise ValueError("INVALID_XUEXITONG_CONFIRMATION_SOURCE")
         updated_at = values.get("updated_at", 0.0)
-        if (isinstance(updated_at, bool) or not isinstance(updated_at, (int, float))
-                or not math.isfinite(float(updated_at)) or updated_at < 0):
+        if isinstance(updated_at, bool) or not isinstance(updated_at, (int, float)):
+            raise ValueError("INVALID_XUEXITONG_STATE_TIMESTAMP")
+        try:
+            updated_at_value = float(updated_at)
+        except (OverflowError, TypeError, ValueError) as exc:
+            raise ValueError("INVALID_XUEXITONG_STATE_TIMESTAMP") from exc
+        if not math.isfinite(updated_at_value) or updated_at_value < 0:
             raise ValueError("INVALID_XUEXITONG_STATE_TIMESTAMP")
         return cls(**values)
 
@@ -181,7 +190,10 @@ class StateStore:
             value = record.get("updated_at", 0)
             if type(value) not in (int, float):
                 return 0.0
-            numeric = float(value)
+            try:
+                numeric = float(value)
+            except (OverflowError, TypeError, ValueError):
+                return 0.0
             return numeric if math.isfinite(numeric) and numeric >= 0 else 0.0
 
         for key, record in list(data.items()):
