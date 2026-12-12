@@ -56,10 +56,10 @@ test("runtime shows real active and queued counts without equating local time to
     assert.equal(bars.length,2);
     assert.match(bars[0].props["aria-label"],/40\.0%/);
     assert.match(bars[1].props["aria-label"],/100%/);
-    assert.equal(json.includes("首包申报整段完成"),false,
-      "synthetic completion control must not be rendered");
-    assert.equal(view.root.findAllByType("input").filter(item=>item.props.type==="checkbox").length,0,
-      "closed parameter drawer must not expose settings checkboxes");
+    assert.equal(json.includes("首包申报整段完成"),true,
+      "the existing first-packet setting must remain available");
+    assert.equal(view.root.findAllByType("input").filter(item=>item.props.type==="checkbox").length,1,
+      "inline parameters expose the existing first-packet setting");
     const metrics=view.root.findByProps({className:"sf-stat-grid"});
     const values=metrics.findAllByType("dd").flatMap(node=>node.children.filter(value=>typeof value==="string"));
     assert.ok(values.includes("1 / 2"),"active count must reflect actual running chapters");
