@@ -92,10 +92,11 @@ export function useRuntimeTasks(desktop:boolean){
     const value=await read();
     if(generation!==revision.current)return;
     finishLoading();
-    if(index>0&&'run_id' in value&&'exit_code' in value&&
+    if(index===2&&'run_id' in value&&'exit_code' in value&&
        value.state==='exited'&&value.exit_code===0&&value.run_id&&
        readTaskRecovery().some(record=>record.platform===platform&&record.runId===value.run_id)){
-      // A clean process exit clears the recovery hint, never certifies study completion.
+      // Preserve the existing Rain Classroom cleanup. ZHS may exit cleanly
+      // without updating the server, so retain its hint for explicit readback.
       discardTaskRecovery(platform,value.run_id);
     }
     const next:RuntimeTask='courseKey' in value

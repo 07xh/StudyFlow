@@ -104,3 +104,30 @@ test('one failed provider does not overwrite other running identities',async()=>
   if(oldWindow===undefined)delete global.window;else global.window=oldWindow;
  }
 });
+
+test('ZHS exit code zero keeps the matching recovery hint until verified, without changing Rain Classroom',async()=>{
+ const oldWindow=global.window;
+ global.window={setInterval:()=>1,clearInterval:()=>{}};
+ const discarded=[];
+ const {useRuntimeTasks}=load('runtimeTasks.ts',{
+  '@tauri-apps/api/core':{invoke:async()=>({state:'idle',courseKey:null,runId:null,exitCode:null})},
+  'legacyPlayback.ts':{
+   getLegacyStatus:async platform=>({state:'exited',course_id:'course',run_id:platform+'-run',exit_code:0}),
+   stopLegacy:async()=>{}
+  },
+  'taskRecovery.tsx':{
+   readTaskRecovery:()=>[{platform:'zhidao',runId:'zhidao-run'},{platform:'yuketang',runId:'yuketang-run'}],
+   discardTaskRecovery:(...args)=>discarded.push(args)
+  }
+ });
+ let current,view;
+ function Viewer(){current=useRuntimeTasks(true);return null;}
+ try{
+   await act(async()=>{view=create(React.createElement(Viewer));});
+   assert.equal(current.tasks.find(t=>t.runner==='zhs').exitCode,0,'still report the real process exit');
+   assert.deepEqual(discarded,[['yuketang','yuketang-run']],'a clean ZHS exit is not a server verification');
+ }finally{
+   if(view)await act(async()=>{view.unmount();});
+   if(oldWindow===undefined)delete global.window;else global.window=oldWindow;
+ }
+});

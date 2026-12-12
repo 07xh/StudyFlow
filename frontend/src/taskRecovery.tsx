@@ -100,7 +100,7 @@ export function TaskRecoveryPanel({desktop,consentAccepted,visible,tasks,loading
     const task=tasks.find(t=>t.runner===(record.platform==="zhidao"?"zhs":"yuketang"));
     return task?.state!=="running";
   });
-  if(!pending.length)return null;
+  if(!pending.length)return message?<p role="status">{message}</p>:null;
   async function resume(record:TaskRecoveryRecord){
     if(busy)return;
     setBusy(record.platform);setMessage("");
@@ -118,8 +118,11 @@ export function TaskRecoveryPanel({desktop,consentAccepted,visible,tasks,loading
         const target=snapshot.courses.find(c=>c.platform==="zhidao"&&c.course_id===record.courseId);
         if(!target||target.stale||target.progress_evidence!=="server_verified"||!target.verified_at)
           throw Error("服务器进度未核验成功，暂不恢复。");
-        if(target.progress_percent===100)
-          throw Error("当前课程记录显示已全部完成，无需恢复。");
+        if(target.progress_percent===100){
+          discardTaskRecovery(record.platform,record.runId);
+          setMessage("当前课程记录显示已全部完成，无需恢复。");
+          return;
+        }
       }else{
         const scope=await request<YuketangScope>({operation:"yuketang.scope.get"});
         if(scope.classroom_id!==record.classroomId||scope.university_id!==record.universityId||
