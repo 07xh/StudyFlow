@@ -56,6 +56,14 @@ def run_yuketang_original() -> int:
     cfg = load_yuketang()
     if cfg is None:
         return 4
+    from studyflow.platforms.yuketang.readonly import is_changjiang_instance
+    configured_base = getattr(cfg, "base_url", None) or os.environ.get("YKT_BASE_URL")
+    if configured_base:
+        try:
+            if not is_changjiang_instance(configured_base):
+                return 6  # Legacy main.py only supports changjiang.yuketang.cn
+        except ValueError:
+            return 6
     original = _legacy_source()
     if not original.is_file():
         return 5
@@ -219,17 +227,23 @@ class _RefreshingZhsSink:
             previous = self.sink.last_snapshot
             now = time.monotonic()
             refresh_due = previous is not None and now - self.last_publish >= 5.0
-            if refresh_due:
+            has_heartbeat = callable(getattr(self.sink, "heartbeat", None))
+            if refresh_due and not has_heartbeat:
                 self.sink.last_snapshot = None
             try:
                 self.sink.receive(chunk)
+                current = self.sink.last_snapshot
+                if (refresh_due and has_heartbeat and current is not None
+                        and current == previous
+                        and getattr(self.sink, "_last_receive_matched", True)):
+                    # Only refresh process heartbeat_at on valid frames; never fake progress_changed_at.
+                    self.sink.heartbeat()
             except Exception:
                 # Original StdoutObserver already isolates observer errors; keep
                 # this wrapper best-effort too and stop repeated expensive retries.
                 self.sink.last_snapshot = previous
                 self.disabled = True
                 return
-            current = self.sink.last_snapshot
             if current is None:
                 # No valid numeric output: unrelated CLI chatter must not reset
                 # refresh cadence or revive a last-known percentage.

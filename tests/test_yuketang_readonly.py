@@ -264,3 +264,29 @@ def test_legacy_missing_completion_flag_can_still_use_exact_full_rate():
     result = YuketangReadOnly({"sessionid": "own"}, session=session).read_video_progress("123", "12")
     assert result["server_completed"] is True
     assert result["progress_percent"] == 100.0
+
+
+def test_readonly_supports_configurable_and_cookie_detected_yuketang_domains():
+    import pytest
+    from studyflow.platforms.yuketang.readonly import is_changjiang_instance, resolve_base_url
+
+    seen_urls = []
+
+    class CaptureSession(FakeSession):
+        def get(self, url, **kwargs):
+            seen_urls.append(url)
+            return super().get(url, **kwargs)
+
+    session = CaptureSession()
+    reader = YuketangReadOnly({"sessionid": "own", "domain": "pro.yuketang.cn"}, session=session)
+    assert reader.base_url == "https://pro.yuketang.cn"
+    assert not is_changjiang_instance(reader.base_url)
+    reader.classroom_info("123")
+    assert seen_urls[-1].startswith("https://pro.yuketang.cn/")
+
+    assert resolve_base_url("https://hehua.yuketang.cn") == "https://hehua.yuketang.cn"
+    assert is_changjiang_instance("https://changjiang.yuketang.cn") is True
+    with pytest.raises(ValueError, match="Unsupported Rain Classroom domain"):
+        resolve_base_url("https://evil.example.com")
+    with pytest.raises(ValueError, match="Unsupported Rain Classroom domain"):
+        resolve_base_url("http://pro.yuketang.cn")

@@ -261,3 +261,42 @@ def test_previous_batch_summary_does_not_complete_active_worker():
     assert result["video_tasks"][0]["name"] == "新任务"
     assert result["video_tasks"][0]["state"] == "preparing"
     assert result["worker_slots"][0]["state"] == "preparing"
+
+
+def test_incremental_reader_survives_over_1mb_log_without_losing_slots_or_counts(monkeypatch, tmp_path):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    run_id = "999-1234567890"
+    log_dir = tmp_path / "StudyFlow" / "legacy-logs" / run_id
+    log_dir.mkdir(parents=True)
+    log_file = log_dir / "刷课日志.log"
+
+    header = (
+        "开始并发观看视频... (最大并发数: 4)\n"
+        "准备观看 30 个视频\n"
+    )
+    log_file.write_text(header, encoding="utf-8")
+    snap0 = read_session_progress(run_id)
+    assert snap0["concurrent"] is True
+    assert snap0["total"] == 30
+    assert len(snap0["worker_slots"]) == 4
+
+    # Append >1 MB of filler + 30 video lifecycles across multiple incremental reads
+    padding = ("普通心跳噪声日志行 " + ("x" * 180) + "\n") * 200
+    prev_success = 0
+    with log_file.open("a", encoding="utf-8") as fh:
+        for i in range(1, 31):
+            fh.write(f"[Worker-{i}] 开始处理视频: 第{i}讲 (ID: {1000 + i})\n")
+            fh.write(f"[Worker-{i}] 🎬 开始观看视频: 第{i}讲\n")
+            fh.write(padding)
+            fh.write(f"[Worker-{i}] ✅ 视频观看完成: 第{i}讲\n")
+            fh.write(f"[主线程] ✅ ({i}/30) 成功完成: 第{i}讲\n")
+            fh.flush()
+            if i in (10, 20, 30):
+                snap = read_session_progress(run_id)
+                assert snap["concurrent"] is True
+                assert snap["total"] == 30
+                assert len(snap["worker_slots"]) == 4
+                assert snap["success"] == i
+                assert snap["success"] >= prev_success
+                prev_success = snap["success"]
+    assert log_file.stat().st_size > 1024 * 1024

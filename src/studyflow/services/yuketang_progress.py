@@ -6,12 +6,17 @@ A per-launch log directory ensures stale progress from earlier tasks is excluded
 """
 from __future__ import annotations
 
+import copy
 import os
 import re
+import threading
 from pathlib import Path
 
 RUN_ID = re.compile(r"^[0-9]{1,15}-[0-9]{1,20}$")
 MAX_LOG_BYTES = 512 * 1024
+_READ_CHUNK_BYTES = 256 * 1024
+_CACHE_LOCK = threading.Lock()
+_READER_CACHE: dict[str, "_CachedReader"] = {}
 FLOAT = r"([0-9]+(?:\.[0-9]+)?)"
 SIMULATION = re.compile(r"发送心跳成功\s*-\s*位置:\s*" + FLOAT + r"s/" + FLOAT + r"s\s*\(" + FLOAT + r"%\)")
 SERVER = re.compile(r"(服务器进度|最终进度):\s*完成率=" + FLOAT + r"%,\s*最后位置=" + FLOAT + r"s")
@@ -93,94 +98,95 @@ def _number(value: str, cap: float = 10_000_000.0) -> float | None:
     return number if 0 <= number <= cap else None
 
 
-def parse_original_log(text: str) -> dict:
-    """Produce numeric-only UI data; never expose log lines or identifiers."""
-    result = empty_progress(bool(text.strip()))
-    rich_summary = False
-    video_summary = False
-    worker_slots: list[dict] = []
-    active_workers: dict[int, int] = {}
-    tasks: dict[int, dict] = {}
+class IncrementalLogParser:
+    """Stateful incremental parser so logs >512 KB never lose header/slot state."""
 
-    def video_task(index: int) -> dict | None:
+    def __init__(self) -> None:
+        self.result = empty_progress(False)
+        self.rich_summary = False
+        self.video_summary = False
+        self.worker_slots: list[dict] = []
+        self.active_workers: dict[int, int] = {}
+        self.tasks: dict[int, dict] = {}
+        self._has_content = False
+
+    def _video_task(self, index: int) -> dict | None:
         if index < 1 or index > 100_000:
             return None
-        if index not in tasks:
-            if len(tasks) >= MAX_VIDEO_ROWS:
-                # Keep the most recently queued videos while retaining any
-                # genuinely active worker, even when the original log is long.
-                candidates = sorted(i for i in tasks if i not in active_workers)
-                if not candidates or (index < candidates[0] and index not in active_workers):
+        if index not in self.tasks:
+            if len(self.tasks) >= MAX_VIDEO_ROWS:
+                candidates = sorted(i for i in self.tasks if i not in self.active_workers)
+                if not candidates or (index < candidates[0] and index not in self.active_workers):
                     return None
-                tasks.pop(candidates[0])
-            tasks[index] = {
+                self.tasks.pop(candidates[0])
+            self.tasks[index] = {
                 "video_index": index, "name": None, "state": "preparing",
                 "simulation_percent": None, "simulation_position": None,
                 "simulation_duration": None, "server_percent": None,
                 "server_position": None, "server_source": None,
             }
-        return tasks[index]
+        return self.tasks[index]
 
-    for raw in text.splitlines():
+    def feed_line(self, raw: str) -> None:
         line = raw.strip()
+        if not line:
+            return
+        self._has_content = True
+        result = self.result
+        result["available"] = True
         if "开始批量观看视频" in line or "开始并发观看视频" in line:
-            # The original executor may write several batches into one log.
-            # A fresh batch must never inherit the prior batch's terminal state,
-            # locally reported position, or server progress evidence.
             for field in ("simulation_percent", "simulation_position", "simulation_duration",
                           "server_percent", "server_position", "server_source",
                           "total", "current_index"):
                 result[field] = None
             for field in ("processed", "success", "skipped", "failed", "stopped"):
                 result[field] = 0
-            worker_slots = []
-            active_workers.clear()
-            tasks.clear()
+            self.worker_slots = []
+            self.active_workers.clear()
+            self.tasks.clear()
         if "开始并发观看视频" in line:
-            # A new batch starts; all slot assignments belong to this batch.
             concurrent_match = WORKER_MAX.search(line)
             if concurrent_match:
                 count = max(1, min(32, int(concurrent_match.group(1))))
-                worker_slots = [
+                self.worker_slots = [
                     {"slot": index, "video_index": None, "state": "waiting"}
                     for index in range(1, count + 1)
                 ]
         match = WORKER_START.search(line)
         if match:
             named = WORKER_NAME.search(line) or WORKER_NAME_FALLBACK.search(line)
-            detail = video_task(int(match.group(1)))
+            detail = self._video_task(int(match.group(1)))
             if detail is not None:
                 detail["state"] = "preparing"
                 if named:
                     name = re.sub(r"[\x00-\x1f\x7f]", "", named.group(2)).strip()
-                    # Even fallback worker lines must never expose raw video IDs.
                     name = re.sub(r"\s*\(ID:\s*[^)]{0,60}\)\s*$", "", name).strip()
                     detail["name"] = name[:120] if name else None
-        if match and worker_slots:
+        if match and self.worker_slots:
             video_index = int(match.group(1))
-            if video_index not in active_workers:
-                occupied = set(active_workers.values())
+            if video_index not in self.active_workers:
+                occupied = set(self.active_workers.values())
                 slot_index = next(
-                    (idx for idx in range(len(worker_slots)) if idx not in occupied), None
+                    (idx for idx in range(len(self.worker_slots)) if idx not in occupied), None
                 )
                 if slot_index is not None:
-                    active_workers[video_index] = slot_index
-                    worker_slots[slot_index] = {
+                    self.active_workers[video_index] = slot_index
+                    self.worker_slots[slot_index] = {
                         "slot": slot_index + 1, "video_index": video_index,
                         "state": "preparing",
                     }
         match = WORKER_WATCHING.search(line)
         if match:
-            detail = video_task(int(match.group(1)))
+            detail = self._video_task(int(match.group(1)))
             if detail is not None:
                 detail["state"] = "watching"
-            slot_index = active_workers.get(int(match.group(1)))
+            slot_index = self.active_workers.get(int(match.group(1)))
             if slot_index is not None:
-                worker_slots[slot_index]["state"] = "watching"
+                self.worker_slots[slot_index]["state"] = "watching"
         match = WORKER_END.search(line)
         if match:
             video_index = int(match.group(1))
-            detail = video_task(video_index)
+            detail = self._video_task(video_index)
             if detail is not None:
                 detail["state"] = WORKER_RESULT[match.group(2)]
                 skipped = WORKER_SKIPPED_RATE.search(line)
@@ -190,15 +196,13 @@ def parse_original_log(text: str) -> dict:
                         detail["server_percent"] = rate
                         detail["server_source"] = "initial"
 
-            slot_index = active_workers.pop(video_index, None)
+            slot_index = self.active_workers.pop(video_index, None)
             if slot_index is not None:
-                worker_slots[slot_index]["state"] = WORKER_RESULT[match.group(2)]
-        # Only the supplemental numeric lines with an actual Worker ID may
-        # populate a video's percent; the original global values stay separate.
+                self.worker_slots[slot_index]["state"] = WORKER_RESULT[match.group(2)]
         tagged = TAGGED_LOCAL.search(line)
         if tagged:
             index = int(tagged.group(1))
-            detail = video_task(index)
+            detail = self._video_task(index)
             if detail is not None:
                 position, duration, rate = (_number(x) for x in tagged.groups()[1:])
                 if (position is not None and duration is not None and duration > 0
@@ -209,7 +213,7 @@ def parse_original_log(text: str) -> dict:
         tagged = TAGGED_SERVER.search(line)
         if tagged:
             index = int(tagged.group(1))
-            detail = video_task(index)
+            detail = self._video_task(index)
             if detail is not None:
                 source, percent_text, position_text = tagged.groups()[1:]
                 rate, pos = _number(percent_text, 100), _number(position_text)
@@ -219,20 +223,20 @@ def parse_original_log(text: str) -> dict:
                     detail["server_source"] = source
         tagged = TAGGED_DURATION.search(line)
         if tagged:
-            detail = video_task(int(tagged.group(1)))
+            detail = self._video_task(int(tagged.group(1)))
             if detail is not None:
                 duration = _number(tagged.group(2))
                 if duration is not None and duration > 0:
                     detail["simulation_duration"] = duration
         if "开始批量浏览图文内容" in line:
-            rich_summary = False
+            self.rich_summary = False
         if "图文批量浏览完成" in line:
-            rich_summary = True
+            self.rich_summary = True
         if "开始批量观看视频" in line or "开始并发观看视频" in line:
-            rich_summary = False
-            video_summary = False
+            self.rich_summary = False
+            self.video_summary = False
         if "批量观看完成" in line or "并发观看完成" in line:
-            video_summary = True
+            self.video_summary = True
         match = RICH_TOTAL.search(line)
         if match:
             result["rich_total"] = min(int(match.group(1)), 100_000)
@@ -247,7 +251,7 @@ def parse_original_log(text: str) -> dict:
                 min(int(number), 100_000) for number in match.groups()
             )
             result["rich_processed"] = result["rich_success"] + result["rich_failed"]
-        if rich_summary:
+        if self.rich_summary:
             for label, field in (("总图文数:", "rich_total"),
                                  ("成功浏览:", "rich_success")):
                 match = re.search(re.escape(label) + r"\s*(\d+)\s*$", line)
@@ -264,13 +268,10 @@ def parse_original_log(text: str) -> dict:
             result["concurrent"] = False
 
         if ("正在处理第" in line and "个视频" in line) or re.search(r"\[Worker-\d+\]\s*开始处理视频", line):
-            # New video begins; never carry its predecessor's server result.
             result["server_percent"] = None
             result["server_position"] = None
             result["server_source"] = None
         if "开始模拟观看视频" in line:
-            # Preserve the original read-only initial server response of this
-            # video, recorded just before simulate_video_watching() begins.
             result["simulation_percent"] = None
             result["simulation_position"] = None
             result["simulation_duration"] = None
@@ -321,8 +322,6 @@ def parse_original_log(text: str) -> dict:
             elif "失败" in line or "异常" in line:
                 result["failed"] += 1
         elif result["concurrent"] is False:
-            # Original sequential mode reports a completed video without a
-            # [main-thread] prefix; only count terminal per-video lines.
             if "✅ 视频观看完成" in line:
                 result["success"] += 1
             elif "❌ 视频观看失败" in line or "❌ 配置视频参数失败" in line:
@@ -338,25 +337,53 @@ def parse_original_log(text: str) -> dict:
                 "跳过（已完成）": "skipped", "失败": "failed",
                 "手动停止": "stopped",
             }[match.group(1)]
-            if match.group(1) != "失败" or video_summary:
+            if match.group(1) != "失败" or self.video_summary:
                 result[field] = min(int(match.group(2)), 100_000)
 
-    # Summary counters represent completed results, not started jobs.
-    if video_summary:
-        result["processed"] = (result["success"] + result["skipped"]
-                               + result["failed"] + result["stopped"])
-    if result["total"] is not None:
-        result["processed"] = min(result["processed"], result["total"])
-    # A truncated log can lose a worker's ending line. Never say it completed.
-    if video_summary:
-        for video_index, slot_index in active_workers.items():
-            worker_slots[slot_index]["state"] = "unknown"
-            detail = tasks.get(video_index)
-            if detail is not None and detail["state"] in ("preparing", "watching"):
-                detail["state"] = "unknown"
-    result["worker_slots"] = worker_slots
-    result["video_tasks"] = [tasks[index] for index in sorted(tasks)]
-    return result
+    def snapshot(self) -> dict:
+        out = copy.deepcopy(self.result)
+        slots = copy.deepcopy(self.worker_slots)
+        tasks_copy = copy.deepcopy(self.tasks)
+        if self.video_summary:
+            out["processed"] = (out["success"] + out["skipped"]
+                                + out["failed"] + out["stopped"])
+        if out["total"] is not None:
+            out["processed"] = min(out["processed"], out["total"])
+        if self.video_summary:
+            for video_index, slot_index in self.active_workers.items():
+                if 0 <= slot_index < len(slots):
+                    slots[slot_index]["state"] = "unknown"
+                detail = tasks_copy.get(video_index)
+                if detail is not None and detail["state"] in ("preparing", "watching"):
+                    detail["state"] = "unknown"
+        if out["concurrent"] is True:
+            active_rows = [
+                tasks_copy[idx] for idx in self.active_workers
+                if idx in tasks_copy
+            ]
+            srv_vals = [r["server_percent"] for r in active_rows if r["server_percent"] is not None]
+            sim_vals = [r["simulation_percent"] for r in active_rows if r["simulation_percent"] is not None]
+            out["concurrent_server_percent"] = round(sum(srv_vals) / len(srv_vals), 2) if srv_vals else None
+            out["concurrent_simulation_percent"] = round(sum(sim_vals) / len(sim_vals), 2) if sim_vals else None
+        out["worker_slots"] = slots
+        out["video_tasks"] = [tasks_copy[index] for index in sorted(tasks_copy)]
+        return out
+
+
+class _CachedReader:
+    def __init__(self, ino: int) -> None:
+        self.ino = ino
+        self.offset = 0
+        self.partial = b""
+        self.parser = IncrementalLogParser()
+
+
+def parse_original_log(text: str) -> dict:
+    """Produce numeric-only UI data; never expose log lines or identifiers."""
+    parser = IncrementalLogParser()
+    for raw in text.splitlines():
+        parser.feed_line(raw)
+    return parser.snapshot()
 
 
 def read_session_progress(run_id: str) -> dict:
@@ -365,14 +392,37 @@ def read_session_progress(run_id: str) -> dict:
     base = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
     path = base / "StudyFlow" / "legacy-logs" / run_id / "刷课日志.log"
     try:
-        with path.open("rb") as log:
-            length = log.seek(0, os.SEEK_END)
-            cutoff = max(0, length - MAX_LOG_BYTES)
-            log.seek(cutoff)
-            data = log.read(MAX_LOG_BYTES)
-            if cutoff:
-                # Discard a possible partial line at the beginning of the tail.
-                data = data.partition(b"\n")[2]
-    except (OSError, ValueError):
+        st = path.stat()
+    except OSError:
         return empty_progress()
-    return parse_original_log(data.decode("utf-8", errors="replace"))
+
+    cache_key = str(path.resolve())
+    with _CACHE_LOCK:
+        cached = _READER_CACHE.get(cache_key)
+        if cached is None or cached.ino != st.st_ino or st.st_size < cached.offset:
+            cached = _CachedReader(st.st_ino)
+            if len(_READER_CACHE) >= 32:
+                _READER_CACHE.pop(next(iter(_READER_CACHE)))
+            _READER_CACHE[cache_key] = cached
+        try:
+            with path.open("rb") as log:
+                log.seek(cached.offset)
+                while True:
+                    chunk = log.read(_READ_CHUNK_BYTES)
+                    if not chunk:
+                        break
+                    cached.offset += len(chunk)
+                    buf = cached.partial + chunk
+                    lines = buf.split(b"\n")
+                    cached.partial = lines.pop()
+                    for raw_line in lines:
+                        cached.parser.feed_line(raw_line.decode("utf-8", errors="replace"))
+        except (OSError, ValueError):
+            return empty_progress()
+        # Flush trailing line without newline into a temporary view without losing offset
+        if cached.partial:
+            trailing = cached.partial.decode("utf-8", errors="replace")
+            snap_parser = copy.deepcopy(cached.parser)
+            snap_parser.feed_line(trailing)
+            return snap_parser.snapshot()
+        return cached.parser.snapshot()

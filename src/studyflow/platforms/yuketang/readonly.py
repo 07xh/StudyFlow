@@ -6,26 +6,60 @@ No video progress submission or synthetic watching is exposed.
 from __future__ import annotations
 
 import math
+import re
 from typing import Any
+from urllib.parse import urlparse
 
 import requests
 
 BASE_URL = "https://changjiang.yuketang.cn"
+_ALLOWED_HOST = re.compile(r"^[a-z0-9-]+(?:\.[a-z0-9-]+)*\.yuketang\.cn$")
+
+
+def resolve_base_url(
+    base_url: str | None = None,
+    cookies: dict[str, str] | None = None,
+) -> str:
+    """Validate and resolve a Rain Classroom instance URL under *.yuketang.cn."""
+    candidate = (base_url or "").strip()
+    if not candidate and isinstance(cookies, dict):
+        for key in ("base_url", "yuketang_host", "host", "domain"):
+            raw = cookies.get(key)
+            if isinstance(raw, str) and raw.strip():
+                candidate = raw.strip()
+                break
+    if not candidate:
+        return BASE_URL
+    if "://" not in candidate:
+        candidate = "https://" + candidate.lstrip(".")
+    parsed = urlparse(candidate)
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme != "https" or not host or not _ALLOWED_HOST.fullmatch(host):
+        raise ValueError("Unsupported Rain Classroom domain")
+    return f"https://{host}"
+
+
+def is_changjiang_instance(base_url: str) -> bool:
+    return resolve_base_url(base_url) == BASE_URL
 
 
 class YuketangReadOnly:
     def __init__(self, cookies: dict[str, str], *, session: requests.Session | None = None,
-                 university_id: str = "", csrf_token: str = ""):
+                 university_id: str = "", csrf_token: str = "", base_url: str | None = None):
         if not cookies:
             raise ValueError("Authenticated cookies are required")
+        self.base_url = resolve_base_url(base_url, cookies)
         self.session = session or requests.Session()
-        self.session.cookies.update(cookies)
+        self.session.cookies.update({
+            k: v for k, v in cookies.items()
+            if k not in ("base_url", "yuketang_host", "host", "domain")
+        })
         self.university_id = university_id
         self.csrf_token = csrf_token
 
     def _get(self, path: str, params: dict[str, Any], classroom_id: str) -> dict[str, Any]:
         response = self.session.get(
-            BASE_URL + path, params=params, timeout=(5, 15),
+            self.base_url + path, params=params, timeout=(5, 15),
             headers={
                 "Accept": "application/json, text/plain, */*",
                 "Xt-Agent": "web", "classroom-id": classroom_id,
@@ -157,7 +191,7 @@ class YuketangReadOnly:
         # This is the exact read-only progress endpoint and query shape used
         # in the preserved Rain Classroom main.py. No heartbeat/write endpoint.
         response = self.session.get(
-            BASE_URL + "/video-log/get_video_watch_progress/",
+            self.base_url + "/video-log/get_video_watch_progress/",
             params={"cid": course_id, "user_id": user_id, "classroom_id": classroom,
                     "video_type": "video", "vtype": "rate",
                     "video_id": leaf, "snapshot": 1},

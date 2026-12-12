@@ -54,3 +54,24 @@ def test_legacy_main_is_not_modified_for_progress_attribution():
     assert "[StudyFlow-Worker-" not in original
     wrapper = (root / "src" / "studyflow" / "services" / "legacy_playback.py").read_text(encoding="utf-8")
     assert "with attribute_worker_progress():" in wrapper
+
+
+def test_legacy_main_worker_frame_contract():
+    """Contract test: watch_single_video_worker and worker_id must exist in legacy/yuketang/main.py."""
+    import ast
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    tree = ast.parse((root / "legacy" / "yuketang" / "main.py").read_text(encoding="utf-8"))
+    workers = [
+        node for node in ast.walk(tree)
+        if isinstance(node, ast.FunctionDef) and node.name == "watch_single_video_worker"
+    ]
+    assert len(workers) == 1, "watch_single_video_worker symbol missing or duplicated"
+    arg_names = [a.arg for a in workers[0].args.args]
+    assigned = {
+        target.id for node in ast.walk(workers[0])
+        if isinstance(node, ast.Assign)
+        for target in node.targets if isinstance(target, ast.Name)
+    }
+    assert "worker_id" in arg_names or "worker_id" in assigned
