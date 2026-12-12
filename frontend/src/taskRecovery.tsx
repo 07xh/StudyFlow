@@ -75,9 +75,70 @@ function readableFailure(error:unknown):string{
     "当前课堂范围与上次不同，不能恢复原任务。",
     "当前雨课堂登录会话与上次不同，不能恢复原任务。",
     "当前已有任务运行，请先在学习任务中查看。",
-    "服务器进度未核验成功，暂不恢复。"
+    "服务器进度未核验成功，暂不恢复。",
+    "只核验到部分视频，请在课程详情查看剩余进度；恢复记录已保留。"
   ].includes(error.message))return error.message;
   return "恢复前核验或任务启动失败，请检查网络、登录与课程状态后重试。";
+}
+async function assertRainRecoveryScope(record:TaskRecoveryRecord):Promise<void>{
+  const scope=await request<YuketangScope>({operation:"yuketang.scope.get"});
+  if(scope.classroom_id!==record.classroomId||scope.university_id!==record.universityId||!scope.has_session)
+    throw Error("当前课堂范围与上次不同，不能恢复原任务。");
+  const identity=await request<YuketangSessionMarker>({operation:"yuketang.session.marker"});
+  if(!identity.marker||identity.marker!==record.sessionMarker)
+    throw Error("当前雨课堂登录会话与上次不同，不能恢复原任务。");
+}
+const RAIN_RECOVERY_PAGE_SIZE=8;
+const RAIN_RECOVERY_MAX_PAGES=4;
+const RAIN_DETAIL_MAX_OFFSET=5000;
+const RAIN_EVIDENCE_UNAVAILABLE="服务器进度未核验成功，暂不恢复。";
+
+async function verifyRainRecovery(record:TaskRecoveryRecord):Promise<"complete"|"incomplete">{
+  await assertRainRecoveryScope(record);
+  const coursesNow=await request<Course[]>({operation:"courses.list",platform:"yuketang"});
+  if(!Array.isArray(coursesNow)||!coursesNow.some(c=>c.platform==="yuketang"&&!c.stale&&c.course_id===record.classroomId))
+    throw Error(RAIN_EVIDENCE_UNAVAILABLE);
+  let offset=0,knownTotal:number|undefined,allComplete=true;
+  const seen=new Set<string>();
+  for(let scanned=0;scanned<RAIN_RECOVERY_MAX_PAGES;scanned++){
+    const page=await request<YuketangCourseProgress>({
+      operation:"yuketang.course.detail",course_id:record.classroomId!,
+      offset,limit:RAIN_RECOVERY_PAGE_SIZE
+    });
+    if(!page||page.course_id!==record.classroomId||page.offset!==offset||
+      !Number.isSafeInteger(page.total)||page.total<=offset||
+      (knownTotal!==undefined&&page.total!==knownTotal)||!Array.isArray(page.items)||
+      page.items.length!==Math.min(page.total-offset,RAIN_RECOVERY_PAGE_SIZE))
+      throw Error(RAIN_EVIDENCE_UNAVAILABLE);
+    knownTotal=page.total;
+    // Only follow the expected contiguous cursor from the existing adapter.
+    const end=offset+page.items.length;
+    const next=end<page.total?end:null;
+    if(page.next_offset!==next||(next!==null&&next>RAIN_DETAIL_MAX_OFFSET))
+      throw Error(RAIN_EVIDENCE_UNAVAILABLE);
+    let incomplete=false;
+    for(const item of page.items){
+      if(!item||typeof item.id!=="string"||!item.id||seen.has(item.id))
+        throw Error(RAIN_EVIDENCE_UNAVAILABLE);
+      seen.add(item.id);
+      // Neither a percentage alone nor an unknown row proves completion.
+      const verified=typeof item.verified_at==="string"&&Number.isFinite(Date.parse(item.verified_at))&&
+        typeof item.progress_percent==="number"&&Number.isFinite(item.progress_percent)&&
+        item.progress_percent>=0&&item.progress_percent<=100;
+      if(verified&&item.server_completed===false)incomplete=true;
+      if(!verified||item.server_completed!==true)allComplete=false;
+    }
+    // The detail query resolves the active account locally; invalidate proof
+    // after a detected account or classroom change before proceeding.
+    await assertRainRecoveryScope(record);
+    if(incomplete)return "incomplete";
+    if(next===null){
+      if(allComplete&&seen.size===knownTotal)return "complete";
+      throw Error(RAIN_EVIDENCE_UNAVAILABLE);
+    }
+    offset=next;
+  }
+  throw Error("只核验到部分视频，请在课程详情查看剩余进度；恢复记录已保留。");
 }
 export function TaskRecoveryPanel({desktop,consentAccepted,visible,tasks,loading,connected,courses,onRefresh}:{
   desktop:boolean;consentAccepted:boolean;visible:boolean;tasks:RuntimeTask[];loading:boolean;
@@ -122,24 +183,10 @@ export function TaskRecoveryPanel({desktop,consentAccepted,visible,tasks,loading
           setMessage("当前课程记录显示已全部完成，无需恢复。");
           return;
         }
-      }else{
-        const scope=await request<YuketangScope>({operation:"yuketang.scope.get"});
-        if(scope.classroom_id!==record.classroomId||scope.university_id!==record.universityId||
-          !scope.has_session)
-          throw Error("当前课堂范围与上次不同，不能恢复原任务。");
-        const identity=await request<YuketangSessionMarker>({operation:"yuketang.session.marker"});
-        if(!identity.marker||identity.marker!==record.sessionMarker)
-          throw Error("当前雨课堂登录会话与上次不同，不能恢复原任务。");
-        const coursesNow=await request<Course[]>({operation:"courses.list",platform:"yuketang"});
-        if(!Array.isArray(coursesNow)||!coursesNow.some(c=>c.platform==="yuketang"&&!c.stale&&c.course_id===record.classroomId))
-          throw Error("服务器进度未核验成功，暂不恢复。");
-        // Validate a real per-video server reading, never a simulated or cached percentage.
-        const page=await request<YuketangCourseProgress>({
-          operation:"yuketang.course.detail",course_id:record.classroomId!,offset:0,limit:8
-        });
-        if(page.course_id!==record.classroomId||page.total<1||
-          !page.items.some(item=>item.verified_at&&item.progress_percent!==null))
-          throw Error("服务器进度未核验成功，暂不恢复。");
+      }else if(await verifyRainRecovery(record)==="complete"){
+        discardTaskRecovery(record.platform,record.runId);
+        setMessage("当前课堂的视频记录显示已全部完成，无需恢复。");
+        return;
       }
       const next=await startLegacy(record.platform,
         record.platform==="zhidao"?record.courseId!:undefined,
