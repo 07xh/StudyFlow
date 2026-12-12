@@ -381,6 +381,11 @@ class HeartbeatTaskRunner:
                     isdrag=drag,
                 )
                 result = self._send(packet)
+                # HTTP throttling/latency is not virtual playback time. A 403 recovery
+                # may also have refreshed the target duration and checkpoint.
+                duration = float(self.target.duration)
+                play_time = min(duration, max(play_time, float(self._snapshot.playing_time)))
+                self._runtime_playing_time = play_time
                 if result.completed:
                     self._finish(TaskState.SUCCEEDED, "confirmed")
                     return self.snapshot
@@ -481,6 +486,7 @@ class HeartbeatTaskRunner:
     def _calibrate_from_server(self, *, complete_if_passed: bool = False) -> None:
         """启动前及休眠/终点退避后只读刷新：用服务端 dtoken/duration/playTime 校准本地目标。"""
         status = self._read_server_status("heartbeat.calibration_unavailable")
+        self._last_iter = self._clock()
         if status is None:
             return
         self._snapshot.server_play_time = status.play_time
@@ -529,43 +535,64 @@ class HeartbeatTaskRunner:
         self._snapshot.server_confirmed = self._snapshot.server_confirmed or result.server_confirmed
         if apply_progress and result.state in (SendState.REPORTED, SendState.CONFIRMED):
             self._snapshot.playing_time = max(self._snapshot.playing_time, result.playing_time)
+            self._runtime_playing_time = max(
+                self._runtime_playing_time, float(self._snapshot.playing_time)
+            )
+        self._last_iter = self._clock()
         self._persist()
         self._emit("heartbeat.sent", result.public_dict())
         return result
 
     def _recover_after_forbidden(self, packet: Any, result: HeartbeatResult) -> HeartbeatResult:
-        """借鉴上游 _recover_after_forbidden：403 后刷新 dtoken/duration/playTime 再重试。
-
-        上游还会更新会话 cookie；本项目凭据由 credentials 统一管理，
-        这里只做只读刷新 + rt 回退重试，不改动登录态。
-        """
-        provider = self.config.status_provider
-        if provider is None or self._forbidden_retries >= self.config.max_forbidden_retries:
+        """403 后只读刷新任务元数据，并同步刷新后的进度与时长。"""
+        if self.config.status_provider is None or self._forbidden_retries >= self.config.max_forbidden_retries:
             return result
         self._forbidden_retries += 1
-        try:
-            status = provider(self.target)
-        except Exception:
-            status = None
-        if not isinstance(status, VideoStatus) or not status.usable:
-            self._emit("heartbeat.recovery_unavailable", {"task_id": self.target.task_id})
+        status = self._read_server_status("heartbeat.recovery_unavailable")
+        if status is None or not status.usable:
+            if status is not None:
+                self._emit("heartbeat.recovery_unavailable", {"task_id": self.target.task_id})
             return result
+
         calibrated = calibrate_target(self.target, status)
         self.target = calibrated
         self._snapshot.duration = calibrated.duration
         self._snapshot.server_play_time = status.play_time
+        reconciled = min(
+            calibrated.duration,
+            max(self._snapshot.playing_time, calibrated.initial_seconds, status.play_time),
+        )
+        self._snapshot.playing_time = reconciled
+        self._runtime_playing_time = float(reconciled)
+        self._last_iter = self._clock()
         self._emit("heartbeat.recovered", {
             "task_id": self.target.task_id,
             "attempt": self._forbidden_retries,
             **status.public_dict(),
         })
-        return self.sender.send_with_rt_fallback(
-            self.target,
-            min(packet.playing_time, calibrated.duration),
-            failed_rt=result.rt,
-            cancel_event=self._stopped,
-            completion=packet.claims_completion,
-            dtype=packet.dtype,
+
+        if status.passed:
+            self._snapshot.server_confirmed = True
+            return HeartbeatResult(
+                state=SendState.CONFIRMED, sent=False, server_confirmed=True,
+                http_status=None, task_id=self.target.task_id,
+                playing_time=reconciled, duration=calibrated.duration,
+                sent_at=time.time(), response_excerpt="", rt=result.rt,
+                attempts=result.attempts,
+            )
+
+        retry_time = min(calibrated.duration, max(packet.playing_time, reconciled))
+        retried = self.sender.send_with_rt_fallback(
+            self.target, retry_time, failed_rt=result.rt,
+            completion=packet.claims_completion, dtype=packet.dtype, cancel_event=self._stopped,
+        )
+        return HeartbeatResult(
+            state=retried.state, sent=retried.sent,
+            server_confirmed=retried.server_confirmed,
+            http_status=retried.http_status, task_id=retried.task_id,
+            playing_time=retried.playing_time, duration=retried.duration,
+            sent_at=retried.sent_at, response_excerpt=retried.response_excerpt,
+            rt=retried.rt, attempts=result.attempts + retried.attempts,
         )
 
     def _allow_retry(self, state: SendState) -> bool:

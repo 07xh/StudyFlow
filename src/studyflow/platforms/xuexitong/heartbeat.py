@@ -391,6 +391,8 @@ class HeartbeatSender:
         timeout: tuple[float, float] = REQUEST_TIMEOUT_S,
     ) -> None:
         self._session = session
+        # Chapter workers share one sender; serialize rate reservation and HTTP I/O.
+        self._send_lock = threading.Lock()
         limiter_clock = clock if clock is not None else time.monotonic
         self._limiter = limiter or RateLimiter(clock=limiter_clock, sleeper=sleeper)
         self._clock = clock if clock is not None else time.time
@@ -403,33 +405,34 @@ class HeartbeatSender:
         attempts: int = 1,
         cancel_event: threading.Event | None = None,
     ) -> HeartbeatResult:
-        """发出一个心跳包并分类响应。"""
-        self._limiter.limit_rate(cancel_event=cancel_event)
-        sent_at = self._clock()
-        try:
-            response = self._session.get(
-                packet.url,
-                params=packet.params,
-                headers=packet.headers,
-                timeout=self._timeout,
-            )
-        except Exception as exc:  # requests 抛出的连接层异常在本层收敛为公开状态
-            return self._result(
-                SendState.NETWORK_ERROR, packet, sent_at,
-                sent=False, http_status=None,
-                excerpt=type(exc).__name__, attempts=attempts,
-            )
+        """发出一个心跳包；节流与网络请求处于同一串行临界区。"""
+        with self._send_lock:
+            self._limiter.limit_rate(cancel_event=cancel_event)
+            sent_at = self._clock()
+            try:
+                response = self._session.get(
+                    packet.url,
+                    params=packet.params,
+                    headers=packet.headers,
+                    timeout=self._timeout,
+                )
+            except Exception as exc:  # requests 抛出的连接层异常在本层收敛为公开状态
+                return self._result(
+                    SendState.NETWORK_ERROR, packet, sent_at,
+                    sent=False, http_status=None,
+                    excerpt=type(exc).__name__, attempts=attempts,
+                )
 
-        status = int(getattr(response, "status_code", 0) or 0)
-        text = (getattr(response, "text", "") or "")[:2000]
-        state = self._classify(response, status, text)
-        confirmed = state is SendState.CONFIRMED
-        return self._result(
-            state, packet, sent_at,
-            sent=True, http_status=status,
-            excerpt=text[:300], attempts=attempts,
-            confirmed=confirmed,
-        )
+            status = int(getattr(response, "status_code", 0) or 0)
+            text = (getattr(response, "text", "") or "")[:2000]
+            state = self._classify(response, status, text)
+            confirmed = state is SendState.CONFIRMED
+            return self._result(
+                state, packet, sent_at,
+                sent=True, http_status=status,
+                excerpt=text[:300], attempts=attempts,
+                confirmed=confirmed,
+            )
 
     def send_with_rt_fallback(
         self,

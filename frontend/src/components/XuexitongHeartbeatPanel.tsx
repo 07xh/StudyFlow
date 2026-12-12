@@ -13,12 +13,13 @@ import "./XuexitongHeartbeatPanel.css";
 export type HeartbeatTaskView={
   task_id:string;run_id:string;course_key:string;chapter_id?:string;chapter:string;title:string;
   state:string;playing_time:number;duration:number;speed:number;
-  last_send_state:string;sent_count:number;server_confirmed:boolean;
+  last_send_state:string;sent_count:number;request_attempts?:number;server_confirmed:boolean;
   server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
 };
 
 export type HeartbeatStatus={
-  ok:boolean;running:boolean;paused:boolean;run_id:string;course_key:string;
+  ok:boolean;running:boolean;paused:boolean;preparing?:boolean;preparation_error?:string;
+  run_id:string;course_key:string;
   config:{speed:number;jobs:number;instant_complete:boolean;randomize_interval:boolean};
   task_count:number;tasks:HeartbeatTaskView[];
   queue?:{total_chapters:number;active_chapters:number;paused_chapters:number;
@@ -95,6 +96,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
       if(nextStatus.course_key!==course.course_id)throw new Error("INVALID_IPC_RESPONSE");
       setStatus(nextStatus);
       setStatusError("");
+      if(nextStatus.preparation_error)setMessage(friendlyBridgeError(nextStatus.preparation_error));
       if(activeRunId.current!==nextStatus.run_id){
         activeRunId.current=nextStatus.run_id;
         setLogs([]);
@@ -259,9 +261,9 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     </div>);
 
   const statusLabel=statusError?"状态待核实":!currentStatus?"尚未读取":
-    running?(paused?"已暂停":"运行中"):tasks.length?"本次任务已结束":"空闲";
-  const queueSummary=queue
-    ?`运行 ${queue.active_chapters}/${queue.total_chapters} · 排队 ${queue.queued_chapters}`
+    running?(currentStatus.preparing?"正在读取任务":paused?"已暂停":"运行中"):tasks.length?"本次任务已结束":"空闲";
+  const queueSummary=currentStatus?.preparing?"正在读取章节与视频任务":
+    queue?`运行 ${queue.active_chapters}/${queue.total_chapters} · 排队 ${queue.queued_chapters}`
     :tasks.length?`${tasks.length} 项记录`:"待命";
 
   const xxtIdlePorted=Boolean(headerActionSlot)&&!running&&!statusError&&!message&&tasks.length===0;
@@ -367,7 +369,8 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     </section>}
     {message&&<p className="sf-course-runtime-message" role="status">{message}</p>}
     {statusError&&<p className="sf-course-runtime-message is-error" role="alert">后台状态待核实，已隐藏过期数据；请刷新后操作。{statusError}</p>}
-    {running&&(()=>{
+    {running&&currentStatus?.preparing&&<p className="sf-course-runtime-message" role="status">正在读取课程章节和视频任务，完成后会自动进入队列。此阶段可以停止任务。</p>}
+    {running&&!currentStatus?.preparing&&(()=>{
       const activeTask=tasks.find(t=>t.state==="running")||tasks.find(t=>t.state==="paused")||tasks[0];
       if(!activeTask)return null;
       const liveSentPct=localPercent(activeTask);
@@ -382,7 +385,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             {activeTask.title||activeTask.task_id}
           </strong>
           <span style={{flex:"none",fontVariantNumeric:"tabular-nums"}}>
-            {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"} · 已发 {activeTask.sent_count} 包
+            {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"} · 已响应 {activeTask.sent_count} 包 · 请求尝试 {(activeTask.request_attempts??activeTask.sent_count)} 次
           </span>
         </div>
         <DualTrackProgressBar
@@ -401,7 +404,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     <h4 className="sf-xxt-section-heading">运行概览</h4>
     <dl className="sf-stat-grid">
       <div><dt>运行状态</dt><dd>{statusError?"状态待核实":!currentStatus?"尚未读取":running?(paused?"已暂停":"运行中"):tasks.length?"历史记录（未运行）":"空闲"}</dd></div>
-      <div><dt>本地已申报</dt><dd>{currentStatus?.heartbeats.sent??0}</dd></div>
+      <div><dt>已响应请求</dt><dd>{currentStatus?.heartbeats.sent??0}</dd></div>
       <div><dt>服务端确认</dt><dd>{currentStatus?.heartbeats.server_confirmed??0}</dd></div>
       <div><dt>正在运行章节</dt><dd>{queue?`${queue.active_chapters} / ${queue.total_chapters}`:"—"}</dd></div>
       <div><dt>排队章节</dt><dd>{queue?queue.queued_chapters:"—"}</dd></div>
@@ -412,7 +415,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     </dl>
 
     <div className="sf-xxt-section-heading">任务记录 <span>{tasks.length} 项</span></div>
-    {tasks.length===0?<div className="sf-xxt-empty" role="status">暂无任务记录，开始后将在这里显示执行状态。</div>:
+    {tasks.length===0?<div className="sf-xxt-empty" role="status">{currentStatus?.preparing?"正在读取任务，稍后显示章节与视频状态。":"暂无任务记录，开始后将在这里显示执行状态。"}</div>:
     <div className="sf-xxt-table-scroll" role="region" aria-label="学习通任务状态表" tabIndex={0}>
     <table className="sf-task-table" aria-label="心跳任务状态">
       <thead><tr><th>任务与章节</th><th>运行状态</th><th>双轨进度（本机 / 平台）</th><th>学习通返回状态</th><th>最近一次请求</th></tr></thead>
@@ -432,7 +435,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
               </div>
               <DualTrackProgressBar sentPct={percent} confirmedPct={serverPercent}
                 metricLabel="学习通返回进度" tone={task.server_confirmed?"done":"default"}/>
-              <small className="sf-xxt-task-chapter">本地记录 · 已发送 {task.sent_count} 次</small>
+              <small className="sf-xxt-task-chapter">本地记录 · 已响应 {task.sent_count} 包 · 请求尝试 {(task.request_attempts??task.sent_count)} 次</small>
             </td>
             <td>
               <strong>{task.server_confirmed?"已确认完成":task.last_send_state?"未确认完成":"待核验"}</strong>

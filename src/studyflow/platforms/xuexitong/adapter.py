@@ -5,7 +5,9 @@ DPAPI session store; video tokens are kept inside the packaged Python process.
 """
 from __future__ import annotations
 
+import math
 import re
+import threading
 from dataclasses import dataclass
 from typing import Any
 from urllib.parse import quote
@@ -261,22 +263,37 @@ class XuexitongAdapter:
                     })
             return result
 
-    def list_video_tasks(self, course_key: str) -> list[VideoTask]:
+    def list_video_tasks(
+        self, course_key: str, *, skip_completed: bool = True,
+        cancel_event: threading.Event | None = None,
+    ) -> list[VideoTask]:
+        def check_cancelled() -> None:
+            if cancel_event is not None and cancel_event.is_set():
+                raise RuntimeError("XUEXITONG_DISCOVERY_CANCELLED")
+
+        check_cancelled()
         course_id, clazz_id, cpi = _course_ids(course_key)
         session = _session()
         try:
             chapters = self.list_chapters(course_key, session=session)
+            check_cancelled()
             fid = session.cookies.get("fid", "1024")
             results: list[VideoTask] = []
             seen_media: set[tuple[str, str, str]] = set()
+            media_count = 0
+            status_failures = 0
+            status_failure_codes: set[str] = set()
             for chapter in chapters:
-                if chapter["completed"] or chapter["locked"]:
+                check_cancelled()
+                if chapter["locked"] or (skip_completed and chapter["completed"]):
                     continue
                 for card_num in range(7):
+                    check_cancelled()
                     response = session.get(CARDS_URL, params={
                         "clazzid": clazz_id, "courseid": course_id, "knowledgeid": chapter["id"],
                         "ut": "s", "cpi": cpi, "v": "2025-0424-1038-3", "mooc2": 1, "num": card_num,
                     }, timeout=(5, 12), allow_redirects=False)
+                    check_cancelled()
                     if response.status_code != 200 or response.is_redirect:
                         raise RuntimeError("XUEXITONG_CARDS_UNAVAILABLE")
                     # 与 list_chapter_tasks 共用平衡括号解析器，避免浅正则
@@ -285,6 +302,7 @@ class XuexitongAdapter:
                     if not payload:
                         continue
                     for card in iter_media_cards(payload):
+                        check_cancelled()
                         # 视频 / 音频共用 /ananas/status 取 dtoken 与 duration；
                         # dtype 随任务卡下传，发包时按目标自身类型选择 headers。
                         dtype = "Audio" if card["type"] == "audio" else "Video"
@@ -293,19 +311,40 @@ class XuexitongAdapter:
                         identity = (chapter["id"], object_id, job_id)
                         if identity in seen_media:
                             continue
+                        seen_media.add(identity)
+                        media_count += 1
                         video_response = session.get(STATUS_URL + quote(object_id, safe=""),
                             params={"k": fid, "flag": "normal"}, timeout=(5, 12), allow_redirects=False)
-                        if video_response.status_code != 200 or video_response.is_redirect:
+                        check_cancelled()
+                        status_code = int(getattr(video_response, "status_code", 0) or 0)
+                        if status_code != 200 or video_response.is_redirect:
+                            status_failures += 1
+                            if status_code == 429:
+                                status_failure_codes.add("XUEXITONG_RATE_LIMITED")
+                            elif status_code in (401, 403) or video_response.is_redirect:
+                                status_failure_codes.add("XUEXITONG_SESSION_REJECTED")
                             continue
                         try:
                             info = video_response.json()
-                        except ValueError:
+                        except (ValueError, TypeError, AttributeError):
+                            status_failures += 1
                             continue
-                        if info.get("status") != "success":
+                        if not isinstance(info, dict) or info.get("status") != "success":
+                            status_failures += 1
                             continue
                         dtoken = info.get("dtoken")
                         duration = info.get("duration")
-                        if not isinstance(dtoken, str) or not isinstance(duration, (int, float)) or duration <= 0:
+                        try:
+                            valid_duration = (
+                                not isinstance(duration, bool)
+                                and isinstance(duration, (int, float))
+                                and math.isfinite(float(duration))
+                                and float(duration) > 0
+                            )
+                        except (TypeError, ValueError, OverflowError):
+                            valid_duration = False
+                        if not isinstance(dtoken, str) or not dtoken or not valid_duration:
+                            status_failures += 1
                             continue
                         results.append(VideoTask(
                             course_key=course_key, chapter_id=chapter["id"], chapter=chapter["title"],
@@ -323,7 +362,12 @@ class XuexitongAdapter:
                         ))
                         # Same resource can appear in several card pages. Queue each
                         # course/chapter/object/job identity only once.
-                        seen_media.add(identity)
+            if media_count and not results and status_failures >= media_count:
+                if "XUEXITONG_RATE_LIMITED" in status_failure_codes:
+                    raise RuntimeError("XUEXITONG_RATE_LIMITED")
+                if "XUEXITONG_SESSION_REJECTED" in status_failure_codes:
+                    raise RuntimeError("XUEXITONG_SESSION_REJECTED")
+                raise RuntimeError("XUEXITONG_VIDEO_STATUS_UNAVAILABLE")
             return results
         finally:
             session.close()

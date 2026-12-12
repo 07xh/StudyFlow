@@ -97,7 +97,7 @@ class CapturingSender:
     def __init__(self) -> None:
         self.packets = []
 
-    def send(self, packet, *, attempts: int = 1) -> HeartbeatResult:
+    def send(self, packet, *, attempts: int = 1, cancel_event=None) -> HeartbeatResult:
         self.packets.append(packet)
         return HeartbeatResult(
             state=SendState.CONFIRMED,
@@ -111,6 +111,7 @@ class CapturingSender:
         )
 
     def send_with_rt_fallback(self, target, playing_time, **kwargs):
+        kwargs.pop("cancel_event", None)
         return self.send(build_packet(target, playing_time, **kwargs))
 
 
@@ -233,16 +234,22 @@ class TestServiceDtypeFilter(unittest.TestCase):
             "course_key": "100001:200002:300003", "dtype": "Audio", "max_ticks": 1,
         })
         self.assertTrue(result["ok"])
-        self.assertEqual(result["task_count"], 1)
-        service.handle("xuexitong.heartbeat.stop", {})
+        self.assertTrue(result["preparing"])
         self.assertTrue(service.wait(3.0))
+        status = service.handle("xuexitong.heartbeat.status")
+        self.assertEqual(status["task_count"], 1)
+        self.assertTrue(status["tasks"][0]["task_id"].endswith(":obj-a:job-a"))
 
     def test_no_target_for_selected_dtype_is_public_error(self):
         service = self._service([make_target(dtype="Video")])
         result = service.handle("xuexitong.heartbeat.start", {
             "course_key": "100001:200002:300003", "dtype": "Audio",
         })
-        self.assertEqual(result, {"ok": False, "error": "XUEXITONG_NO_TARGET_FOR_DTYPE"})
+        self.assertTrue(result["ok"])
+        self.assertTrue(service.wait(3.0))
+        status = service.handle("xuexitong.heartbeat.status")
+        self.assertEqual(status["preparation_error"], "XUEXITONG_NO_TARGET_FOR_DTYPE")
+        self.assertFalse(status["running"])
 
     def test_without_filter_both_targets_run(self):
         service = self._service([
@@ -253,9 +260,10 @@ class TestServiceDtypeFilter(unittest.TestCase):
             "course_key": "100001:200002:300003", "max_ticks": 1,
         })
         self.assertTrue(result["ok"])
-        self.assertEqual(result["task_count"], 2)
-        service.handle("xuexitong.heartbeat.stop", {})
+        self.assertTrue(result["preparing"])
         self.assertTrue(service.wait(3.0))
+        status = service.handle("xuexitong.heartbeat.status")
+        self.assertEqual(status["task_count"], 2)
 
 
 if __name__ == "__main__":
