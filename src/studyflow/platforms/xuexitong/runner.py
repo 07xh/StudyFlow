@@ -609,7 +609,8 @@ class HeartbeatTaskRunner:
         retry_time = min(calibrated.duration, max(packet.playing_time, reconciled))
         retried = self.sender.send_with_rt_fallback(
             self.target, retry_time, failed_rt=result.rt,
-            completion=packet.claims_completion, dtype=packet.dtype, cancel_event=self._stopped,
+            completion=packet.claims_completion, dtype=packet.dtype,
+            cancel_event=_CancellationProxy(self._stopped, self._cancelled),
         )
         return HeartbeatResult(
             state=retried.state, sent=retried.sent,
