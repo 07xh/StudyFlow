@@ -60,7 +60,7 @@ class SendState(str, Enum):
     HTTP_ERROR = "http_error"            # 其他非 200
     NETWORK_ERROR = "network_error"      # 连接层失败
     INVALID_TARGET = "invalid_target"    # 本地参数校验失败，未发包
-    CANCELLED = "cancelled"                # 等待限速时收到停止信号，未发包
+    CANCELLED = "cancelled"                # 发送前等待阶段收到停止信号，未发包
 
     @property
     def retryable(self) -> bool:
