@@ -1345,6 +1345,15 @@ mod ipc_validation_tests {
     }
 
     #[test]
+    fn xuexitong_start_rejects_synthetic_completion() {
+        let request = json!({
+            "id":"xxt-start","version":1,"operation":"xuexitong.heartbeat.start",
+            "course_id":"100001:200002:300003","instant_complete":true
+        });
+        assert!(validate(&request).is_err());
+    }
+
+    #[test]
     fn xuexitong_logs_require_bounded_count_and_valid_course_scope() {
         let base = json!({"id":"xxt-log","version":1,
             "operation":"xuexitong.heartbeat.logs","limit":30,
