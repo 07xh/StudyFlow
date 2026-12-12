@@ -298,7 +298,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         <div><strong>{statusLabel}</strong><small>{queueSummary}</small></div>
       </div>
       <div className="sf-course-runtime-actions">
-        <button type="button" className="primary" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}</button>
+        <button type="button" className="primary" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动任务</button>
         <button type="button" className="secondary" disabled={busy||!desktop||!controls?.pause} onClick={()=>void control("pause")}>暂停</button>
         <button type="button" className="secondary" disabled={busy||!desktop||!controls?.resume} onClick={()=>void control("resume")}>继续</button>
         <button type="button" className="secondary" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}>停止</button>
