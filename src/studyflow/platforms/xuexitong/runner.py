@@ -367,6 +367,8 @@ class HeartbeatTaskRunner:
                 # lifecycle state. Keep factual response evidence, but never let
                 # a late response resurrect a stopped task.
                 if self._stopped.is_set() or self._cancelled():
+                    if not self._stopped.is_set():
+                        self.stop()
                     return self.snapshot
                 # HTTP throttling/latency is not virtual playback time. A 403 recovery
                 # may also have refreshed the target duration and checkpoint.
@@ -459,7 +461,7 @@ class HeartbeatTaskRunner:
         exception might contain a credential-bearing URL, so never log it.
         """
         provider = self.config.status_provider
-        if provider is None:
+        if provider is None or self._stopped.is_set() or self._cancelled():
             return None
         try:
             status = provider(self.target)
@@ -517,7 +519,8 @@ class HeartbeatTaskRunner:
 
     def _send(self, packet: Any, *, apply_progress: bool = True) -> HeartbeatResult:
         result = self.sender.send(packet, cancel_event=self._stopped)
-        if result.state is SendState.FORBIDDEN:
+        if (result.state is SendState.FORBIDDEN
+                and not self._stopped.is_set() and not self._cancelled()):
             result = self._recover_after_forbidden(packet, result)
         self._snapshot.sent_count += int(result.sent)
         self._snapshot.attempts += result.attempts
@@ -537,7 +540,9 @@ class HeartbeatTaskRunner:
 
     def _recover_after_forbidden(self, packet: Any, result: HeartbeatResult) -> HeartbeatResult:
         """403 后只读刷新任务元数据，并同步刷新后的进度与时长。"""
-        if self.config.status_provider is None or self._forbidden_retries >= self.config.max_forbidden_retries:
+        if (self.config.status_provider is None
+                or self._forbidden_retries >= self.config.max_forbidden_retries
+                or self._stopped.is_set() or self._cancelled()):
             return result
         self._forbidden_retries += 1
         status = self._read_server_status("heartbeat.recovery_unavailable")
