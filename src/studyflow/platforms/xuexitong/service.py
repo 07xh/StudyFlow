@@ -168,8 +168,6 @@ class XuexitongHeartbeatService:
 
     def start(self, request: dict[str, Any]) -> dict[str, Any]:
         """Reserve a run and return immediately; course discovery runs in the worker."""
-        if "instant_complete" in request:
-            raise ServiceError("XUEXITONG_INVALID_PARAMETER")
         course_key = str(request.get("course_key") or "")
         if not course_key:
             raise ServiceError("XUEXITONG_COURSE_REQUIRED")
@@ -187,6 +185,8 @@ class XuexitongHeartbeatService:
         for request_key, config_key, caster in numeric_keys:
             if request_key in request:
                 overrides[config_key] = caster(request[request_key])
+        if "instant_complete" in request:
+            overrides["instant_complete"] = bool(request["instant_complete"])
         if "dtype" in request:
             overrides["dtype"] = str(request["dtype"])
         try:
@@ -233,6 +233,7 @@ class XuexitongHeartbeatService:
             "run_id": run_id, "course_key": course_key,
             "task_count": 0, "chapter_count": 0,
             "speed": config.speed, "jobs": config.max_workers,
+            "instant_complete": config.instant_complete,
         }
 
     def _prepare_and_run(
@@ -416,6 +417,7 @@ class XuexitongHeartbeatService:
             "config": {
                 "speed": config.speed if active_scope and config else 1.0,
                 "jobs": config.max_workers if active_scope and config else 2,
+                "instant_complete": config.instant_complete if active_scope and config else False,
                 "randomize_interval": config.randomize_interval if active_scope and config else False,
             },
             "task_count": len(tasks), "tasks": tasks,
