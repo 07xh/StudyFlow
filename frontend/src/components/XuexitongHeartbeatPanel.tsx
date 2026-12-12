@@ -385,7 +385,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             {activeTask.title||activeTask.task_id}
           </strong>
           <span style={{flex:"none",fontVariantNumeric:"tabular-nums"}}>
-            {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"} · 已响应 {activeTask.sent_count} 包 · 请求尝试 {activeTask.request_attempts} 次
+            {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"} · 已响应 {activeTask.sent_count} 包 · 请求尝试 {(activeTask.request_attempts??activeTask.sent_count)} 次
           </span>
         </div>
         <DualTrackProgressBar
@@ -435,7 +435,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
               </div>
               <DualTrackProgressBar sentPct={percent} confirmedPct={serverPercent}
                 metricLabel="学习通返回进度" tone={task.server_confirmed?"done":"default"}/>
-              <small className="sf-xxt-task-chapter">本地记录 · 已响应 {task.sent_count} 包 · 请求尝试 {task.request_attempts} 次</small>
+              <small className="sf-xxt-task-chapter">本地记录 · 已响应 {task.sent_count} 包 · 请求尝试 {(task.request_attempts??task.sent_count)} 次</small>
             </td>
             <td>
               <strong>{task.server_confirmed?"已确认完成":task.last_send_state?"未确认完成":"待核验"}</strong>
