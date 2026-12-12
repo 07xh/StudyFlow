@@ -5,6 +5,7 @@ DPAPI session store; video tokens are kept inside the packaged Python process.
 """
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from typing import Any
@@ -269,6 +270,9 @@ class XuexitongAdapter:
             fid = session.cookies.get("fid", "1024")
             results: list[VideoTask] = []
             seen_media: set[tuple[str, str, str]] = set()
+            media_count = 0
+            status_failures = 0
+            status_failure_codes: set[str] = set()
             for chapter in chapters:
                 if chapter["completed"] or chapter["locked"]:
                     continue
@@ -293,19 +297,39 @@ class XuexitongAdapter:
                         identity = (chapter["id"], object_id, job_id)
                         if identity in seen_media:
                             continue
+                        seen_media.add(identity)
+                        media_count += 1
                         video_response = session.get(STATUS_URL + quote(object_id, safe=""),
                             params={"k": fid, "flag": "normal"}, timeout=(5, 12), allow_redirects=False)
-                        if video_response.status_code != 200 or video_response.is_redirect:
+                        status_code = int(getattr(video_response, "status_code", 0) or 0)
+                        if status_code != 200 or video_response.is_redirect:
+                            status_failures += 1
+                            if status_code == 429:
+                                status_failure_codes.add("XUEXITONG_RATE_LIMITED")
+                            elif status_code in (401, 403) or video_response.is_redirect:
+                                status_failure_codes.add("XUEXITONG_SESSION_REJECTED")
                             continue
                         try:
                             info = video_response.json()
-                        except ValueError:
+                        except (ValueError, TypeError, AttributeError):
+                            status_failures += 1
                             continue
-                        if info.get("status") != "success":
+                        if not isinstance(info, dict) or info.get("status") != "success":
+                            status_failures += 1
                             continue
                         dtoken = info.get("dtoken")
                         duration = info.get("duration")
-                        if not isinstance(dtoken, str) or not isinstance(duration, (int, float)) or duration <= 0:
+                        try:
+                            valid_duration = (
+                                not isinstance(duration, bool)
+                                and isinstance(duration, (int, float))
+                                and math.isfinite(float(duration))
+                                and float(duration) > 0
+                            )
+                        except (TypeError, ValueError, OverflowError):
+                            valid_duration = False
+                        if not isinstance(dtoken, str) or not dtoken or not valid_duration:
+                            status_failures += 1
                             continue
                         results.append(VideoTask(
                             course_key=course_key, chapter_id=chapter["id"], chapter=chapter["title"],
@@ -323,7 +347,12 @@ class XuexitongAdapter:
                         ))
                         # Same resource can appear in several card pages. Queue each
                         # course/chapter/object/job identity only once.
-                        seen_media.add(identity)
+            if media_count and not results and status_failures >= media_count:
+                if "XUEXITONG_RATE_LIMITED" in status_failure_codes:
+                    raise RuntimeError("XUEXITONG_RATE_LIMITED")
+                if "XUEXITONG_SESSION_REJECTED" in status_failure_codes:
+                    raise RuntimeError("XUEXITONG_SESSION_REJECTED")
+                raise RuntimeError("XUEXITONG_VIDEO_STATUS_UNAVAILABLE")
             return results
         finally:
             session.close()

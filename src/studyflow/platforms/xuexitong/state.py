@@ -6,6 +6,7 @@ v2 新增 run_id / server_play_time / end_reason，并保留 v1 记录的读取�
 from __future__ import annotations
 
 import json
+import math
 import os
 import tempfile
 import threading
@@ -57,9 +58,34 @@ class TaskSnapshot:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> TaskSnapshot:
-        if data.get("version") not in (STATE_VERSION, LEGACY_STATE_VERSION):
+        if not isinstance(data, dict) or data.get("version") not in (STATE_VERSION, LEGACY_STATE_VERSION):
             raise ValueError("UNSUPPORTED_XUEXITONG_STATE_VERSION")
-        return cls(**{key: data[key] for key in _SNAPSHOT_FIELDS if key in data})
+        values = {key: data[key] for key in _SNAPSHOT_FIELDS if key in data}
+        if not isinstance(values.get("task_id"), str) or not values["task_id"]:
+            raise ValueError("INVALID_XUEXITONG_STATE_TASK_ID")
+        string_fields = (
+            "run_id", "account_marker", "course_key", "chapter_id", "chapter",
+            "title", "object_id", "job_id", "state", "last_send_state", "end_reason",
+        )
+        if any(key in values and not isinstance(values[key], str) for key in string_fields):
+            raise ValueError("INVALID_XUEXITONG_STATE_STRING")
+        for key in ("duration", "playing_time", "server_play_time", "sent_count", "attempts"):
+            value = values.get(key, 0)
+            if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+                raise ValueError("INVALID_XUEXITONG_STATE_INTEGER")
+        speed = values.get("speed", 1.0)
+        if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not math.isfinite(float(speed)):
+            raise ValueError("INVALID_XUEXITONG_STATE_SPEED")
+        if not 0.25 <= float(speed) <= 2.0:
+            raise ValueError("INVALID_XUEXITONG_STATE_SPEED")
+        for key in ("confirmed", "server_confirmed"):
+            if key in values and not isinstance(values[key], bool):
+                raise ValueError("INVALID_XUEXITONG_STATE_BOOLEAN")
+        updated_at = values.get("updated_at", 0.0)
+        if (isinstance(updated_at, bool) or not isinstance(updated_at, (int, float))
+                or not math.isfinite(float(updated_at)) or updated_at < 0):
+            raise ValueError("INVALID_XUEXITONG_STATE_TIMESTAMP")
+        return cls(**values)
 
     @property
     def resumable(self) -> bool:
@@ -139,9 +165,25 @@ class StateStore:
         try:
             with open(self.path, "r", encoding="utf-8") as handle:
                 data = json.load(handle)
-        except (OSError, ValueError):
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            self._quarantine_corrupt_file()
             return {}
-        return data if isinstance(data, dict) else {}
+        except OSError as exc:
+            raise RuntimeError("XUEXITONG_STATE_READ_FAILED") from exc
+        if not isinstance(data, dict):
+            self._quarantine_corrupt_file()
+            return {}
+        return data
+
+    def _quarantine_corrupt_file(self) -> None:
+        """Keep the original snapshot before a later save creates a fresh state."""
+        if not os.path.exists(self.path):
+            return
+        backup = f"{self.path}.corrupt-{time.time_ns()}"
+        try:
+            os.replace(self.path, backup)
+        except OSError as exc:
+            raise RuntimeError("XUEXITONG_STATE_QUARANTINE_FAILED") from exc
 
     def _write(self, data: dict[str, Any]) -> None:
         payload = json.dumps(data, ensure_ascii=False, sort_keys=True)

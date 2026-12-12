@@ -375,6 +375,26 @@ class TestRunner(unittest.TestCase):
             raw = Path(store.path).read_text(encoding="utf-8")
             self.assertNotIn("dtoken", raw)
 
+    def test_corrupt_state_file_is_quarantined_before_replacement(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "state.json")
+            Path(path).write_text("{broken-json", encoding="utf-8")
+            store = StateStore(path)
+            store.save(TaskSnapshot(task_id="safe-task", course_key="course", duration=60))
+            backups = list(Path(folder).glob("state.json.corrupt-*"))
+            self.assertEqual(len(backups), 1)
+            self.assertEqual(backups[0].read_text(encoding="utf-8"), "{broken-json")
+            self.assertEqual(store.load("safe-task").task_id, "safe-task")
+
+    def test_invalid_snapshot_schema_is_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "state.json")
+            Path(path).write_text(json.dumps({
+                "bad": {"version": 2, "task_id": "bad", "duration": True,
+                        "playing_time": 0, "server_play_time": 0, "speed": 1.0}
+            }), encoding="utf-8")
+            self.assertEqual(StateStore(path).list_all(), [])
+
     def test_state_persistence_and_resume(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             store = StateStore(os.path.join(folder, "state.json"))
@@ -543,12 +563,14 @@ class TestSidecarService(unittest.TestCase):
                 "instant_complete": True,  # This fixture's clock is intentionally static.
             })
             self.assertTrue(started["ok"])
-            self.assertEqual(started["task_count"], 2)
-            self.assertEqual(started["chapter_count"], 2)
+            self.assertTrue(started["preparing"])
+            self.assertEqual(started["task_count"], 0)
             self.assertEqual(started["speed"], 1.5)
 
             self.assertTrue(service.wait(5), "后台队列未在 5s 内结束")
             status = service.handle("xuexitong.heartbeat.status")
+            self.assertEqual(status["task_count"], 2)
+            self.assertEqual(status["queue"]["total_chapters"], 2)
             self.assertFalse(status["running"])
             self.assertEqual(status["config"]["speed"], 1.5)
             self.assertEqual(status["config"]["jobs"], 2)
@@ -589,21 +611,51 @@ class TestSidecarService(unittest.TestCase):
             )
             self.assertTrue(service.handle("xuexitong.heartbeat.status")["ok"])
 
-    def test_pause_and_stop_controls(self) -> None:
+    def test_stop_during_background_discovery(self) -> None:
+        from threading import Event
+        from studyflow.platforms.xuexitong.service import XuexitongHeartbeatService
+
         with tempfile.TemporaryDirectory() as folder:
-            targets = [make_target(object_id="v1", job_id="j1")]
-            service = self.make_service(folder, targets, [FakeResponse(payload={"isPassed": True})])
+            entered = Event()
+            release = Event()
+            session = FakeSession([FakeResponse(payload={"isPassed": True})])
+
+            def discover(_key):
+                entered.set()
+                release.wait(2)
+                return [make_target(object_id="v1", job_id="j1")]
+
+            service = XuexitongHeartbeatService(
+                os.path.join(folder, "state.json"),
+                session_factory=lambda: session,
+                targets_provider=discover,
+                clock=FakeClock(),
+                sleeper=lambda _seconds: None,
+            )
             started = service.handle("xuexitong.heartbeat.start", {
                 "course_key": "1:2:3", "instant_complete": True,
             })
             self.assertTrue(started["ok"])
-            pause = service.handle("xuexitong.heartbeat.pause", {})
-            logs = service.handle("xuexitong.heartbeat.logs", {})
-            names = [entry["event"] for entry in logs["events"]]
-            self.assertIn("service.pause", names)
-            self.assertTrue(pause["ok"] or pause["error"] == "XUEXITONG_NO_ACTIVE_TASK")
-            service.handle("xuexitong.heartbeat.resume", {})
-            self.assertTrue(service.wait(5), "后台队列未在 5s 内结束")
+            self.assertTrue(entered.wait(2), "后台任务发现没有启动")
+            pause = service.handle("xuexitong.heartbeat.pause", {"run_id": started["run_id"]})
+            self.assertEqual(pause["error"], "XUEXITONG_TASK_PREPARING")
+            stopped = service.handle("xuexitong.heartbeat.stop", {"run_id": started["run_id"]})
+            self.assertTrue(stopped["ok"])
+            release.set()
+            self.assertTrue(service.wait(5))
+            self.assertFalse(service.handle("xuexitong.heartbeat.status")["running"])
+            self.assertEqual(session.calls, [])
+
+    def test_empty_discovery_is_not_reported_as_a_started_queue(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            service = self.make_service(folder, [], [])
+            started = service.handle("xuexitong.heartbeat.start", {"course_key": "1:2:3"})
+            self.assertTrue(started["ok"])
+            self.assertTrue(service.wait(5))
+            status = service.handle("xuexitong.heartbeat.status")
+            self.assertFalse(status["running"])
+            self.assertEqual(status["preparation_error"], "XUEXITONG_NO_PENDING_VIDEO_TASKS")
+            self.assertEqual(status["task_count"], 0)
 
 
 class TestPacingAndParsing(unittest.TestCase):
@@ -972,9 +1024,12 @@ class TestSidecarContractFixes(unittest.TestCase):
 
     def test_ui_settings_are_mapped_into_run_config(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            service = self.make_service(folder, [], [])
+            service = self.make_service(
+                folder, [make_target()], [FakeResponse(payload={"isPassed": True})],
+            )
             started = service.handle("xuexitong.heartbeat.start", {
                 "course_key": "100001:200002:300003",
+                "instant_complete": True,
                 "settings": {
                     "playback_speed": 1.75, "concurrency": 3,
                     "skip_completed": False, "verify_after_run": False,
@@ -984,6 +1039,7 @@ class TestSidecarContractFixes(unittest.TestCase):
             self.assertEqual(started["speed"], 1.75)
             self.assertEqual(started["jobs"], 3)
             self.assertTrue(service.wait(5))
+            self.assertFalse(service.handle("xuexitong.heartbeat.status")["preparing"])
 
 
 class HeartbeatReliabilityTests(unittest.TestCase):
@@ -1328,9 +1384,10 @@ class HeartbeatReliabilityTests(unittest.TestCase):
                     "verify_after_run": False,
                 })
                 self.assertTrue(started["ok"])
-                self.assertEqual(started["task_count"], 4)
-                self.assertEqual(identity_calls, 1)
+                self.assertTrue(started["preparing"])
                 self.assertTrue(service.wait(5))
+                self.assertEqual(service.handle("xuexitong.heartbeat.status")["task_count"], 4)
+                self.assertEqual(identity_calls, 1)
 
 
 class AuditRemediationTests(unittest.TestCase):
@@ -1427,6 +1484,39 @@ class AuditRemediationTests(unittest.TestCase):
         self.assertEqual(snapshot.state, TaskState.FAILED.value)
         self.assertIn("heartbeat.recovery_unavailable", events)
 
+    def test_403_recovery_reconciles_refreshed_progress_and_duration(self) -> None:
+        from studyflow.platforms.xuexitong.pacing import VideoStatus
+
+        session = FakeSession([
+            FakeResponse(status=403, text="blocked"),
+            FakeResponse(payload={"isPassed": False}),
+        ])
+        clock = FakeClock()
+        status_calls = 0
+
+        def provider(target):
+            nonlocal status_calls
+            status_calls += 1
+            if status_calls == 1:
+                return VideoStatus(target.object_id, "initial-token", 600, 0, False)
+            return VideoStatus(target.object_id, "refreshed-token", 300, 120, False)
+
+        config = RunConfig(
+            instant_complete=True, max_forbidden_retries=1,
+            max_ticks=1, tick_seconds=1.0, status_provider=provider,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            make_target(), make_sender(session, clock=clock), config,
+            clock=clock, sleeper=clock.sleep,
+        )
+        snapshot = runner.start()
+        self.assertEqual(snapshot.duration, 300)
+        self.assertEqual(snapshot.playing_time, 120)
+        self.assertEqual(snapshot.server_play_time, 120)
+        self.assertEqual(runner.target.dtoken, "refreshed-token")
+        self.assertEqual(status_calls, 2)
+
     def test_http_error_uses_exponential_backoff_and_caps_retries(self) -> None:
         session = FakeSession([FakeResponse(status=500, text="err") for _ in range(10)])
         clock = FakeClock(start=100.0)
@@ -1448,6 +1538,32 @@ class AuditRemediationTests(unittest.TestCase):
         self.assertEqual(snapshot.state, TaskState.FAILED.value)
         self.assertEqual(snapshot.end_reason, SendState.HTTP_ERROR.value)
         # 首次 + 3 次重试 = 4 次请求（第 4 次超过 max_network_retries=3 终止）
+        self.assertEqual(len(session.calls), 4)
+
+    def test_sender_serializes_concurrent_shared_session_requests(self) -> None:
+        guard = threading.Lock()
+        active = 0
+        max_active = 0
+
+        def on_get(_session):
+            nonlocal active, max_active
+            with guard:
+                active += 1
+                max_active = max(max_active, active)
+            time.sleep(0.02)
+            with guard:
+                active -= 1
+
+        session = FakeSession(on_get=on_get)
+        sender = make_sender(session)
+        packet = build_packet(make_target(), 30)
+        workers = [threading.Thread(target=sender.send, args=(packet,)) for _ in range(4)]
+        for worker in workers:
+            worker.start()
+        for worker in workers:
+            worker.join(2)
+        self.assertTrue(all(not worker.is_alive() for worker in workers))
+        self.assertEqual(max_active, 1)
         self.assertEqual(len(session.calls), 4)
 
     def test_sender_default_rate_limiter_uses_monotonic(self) -> None:

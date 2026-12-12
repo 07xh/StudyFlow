@@ -88,15 +88,19 @@ class TestHeartbeatLogScopes(unittest.TestCase):
                 allow_failure.set()
                 first.join(timeout=3)
             self.assertFalse(first.is_alive())
-            self.assertEqual(attempts, [{
-                "ok": False, "error": "XUEXITONG_INTERNAL_ERROR"
-            }])
+            self.assertEqual(len(attempts), 1)
+            self.assertTrue(attempts[0]["ok"])
+            self.assertTrue(attempts[0]["preparing"])
+            self.assertTrue(service.wait(3))
+            failed_status = service.handle("xuexitong.heartbeat.status")
+            self.assertEqual(failed_status["preparation_error"], "XUEXITONG_TASK_DISCOVERY_FAILED")
             self.assertFalse(service._starting, "failed discovery must release start reservation")
             # A failed attempt cannot permanently block a subsequent start.
             retry = service.handle("xuexitong.heartbeat.start", request)
-            self.assertEqual(retry, {
-                "ok": False, "error": "XUEXITONG_INTERNAL_ERROR"
-            })
+            self.assertTrue(retry["ok"])
+            self.assertTrue(service.wait(3))
+            retry_status = service.handle("xuexitong.heartbeat.status")
+            self.assertEqual(retry_status["preparation_error"], "XUEXITONG_TASK_DISCOVERY_FAILED")
 
     def test_pause_controls_reflect_live_queue_state(self) -> None:
         import threading

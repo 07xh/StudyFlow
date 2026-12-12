@@ -41,6 +41,27 @@ _SESSION_HEADERS = {
 }
 
 
+class _SerializedSession:
+    """Serialize GET access shared by concurrent chapter runners and status checks."""
+
+    def __init__(self, session: Any) -> None:
+        self._session = session
+        self._lock = threading.RLock()
+
+    def get(self, *args: Any, **kwargs: Any) -> Any:
+        with self._lock:
+            return self._session.get(*args, **kwargs)
+
+    def close(self) -> None:
+        with self._lock:
+            close = getattr(self._session, "close", None)
+            if callable(close):
+                close()
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(self._session, name)
+
+
 class ServiceError(Exception):
     def __init__(self, code: str) -> None:
         self.code = code
@@ -78,6 +99,9 @@ class XuexitongHeartbeatService:
         self._queue: ChapterQueue | None = None
         self._thread: threading.Thread | None = None
         self._starting = False
+        self._preparation_cancelled = threading.Event()
+        self._preparation_error = ""
+        self._session: _SerializedSession | None = None
         self._config: RunConfig | None = None
         self._course_key = ""
         self._run_id = ""
@@ -108,25 +132,10 @@ class XuexitongHeartbeatService:
             return {"ok": False, "error": "XUEXITONG_INTERNAL_ERROR"}
 
     def start(self, request: dict[str, Any]) -> dict[str, Any]:
-        # Reserve the only start slot *before* session/course discovery.
-        # Otherwise two callers can both observe no live thread and create
-        # overlapping queues for the same course.
-        with self._lock:
-            if self._starting or (self._thread is not None and self._thread.is_alive()):
-                raise ServiceError("XUEXITONG_TASK_ALREADY_RUNNING")
-            self._starting = True
-        try:
-            return self._start_reserved(request)
-        finally:
-            with self._lock:
-                self._starting = False
-
-    def _start_reserved(self, request: dict[str, Any]) -> dict[str, Any]:
+        """Reserve a run and return immediately; course discovery runs in the worker."""
         course_key = str(request.get("course_key") or "")
         if not course_key:
             raise ServiceError("XUEXITONG_COURSE_REQUIRED")
-        # 只把请求里显式给出的参数当作 override；未给出的一律沿用 settings.py
-        # 中用户保存的契约，避免「UI 保存了速度、运行器却用另一套默认值」。
         run_id = uuid.uuid4().hex
         overrides: dict[str, Any] = {"run_id": run_id}
         numeric_keys = (
@@ -150,75 +159,147 @@ class XuexitongHeartbeatService:
         except (ValueError, TypeError, KeyError) as exc:
             raise ServiceError("XUEXITONG_INVALID_PARAMETER") from exc
 
-        session = self._make_session()
         account_marker = self._current_account_marker()
         config.account_marker = account_marker
-        config.status_provider = self._resolve_status_provider(session)
-        raw_targets = self._discover_targets(course_key)
-        targets: list[VideoTarget] = []
-        cached_identity: tuple[str, str] | None = None
-        for item in raw_targets:
-            if isinstance(item, VideoTarget):
-                targets.append(item)
-            else:
-                if cached_identity is None:
-                    cached_identity = self._identity()
-                userid, fid = cached_identity
-                targets.append(VideoTarget.from_adapter_task(item, userid=userid, fid=fid))
-        if "dtype" in request:
-            selected = str(request["dtype"])
-            targets = [t for t in targets if getattr(t, "dtype", "Video") == selected]
-            if not targets:
-                raise ServiceError("XUEXITONG_NO_TARGET_FOR_DTYPE")
-        for target in targets:
-            try:
-                target.validate()
-            except ValueError as exc:
-                raise ServiceError("XUEXITONG_INVALID_TARGET") from exc
-
-        limiter = RateLimiter(clock=self._clock, sleeper=self._sleeper)
-        sender = HeartbeatSender(
-            session, limiter=limiter, clock=self._wall_clock,
-        )
-        queue = ChapterQueue(
-            sender, config, store=self.store,
-            on_event=self._record, clock=self._clock, sleeper=self._sleeper,
-        )
-        chapters: dict[str, list[VideoTarget]] = {}
-        for target in targets:
-            chapters.setdefault(target.chapter_id, []).append(target)
-        for chapter_id, chapter_targets in chapters.items():
-            queue.submit_chapter(chapter_id, chapter_targets)
-
         with self._lock:
-            self._queue = queue
+            if self._starting or (self._thread is not None and self._thread.is_alive()):
+                raise ServiceError("XUEXITONG_TASK_ALREADY_RUNNING")
+            self._starting = True
+            self._preparation_cancelled.clear()
+            self._preparation_error = ""
+            self._queue = None
+            self._session = None
             self._config = config
             self._course_key = course_key
             self._run_id = run_id
             self._account_marker = account_marker
-            self._thread = threading.Thread(target=self._run, args=(queue,), daemon=True)
-            self._thread.start()
+            worker = threading.Thread(
+                target=self._prepare_and_run,
+                args=(course_key, request, config, run_id, account_marker),
+                daemon=True,
+                name=f"xuexitong-{run_id[:8]}",
+            )
+            self._thread = worker
 
-        self._record("service.started", {
-            "course_key": course_key,
-            "task_count": queue.task_count,
-            "chapter_count": len(chapters),
-            "speed": config.speed,
-            "jobs": config.max_workers,
+        self._record("service.preparing", {
+            "course_key": course_key, "speed": config.speed, "jobs": config.max_workers,
             "dtype": str(request.get("dtype") or "all"),
         })
-        self._sleeper(0)  # 让后台线程有机会先进入队列，status 立即读到 running
+        try:
+            worker.start()
+        except Exception as exc:
+            with self._lock:
+                self._starting = False
+                self._thread = None
+                self._preparation_error = "XUEXITONG_INTERNAL_ERROR"
+            raise ServiceError("XUEXITONG_INTERNAL_ERROR") from exc
         return {
-            "ok": True,
-            "started": True,
-            "run_id": run_id,
-            "course_key": course_key,
-            "task_count": queue.task_count,
-            "chapter_count": len(chapters),
-            "speed": config.speed,
-            "jobs": config.max_workers,
+            "ok": True, "started": True, "preparing": True,
+            "run_id": run_id, "course_key": course_key,
+            "task_count": 0, "chapter_count": 0,
+            "speed": config.speed, "jobs": config.max_workers,
             "instant_complete": config.instant_complete,
         }
+
+    def _prepare_and_run(
+        self, course_key: str, request: dict[str, Any],
+        config: RunConfig, run_id: str, account_marker: str,
+    ) -> None:
+        session: _SerializedSession | None = None
+        try:
+            if self._preparation_cancelled.is_set():
+                return
+            session = _SerializedSession(self._make_session())
+            config.status_provider = self._resolve_status_provider(session)
+            try:
+                raw_targets = self._discover_targets(course_key)
+            except RuntimeError as exc:
+                code = str(exc)
+                allowed = {
+                    "XUEXITONG_SESSION_MISSING", "XUEXITONG_SESSION_EXPIRED",
+                    "XUEXITONG_SESSION_REJECTED", "XUEXITONG_CARDS_UNAVAILABLE",
+                    "XUEXITONG_VIDEO_STATUS_UNAVAILABLE", "XUEXITONG_RATE_LIMITED",
+                }
+                raise ServiceError(code if code in allowed else "XUEXITONG_TASK_DISCOVERY_FAILED") from exc
+            if self._preparation_cancelled.is_set():
+                self._record("service.cancelled", {"run_id": run_id, "phase": "discovery"})
+                return
+            if not isinstance(raw_targets, (list, tuple)):
+                raise ServiceError("XUEXITONG_TASK_DISCOVERY_FAILED")
+            if not raw_targets:
+                raise ServiceError("XUEXITONG_NO_PENDING_VIDEO_TASKS")
+
+            targets: list[VideoTarget] = []
+            cached_identity: tuple[str, str] | None = None
+            for item in raw_targets:
+                if isinstance(item, VideoTarget):
+                    targets.append(item)
+                else:
+                    if cached_identity is None:
+                        cached_identity = self._identity()
+                    userid, fid = cached_identity
+                    targets.append(VideoTarget.from_adapter_task(item, userid=userid, fid=fid))
+            if "dtype" in request:
+                selected = str(request["dtype"])
+                targets = [t for t in targets if getattr(t, "dtype", "Video") == selected]
+                if not targets:
+                    raise ServiceError("XUEXITONG_NO_TARGET_FOR_DTYPE")
+            for target in targets:
+                try:
+                    target.validate()
+                except ValueError as exc:
+                    raise ServiceError("XUEXITONG_INVALID_TARGET") from exc
+
+            limiter = RateLimiter(clock=self._clock, sleeper=self._sleeper)
+            sender = HeartbeatSender(session, limiter=limiter, clock=self._wall_clock)
+            queue = ChapterQueue(
+                sender, config, store=self.store,
+                on_event=self._record, clock=self._clock, sleeper=self._sleeper,
+            )
+            chapters: dict[str, list[VideoTarget]] = {}
+            for target in targets:
+                chapters.setdefault(target.chapter_id, []).append(target)
+            if not chapters:
+                raise ServiceError("XUEXITONG_NO_PENDING_VIDEO_TASKS")
+            for chapter_id, chapter_targets in chapters.items():
+                queue.submit_chapter(chapter_id, chapter_targets)
+
+            cancelled_before_queue = False
+            with self._lock:
+                if self._preparation_cancelled.is_set():
+                    cancelled_before_queue = True
+                else:
+                    self._queue = queue
+                    self._session = session
+                    self._starting = False
+            if cancelled_before_queue:
+                self._record("service.cancelled", {"run_id": run_id, "phase": "queue"})
+                return
+            self._record("service.started", {
+                "course_key": course_key, "task_count": queue.task_count,
+                "chapter_count": len(chapters), "speed": config.speed,
+                "jobs": config.max_workers, "dtype": str(request.get("dtype") or "all"),
+            })
+            results = queue.run()
+            self._record("service.finished", {"task_count": len(results)})
+        except ServiceError as exc:
+            with self._lock:
+                self._preparation_error = exc.code
+            self._record("service.failed", {"error": exc.code})
+        except Exception:
+            with self._lock:
+                self._preparation_error = "XUEXITONG_INTERNAL_ERROR"
+            self._record("service.failed", {"error": "XUEXITONG_INTERNAL_ERROR"})
+        finally:
+            with self._lock:
+                self._starting = False
+                if self._session is session:
+                    self._session = None
+            if session is not None:
+                try:
+                    session.close()
+                except Exception:
+                    self._record("service.session_close_failed", {})
 
     def wait(self, timeout: float = 5.0) -> bool:
         """等待后台队列结束；EXE 关闭与测试清理前调用，避免状态文件被并发写入。"""
@@ -251,10 +332,13 @@ class XuexitongHeartbeatService:
             run_id = self._run_id
             active_account = self._account_marker
             queue = self._queue
+            preparing = self._starting
+            preparation_error = self._preparation_error
         active_scope = ((course_key is None or course_key == active_course)
                         and active_account == account_marker and bool(run_id))
         running = bool(active_scope and thread is not None and thread.is_alive())
-        paused = bool(running and queue is not None and queue.paused)
+        preparing = bool(active_scope and preparing)
+        paused = bool(running and not preparing and queue is not None and queue.paused)
         selected_course = course_key or active_course
         queue_metrics: dict[str, int] | None = None
         if active_scope and queue is not None:
@@ -283,6 +367,8 @@ class XuexitongHeartbeatService:
         tasks = [self._public_snapshot(item) for item in snapshots]
         return {
             "ok": True, "running": running, "paused": paused,
+            "preparing": preparing,
+            "preparation_error": preparation_error if active_scope else "",
             "run_id": run_id if active_scope else "",
             "course_key": selected_course,
             "config": {
@@ -298,7 +384,7 @@ class XuexitongHeartbeatService:
                 "server_confirmed": sum(1 for item in snapshots if item.server_confirmed),
             },
             "queue_controls": {
-                "pause": running and not paused,
+                "pause": running and not paused and not preparing,
                 "resume": paused,
                 "stop": running,
             },
@@ -330,11 +416,18 @@ class XuexitongHeartbeatService:
         with self._lock:
             queue = self._queue
             current = self._run_id
-        if queue is None:
-            raise ServiceError("XUEXITONG_NO_ACTIVE_TASK")
-        # runner_port.py 契约：控制操作必须校验 run_id，避免控制到已替换的批次
-        if run_id and current and str(run_id) != current:
-            raise ServiceError("XUEXITONG_RUN_ID_MISMATCH")
+            preparing = self._starting
+            if run_id and current and str(run_id) != current:
+                raise ServiceError("XUEXITONG_RUN_ID_MISMATCH")
+            if preparing:
+                if action != "stop":
+                    raise ServiceError("XUEXITONG_TASK_PREPARING")
+                self._preparation_cancelled.set()
+            elif queue is None:
+                raise ServiceError("XUEXITONG_NO_ACTIVE_TASK")
+        if preparing:
+            self._record("service.stop_requested", {"run_id": current, "phase": "discovery"})
+            return {"ok": True, "action": "stop", "run_id": current, "preparing": True}
         getattr(queue, f"{action}_all")()
         self._record(f"service.{action}", {"run_id": current})
         return {"ok": True, "action": action, "run_id": current}

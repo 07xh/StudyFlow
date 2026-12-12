@@ -133,7 +133,8 @@ export type HeartbeatTaskView={
   server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
 };
 export type HeartbeatStatus={
-  ok:boolean;running:boolean;paused:boolean;run_id:string;course_key:string;
+  ok:boolean;running:boolean;paused:boolean;preparing?:boolean;preparation_error?:string;
+  run_id:string;course_key:string;
   config:{speed:number;jobs:number;instant_complete:boolean;randomize_interval:boolean};
   task_count:number;tasks:HeartbeatTaskView[];
   queue?:{total_chapters:number;active_chapters:number;paused_chapters:number;
@@ -509,6 +510,12 @@ export function friendlyBridgeError(value: unknown): string {
     case "CONSENT_STORAGE_FAILED": return "首次使用声明状态无法保存，请检查本机应用数据目录。";
     case "XUEXITONG_COURSE_REQUIRED": return "请先选择课程再启动本地心跳任务。";
     case "XUEXITONG_TASK_ALREADY_RUNNING": return "已有心跳任务在运行，请先停止。";
+    case "XUEXITONG_TASK_PREPARING": return "正在读取课程章节与视频任务，请稍候；此阶段可以停止，暂不能暂停。";
+    case "XUEXITONG_NO_PENDING_VIDEO_TASKS": return "没有发现待处理的视频或音频任务；可能本课已完成，或任务列表为空。";
+    case "XUEXITONG_VIDEO_STATUS_UNAVAILABLE": return "已发现媒体任务，但无法读取视频状态信息；请检查网络或稍后重试。";
+    case "XUEXITONG_SESSION_REJECTED": return "学习通拒绝了任务状态读取，请重新核验登录会话。";
+    case "XUEXITONG_RATE_LIMITED": return "学习通限制了任务读取频率，请等待一段时间后再试。";
+    case "XUEXITONG_TASK_DISCOVERY_FAILED": return "学习通任务发现失败，未启动心跳队列。";
     case "XUEXITONG_INVALID_PARAMETER": return "心跳参数无效，检查速度与并发范围。";
     case "XUEXITONG_INVALID_TARGET": return "任务点信息不完整，请重新读取章节任务。";
     case "XUEXITONG_SESSION_MISSING": return "学习通会话未配置，请先登录。";
