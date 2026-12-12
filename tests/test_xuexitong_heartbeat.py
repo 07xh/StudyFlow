@@ -468,9 +468,8 @@ class TestRunner(unittest.TestCase):
             path = os.path.join(folder, "state.json")
             legacy = TaskSnapshot(task_id="legacy-v2", course_key="c1").to_dict()
             legacy.pop("confirmation_source", None)
-            Path(path).write_text(json.dumps({
-                "version": 2, "tasks": {"legacy-v2": legacy},
-            }), encoding="utf-8")
+            legacy["version"] = 2
+            Path(path).write_text(json.dumps({"legacy-v2": legacy}), encoding="utf-8")
             snapshot = StateStore(path).load("legacy-v2")
             self.assertIsNotNone(snapshot)
             self.assertEqual(snapshot.confirmation_source, "none")
