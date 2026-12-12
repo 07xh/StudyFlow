@@ -375,6 +375,25 @@ class TestRunner(unittest.TestCase):
         self.assertFalse(results[0].sent)
         self.assertEqual(session.calls, [])
 
+    def test_queue_cancellation_interrupts_runner_rate_wait(self) -> None:
+        from studyflow.platforms.xuexitong.heartbeat import HeartbeatSender, RateLimiter
+        cancel = threading.Event()
+        session = FakeSession([])
+        sender = HeartbeatSender(session, limiter=RateLimiter(0.5))
+        runner = HeartbeatTaskRunner(
+            make_target(initial_seconds=600), sender, RunConfig(),
+            cancel_event=cancel,
+        )
+        thread = threading.Thread(target=runner.start, daemon=True)
+        thread.start()
+        time.sleep(0.03)
+        cancel.set()
+        thread.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(runner.state, TaskState.STOPPED.value)
+        self.assertEqual(session.calls, [])
+
+
     def test_stop_during_forbidden_response_skips_recovery_read(self) -> None:
         entered = threading.Event()
         release = threading.Event()
