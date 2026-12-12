@@ -21,7 +21,7 @@ export type HeartbeatTaskView={
 export type HeartbeatStatus={
   ok:boolean;running:boolean;paused:boolean;preparing?:boolean;preparation_error?:string;
   run_id:string;course_key:string;
-  config:{speed:number;jobs:number;randomize_interval:boolean};
+  config:{speed:number;jobs:number;instant_complete:boolean;randomize_interval:boolean};
   task_count:number;tasks:HeartbeatTaskView[];
   queue?:{total_chapters:number;active_chapters:number;paused_chapters:number;
     queued_chapters:number;pending_tasks:number;running_tasks:number}|null;
@@ -58,6 +58,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
 }){
   const [speed,setSpeed]=useState(1);
   const [jobs,setJobs]=useState(2);
+  const [instant,setInstant]=useState(false);
   // Only explicit course-level edits may override a newer global saved setting.
   const speedEdited=useRef(false);
   const jobsEdited=useRef(false);
@@ -155,7 +156,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     // latest saved local preset instead of inheriting the previous course's draft.
     speedEdited.current=false;jobsEdited.current=false;
     skipEdited.current=false;verifyEdited.current=false;
-    setMediaType("all");
+    setInstant(false);setMediaType("all");
     void request<XuexitongSettings>({operation:"xuexitong.settings.get"})
       .then(settings=>{
         if(active){
@@ -210,7 +211,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         await request<{ok:boolean;run_id:string}>({
           operation:"xuexitong.heartbeat.start",course_id:actionCourse,
           speed:launchSettings.playback_speed,jobs:launchSettings.concurrency,
-          settings:launchSettings,
+          settings:launchSettings,instant_complete:instant,
           ...(mediaType!=="all"?{dtype:mediaType}:{}),
         });
         if(selectedCourse.current===actionCourse)setMessage("本地任务已启动，实际完成状态以平台核验为准。");
@@ -260,6 +261,11 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
           <option value="Video">仅视频</option>
           <option value="Audio">仅音频</option>
         </select>
+      </label>
+      <label className="sf-check">
+        <input type="checkbox" checked={instant} disabled={running||busy||!desktop}
+          onChange={event=>setInstant(event.target.checked)}/>
+        首包申报整段完成
       </label>
     </div>);
 
@@ -330,6 +336,17 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         <details className="sf-course-setting-advanced">
           <summary>高级参数与播放器设置</summary>
           <div className="sf-course-setting-group">
+            <div className="sf-course-setting-row">
+              <div className="sf-course-setting-copy">
+                <strong>首包申报整段完成</strong>
+                <small>本机执行器选项；最终任务状态仍以学习通返回记录为准。</small>
+              </div>
+              <label className="sf-course-setting-toggle">
+                <input type="checkbox" checked={instant} disabled={running||busy||!desktop}
+                  onChange={event=>setInstant(event.currentTarget.checked)}/>
+                <span>{instant?"开启":"关闭"}</span>
+              </label>
+            </div>
             <div className="sf-course-setting-row">
               <div className="sf-course-setting-copy">
                 <strong>跳过服务器确认已完成的任务</strong>
