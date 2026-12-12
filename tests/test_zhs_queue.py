@@ -395,6 +395,27 @@ def test_child_parent_watchdog_exits_when_owner_pipe_closes():
             child.wait()
 
 
+def test_legacy_fallback_tree_is_reaped_when_parent_lease_is_lost():
+    from studyflow.services import legacy_playback, zhs_queue
+    child = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(30)"],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        start_new_session=(sys.platform != "win32"),
+    )
+    zhs_queue._PARENT_DISCONNECTED.set()
+    try:
+        assert legacy_playback._wait_for_owned_fallback(child, poll_interval=0.01) == 15
+        assert child.poll() is not None
+    finally:
+        zhs_queue._PARENT_DISCONNECTED.clear()
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+
+
 def test_worker_can_exit_normally_while_parent_still_owns_stdin():
     script = ("from studyflow.services.zhs_queue import watch_parent_pipe; "
               "import time; watch_parent_pipe(); time.sleep(.1)")

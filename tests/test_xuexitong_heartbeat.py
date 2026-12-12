@@ -605,6 +605,25 @@ class TestRunner(unittest.TestCase):
             self.assertEqual(snapshot.confirmation_source, "none")
 
 
+    def test_state_store_loads_v1_with_safe_defaults(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "state.json")
+            legacy = {
+                "version": 1, "task_id": "legacy-v1", "course_key": "c1",
+                "chapter_id": "ch1", "chapter": "第一章", "title": "视频",
+                "object_id": "obj", "job_id": "job", "duration": 100,
+                "playing_time": 30, "speed": 1.0, "state": "running",
+                "last_send_state": "reported", "sent_count": 2,
+                "confirmed": False, "attempts": 2, "updated_at": 100.0,
+            }
+            Path(path).write_text(json.dumps({"legacy-v1": legacy}), encoding="utf-8")
+            snapshot = StateStore(path).load("legacy-v1")
+            self.assertIsNotNone(snapshot)
+            self.assertEqual(snapshot.run_id, "")
+            self.assertEqual(snapshot.server_play_time, 0)
+            self.assertEqual(snapshot.confirmation_source, "none")
+            self.assertEqual(snapshot.playing_time, 30)
+
     def test_invalid_snapshot_schema_is_ignored(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "state.json")
@@ -659,6 +678,7 @@ class TestRunner(unittest.TestCase):
             self.assertEqual(confirmed.state, TaskState.SUCCEEDED.value)
             self.assertTrue(confirmed.confirmed)
             self.assertEqual(confirmed.confirmation_source, "none")
+            self.assertEqual(confirmed.end_reason, "server_confirmed_before_restart")
 
     def test_legacy_local_confirmation_does_not_invent_readback_provenance(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -671,6 +691,7 @@ class TestRunner(unittest.TestCase):
             self.assertTrue(snapshot.confirmed)
             self.assertFalse(snapshot.server_confirmed)
             self.assertEqual(snapshot.confirmation_source, "none")
+            self.assertEqual(snapshot.end_reason, "local_confirmation_before_restart")
 
     def test_state_store_prunes_old_terminal_history_but_keeps_active(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -685,6 +706,22 @@ class TestRunner(unittest.TestCase):
             self.assertIsNone(store.load("old"))
             self.assertEqual(store.load("active").state, "running")
 
+
+    def test_state_pruning_handles_malformed_timestamps_without_dropping_active(self) -> None:
+        data = {
+            "bad-string": {"state": "succeeded", "updated_at": "not-a-timestamp"},
+            "bad-nan": {"state": "failed", "updated_at": float("nan")},
+            "valid": {"state": "stopped", "updated_at": 10},
+            "active": {"state": "running", "updated_at": "bad"},
+        }
+        StateStore._prune_data(data, now=100, retention_days=1, max_records=2)
+        self.assertLessEqual(len(data), 2)
+        self.assertIn("active", data)
+        self.assertTrue(all(
+            record["state"] not in {"succeeded", "failed", "stopped", "interrupted"}
+            or isinstance(record.get("updated_at"), (int, float))
+            for record in data.values()
+        ))
 
     def test_stop_during_inflight_send_keeps_stop_state_and_server_evidence(self) -> None:
         entered = threading.Event()
