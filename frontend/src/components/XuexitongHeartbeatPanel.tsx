@@ -269,7 +269,17 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const xxtIdlePorted=Boolean(headerActionSlot)&&!running&&!statusError&&!message&&tasks.length===0;
   const headerCta=headerActionSlot?createPortal(
     running
-      ?<button type="button" className="secondary sf-header-run-btn" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}>停止本课</button>
+      ?<>
+        <button type="button" className="secondary sf-header-run-btn"
+          aria-label={paused?"继续本课":"暂停本课"}
+          disabled={busy||!desktop||!(paused?controls?.resume:controls?.pause)}
+          onClick={()=>void control(paused?"resume":"pause")}>
+          {paused?"继续本课":"暂停本课"}
+        </button>
+        <button type="button" className="secondary sf-header-run-btn"
+          disabled={busy||!desktop||!controls?.stop}
+          onClick={()=>void control("stop")}>停止本课</button>
+      </>
       :<button type="button" className="primary sf-header-run-btn sf-header-run-xxt" disabled={busy||!desktop||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动本课</button>,
     headerActionSlot
   ):null;
