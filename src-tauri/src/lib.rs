@@ -986,7 +986,7 @@ fn zhidao_open_data_folder() -> Result<(), String> {
 #[cfg(windows)]
 mod windows_single_instance {
     use std::{thread, time::Duration};
-    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, HANDLE};
+    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, SetLastError, HANDLE};
     use windows_sys::Win32::System::Threading::{
         CreateEventW, CreateMutexW, OpenEventW, SetEvent,
     };
@@ -1022,6 +1022,9 @@ mod windows_single_instance {
     pub fn acquire() -> Result<Option<Guard>, &'static str> {
         let mutex_name = wide("Local\\app.studyflow.desktop.single-instance");
         let event_name = wide("Local\\app.studyflow.desktop.activate");
+        // CreateMutexW does not clear last-error on a fresh object.
+        // Clear it first so an unrelated prior Win32 error cannot look like a duplicate.
+        unsafe { SetLastError(0); }
         let mutex = unsafe { CreateMutexW(std::ptr::null(), 0, mutex_name.as_ptr()) };
         if mutex.is_null() {
             return Err("SINGLE_INSTANCE_MUTEX_FAILED");
