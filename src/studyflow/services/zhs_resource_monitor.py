@@ -65,6 +65,9 @@ def create_resource_monitor(base_class: type, token: str, directory: Path):
             self.resource_kind: str | None = None
             self.resource_name: str | None = None
             self.playback_phase: str | None = None
+            self.progress_changed_at: float | None = None
+            self._last_progress_key: tuple | None = None
+            self._last_receive_matched: bool = False
 
         def receive(self, chunk: str) -> None:
             # Keep the original vendor monitor for resource counters and the
@@ -78,6 +81,7 @@ def create_resource_monitor(base_class: type, token: str, directory: Path):
                 percent is not None and 0.0 <= percent <= 100.0
                 and self.resource_kind in (None, "video")
             )
+            matched_control = False
             if valid_video:
                 self.playback_phase = "playing"
             super().receive(chunk)
@@ -89,6 +93,7 @@ def create_resource_monitor(base_class: type, token: str, directory: Path):
             elif not valid_video and self.resource_kind in (None, "video"):
                 control = _CONTROL_PHASE.match(latest)
                 if control is not None and 0.0 <= float(control.group(2)) <= 100.0:
+                    matched_control = True
                     phase = "paused" if control.group(1).lower() == "pause" else "answering"
                     if self.playback_phase != phase or self.percent is not None or self.last_snapshot is None:
                         # Do not reuse the last playing % as a fresh sample
@@ -97,6 +102,7 @@ def create_resource_monitor(base_class: type, token: str, directory: Path):
                         self.percent = None
                         self.last_snapshot = None
                         self.publish()
+            self._last_receive_matched = bool(valid_video or matched_control)
 
         def mark_resource(self, kind: str, name: object) -> None:
             if kind not in ALLOWED_KINDS:
@@ -110,13 +116,25 @@ def create_resource_monitor(base_class: type, token: str, directory: Path):
             self.last_snapshot = None
             self.publish()
 
-        def publish(self) -> None:
+        def heartbeat(self) -> None:
+            """Refresh process heartbeat_at without faking progress_changed_at."""
+            self.publish(force_heartbeat=True)
+
+        def publish(self, *, force_heartbeat: bool = False) -> None:
             observation = (
                 self.percent, self.resource_index, self.resource_total,
                 self.resource_kind, self.resource_name, self.playback_phase,
             )
-            if observation == self.last_snapshot:
+            if not force_heartbeat and observation == self.last_snapshot:
                 return
+            now = time.time()
+            progress_key = (
+                self.percent, self.resource_index,
+                self.resource_kind, self.resource_name,
+            )
+            if progress_key != self._last_progress_key:
+                self._last_progress_key = progress_key
+                self.progress_changed_at = now
             self.root.mkdir(parents=True, exist_ok=True)
             data = {
                 "v": 1, "token": self.token,
@@ -126,7 +144,9 @@ def create_resource_monitor(base_class: type, token: str, directory: Path):
                 "resourceKind": self.resource_kind,
                 "resourceName": self.resource_name,
                 "playbackPhase": self.playback_phase,
-                "at": time.time(),
+                "at": now,
+                "heartbeat_at": now,
+                "progress_changed_at": self.progress_changed_at,
             }
             temporary: Path | None = None
             try:

@@ -5,6 +5,7 @@ All process-local patches are restored before returning to the caller.
 """
 from __future__ import annotations
 
+import inspect
 from contextlib import contextmanager
 
 
@@ -131,7 +132,18 @@ def scoped_upstream_play(options: dict | None, is_ai: bool, on_resource=None, ta
                     raise ScopeFailed() from exc
                 raise
             # Counts upstream calls that actually advanced a previously incomplete resource.
-            if kwargs.get("schedule", 0) < kwargs.get("threshold", 100):
+            schedule_val = kwargs.get("schedule", 0)
+            threshold_val = kwargs.get("threshold", 100)
+            try:
+                bound = inspect.signature(original_video).bind_partial(player, *args, **kwargs)
+                bound.apply_defaults()
+                if "schedule" in bound.arguments:
+                    schedule_val = bound.arguments["schedule"]
+                if "threshold" in bound.arguments:
+                    threshold_val = bound.arguments["threshold"]
+            except (TypeError, ValueError):
+                pass
+            if (schedule_val or 0) < (threshold_val if threshold_val is not None else 100):
                 count += 1
             if maximum and count >= maximum:
                 raise ScopeLimitReached()

@@ -402,8 +402,11 @@ def supervise(targets: list[QueueTarget], concurrency: int, token: str, director
                     running.pop(index)
                     for prefix in ("monitor-zhs-", "zhs-diagnostic-"):
                         (directory / f"{prefix}{child_token}.json").unlink(missing_ok=True)
-                    if code != 0:
+                    if code not in (0, 16, 17):
                         exit_code = 13
+            if _PARENT_DISCONNECTED.is_set():
+                exit_code = 15
+                break
             if deadline is not None and time.monotonic() >= deadline:
                 exit_code = 12
                 break
@@ -534,9 +537,14 @@ def run_queue(course_key: str, token: str, options: dict) -> int:
     return code or (12 if limited else 0)
 
 
-def watch_parent_pipe() -> None:
-    """Parent owns the write end. EOF means it exited, including crash/kill."""
+_PARENT_DISCONNECTED = threading.Event()
+
+
+def watch_parent_pipe(grace_seconds: float = 1.5) -> None:
+    """Parent owns the write end. EOF signals graceful cleanup before hard exit."""
     descriptor = sys.stdin.fileno()
+    _PARENT_DISCONNECTED.clear()
+
     def wait_for_eof():
         try:
             # Never hold BufferedReader's lock across interpreter shutdown:
@@ -544,6 +552,10 @@ def watch_parent_pipe() -> None:
             while os.read(descriptor, 1):
                 pass
         finally:
+            _PARENT_DISCONNECTED.set()
+            # Give supervise() a bounded window to run its finally cleanup
+            # (publish exited state & terminate children) before forcing exit.
+            time.sleep(max(0.0, grace_seconds))
             os._exit(15)
     threading.Thread(target=wait_for_eof, daemon=True).start()
 
@@ -578,10 +590,11 @@ def verify_server_advancement(course_key: str, target: QueueTarget) -> int:
             record = matches[0]
             if record.study_status == 1:
                 return 0
-            if (target.baseline_progress is not None
-                    and type(record.schedule) is int
-                    and record.schedule > target.baseline_progress):
-                return 0
+            if type(record.schedule) is int:
+                if target.baseline_progress is not None and record.schedule > target.baseline_progress:
+                    return 0
+                if target.baseline_progress is None and record.schedule > 0:
+                    return 0
             return 16
 
         if course["courseType"] != "shared":
@@ -600,11 +613,12 @@ def verify_server_advancement(course_key: str, target: QueueTarget) -> int:
             return 17
         if video.watch_state == 1:
             return 0
-        if (target.baseline_progress is not None
-                and type(video.study_total_time) in (int, float)
-                and math.isfinite(video.study_total_time)
-                and video.study_total_time > target.baseline_progress):
-            return 0
+        if (type(video.study_total_time) in (int, float)
+                and math.isfinite(video.study_total_time)):
+            if target.baseline_progress is not None and video.study_total_time > target.baseline_progress:
+                return 0
+            if target.baseline_progress is None and video.study_total_time > 0:
+                return 0
         return 16
     except Exception:
         # An unreadable platform status is not evidence of a reporting failure.

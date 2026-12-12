@@ -4,8 +4,8 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::PathBuf;
 use std::process::{Child, Command, Stdio};
-use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::{mpsc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use uuid::Uuid;
 use serde::Serialize;
 use tauri::{AppHandle, Manager};
@@ -177,6 +177,11 @@ struct LegacyJob {
     last_zhs_progress: Option<ZhsProgress>, // last real numeric observation, never server-confirmed
     last_diagnostic_code: Option<String>, // fixed enum only; no raw child output
     last_zhs_queue: Option<crate::zhs_queue::QueueSnapshot>,
+    limit_cancel: Option<mpsc::Sender<()>>,
+    last_snapshot_bytes: Option<Vec<u8>>,
+    last_heartbeat_at: Option<Instant>,
+    last_progress_sig: Option<(Option<u64>, Option<u64>, Option<String>, Option<String>, Option<i64>)>,
+    last_progress_at: Option<Instant>,
 }
 
 #[derive(Clone, Serialize)]
@@ -270,9 +275,13 @@ fn remove_zhs_snapshot(token: Option<&str>) {
     }
 }
 
-/// Parse only bounded, fresh, per-process numeric telemetry from the unchanged observer.
-/// Never mistake local simulated progress for confirmed platform learning progress.
-fn read_zhs_snapshot(token: &str) -> Option<ZhsProgress> {
+fn read_zhs_snapshot_with_monotonic(
+    token: &str,
+    last_bytes: &mut Option<Vec<u8>>,
+    last_heartbeat_at: &mut Option<Instant>,
+    last_progress_sig: &mut Option<(Option<u64>, Option<u64>, Option<String>, Option<String>, Option<i64>)>,
+    last_progress_at: &mut Option<Instant>,
+) -> Option<ZhsProgress> {
     let path = zhs_snapshot_path(token)?;
     // Do not follow local telemetry symlinks.
     let metadata = fs::symlink_metadata(&path).ok()?;
@@ -284,10 +293,25 @@ fn read_zhs_snapshot(token: &str) -> Option<ZhsProgress> {
     if data.get("v")?.as_u64()? != 1 || data.get("token")?.as_str()? != token {
         return None;
     }
-    let observed = data.get("at")?.as_f64()?;
-    let now = SystemTime::now().duration_since(UNIX_EPOCH).ok()?.as_secs_f64();
-    if !observed.is_finite() || observed > now + 10.0 || now - observed > 18.0 {
-        return None;
+    let now_mono = Instant::now();
+    if last_bytes.as_deref() != Some(bytes.as_slice()) {
+        *last_bytes = Some(bytes);
+        *last_heartbeat_at = Some(now_mono);
+    }
+    // Check monotonic liveness (immune to wall-clock adjustments).
+    if let Some(hb) = *last_heartbeat_at {
+        if now_mono.duration_since(hb) > Duration::from_secs(18) {
+            return None;
+        }
+    }
+    // Also honor explicit progress_changed_at vs heartbeat_at stall window (180s).
+    if let (Some(hb_wall), Some(prog_wall)) = (
+        data.get("heartbeat_at").and_then(|v| v.as_f64()),
+        data.get("progress_changed_at").and_then(|v| v.as_f64()),
+    ) {
+        if hb_wall.is_finite() && prog_wall.is_finite() && hb_wall - prog_wall > 180.0 {
+            return None;
+        }
     }
     let raw_percent = data.get("videoSegmentPercent")?;
     let percent = if raw_percent.is_null() { None } else {
@@ -305,8 +329,6 @@ fn read_zhs_snapshot(token: &str) -> Option<ZhsProgress> {
         if i < 1 || t < i || t > 100000 { return None; }
         (Some(i), Some(t))
     };
-    // These fields are sourced from the original ZHS resource model, never
-    // from raw console stderr. Reject malformed or unbounded local data.
     let kind = match data.get("resourceKind") {
         None | Some(serde_json::Value::Null) => None,
         Some(raw) => {
@@ -329,6 +351,15 @@ fn read_zhs_snapshot(token: &str) -> Option<ZhsProgress> {
         }
     };
     if percent.is_none() && index.is_none() && kind.is_none() { return None; }
+    let sig = (index, total, kind.clone(), name.clone(), percent.map(|p| (p * 1000.0).round() as i64));
+    if last_progress_sig.as_ref() != Some(&sig) {
+        *last_progress_sig = Some(sig);
+        *last_progress_at = Some(now_mono);
+    } else if let Some(prog_at) = *last_progress_at {
+        if now_mono.duration_since(prog_at) > Duration::from_secs(180) {
+            return None;
+        }
+    }
     Some(ZhsProgress {
         video_segment_percent: percent, resource_index: index, resource_total: total,
         resource_kind: kind, resource_name: name,
@@ -352,7 +383,15 @@ fn status_of(platform: &str, task: &mut LegacyJob) -> Result<LegacyStatus, Strin
             queue.stale = true;
             for row in &mut queue.tasks { row.stale = true; row.percent = None; }
         }
-        fresh_zhs_progress = task.monitor_token.as_deref().and_then(read_zhs_snapshot);
+        fresh_zhs_progress = task.monitor_token.as_deref().and_then(|token| {
+            read_zhs_snapshot_with_monotonic(
+                token,
+                &mut task.last_snapshot_bytes,
+                &mut task.last_heartbeat_at,
+                &mut task.last_progress_sig,
+                &mut task.last_progress_at,
+            )
+        });
         if let Some(observation) = fresh_zhs_progress.as_ref() {
             task.last_zhs_progress = Some(observation.clone());
         }
@@ -362,6 +401,7 @@ fn status_of(platform: &str, task: &mut LegacyJob) -> Result<LegacyStatus, Strin
         task.last_diagnostic_code = task.monitor_token.as_deref().and_then(read_zhs_diagnostic);
         task.state = "exited".into();
         task.child = None;
+        if let Some(tx) = task.limit_cancel.take() { let _ = tx.send(()); }
         #[cfg(windows)]
         { task.process_job = None; } // closes the job and any surviving descendants
         remove_zhs_snapshot(task.monitor_token.as_deref());
@@ -464,6 +504,7 @@ impl LegacyTasks {
                         let _ = child.wait();
                     }
                 }
+                if let Some(tx) = task.limit_cancel.take() { let _ = tx.send(()); }
                 #[cfg(windows)]
                 { task.process_job = None; } // guaranteed kill on close if the fallback failed
                 remove_zhs_snapshot(task.monitor_token.as_deref());
@@ -580,6 +621,12 @@ fn legacy_start_blocking(
     let wallclock_limit = if platform == "zhidao" {
         zhs_options.as_ref().map(|x| x.limit_minutes).unwrap_or(0)
     } else { 0 };
+    let (limit_cancel_tx, limit_cancel_rx) = if wallclock_limit > 0 {
+        let (tx, rx) = mpsc::channel::<()>();
+        (Some(tx), Some(rx))
+    } else {
+        (None, None)
+    };
     guard.insert(platform.clone(), LegacyJob {
         child: Some(child),
         #[cfg(windows)]
@@ -591,14 +638,22 @@ fn legacy_start_blocking(
         last_zhs_progress: None,
         last_diagnostic_code: None,
         last_zhs_queue: None,
+        limit_cancel: limit_cancel_tx,
+        last_snapshot_bytes: None,
+        last_heartbeat_at: None,
+        last_progress_sig: None,
+        last_progress_at: None,
     });
-    if wallclock_limit > 0 {
+    if let Some(cancel_rx) = limit_cancel_rx {
         // Dedicated timer enforces the cap even when the UI is minimized or not polling.
-        // It never owns a heartbeat generator; it only stops this run's child tree.
+        // Uses recv_timeout so manual stop or normal exit wakes and recycles the thread immediately.
         let watcher_app = app.clone();
         let expected = run_id.clone();
         std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_secs(u64::from(wallclock_limit) * 60));
+            match cancel_rx.recv_timeout(Duration::from_secs(u64::from(wallclock_limit) * 60)) {
+                Ok(()) | Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
+            }
             let managed = watcher_app.state::<LegacyTasks>();
             if let Ok(mut tasks) = managed.jobs.lock() {
                 if let Some(task) = tasks.get_mut("zhidao") {
@@ -611,6 +666,7 @@ fn legacy_start_blocking(
                             let finished = terminate_tree(process).is_ok();
                             if finished {
                                 task.child = None;
+                                task.limit_cancel = None;
                                 #[cfg(windows)]
                                 { task.process_job = None; }
                                 task.exit_code = Some(12);
@@ -676,6 +732,7 @@ fn legacy_stop_blocking(state: &LegacyTasks, platform: String, expected_run_id: 
             #[cfg(not(windows))]
             terminate_tree(child)?;
             job.child = None;
+            if let Some(tx) = job.limit_cancel.take() { let _ = tx.send(()); }
             #[cfg(windows)]
             { job.process_job = None; }
             job.state = "stopped".into();
@@ -739,6 +796,11 @@ mod tests {
             last_zhs_progress: Some(progress),
             last_diagnostic_code: None,
             last_zhs_queue: None,
+            limit_cancel: None,
+            last_snapshot_bytes: None,
+            last_heartbeat_at: None,
+            last_progress_sig: None,
+            last_progress_at: None,
         };
         let running = status_of("zhidao", &mut task).unwrap();
         assert!(running.zhs_progress.is_none());

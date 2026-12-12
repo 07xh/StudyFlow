@@ -829,11 +829,30 @@ def test_server_unconfirmed_exit_is_distinct_from_failed_playback(tmp_path):
     def launch(_target, _token):
         return subprocess.Popen([sys.executable, "-c", "import sys; sys.exit(16)"],
                                 stdin=subprocess.PIPE)
-    assert supervise([target], 1, "e" * 32, tmp_path, launch) == 13
+    assert supervise([target], 1, "e" * 32, tmp_path, launch) == 0
     snapshot = json.loads((tmp_path / ("zhs-queue-" + "e" * 32 + ".json")).read_text(encoding="utf-8"))
     assert snapshot["tasks"][0]["state"] == "unconfirmed"
     assert snapshot["tasks"][0]["exit_code"] == 16
     assert snapshot["tasks"][0]["requirement"] == "required"
+
+
+def test_stop_on_error_continues_past_soft_unconfirmed_exit_16_17(tmp_path):
+    from studyflow.services.zhs_queue import QueueTarget, supervise
+    targets = [
+        QueueTarget(1, 1, "video", "第1集未确认", requirement="required"),
+        QueueTarget(2, 1, "video", "第2集回读超时", requirement="required"),
+        QueueTarget(3, 1, "video", "第3集正常完成", requirement="required"),
+    ]
+    codes = {1: 16, 2: 17, 3: 0}
+    launched = []
+
+    def launch(target, _token):
+        launched.append(target.resource_id)
+        return subprocess.Popen([sys.executable, "-c", f"import sys; sys.exit({codes[target.resource_id]})"],
+                                stdin=subprocess.PIPE)
+
+    assert supervise(targets, 1, "f" * 32, tmp_path, launch, stop_on_error=True) == 0
+    assert launched == [1, 2, 3]
 
 def test_three_requirement_modes_are_exclusive_and_backward_compatible():
     from studyflow.services.zhs_queue import resource_targets
@@ -944,7 +963,7 @@ def test_zero_resource_ai_point_uses_existing_worker_and_server_readback(tmp_pat
         return FakeWorker()
 
     token = "d" * 32
-    assert supervise(targets, 2, token, tmp_path, launch) == 13
+    assert supervise(targets, 2, token, tmp_path, launch) == 0
     snapshot = json.loads((tmp_path / f"zhs-queue-{token}.json").read_text())
     assert snapshot["tasks"][0]["state"] == "unconfirmed"
     assert snapshot["tasks"][0]["knowledge_id"] == 87
