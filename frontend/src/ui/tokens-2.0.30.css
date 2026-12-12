@@ -110,8 +110,8 @@
 
 /* Shared visual primitives copied from the supplied 2.0.30 UI Kit.
    Keep one owner instead of duplicating these in overview and workspace CSS. */
-.sf-track { position: relative; height: 5px; border-radius: 999px; background: var(--sf-track-bg); box-shadow: inset 0 0.5px 1px rgba(15, 23, 42, 0.09); overflow: hidden; }
-.sf-track-sent { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background-image: repeating-linear-gradient(-45deg, rgba(0, 122, 255, 0.34), rgba(0, 122, 255, 0.34) 5px, rgba(0, 122, 255, 0.14) 5px, rgba(0, 122, 255, 0.14) 10px); background-size: 22px 22px; transition: width 320ms var(--sf-ease); }
+.sf-track { position: relative; height: 6px; border-radius: 999px; background: var(--sf-track-bg); box-shadow: inset 0 0.5px 1px rgba(15, 23, 42, 0.09); overflow: hidden; }
+.sf-track-sent { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background-image: repeating-linear-gradient(-45deg, rgba(0, 122, 255, 0.62), rgba(0, 122, 255, 0.62) 5px, rgba(0, 122, 255, 0.30) 5px, rgba(0, 122, 255, 0.30) 10px); background-size: 22px 22px; transition: width 320ms var(--sf-ease); }
 .sf-track-confirmed { position: absolute; inset: 0 auto 0 0; background: var(--sf-accent); border-radius: 999px; transition: width 420ms var(--sf-ease), background-color 220ms var(--sf-ease); }
 .sf-track-confirmed.is-done { background: var(--sf-ok); }
 .sf-track-confirmed.is-warn { background: var(--sf-warn); }

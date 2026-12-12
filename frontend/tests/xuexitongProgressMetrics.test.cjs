@@ -49,7 +49,10 @@ test("runtime shows real active and queued counts without equating local time to
     assert.match(json,/未确认完成/);
     assert.match(json,/已确认完成/);
     assert.match(json,/排队中/);
-    const bars=view.root.findAll(node=>node.props.role==="img"&&String(node.props["aria-label"]??"").includes("本机进度"));
+    const liveBox=view.root.findByProps({className:"sf-xxt-live-progress"});
+    assert.ok(liveBox,"live progress bar should render above collapsed details while running");
+    const table=view.root.findByProps({className:"sf-task-table"});
+    const bars=table.findAll(node=>node.props.role==="img"&&String(node.props["aria-label"]??"").includes("本机进度"));
     assert.equal(bars.length,2);
     assert.match(bars[0].props["aria-label"],/40\.0%/);
     assert.match(bars[1].props["aria-label"],/100%/);

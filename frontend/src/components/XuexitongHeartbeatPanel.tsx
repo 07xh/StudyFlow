@@ -367,7 +367,35 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     </section>}
     {message&&<p className="sf-course-runtime-message" role="status">{message}</p>}
     {statusError&&<p className="sf-course-runtime-message is-error" role="alert">后台状态待核实，已隐藏过期数据；请刷新后操作。{statusError}</p>}
-    <details className="sf-course-runtime-details" data-idle={!running&&tasks.length===0?"true":undefined}>
+    {running&&(()=>{
+      const activeTask=tasks.find(t=>t.state==="running")||tasks.find(t=>t.state==="paused")||tasks[0];
+      if(!activeTask)return null;
+      const liveSentPct=localPercent(activeTask);
+      const liveServerPct=activeTask.server_confirmed?100:
+        activeTask.duration>0&&Number.isFinite(activeTask.server_play_time)&&activeTask.server_play_time>0
+          ?Math.max(0,Math.min(100,Math.round(activeTask.server_play_time/activeTask.duration*100)))
+          :null;
+      const doneCount=tasks.filter(t=>t.server_confirmed||t.state==="succeeded").length;
+      return <div className="sf-xxt-live-progress" style={{marginTop:10}}>
+        <div style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:12,color:"var(--sf-ink-2)",marginBottom:6}}>
+          <strong style={{color:"var(--sf-ink)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+            {activeTask.title||activeTask.task_id}
+          </strong>
+          <span style={{flex:"none",fontVariantNumeric:"tabular-nums"}}>
+            {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"} · 已发 {activeTask.sent_count} 包
+          </span>
+        </div>
+        <DualTrackProgressBar
+          sentPct={liveSentPct}
+          confirmedPct={liveServerPct}
+          metricLabel="学习通返回进度"
+          completedUnits={doneCount}
+          totalUnits={tasks.length}
+          tone={activeTask.server_confirmed?"done":"default"}
+        />
+      </div>;
+    })()}
+    <details className="sf-course-runtime-details" open={running||undefined} data-idle={!running&&tasks.length===0?"true":undefined}>
       <summary>运行详情与任务记录 <span>{tasks.length} 项</span></summary>
       <div className="sf-course-runtime-details-body">
     <h4 className="sf-xxt-section-heading">运行概览</h4>
