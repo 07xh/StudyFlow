@@ -464,7 +464,7 @@ fn validate(request: &serde_json::Value) -> Result<(), String> {
                 matches!(value.as_str(), Some("Video" | "Audio")))
             && request.get("speed").map_or(true, |v| v.as_f64().is_some_and(|n| (0.25..=2.0).contains(&n)))
             && request.get("jobs").map_or(true, |v| v.as_u64().is_some_and(|n| (1..=4).contains(&n)))
-            && request.get("instant_complete").is_none() => Ok(()),
+            && request.get("instant_complete").map_or(true, |v| v.is_boolean()) => Ok(()),
         "xuexitong.heartbeat.status" if request.get("course_id").map_or(true, |v| v.as_str()
             .is_some_and(|key| key.len() <= 96 && {
                 let parts: Vec<&str> = key.split(':').collect();
@@ -1345,12 +1345,20 @@ mod ipc_validation_tests {
     }
 
     #[test]
-    fn xuexitong_start_rejects_synthetic_completion() {
-        let request = json!({
+    fn xuexitong_start_preserves_optional_first_packet_setting() {
+        let base = json!({
             "id":"xxt-start","version":1,"operation":"xuexitong.heartbeat.start",
-            "course_id":"100001:200002:300003","instant_complete":true
+            "course_id":"100001:200002:300003"
         });
-        assert!(validate(&request).is_err());
+        assert!(validate(&base).is_ok());
+        for value in [true, false] {
+            let mut request = base.clone();
+            request["instant_complete"] = json!(value);
+            assert!(validate(&request).is_ok());
+        }
+        let mut invalid = base;
+        invalid["instant_complete"] = json!("true");
+        assert!(validate(&invalid).is_err());
     }
 
     #[test]
