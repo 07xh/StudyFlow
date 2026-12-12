@@ -30,6 +30,7 @@ from .heartbeat import (
     HeartbeatSender,
     SendState,
     VideoTarget,
+    build_completion_packet,
     build_packet,
 )
 from .pacing import (
@@ -94,6 +95,7 @@ class RunConfig:
     """自定义运行参数。速度范围对齐 settings.py v1（0.25–2.0）。"""
 
     speed: float = 1.0
+    instant_complete: bool = False
     tick_seconds: float = 1.0
     heartbeat_interval_video_seconds: float = 60.0
     dtype: str = "Video"
@@ -328,8 +330,32 @@ class HeartbeatTaskRunner:
         if self._is_terminal() or not self._wait_while_paused():
             return self.snapshot
 
-        # Completion packets are emitted only when the persisted/server-calibrated
-        # checkpoint reaches the actual target duration.
+        # Preserve the original optional first-packet completion path.
+        # It does not mutate the local simulated checkpoint unless the server
+        # explicitly confirms the completion response.
+        if self.config.instant_complete and self._snapshot.playing_time < self.target.duration:
+            result = self._send(
+                build_completion_packet(
+                    self.target,
+                    dtype=getattr(self.target, "dtype", self.config.dtype),
+                ),
+                apply_progress=False,
+            )
+            # Stop/cancel owns the local lifecycle even if the request returned
+            # a late positive response while it was in flight.
+            if self._stopped.is_set() or self._cancelled():
+                if not self._stopped.is_set():
+                    self.stop()
+                return self.snapshot
+            if result.completed:
+                self._snapshot.playing_time = result.playing_time
+                self._finish(TaskState.SUCCEEDED, "confirmed")
+                return self.snapshot
+            if result.state.fatal:
+                self._finish(TaskState.FAILED, result.state.value)
+                self._maybe_abort_batch(result.state)
+                return self.snapshot
+
         play_time = float(self._snapshot.playing_time)
         self._runtime_playing_time = play_time
         last_log_time = play_time
