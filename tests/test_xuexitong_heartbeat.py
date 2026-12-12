@@ -391,9 +391,9 @@ class TestRunner(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             store = StateStore(os.path.join(folder, "state.json"))
             first = TaskSnapshot(task_id="same", account_marker="account-a",
-                                 course_key="course", run_id="r1", playing_time=40)
+                                 course_key="course", run_id="r1", duration=100, playing_time=40)
             second = TaskSnapshot(task_id="same", account_marker="account-b",
-                                  course_key="course", run_id="r2", playing_time=4)
+                                  course_key="course", run_id="r2", duration=100, playing_time=4)
             store.save(first)
             store.save(second)
             self.assertEqual(store.load("same", "account-a").playing_time, 40)
@@ -1320,6 +1320,7 @@ class HeartbeatReliabilityTests(unittest.TestCase):
                             task_id=f"t-{idx}",
                             course_key="c1",
                             run_id="r1",
+                            duration=100,
                             playing_time=step,
                         ))
                 except Exception as exc:

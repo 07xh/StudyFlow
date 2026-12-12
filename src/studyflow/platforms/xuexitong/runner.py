@@ -586,7 +586,7 @@ class HeartbeatTaskRunner:
         if status.passed:
             self._snapshot.server_confirmed = True
             return HeartbeatResult(
-                state=SendState.CONFIRMED, sent=False, server_confirmed=True,
+                state=SendState.CONFIRMED, sent=result.sent, server_confirmed=True,
                 http_status=None, task_id=self.target.task_id,
                 playing_time=reconciled, duration=calibrated.duration,
                 sent_at=time.time(), response_excerpt="", rt=result.rt,

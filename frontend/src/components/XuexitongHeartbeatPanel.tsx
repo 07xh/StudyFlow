@@ -278,11 +278,19 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
       }else{
         const runId=currentStatus?.run_id;
         if(!runId)throw new Error("XUEXITONG_RUN_ID_REQUIRED");
-        const operation=action==="pause"?"xuexitong.heartbeat.pause":
-          action==="resume"?"xuexitong.heartbeat.resume":"xuexitong.heartbeat.stop";
-        const result=await request<unknown>({operation,run_id:runId});
-        if(!isRecord(result)||result.ok!==true||result.action!==action||result.run_id!==runId)
-          throw new Error("INVALID_IPC_RESPONSE");
+        if(action==="pause"){
+          const result=await request<unknown>({operation:"xuexitong.heartbeat.pause",run_id:runId});
+          if(!isRecord(result)||result.ok!==true||result.action!=="pause"||result.run_id!==runId)
+            throw new Error("INVALID_IPC_RESPONSE");
+        }else if(action==="resume"){
+          const result=await request<unknown>({operation:"xuexitong.heartbeat.resume",run_id:runId});
+          if(!isRecord(result)||result.ok!==true||result.action!=="resume"||result.run_id!==runId)
+            throw new Error("INVALID_IPC_RESPONSE");
+        }else{
+          const result=await request<unknown>({operation:"xuexitong.heartbeat.stop",run_id:runId});
+          if(!isRecord(result)||result.ok!==true||result.action!=="stop"||result.run_id!==runId)
+            throw new Error("INVALID_IPC_RESPONSE");
+        }
       }
       await refresh();
     }catch(error){
