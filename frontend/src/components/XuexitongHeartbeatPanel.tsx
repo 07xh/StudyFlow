@@ -55,6 +55,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   onRuntimePercent?:(courseId:string,percent:number|null)=>void;
   headerActionSlot?:HTMLElement|null;
 }){
+  const [detailsChoice,setDetailsChoice]=useState<{key:string;open:boolean}|null>(null);
   const [speed,setSpeed]=useState(1);
   const [jobs,setJobs]=useState(2);
   // Only explicit course-level edits may override a newer global saved setting.
@@ -230,6 +231,8 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   };
 
   const running=Boolean(currentStatus?.running);
+  const detailsKey=JSON.stringify([course.course_id,currentStatus?.run_id??null]);
+  const detailsOpen=detailsChoice?.key===detailsKey?detailsChoice.open:running;
   const paused=Boolean(currentStatus?.paused);
   const tasks=currentStatus?.tasks||[];
   const queue=currentStatus?.queue;
@@ -398,7 +401,12 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         />
       </div>;
     })()}
-    <details className="sf-course-runtime-details" open={running||undefined} data-idle={!running&&tasks.length===0?"true":undefined}>
+    <details className="sf-course-runtime-details" open={detailsOpen}
+      onToggle={event=>{
+        const open=event.currentTarget.open;
+        if(open!==detailsOpen)setDetailsChoice({key:detailsKey,open});
+      }}
+      data-idle={!running&&tasks.length===0?"true":undefined}>
       <summary>运行详情与任务记录 <span>{tasks.length} 项</span></summary>
       <div className="sf-course-runtime-details-body">
     <h4 className="sf-xxt-section-heading">运行概览</h4>

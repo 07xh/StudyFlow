@@ -59,6 +59,7 @@ class SendState(str, Enum):
     PROTOCOL_ERROR = "protocol_error"    # 200 但响应结构不可解析
     HTTP_ERROR = "http_error"            # 其他非 200
     NETWORK_ERROR = "network_error"      # 连接层失败
+    CANCELLED = "cancelled"             # 本地停止，未发起请求
     INVALID_TARGET = "invalid_target"    # 本地参数校验失败，未发包
 
     @property
@@ -378,6 +379,10 @@ def identity_from_cookies(cookies: dict[str, str]) -> tuple[str, str]:
     return str(userid), str(fid)
 
 
+class RequestCancelled(Exception):
+    """The stop signal prevented this transport request from starting."""
+
+
 class HeartbeatSender:
     """本地网络请求发送器。不含凭据读取，session 由调用方注入。"""
 
@@ -389,8 +394,10 @@ class HeartbeatSender:
         clock: Callable[[], float] | None = None,
         sleeper: Callable[[float], None] = time.sleep,
         timeout: tuple[float, float] = REQUEST_TIMEOUT_S,
+        cancellable_get: Callable[..., ResponseLike] | None = None,
     ) -> None:
         self._session = session
+        self._cancellable_get = cancellable_get
         # Chapter workers share one sender; serialize rate reservation and HTTP I/O.
         self._send_lock = threading.Lock()
         limiter_clock = clock if clock is not None else time.monotonic
@@ -406,16 +413,29 @@ class HeartbeatSender:
         cancel_event: threading.Event | None = None,
     ) -> HeartbeatResult:
         """发出一个心跳包；节流与网络请求处于同一串行临界区。"""
+        def cancelled() -> HeartbeatResult:
+            return self._result(
+                SendState.CANCELLED, packet, self._clock(), sent=False,
+                http_status=None, excerpt="", attempts=attempts - 1,
+            )
+
+        if cancel_event is not None and cancel_event.is_set():
+            return cancelled()
         with self._send_lock:
+            if cancel_event is not None and cancel_event.is_set():
+                return cancelled()
             self._limiter.limit_rate(cancel_event=cancel_event)
             sent_at = self._clock()
+            if cancel_event is not None and cancel_event.is_set():
+                return cancelled()
+            params = dict(params=packet.params, headers=packet.headers, timeout=self._timeout)
             try:
-                response = self._session.get(
-                    packet.url,
-                    params=packet.params,
-                    headers=packet.headers,
-                    timeout=self._timeout,
-                )
+                if cancel_event is not None and self._cancellable_get is not None:
+                    response = self._cancellable_get(packet.url, cancel_event=cancel_event, **params)
+                else:
+                    response = self._session.get(packet.url, **params)
+            except RequestCancelled:
+                return cancelled()
             except Exception as exc:  # requests 抛出的连接层异常在本层收敛为公开状态
                 return self._result(
                     SendState.NETWORK_ERROR, packet, sent_at,
@@ -467,7 +487,7 @@ class HeartbeatSender:
             # 上游在 403 时切换 rt 继续尝试，只有会话/验证码类失败才提前终止
             if last.http_status == 200 or last.state in (
                 SendState.RATE_LIMITED, SendState.CAPTCHA,
-                SendState.SESSION_EXPIRED, SendState.INVALID_TARGET,
+                SendState.SESSION_EXPIRED, SendState.INVALID_TARGET, SendState.CANCELLED,
             ):
                 return last
         assert last is not None

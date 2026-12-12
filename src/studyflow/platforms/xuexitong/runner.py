@@ -381,6 +381,8 @@ class HeartbeatTaskRunner:
                     isdrag=drag,
                 )
                 result = self._send(packet)
+                if result.state is SendState.CANCELLED:
+                    return self.snapshot
                 # HTTP throttling/latency is not virtual playback time. A 403 recovery
                 # may also have refreshed the target duration and checkpoint.
                 duration = float(self.target.duration)
@@ -529,6 +531,8 @@ class HeartbeatTaskRunner:
         result = self.sender.send(packet, cancel_event=self._stopped)
         if result.state is SendState.FORBIDDEN:
             result = self._recover_after_forbidden(packet, result)
+        if result.state is SendState.CANCELLED:
+            return result
         self._snapshot.sent_count += int(result.sent)
         self._snapshot.attempts += result.attempts
         self._snapshot.last_send_state = result.state.value

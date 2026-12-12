@@ -19,7 +19,7 @@ from collections.abc import Callable
 from typing import Any
 
 from . import credentials
-from .heartbeat import HeartbeatSender, RateLimiter, VideoTarget, identity_from_cookies
+from .heartbeat import HeartbeatSender, RateLimiter, RequestCancelled, VideoTarget, identity_from_cookies
 from .pacing import VideoStatus, status_provider_from_session
 from .runner import ChapterQueue, RunConfig
 from .state import StateStore
@@ -51,11 +51,27 @@ class _SerializedSession:
         self._last_get_started = 0.0
 
     def get(self, *args: Any, **kwargs: Any) -> Any:
+        return self._get(None, *args, **kwargs)
+
+    def get_cancellable(self, *args: Any, cancel_event: threading.Event, **kwargs: Any) -> Any:
+        return self._get(cancel_event, *args, **kwargs)
+
+    def _get(self, cancel_event: threading.Event | None, *args: Any, **kwargs: Any) -> Any:
+        def check_cancelled() -> None:
+            if cancel_event is not None and cancel_event.is_set():
+                raise RequestCancelled
+
+        check_cancelled()
         with self._lock:
+            check_cancelled()
             now = time.monotonic()
             delay = self._min_interval - (now - self._last_get_started)
             if delay > 0:
-                time.sleep(delay)
+                if cancel_event is None:
+                    time.sleep(delay)
+                elif cancel_event.wait(delay):
+                    raise RequestCancelled
+            check_cancelled()
             self._last_get_started = time.monotonic()
             return self._session.get(*args, **kwargs)
 
@@ -263,7 +279,10 @@ class XuexitongHeartbeatService:
                     raise ServiceError("XUEXITONG_INVALID_TARGET") from exc
 
             limiter = RateLimiter(clock=self._clock, sleeper=self._sleeper)
-            sender = HeartbeatSender(session, limiter=limiter, clock=self._wall_clock)
+            sender = HeartbeatSender(
+                session, limiter=limiter, clock=self._wall_clock,
+                cancellable_get=session.get_cancellable,
+            )
             queue = ChapterQueue(
                 sender, config, store=self.store,
                 on_event=self._record, clock=self._clock, sleeper=self._sleeper,

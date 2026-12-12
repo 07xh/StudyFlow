@@ -72,3 +72,47 @@ test("Xuexitong heartbeat UI is bound to the persistent bridge, not an embedded 
   }
   assert.doesNotMatch(component,/WebView2|zhidao_player_start/);
 });
+
+test("running details respect manual collapse across refresh and temporary errors",async()=>{
+  const id="10:20:30";
+  let poll, fail=false, calls=0, run="run-a";
+  const oldWindow=global.window;
+  global.window={setInterval(fn){poll=fn;return 42;},clearInterval(){}};
+  const {XuexitongHeartbeatPanel}=load("components/XuexitongHeartbeatPanel.tsx",{
+    "../bridge":{
+      request:async message=>{
+        switch(message.operation){
+          case "xuexitong.settings.get":return {playback_speed:1,concurrency:2};
+          case "xuexitong.heartbeat.logs":return {ok:true,events:[]};
+          case "xuexitong.heartbeat.status":
+            calls++;
+            if(fail)throw Error("temporary status failure");
+            return {...snapshot(id,"task"),running:true,run_id:run};
+          default:throw Error("Unexpected operation: "+message.operation);
+        }
+      },
+      friendlyBridgeError:e=>String(e),
+    },
+  });
+  let view;
+  const details=()=>view.root.findByProps({className:"sf-course-runtime-details"});
+  try{
+    await act(async()=>{view=create(React.createElement(XuexitongHeartbeatPanel,{course:course(id),desktop:true}));});
+    assert.equal(details().props.open,true);
+    await act(async()=>{details().props.onToggle({currentTarget:{open:false}});});
+    await act(async()=>{poll();});
+    assert.equal(calls,2);
+    assert.equal(details().props.open,false);
+    fail=true;
+    await act(async()=>{poll();});
+    fail=false;
+    await act(async()=>{poll();});
+    assert.equal(details().props.open,false);
+    run="run-b";
+    await act(async()=>{poll();});
+    assert.equal(details().props.open,true);
+  }finally{
+    if(view)await act(async()=>{view.unmount();});
+    if(oldWindow===undefined)delete global.window;else global.window=oldWindow;
+  }
+});
