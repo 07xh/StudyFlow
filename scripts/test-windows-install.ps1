@@ -33,6 +33,7 @@ New-Item -ItemType Directory -Force $markerDirectory,$legacyInstallDirectory,$le
 [IO.File]::WriteAllText($legacyInstallMarker, 'preserve-original-zhs-install')
 [IO.File]::WriteAllText($legacyDataMarker, 'preserve-original-zhs-data')
 $app = $null
+$secondLaunch = $null
 $bridgeLockHolder = $null
 $oldPath = $env:PATH
 $oldYktHome = $env:YKT_HOME
@@ -182,6 +183,24 @@ try {
     Start-Sleep -Seconds 5
     $app.Refresh()
     if ($app.HasExited) { throw "Installed desktop app exited early: $($app.ExitCode)" }
+
+    # Launching the desktop shortcut again must route to the existing process.
+    $secondLaunch = Start-Process -FilePath $executable -PassThru
+    if (-not $secondLaunch.WaitForExit(10000)) {
+        throw 'A second desktop-icon launch remained alive instead of exiting into the existing instance'
+    }
+    $secondLaunch.Refresh()
+    if (-not $secondLaunch.HasExited -or $secondLaunch.ExitCode -ne 0) {
+        throw 'The second desktop-icon launch did not exit cleanly'
+    }
+    $runningStudyFlow = @(Get-Process -Name 'studyflow' -ErrorAction SilentlyContinue)
+    if ($runningStudyFlow.Count -ne 1 -or $runningStudyFlow[0].Id -ne $app.Id) {
+        throw "Single-instance regression: expected only PID $($app.Id), found $($runningStudyFlow.Count) StudyFlow processes"
+    }
+    $secondLaunch.Dispose()
+    $secondLaunch = $null
+    Write-Host '[SINGLE-INSTANCE] Second launch activated the existing app; no duplicate process was created.'
+
     # Exercise graceful exit-on-close, not a hard kill. The default app close
     # intentionally minimizes to tray, so without the launch flag this smoke
     # would wait forever despite correct user-facing product behavior.
@@ -251,6 +270,10 @@ try {
     $env:PATH = $oldPath
     if ($null -eq $oldYktHome) { Remove-Item Env:YKT_HOME -ErrorAction SilentlyContinue }
     else { $env:YKT_HOME = $oldYktHome }
+    if ($null -ne $secondLaunch -and -not $secondLaunch.HasExited) {
+        Stop-Process -Id $secondLaunch.Id -Force -ErrorAction SilentlyContinue
+    }
+    if ($null -ne $secondLaunch) { $secondLaunch.Dispose() }
     if ($null -ne $app -and -not $app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
     if ($null -ne $bridgeLockHolder) {
         if (-not $bridgeLockHolder.HasExited) {
