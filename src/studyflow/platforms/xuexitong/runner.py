@@ -382,10 +382,12 @@ class HeartbeatTaskRunner:
                 if stalled_rounds >= self.config.max_unconfirmed_rounds:
                     self._finish(TaskState.INTERRUPTED, "unconfirmed_limit")
                     return self.snapshot
-                if result.state in (SendState.HTTP_ERROR, SendState.PROTOCOL_ERROR):
-                    backoff = min(30.0, float(2 ** min(max(self._http_retries, 1) - 1, 4)))
+                if result.state in (SendState.HTTP_ERROR, SendState.NETWORK_ERROR, SendState.PROTOCOL_ERROR):
+                    retry_num = max(self._http_retries, self._network_retries, 1)
+                    backoff = min(30.0, float(2 ** min(retry_num - 1, 4)))
                     if not self._sleep_interruptible(backoff):
                         return self.snapshot
+                    self._last_iter = self._clock()
                     if not self._consume_tick():
                         self._finish(TaskState.INTERRUPTED, "tick_limit")
                         return self.snapshot

@@ -26,6 +26,7 @@ class YuketangConfig:
     classroom_id: str
     university_id: str
     sign: str = ""
+    base_url: str = ""
 
     @classmethod
     def from_dict(cls, data: dict) -> "YuketangConfig":
@@ -42,8 +43,16 @@ class YuketangConfig:
         sign = data.get("sign", "")
         if not isinstance(sign, str) or len(sign) > 2048:
             raise ValueError("Invalid sign")
+        raw_base_url = data.get("base_url", "")
+        if not isinstance(raw_base_url, str) or len(raw_base_url) > 256:
+            raise ValueError("Invalid base_url")
+        base_url = raw_base_url.strip()
+        if base_url:
+            from .readonly import resolve_base_url
+            base_url = resolve_base_url(base_url)
         return cls(session_id=field("session_id", 4096), csrf_token=field("csrf_token", 4096),
-                   classroom_id=classroom_id, university_id=university_id, sign=sign)
+                   classroom_id=classroom_id, university_id=university_id, sign=sign,
+                   base_url=base_url)
 
 
 def _environment_config() -> YuketangConfig | None:
@@ -53,6 +62,7 @@ def _environment_config() -> YuketangConfig | None:
         "classroom_id": os.getenv("YKT_CLASSROOM_ID", ""),
         "university_id": os.getenv("YKT_UNIVERSITY_ID", ""),
         "sign": os.getenv("YKT_SIGN", ""),
+        "base_url": os.getenv("YKT_BASE_URL", ""),
     }
     try:
         return YuketangConfig.from_dict(existing)

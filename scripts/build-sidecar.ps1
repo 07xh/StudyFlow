@@ -13,8 +13,8 @@ $flags = @('--noconfirm','--clean','--onefile','--console',
   '--exclude-module','keyring.testing','--exclude-module','pytest',
   '--exclude-module','studyflow.platforms.ucampus.fabricated_transport',
   '--exclude-module','studyflow.platforms.ucampus.fabricated_runner',
+  '--exclude-module','studyflow.platforms.ucampus.fabricated_heartbeat',
   '--exclude-module','studyflow.services.ucampus_fabricated_bridge',
-  '--exclude-module','studyflow.platforms.ucampus.socketio_client',
   '--add-data',"$((Resolve-Path 'legacy/yuketang/main.py').Path);legacy/yuketang",
   '--add-data',"$((Resolve-Path 'legacy/yuketang/exe_entry.py').Path);legacy/yuketang",
   '--add-data',"$((Resolve-Path 'legacy/zhidao').Path);legacy/zhidao",
@@ -64,6 +64,11 @@ $oldPulse = Invoke-JsonlProbe '{"id":"packaging-ucampus-retired","version":1,"op
 if ($oldPulse.id -cne 'packaging-ucampus-retired' -or $oldPulse.ok -or
     $oldPulse.error -cne 'UNKNOWN_OPERATION') {
   throw 'Retired UCampus local pulse IPC was unexpectedly restored'
+}
+$oldFabricated = Invoke-JsonlProbe '{"id":"packaging-ucampus-fab-retired","version":1,"operation":"ucampus.fabricated.capabilities"}'
+if ($oldFabricated.id -cne 'packaging-ucampus-fab-retired' -or $oldFabricated.ok -or
+    $oldFabricated.error -cne 'UNSUPPORTED_OPERATION') {
+  throw 'Retired UCampus fabricated IPC was unexpectedly accepted'
 }
 # The retired official player must not remain callable in the frozen sidecar.
 $oldPlayer = Invoke-JsonlProbe '{"id":"packaging-player-retired","version":1,"operation":"zhidao.player.settings.get"}'

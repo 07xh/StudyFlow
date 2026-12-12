@@ -179,7 +179,9 @@ def normalize_card_fields(card: dict[str, Any]) -> dict[str, Any]:
         rt = float(raw_rt) if raw_rt is not None and str(raw_rt).strip() != "" else 0.0
     except (TypeError, ValueError):
         rt = 0.0
-    raw_att_duration = card.get("attDuration", prop.get("attDuration", 0))
+    raw_att_duration = card.get("attDuration")
+    if raw_att_duration is None or str(raw_att_duration).strip() == "":
+        raw_att_duration = prop.get("attDuration")
     try:
         att_duration = max(0, int(float(raw_att_duration))) if raw_att_duration not in (None, "") else 0
     except (TypeError, ValueError):

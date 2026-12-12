@@ -1152,11 +1152,11 @@ class HeartbeatReliabilityTests(unittest.TestCase):
         snapshot = runner.start()
         self.assertEqual(snapshot.state, TaskState.SUCCEEDED.value)
         self.assertEqual(len(sent_events), 2)
-        # 首包 NETWORK_ERROR 后断点不前进（仍保持 0），下一 tick 立刻携带未漏报区段重试
+        # 首包 NETWORK_ERROR 后断点不前进（仍保持 0），退避期间不误涨播放时长，重试携带未漏报区段
         self.assertEqual(sent_events[0]["state"], SendState.NETWORK_ERROR.value)
         self.assertEqual(observed_checkpoints[0], 0)
         self.assertEqual(sent_events[1]["state"], SendState.CONFIRMED.value)
-        self.assertEqual(sent_events[1]["playing_time"], 40)
+        self.assertEqual(sent_events[1]["playing_time"], 30)
 
     def test_forbidden_recovery_switches_rt_from_1_to_0_9(self) -> None:
         from studyflow.platforms.xuexitong.pacing import VideoStatus
@@ -1332,8 +1332,8 @@ class AuditRemediationTests(unittest.TestCase):
             "objectId": "obj-1",
             "jobid": "job-1",
             "otherInfo": "nodeId_10-rt_1&x=1",
-            "attDuration": 180,
-            "property": {"name": "测试视频"},
+            "attDuration": None,
+            "property": {"name": "测试视频", "attDuration": 180},
         }
         normalized = normalize_card_fields(card)
         self.assertEqual(normalized["rt"], 0.0)
