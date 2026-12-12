@@ -1,6 +1,6 @@
 """心跳任务状态持久化：断点续跑，且不落盘任何凭据或令牌。
 
-v2 新增 run_id / server_play_time / end_reason，并保留 v1 记录的读取兼容。
+v2 新增 run_id / server_play_time / end_reason；v3 增加确认来源与孤儿任务恢复，兼容读取 v1/v2。
 查询接口支持按课程与按运行过滤，避免不同课程、不同任务批次的数据混入统计。
 """
 from __future__ import annotations
