@@ -370,6 +370,33 @@ class TestRunner(unittest.TestCase):
         self.assertEqual(runner.state, TaskState.STOPPED.value)
         self.assertFalse(runner.snapshot.confirmed)
 
+    def test_stop_interrupts_serialized_read_only_status_spacing_wait(self) -> None:
+        from studyflow.platforms.xuexitong.pacing import status_provider_from_session
+        from studyflow.platforms.xuexitong.service import _SerializedSession
+        inner = FakeSession([])
+        session = _SerializedSession(inner, min_interval=1.0)
+        session._last_get_started = time.monotonic()
+        runner = HeartbeatTaskRunner(
+            make_target(), make_sender(FakeSession([])),
+            RunConfig(status_provider=status_provider_from_session(session)),
+        )
+        results = []
+        worker = threading.Thread(
+            target=lambda: results.append(
+                runner._read_server_status("heartbeat.test_unavailable")
+            ),
+            daemon=True,
+        )
+        worker.start()
+        time.sleep(0.05)
+        runner.stop()
+        worker.join(0.5)
+        self.assertFalse(worker.is_alive(),
+                         "stop must interrupt a queued read-only status refresh")
+        self.assertEqual(results, [None])
+        self.assertEqual(inner.calls, [])
+
+
     def test_sender_cancellation_interrupts_serialized_session_spacing_wait(self) -> None:
         from studyflow.platforms.xuexitong.service import _SerializedSession
         inner = FakeSession([])
