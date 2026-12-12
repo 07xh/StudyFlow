@@ -334,6 +334,13 @@ def build_completion_packet(target: VideoTarget, **kwargs: Any) -> HeartbeatPack
     return build_packet(target, target.duration, completion=True, **kwargs)
 
 
+class CancellationEvent(Protocol):
+    """Small Event-compatible contract used by the sender's interruptible limiter."""
+
+    def is_set(self) -> bool: ...
+    def wait(self, timeout: float | None = None) -> bool: ...
+
+
 class RateLimiter:
     """上游 RateLimiter 的等价实现：线程安全、支持注入时钟与休眠。"""
 
@@ -355,7 +362,7 @@ class RateLimiter:
         random_time: bool = True,
         random_max: float = LOG_JITTER_S,
         *,
-        cancel_event: threading.Event | None = None,
+        cancel_event: CancellationEvent | None = None,
     ) -> bool:
         with self._lock:
             now = self._clock()
@@ -405,7 +412,7 @@ class HeartbeatSender:
         packet: HeartbeatPacket,
         *,
         attempts: int = 1,
-        cancel_event: threading.Event | None = None,
+        cancel_event: CancellationEvent | None = None,
     ) -> HeartbeatResult:
         """发出一个心跳包；节流与网络请求处于同一串行临界区。"""
         with self._send_lock:
@@ -447,7 +454,7 @@ class HeartbeatSender:
         playing_time: int,
         *,
         failed_rt: str | None = None,
-        cancel_event: threading.Event | None = None,
+        cancel_event: CancellationEvent | None = None,
         **kwargs: Any,
     ) -> HeartbeatResult:
         """rt 缺失或指定旧 rt 403 时按上游顺序尝试备选 0.9 / 1，任一 200 即返回该结果。"""
