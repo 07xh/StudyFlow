@@ -1,7 +1,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {getLegacyStatus,stopLegacy,type LegacyTaskState,type LegacyTaskStatus,type ZhsQueueSnapshot,type YuketangLiveProgress} from './legacyPlayback';
-import {discardTaskRecovery,readTaskRecovery} from './taskRecovery';
+import {discardTaskRecovery} from './taskRecovery';
 type LegacyPlatform = 'zhidao' | 'yuketang';
 import type {Runner} from './activity';
 export type ObservedSlot={id:string;name:string;kind:"video"|"resource";state:"running"|"preparing"|"paused"|"queued"};
@@ -37,6 +37,7 @@ export function observeYuketangSlots(snapshot:YuketangLiveProgress):ObservedSlot
 export const runnerNames:Record<Runner,string>={official:'知到官方播放器',zhs:'知到 ZHS 原版',yuketang:'雨课堂批量任务'};
 // One slow platform must not block live status from the others.
 const runtimeRunners:Runner[]=['official','zhs','yuketang'];
+const STATUS_TIMEOUT_MS=8000;
 // Stable status snapshots should not rerender the entire App workspace every
 // two seconds. A change in availability or task identity still propagates.
 function sameRuntimeTask(left:RuntimeTask,right:RuntimeTask):boolean{
@@ -53,7 +54,7 @@ function upsertRuntimeTask(previous:RuntimeTask[], next:RuntimeTask):RuntimeTask
  byRunner.set(next.runner,next);
  return runtimeRunners.flatMap(runner=>{const task=byRunner.get(runner);return task?[task]:[];});
 }
-export function useRuntimeTasks(desktop:boolean){
+export function useRuntimeTasks(desktop:boolean,statusTimeoutMs=STATUS_TIMEOUT_MS){
  const [tasks,setTasks]=useState<RuntimeTask[]>([]);
  const snapshot=useRef<RuntimeTask[]>([]);
  const [loading,setLoading]=useState(desktop);
@@ -74,6 +75,7 @@ export function useRuntimeTasks(desktop:boolean){
  // prevent polling the ZHS or rain-classroom runtime.
  const inFlight=useRef<Array<number|null>>([null,null,null]);
  const requestSequence=useRef(0);
+ const cancelWaits=useRef(new Map<number,()=>void>());
  const refresh=useCallback(async()=>{
   if(!desktop)return;
   const generation=revision.current;
@@ -88,17 +90,21 @@ export function useRuntimeTasks(desktop:boolean){
    inFlight.current[index]=token;
    const runner=runtimeRunners[index];
    const platform:LegacyPlatform=index===2?'yuketang':'zhidao';
+   // The UI wait is bounded, but keep ownership of the underlying IPC
+   // invocation until it actually settles. A timeout must not queue duplicates.
+   const release=()=>{if(inFlight.current[index]===token)inFlight.current[index]=null;};
+   const pending=Promise.resolve().then(async()=>await read());
+   void pending.then(release,release);
+   let timer:ReturnType<typeof setTimeout>|undefined;
    try{
-    const value=await read();
+    const deadline=new Promise<never>((_,reject)=>{
+      const expire=()=>reject(new Error("TASK_STATUS_TIMEOUT"));
+      cancelWaits.current.set(token,expire);
+      timer=setTimeout(expire,statusTimeoutMs);
+    });
+    const value=await Promise.race([pending,deadline]);
     if(generation!==revision.current)return;
     finishLoading();
-    if(index===2&&'run_id' in value&&'exit_code' in value&&
-       value.state==='exited'&&value.exit_code===0&&value.run_id&&
-       readTaskRecovery().some(record=>record.platform===platform&&record.runId===value.run_id)){
-      // Preserve the existing Rain Classroom cleanup. ZHS may exit cleanly
-      // without updating the server, so retain its hint for explicit readback.
-      discardTaskRecovery(platform,value.run_id);
-    }
     const next:RuntimeTask='courseKey' in value
       ?{runner,platform,state:value.state,courseId:value.courseKey,runId:value.runId,exitCode:value.exitCode}
       :{runner,platform,state:value.state,courseId:value.course_id,runId:value.run_id??null,exitCode:value.exit_code,
@@ -114,11 +120,12 @@ export function useRuntimeTasks(desktop:boolean){
       unavailable:true
     });
    }finally{
-    if(inFlight.current[index]===token)inFlight.current[index]=null;
+    if(timer!==undefined)clearTimeout(timer);
+    cancelWaits.current.delete(token);
    }
   });
   await Promise.all(updates);
- },[desktop,finishLoading,publish]);
+ },[desktop,finishLoading,publish,statusTimeoutMs]);
  useEffect(()=>{
   loadingPending.current=desktop;
   setLoading(desktop);
@@ -127,6 +134,8 @@ export function useRuntimeTasks(desktop:boolean){
   const timer=window.setInterval(()=>void refresh(),2000);
   return ()=>{
    revision.current++;
+   for(const cancel of cancelWaits.current.values())cancel();
+   cancelWaits.current.clear();
    inFlight.current=[null,null,null];
    window.clearInterval(timer);
   };

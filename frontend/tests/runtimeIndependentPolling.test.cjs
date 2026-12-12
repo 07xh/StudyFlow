@@ -105,7 +105,7 @@ test('one failed provider does not overwrite other running identities',async()=>
  }
 });
 
-test('ZHS exit code zero keeps the matching recovery hint until verified, without changing Rain Classroom',async()=>{
+test('ZHS and Rain Classroom clean exits preserve recovery until verified',async()=>{
  const oldWindow=global.window;
  global.window={setInterval:()=>1,clearInterval:()=>{}};
  const discarded=[];
@@ -125,9 +125,49 @@ test('ZHS exit code zero keeps the matching recovery hint until verified, withou
  try{
    await act(async()=>{view=create(React.createElement(Viewer));});
    assert.equal(current.tasks.find(t=>t.runner==='zhs').exitCode,0,'still report the real process exit');
-   assert.deepEqual(discarded,[['yuketang','yuketang-run']],'a clean ZHS exit is not a server verification');
+   assert.equal(current.tasks.find(t=>t.runner==='yuketang').exitCode,0);
+   assert.deepEqual(discarded,[],'neither clean exit is server verification');
  }finally{
    if(view)await act(async()=>{view.unmount();});
    if(oldWindow===undefined)delete global.window;else global.window=oldWindow;
+ }
+});
+
+test('a stalled source releases the overall refresh but never overlaps its native request',async()=>{
+ const oldWindow=global.window;
+ const stalled=deferred();
+ const idle={state:'idle',courseKey:null,runId:null,exitCode:null};
+ let reads=0,other=0,view,current,settled=false,refresh;
+ global.window={setInterval:()=>1,clearInterval:()=>{}};
+ const {useRuntimeTasks}=load('runtimeTasks.ts',{
+  '@tauri-apps/api/core':{invoke:async()=>++reads===2?stalled.promise:idle},
+  'legacyPlayback.ts':{
+   getLegacyStatus:async platform=>({platform,state:'running',course_id:'course',run_id:platform+'-'+(++other),exit_code:null}),
+   stopLegacy:async()=>{}
+  },
+  'taskRecovery.tsx':{readTaskRecovery:()=>[],discardTaskRecovery:()=>{}}
+ });
+ function Viewer(){current=useRuntimeTasks(true,15);return null;}
+ try{
+  await act(async()=>{view=create(React.createElement(Viewer));});
+  await act(async()=>{
+    refresh=current.refresh().then(()=>{settled=true;});
+    await new Promise(resolve=>setTimeout(resolve,50));
+  });
+  assert.equal(settled,true,'manual refresh must return even if one native promise remains pending');
+  assert.equal(current.tasks.find(t=>t.runner==='official').unavailable,true);
+  const previousOther=other;
+  await act(async()=>{await current.refresh();});
+  assert.equal(reads,2,'do not queue another native invocation for the stalled source');
+  assert.equal(other,previousOther+2,'other sources stay live');
+  await act(async()=>{stalled.resolve({...idle,runId:'stale'});await refresh;});
+  assert.equal(current.tasks.find(t=>t.runner==='official').unavailable,true,'late reply was from the expired request');
+  await act(async()=>{await current.refresh();});
+  assert.equal(reads,3);
+  assert.notEqual(current.tasks.find(t=>t.runner==='official').unavailable,true);
+ }finally{
+  stalled.resolve(idle);
+  if(view)await act(async()=>{view.unmount();});
+  if(oldWindow===undefined)delete global.window;else global.window=oldWindow;
  }
 });
