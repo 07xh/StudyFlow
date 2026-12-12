@@ -60,6 +60,7 @@ class SendState(str, Enum):
     HTTP_ERROR = "http_error"            # 其他非 200
     NETWORK_ERROR = "network_error"      # 连接层失败
     INVALID_TARGET = "invalid_target"    # 本地参数校验失败，未发包
+    CANCELLED = "cancelled"                # 等待限速时收到停止信号，未发包
 
     @property
     def retryable(self) -> bool:
@@ -355,7 +356,7 @@ class RateLimiter:
         random_max: float = LOG_JITTER_S,
         *,
         cancel_event: threading.Event | None = None,
-    ) -> None:
+    ) -> bool:
         with self._lock:
             now = self._clock()
             base_wait = max(self._last_call + self.call_interval - now, 0.0)
@@ -367,6 +368,7 @@ class RateLimiter:
                 cancel_event.wait(wait)
             else:
                 self._sleeper(wait)
+        return cancel_event is None or not cancel_event.is_set()
 
 
 def identity_from_cookies(cookies: dict[str, str]) -> tuple[str, str]:
@@ -407,8 +409,13 @@ class HeartbeatSender:
     ) -> HeartbeatResult:
         """发出一个心跳包；节流与网络请求处于同一串行临界区。"""
         with self._send_lock:
-            self._limiter.limit_rate(cancel_event=cancel_event)
+            allowed = self._limiter.limit_rate(cancel_event=cancel_event)
             sent_at = self._clock()
+            if not allowed or (cancel_event is not None and cancel_event.is_set()):
+                return self._result(
+                    SendState.CANCELLED, packet, sent_at,
+                    sent=False, http_status=None, excerpt="cancelled", attempts=0,
+                )
             try:
                 response = self._session.get(
                     packet.url,
@@ -468,6 +475,7 @@ class HeartbeatSender:
             if last.http_status == 200 or last.state in (
                 SendState.RATE_LIMITED, SendState.CAPTCHA,
                 SendState.SESSION_EXPIRED, SendState.INVALID_TARGET,
+                SendState.CANCELLED,
             ):
                 return last
         assert last is not None
