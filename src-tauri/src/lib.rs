@@ -1115,17 +1115,17 @@ pub fn run() {
                     let event = event_handle as HANDLE;
                     loop {
                         let result = unsafe { WaitForSingleObject(event, 500) };
-                    if stop.load(Ordering::Acquire) {
-                        break;
-                    }
-                    if result == WAIT_OBJECT_0 {
-                        let target = listener_app.clone();
-                        let _ = listener_app.run_on_main_thread(move || {
-                            show_main_from_tray(&target);
-                        });
-                    } else if result != WAIT_TIMEOUT {
-                        break;
-                    }
+                        if stop.load(Ordering::Acquire) {
+                            break;
+                        }
+                        if result == WAIT_OBJECT_0 {
+                            let target = listener_app.clone();
+                            let _ = listener_app.run_on_main_thread(move || {
+                                show_main_from_tray(&target);
+                            });
+                        } else if result != WAIT_TIMEOUT {
+                            break;
+                        }
                     }
                 });
                 let mut slot = setup_listener_thread.lock()
