@@ -1514,6 +1514,7 @@ class AuditRemediationTests(unittest.TestCase):
         self.assertEqual(snapshot.duration, 300)
         self.assertEqual(snapshot.playing_time, 120)
         self.assertEqual(snapshot.server_play_time, 120)
+        self.assertEqual(snapshot.sent_count, 2)
         self.assertEqual(runner.target.dtoken, "refreshed-token")
         self.assertEqual(status_calls, 2)
 

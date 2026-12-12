@@ -503,7 +503,7 @@ class HeartbeatTaskRunner:
         result = self.sender.send(packet)
         if result.state is SendState.FORBIDDEN:
             result = self._recover_after_forbidden(packet, result)
-        self._snapshot.sent_count += int(result.sent)
+        self._snapshot.sent_count += result.attempts
         self._snapshot.attempts += result.attempts
         self._snapshot.last_send_state = result.state.value
         self._snapshot.server_confirmed = self._snapshot.server_confirmed or result.server_confirmed
@@ -556,9 +556,17 @@ class HeartbeatTaskRunner:
             )
 
         retry_time = min(calibrated.duration, max(packet.playing_time, reconciled))
-        return self.sender.send_with_rt_fallback(
+        retried = self.sender.send_with_rt_fallback(
             self.target, retry_time, failed_rt=result.rt,
             completion=packet.claims_completion, dtype=packet.dtype,
+        )
+        return HeartbeatResult(
+            state=retried.state, sent=retried.sent,
+            server_confirmed=retried.server_confirmed,
+            http_status=retried.http_status, task_id=retried.task_id,
+            playing_time=retried.playing_time, duration=retried.duration,
+            sent_at=retried.sent_at, response_excerpt=retried.response_excerpt,
+            rt=retried.rt, attempts=result.attempts + retried.attempts,
         )
 
     def _allow_retry(self, state: SendState) -> bool:

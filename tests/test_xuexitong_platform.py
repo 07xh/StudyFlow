@@ -243,6 +243,58 @@ def test_video_discovery_dedupes_same_chapter_resource_before_status_request(mon
     assert fake.closed
 
 
+def test_video_discovery_honours_skip_completed_setting(monkeypatch):
+    media = {
+        "type": "video", "jobid": "job-completed", "objectId": "object-completed",
+        "otherInfo": "nodeId_1-rt_1", "property": {"name": "已完成章节视频"},
+    }
+    payload = {"attachments": [media]}
+
+    class StatusResponse(Response):
+        def json(self):
+            return {"status": "success", "dtoken": "private-token", "duration": 120}
+
+    class MediaSession(Session):
+        cookies = {"fid": "1024"}
+
+        def __init__(self):
+            super().__init__(CHAPTER_HTML, "mArg=" + json.dumps(payload) + ";")
+            self.status_calls = 0
+
+        def get(self, url, *, params, **kwargs):
+            if url == adapter.STATUS_URL + "object-completed":
+                self.status_calls += 1
+                return StatusResponse("")
+            return super().get(url, params=params, **kwargs)
+
+        def close(self):
+            self.closed = True
+
+    sessions = []
+
+    def make_session():
+        session = MediaSession()
+        sessions.append(session)
+        return session
+
+    monkeypatch.setattr(adapter, "_session", make_session)
+    monkeypatch.setattr(
+        adapter.XuexitongAdapter, "list_chapters",
+        lambda self, course_key, session=None: [
+            {"id": "42", "title": "已完成章节", "completed": True, "locked": False}
+        ],
+    )
+    worker = adapter.XuexitongAdapter()
+    assert worker.list_video_tasks("9:8:7") == []
+    assert sessions[-1].status_calls == 0
+
+    targets = worker.list_video_tasks("9:8:7", skip_completed=False)
+    assert len(targets) == 1
+    assert targets[0].object_id == "object-completed"
+    assert sessions[-1].status_calls == 1
+    assert all(session.closed for session in sessions)
+
+
 def test_rejects_chapter_not_in_course(monkeypatch):
     fake = Session(CHAPTER_HTML, "")
     monkeypatch.setattr(adapter, "_session", lambda: fake)

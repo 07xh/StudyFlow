@@ -262,7 +262,7 @@ class XuexitongAdapter:
                     })
             return result
 
-    def list_video_tasks(self, course_key: str) -> list[VideoTask]:
+    def list_video_tasks(self, course_key: str, *, skip_completed: bool = True) -> list[VideoTask]:
         course_id, clazz_id, cpi = _course_ids(course_key)
         session = _session()
         try:
@@ -274,7 +274,7 @@ class XuexitongAdapter:
             status_failures = 0
             status_failure_codes: set[str] = set()
             for chapter in chapters:
-                if chapter["completed"] or chapter["locked"]:
+                if chapter["locked"] or (skip_completed and chapter["completed"]):
                     continue
                 for card_num in range(7):
                     response = session.get(CARDS_URL, params={

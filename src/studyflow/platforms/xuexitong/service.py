@@ -44,12 +44,19 @@ _SESSION_HEADERS = {
 class _SerializedSession:
     """Serialize GET access shared by concurrent chapter runners and status checks."""
 
-    def __init__(self, session: Any) -> None:
+    def __init__(self, session: Any, *, min_interval: float = 0.25) -> None:
         self._session = session
         self._lock = threading.RLock()
+        self._min_interval = max(0.0, float(min_interval))
+        self._last_get_started = 0.0
 
     def get(self, *args: Any, **kwargs: Any) -> Any:
         with self._lock:
+            now = time.monotonic()
+            delay = self._min_interval - (now - self._last_get_started)
+            if delay > 0:
+                time.sleep(delay)
+            self._last_get_started = time.monotonic()
             return self._session.get(*args, **kwargs)
 
     def close(self) -> None:
@@ -212,7 +219,9 @@ class XuexitongHeartbeatService:
             session = _SerializedSession(self._make_session())
             config.status_provider = self._resolve_status_provider(session)
             try:
-                raw_targets = self._discover_targets(course_key)
+                raw_targets = self._discover_targets(
+                    course_key, skip_completed=config.skip_completed,
+                )
             except RuntimeError as exc:
                 code = str(exc)
                 allowed = {
@@ -469,11 +478,13 @@ class XuexitongHeartbeatService:
             raise ServiceError("XUEXITONG_SESSION_MISSING")
         return identity_from_cookies(cookies)
 
-    def _discover_targets(self, course_key: str) -> list[Any]:
+    def _discover_targets(self, course_key: str, *, skip_completed: bool = True) -> list[Any]:
         if self._targets_provider is not None:
             return self._targets_provider(course_key)
         from .adapter import XuexitongAdapter
-        return XuexitongAdapter().list_video_tasks(course_key)
+        return XuexitongAdapter().list_video_tasks(
+            course_key, skip_completed=skip_completed,
+        )
 
     def _record(self, event: str, payload: dict[str, Any]) -> None:
         with self._lock:
