@@ -46,9 +46,6 @@ function response(req){
     total:1,passed:0,not_passed:0,unknown:1,required_total:1,required_passed:0,
     tasks:[{id:'task-1',type:'task',required:true,completed:null}]};
   case 'ucampus.session.info':return {configured:true,variant:'classic',jwt_lifetime:'not_expired'};
-  case 'ucampus.fabricated.capabilities':return {ok:true,local_generation:false,socket_transport_available:false,
-    session_configured:true,official_player_required:true,activity_heartbeat:'read-only',completion_packet:'not-used',
-    server_readback:'GET only',message:'visual test fixture'};
   case 'ucampus.monitor.configure':return {...ucampusMonitor,enabled:req.enabled,
     course_id:req.enabled?req.course_id:'',unit_id:req.enabled?req.unit_id:''};
   case 'ucampus.socket.diagnose':return {transport:'legacy_socketio_v3',handshake:'namespace_joined',
@@ -132,9 +129,6 @@ function legacyStatus(platform){
            verified_at:'2026-12-06T00:00:00.000Z',total:1,passed:0,not_passed:0,unknown:1,
            required_total:1,required_passed:0,tasks:[{id:'task-1',type:'task',required:true,completed:null}]};
          case 'ucampus.session.info':return {configured:true,variant:'classic',jwt_lifetime:'not_expired'};
-         case 'ucampus.fabricated.capabilities':return {ok:true,local_generation:false,socket_transport_available:false,
-           session_configured:true,official_player_required:true,activity_heartbeat:'read-only',
-           completion_packet:'not-used',server_readback:'GET only',message:'visual fixture'};
          case 'ucampus.monitor.configure':return {...monitor,enabled:req.enabled,
            course_id:req.enabled?req.course_id:'',unit_id:req.enabled?req.unit_id:''};
          case 'ucampus.socket.diagnose':return {transport:'legacy_socketio_v3',handshake:'namespace_joined',

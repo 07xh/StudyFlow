@@ -15,8 +15,8 @@
 | 已退役的本地模拟事件 | 原 `local_runtime.py`、`ucampus_runtime_bridge.py` | 纯本地运行器和对应 IPC 已移除；课程只读核验不受影响 |
 | 旧版 Socket.IO 诊断 | `platforms/ucampus/socketio_client.py`、`services/ucampus_socket_diagnostics.py` | 手动认证握手，不发送学习事件 |
 | 独立 HTTP 契约研究层 | `platforms/ucampus/send_transport.py`、`submission_coordinator.py` | 未注册生产协议；只在单测中使用 |
-| 实验性网络运行模块 | `fabricated_heartbeat.py`、`fabricated_transport.py`、`fabricated_runner.py`、`services/ucampus_fabricated_bridge.py` | 有独立写入调用链；**未经 U校园5.0 账号及进度效果验收** |
-| React UI | `UCampusCourseDetailPanel.tsx`、`UCampusProgressVerifyPanel.tsx`、`UCampusFabricatedPanel.tsx` | 已移除纯本地练习 UI，服务器进度查询独立呈现；实验模块仍隔离 |
+| 退役实验模块 | `fabricated_heartbeat.py`、`fabricated_transport.py`、`fabricated_runner.py`、`services/ucampus_fabricated_bridge.py` | 仅保留隔离源码与离线研究测试；不进正式界面、IPC 或 PyInstaller 归档。 |
+| React UI | `UCampusCourseDetailPanel.tsx`、`UCampusProgressVerifyPanel.tsx` | 仅呈现课程与只读进度；已移除实验界面。 |
 
 `services/bridge.py` 提供统一 JSONL IPC；`src-tauri/src/lib.rs` 对操作与请求范围进行校验。
 `App.tsx` 仍挂载**服务器只读进度核验**及独立的实验性网络模块。旧版 `UCampusHeartbeatPanel.tsx` 本地练习 UI 和相应的纯本地运行器/IPC 已删除；旧版 Socket.IO 只读诊断独立迁至 `ucampus_socket_diagnostics.py`。
@@ -58,10 +58,8 @@
 - Cookie、Authorization、annotator token 与账号关联材料不进入前端本地存储、运行结果或用户界面。
 - 网络请求应使用固定第一方域名、有效会话、TLS 验证、超时及禁止重定向的约束。
 - 原始网络异常正文不能写入 IPC 状态或历史文件；异常只对外返回固定错误码。
-- `FabricatedStateStore` 的保存、旧文件迁移、删除和历史列表读取**共用字段白名单**，只保留合法的课程/单元 ID、运行阶段和有限范围的 `generated/sent/accepted/confirmed` 计数；不保留视频标题、会话令牌或原始异常。
-- 旧 JSON 历史会在存储器初始化时按同一白名单脱敏；无法解析的旧文件保留，不擅自删除用户数据。
-- `ucampus.fabricated.history` 只读列出历史快照。状态为“运行中”的旧记录显示为“中断”；**不自动恢复、不补发网络事件**。进程内“恢复”仅指解除暂停。
-- 凭据切换时停止实验模块运行器并重置服务器只读监控，防止旧账号状态穿透新会话。已删除的纯本地心跳运行器不再参与清理。
+- 正式版不读取实验历史、不恢复实验任务，不迁移或删除用户已有的实验数据。切换账号时仍重置服务器只读监控。
+- 打包先显式排除退役模块，再扫描实际冻结归档；旧 IPC 必须返回 `UNKNOWN_OPERATION`。
 
 ## 自动化检查与真实验收
 

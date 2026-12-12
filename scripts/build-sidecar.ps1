@@ -11,6 +11,11 @@ $flags = @('--noconfirm','--clean','--onefile','--console',
   # keyring's optional test suite is not a runtime credential backend.
   # Keep all actual keyring backends; exclude only bundled test code.
   '--exclude-module','keyring.testing','--exclude-module','pytest',
+  # Retired UCampus research must not be shipped, even if source stays in Git.
+  '--exclude-module','studyflow.platforms.ucampus.fabricated_heartbeat',
+  '--exclude-module','studyflow.platforms.ucampus.fabricated_runner',
+  '--exclude-module','studyflow.platforms.ucampus.fabricated_transport',
+  '--exclude-module','studyflow.services.ucampus_fabricated_bridge',
   '--add-data',"$((Resolve-Path 'legacy/yuketang/main.py').Path);legacy/yuketang",
   '--add-data',"$((Resolve-Path 'legacy/yuketang/exe_entry.py').Path);legacy/yuketang",
   '--add-data',"$((Resolve-Path 'legacy/zhidao').Path);legacy/zhidao",
@@ -31,6 +36,9 @@ $bridge = Join-Path $PSScriptRoot '..\packaging\sidecar\studyflow-bridge.exe'
 if (-not (Test-Path -LiteralPath $bridge -PathType Leaf)) {
   throw 'Standalone StudyFlow sidecar is missing'
 }
+# Inspect the actual frozen archive before running any smoke probe.
+python scripts/verify-sidecar-archive.py $bridge
+if ($LASTEXITCODE -ne 0) { throw 'Frozen UCampus retirement archive check failed' }
 & $bridge --zhidao-env-check
 if ($LASTEXITCODE -ne 0) { throw 'Frozen ZHS 0.1.5 import and dependency check failed' }
 & $bridge --zhidao-login-env-check
@@ -60,6 +68,25 @@ $oldPulse = Invoke-JsonlProbe '{"id":"packaging-ucampus-retired","version":1,"op
 if ($oldPulse.id -cne 'packaging-ucampus-retired' -or $oldPulse.ok -or
     $oldPulse.error -cne 'UNKNOWN_OPERATION') {
   throw 'Retired UCampus local pulse IPC was unexpectedly restored'
+}
+# A retired IPC name must be unknown, not a still-callable route that merely
+# rejects its payload. Probes contain no account, course or transport data.
+$retiredUCampusOperations = @(
+  'ucampus.fabricated.capabilities', 'ucampus.fabricated.start',
+  'ucampus.fabricated.status', 'ucampus.fabricated.history',
+  'ucampus.fabricated.pause', 'ucampus.fabricated.resume', 'ucampus.fabricated.stop'
+)
+foreach ($operation in $retiredUCampusOperations) {
+  $request = @{
+    id = 'packaging-ucampus-fabricated-retired'
+    version = 1
+    operation = $operation
+  } | ConvertTo-Json -Compress
+  $response = Invoke-JsonlProbe $request
+  if ($response.id -cne 'packaging-ucampus-fabricated-retired' -or
+      $response.ok -or $response.error -cne 'UNKNOWN_OPERATION') {
+    throw "Retired UCampus fabricated IPC was unexpectedly restored: $operation"
+  }
 }
 # The retired official player must not remain callable in the frozen sidecar.
 $oldPlayer = Invoke-JsonlProbe '{"id":"packaging-player-retired","version":1,"operation":"zhidao.player.settings.get"}'
