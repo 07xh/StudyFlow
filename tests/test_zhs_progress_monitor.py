@@ -415,3 +415,96 @@ def test_repeated_shared_video_sample_renews_freshness_without_new_percent(monke
     clock[0] = 112.0
     sink.receive("unrelated diagnostic 80.0%")
     assert json.loads(monitor.path.read_text(encoding="utf-8"))["at"] == 106.0
+
+
+def test_zhs_monitor_drops_reentrant_console_callback_without_deadlock():
+    accepted = []
+
+    class EchoingSink:
+        last_snapshot = None
+
+        def receive(self, chunk):
+            accepted.append(chunk)
+            if chunk == "outer":
+                observer.mark_resource("video", "nested")
+                observer.receive("nested")
+            self.last_snapshot = (chunk,)
+
+        def mark_resource(self, kind, name):
+            accepted.append(name)
+
+    observer = legacy._RefreshingZhsSink(EchoingSink())
+    writer = threading.Thread(target=observer.receive, args=("outer",), daemon=True)
+    writer.start()
+    writer.join(timeout=1)
+    assert not writer.is_alive(), "observer re-entry must not pin the original writer"
+    assert accepted == ["outer"]
+    observer.receive("next")
+    assert accepted == ["outer", "next"]
+
+
+def test_zhs_monitor_drops_contended_console_callback_with_a_bounded_wait():
+    entered, release, secondary_done = (threading.Event() for _ in range(3))
+    accepted = []
+
+    class SlowSink:
+        last_snapshot = None
+
+        def receive(self, chunk):
+            accepted.append(chunk)
+            if chunk == "outer":
+                entered.set()
+                assert release.wait(timeout=3)
+            self.last_snapshot = (chunk,)
+
+    observer = legacy._RefreshingZhsSink(SlowSink())
+    writer = threading.Thread(target=observer.receive, args=("outer",), daemon=True)
+
+    def secondary():
+        observer.receive("contended")
+        secondary_done.set()
+
+    other = threading.Thread(target=secondary, daemon=True)
+    writer.start()
+    try:
+        assert entered.wait(timeout=1)
+        other.start()
+        assert secondary_done.wait(timeout=1), "optional telemetry should give up if the lock stays busy"
+        assert accepted == ["outer"]
+    finally:
+        release.set()
+        writer.join(timeout=2)
+        if other.ident is not None:
+            other.join(timeout=2)
+    observer.receive("next")
+    assert accepted == ["outer", "next"]
+
+
+def test_contended_resource_boundary_does_not_publish_later_misattributed_samples():
+    entered, release = threading.Event(), threading.Event()
+    accepted = []
+
+    class SlowSink:
+        last_snapshot = None
+
+        def receive(self, chunk):
+            accepted.append(chunk)
+            if chunk == "old-resource":
+                entered.set()
+                assert release.wait(timeout=3)
+
+        def mark_resource(self, kind, name):
+            accepted.append(name)
+
+    observer = legacy._RefreshingZhsSink(SlowSink())
+    writer = threading.Thread(target=observer.receive, args=("old-resource",), daemon=True)
+    writer.start()
+    try:
+        assert entered.wait(timeout=1)
+        observer.mark_resource("video", "new-resource")
+        assert observer.disabled
+    finally:
+        release.set()
+        writer.join(timeout=2)
+    observer.receive("later-sample")
+    assert accepted == ["old-resource"]

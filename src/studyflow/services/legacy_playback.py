@@ -197,11 +197,35 @@ class _RefreshingZhsSink:
         # stdout and stderr may be written from different ZHS worker threads.
         # Serialize local observer state; never touch the upstream sender.
         self._lock = threading.Lock()
+        self._entry = threading.local()
+
+    @contextmanager
+    def _observer_access(self):
+        # A callback may itself produce console output. Never wait on the lock
+        # we already hold, and keep other writers bounded under contention.
+        if getattr(self._entry, "active", False):
+            yield "reentrant"
+            return
+        if not self._lock.acquire(timeout=0.2):
+            yield "busy"
+            return
+        self._entry.active = True
+        try:
+            yield "entered"
+        finally:
+            self._entry.active = False
+            self._lock.release()
 
     def mark_resource(self, kind: str, name: object) -> None:
         # Same lock as stdout/stderr observations: a resource switch and a
         # numeric console update cannot publish mismatched snapshots.
-        with self._lock:
+        with self._observer_access() as access:
+            if access != "entered":
+                if access == "busy":
+                    # Do not publish measurements under an old resource ID
+                    # after missing a boundary. CLI output still passes through.
+                    self.disabled = True
+                return
             if self.disabled or not hasattr(self.sink, "mark_resource"):
                 return
             try:
@@ -211,7 +235,9 @@ class _RefreshingZhsSink:
                 self.disabled = True
 
     def receive(self, chunk: str) -> None:
-        with self._lock:
+        with self._observer_access() as access:
+            if access != "entered":
+                return
             # Monitoring is strictly optional. Once its filesystem fails, disable
             # telemetry for this run rather than retrying failed writes on every
             # CLI output chunk. Do not change the original executor's result.
