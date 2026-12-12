@@ -1678,6 +1678,74 @@ class AuditRemediationTests(unittest.TestCase):
         self.assertEqual(next(iter(results.values())).end_reason, SendState.FORBIDDEN.value)
         self.assertIn("queue.aborted", events)
 
+    def test_from_settings_enables_chapter_stagger_and_strict_403(self) -> None:
+        cfg = RunConfig.from_settings({"playback_speed": 1.0, "concurrency": 2})
+        self.assertEqual(cfg.max_forbidden_retries, 0)
+        self.assertEqual(cfg.chapter_stagger_max_seconds, 3.0)
+
+    def test_mid_video_calibration_finishes_early_when_server_already_passed(self) -> None:
+        from studyflow.platforms.xuexitong.pacing import VideoStatus
+
+        calls = 0
+
+        def provider(target: VideoTarget) -> VideoStatus:
+            nonlocal calls
+            calls += 1
+            return VideoStatus(
+                object_id=target.object_id,
+                dtoken=target.dtoken,
+                duration=target.duration,
+                play_time=60 if calls >= 2 else 0,
+                passed=calls >= 2,
+            )
+
+        session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(10)])
+        clock = FakeClock()
+        config = RunConfig(
+            instant_complete=False,
+            tick_seconds=10.0,
+            heartbeat_interval_video_seconds=30.0,
+            mid_calibration_every_rounds=2,
+            status_provider=provider,
+            skip_completed=False,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            make_target(duration=600, initial_seconds=0),
+            make_sender(session, clock=clock),
+            config,
+            clock=clock,
+            sleeper=clock.sleep,
+        )
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.SUCCEEDED.value)
+        self.assertEqual(snapshot.end_reason, "server_already_passed")
+        self.assertTrue(snapshot.server_confirmed)
+        self.assertEqual(len(session.calls), 2)
+
+    def test_event_driven_sleep_wakes_immediately_on_stop(self) -> None:
+        session = FakeSession([FakeResponse(payload={"isPassed": False})])
+        config = RunConfig(
+            instant_complete=False,
+            tick_seconds=5.0,
+            heartbeat_interval_video_seconds=60.0,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            make_target(duration=600, initial_seconds=0),
+            HeartbeatSender(session),
+            config,
+        )
+        t = threading.Thread(target=runner.start)
+        started = time.monotonic()
+        t.start()
+        time.sleep(0.05)
+        runner.stop()
+        t.join(timeout=1.0)
+        elapsed = time.monotonic() - started
+        self.assertFalse(t.is_alive(), "runner must wake promptly instead of waiting full tick_seconds")
+        self.assertLess(elapsed, 1.0)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
