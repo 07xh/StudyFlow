@@ -7,7 +7,7 @@
   lispringing/SuperStar api/base.py  get_enc() / video_progress_log()  （同源校验）
 
 本模块只保留「心跳包构造 + 本地发送 + 结果分类」，删去上游的题库、通知、
-Captcha OCR、tqdm 终端进度条等无关功能；上游 2s 限流与 rt 回退策略保留。
+Captcha OCR、tqdm 终端进度条等无关功能；保留 2s 限流，rt 只使用任务元数据，不在 403 后轮换重试。
 
 核心契约：
   sent             = 本地请求已发出并收到 HTTP 响应
@@ -39,7 +39,6 @@ AUDIO_HEADERS = {
 _RT_PATTERN = re.compile(r"-rt_([1d])")
 _CAPTCHA_MARKERS = ("验证码", "validate")
 _SESSION_MARKERS = ("passport2.chaoxing.com", "login.chaoxing.com")
-_RT_FALLBACKS = ("0.9", "1")
 
 # 上游：video_log_limiter = RateLimiter(2)，limit_rate(random_time=True, random_max=2)
 LOG_MIN_INTERVAL_S = 2.0
@@ -443,35 +442,13 @@ class HeartbeatSender:
         cancel_event: threading.Event | None = None,
         **kwargs: Any,
     ) -> HeartbeatResult:
-        """rt 缺失或指定旧 rt 403 时按上游顺序尝试备选 0.9 / 1，任一 200 即返回该结果。"""
+        """兼容旧调用名；按任务元数据发送一次，403 后不尝试其他 rt。"""
         explicit_rt = kwargs.pop("rt", None)
-        if explicit_rt:
-            return self.send(
-                build_packet(target, playing_time, rt=explicit_rt, **kwargs),
-                cancel_event=cancel_event,
-            )
-        if failed_rt is None:
-            rt = resolve_rt(target)
-            if rt:
-                return self.send(
-                    build_packet(target, playing_time, rt=rt, **kwargs),
-                    cancel_event=cancel_event,
-                )
-            candidates = _RT_FALLBACKS
-        else:
-            candidates = tuple(c for c in _RT_FALLBACKS if c != failed_rt) or _RT_FALLBACKS
-        last: HeartbeatResult | None = None
-        for index, candidate in enumerate(candidates, start=1):
-            packet = build_packet(target, playing_time, rt=candidate, **kwargs)
-            last = self.send(packet, attempts=index, cancel_event=cancel_event)
-            # 上游在 403 时切换 rt 继续尝试，只有会话/验证码类失败才提前终止
-            if last.http_status == 200 or last.state in (
-                SendState.RATE_LIMITED, SendState.CAPTCHA,
-                SendState.SESSION_EXPIRED, SendState.INVALID_TARGET,
-            ):
-                return last
-        assert last is not None
-        return last
+        effective_rt = explicit_rt if explicit_rt is not None else resolve_rt(target)
+        packet = build_packet(
+            target, playing_time, rt=effective_rt or None, **kwargs,
+        )
+        return self.send(packet, cancel_event=cancel_event)
 
     @staticmethod
     def _classify(response: ResponseLike, status: int, text: str) -> SendState:

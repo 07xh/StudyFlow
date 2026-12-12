@@ -76,7 +76,7 @@ enc  = md5(raw.encode()).hexdigest()
 | --- | --- | --- | --- | --- |
 | `CONFIRMED` | 200 且 `isPassed == true` | true | **true** | 唯一允许置 `SUCCEEDED` |
 | `REPORTED` | 200 且 `isPassed == false` | true | false | 包已发出，继续推进播放时间 |
-| `FORBIDDEN` | 403 | true | false | 切换 rt / 会话恢复后重试，超限失败 |
+| `FORBIDDEN` | 403 | true | false | 只读核对现有状态；未确认完成则停止，不轮换 rt、不重发 |
 | `CAPTCHA` | 响应含「验证码」/「validate」 | true | false | 终止该任务，待人工处理 |
 | `SESSION_EXPIRED` | 返回登录页 | true | false | 终止，提示重新导入会话 |
 | `PROTOCOL_ERROR` | 200 但非 JSON / 缺 `isPassed` | true | false | 继续推进，记录诊断 |
@@ -99,9 +99,9 @@ enc  = md5(raw.encode()).hexdigest()
 | `tick_seconds` | `1.0`（`>0`） | 上游 `gc.THRESHOLD = 1` |
 | 上报限流 | `2.0s`（+ `0–2.0s` 抖动） | 上游 `video_log_limiter = RateLimiter(2)`，`random_max=2` |
 | 请求超时 | `(5.0, 12.0)` 秒 | 上游 adapter 的连接/读取超时 |
-| `max_forbidden_retries` | `2` | 上游 `max_forbidden_retry = 2` |
+| `max_forbidden_retries` | 固定 `0`（兼容字段） | 明确拒绝后不自动重试；非零配置直接拒绝 |
 | `max_network_retries` | `3` | 本项目新增，连接层独立重试 |
-| `rt` 回退序列 | `0.9` → `1` | 上游 `for rt in [0.9, 1]` |
+| `rt` | 任务元数据中的值 | 不猜测、不在 403 后轮换 |
 | 日志事件上限 | `500` 条 | 有界内存，避免长跑无限增长 |
 
 速度推进公式：`play_time = min(duration, play_time + (now - last_iter) * speed)`。
@@ -118,7 +118,7 @@ adapter.list_video_tasks(course_key)  真实课程 → 章节 → 视频任务�
         ↓
 VideoTarget.from_adapter_task()       + userid / fid
         ↓
-HeartbeatSender.send(packet)          本地 GET，2s 限流，rt 回退
+HeartbeatSender.send(packet)          本地 GET，2s 限流，rt 只取任务元数据
         ↓
 ChapterQueue / HeartbeatTaskRunner    章内顺序、章间并发、暂停/恢复/停止
         ↓
@@ -184,7 +184,7 @@ service.handle() → JSONL IPC          只输出公开错误码与状态
 
 差异结论：两个上游的心跳包构造与 `enc` 拼串**完全一致**；`chaoxing` 额外维护了
 验证码处理、403 会话恢复与 `_refresh_video_status()`，维护质量更好，定为主参考。
-本模块删去题库、通知、Captcha OCR、tqdm 终端进度条，保留限流与 rt 回退策略。
+本模块删去题库、通知、Captcha OCR、tqdm 终端进度条，保留限流与基于任务元数据的 rt 解析；明确 403 后不轮换 rt、不重发。
 
 GPL-3.0 属强 copyleft：本模块为衍生实现，公开分发时须随包提供许可证全文、
 标注来源与修改记录。登记见 `docs/LICENSE_PROVENANCE.addendum.md`。

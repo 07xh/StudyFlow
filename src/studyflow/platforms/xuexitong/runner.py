@@ -110,7 +110,7 @@ class RunConfig:
             raise ValueError("INVALID_XUEXITONG_DTYPE")
         if not 1 <= self.max_workers <= 4:
             raise ValueError("INVALID_XUEXITONG_JOBS")
-        if self.max_network_retries < 0 or self.max_forbidden_retries < 0:
+        if self.max_network_retries < 0 or self.max_forbidden_retries != 0:
             raise ValueError("INVALID_XUEXITONG_RETRY")
         if (
             self.max_wall_seconds <= 0
@@ -215,10 +215,18 @@ class HeartbeatTaskRunner:
         self._ticks = 0
         self._network_retries = 0
         self._http_retries = 0
-        self._forbidden_retries = 0
         self._resumed_since_last_send = False
         self._last_iter = clock()
         self._paused_wall = 0.0
+        if resume_playing_time is None:
+            initial_playing_time = target.initial_seconds
+        else:
+            if isinstance(resume_playing_time, bool) or not isinstance(resume_playing_time, int):
+                raise ValueError("INVALID_XUEXITONG_RESUME_PLAYING_TIME")
+            # A persisted checkpoint can outlive a duration correction. Clamp it
+            # before the first packet so an unavailable status endpoint cannot
+            # leave the runner with an invalid playingTime > duration.
+            initial_playing_time = min(target.duration, max(0, resume_playing_time))
         self._snapshot = TaskSnapshot(
             task_id=target.task_id,
             run_id=config.run_id,
@@ -230,11 +238,7 @@ class HeartbeatTaskRunner:
             object_id=target.object_id,
             job_id=target.job_id,
             duration=target.duration,
-            playing_time=(
-                resume_playing_time
-                if resume_playing_time is not None
-                else target.initial_seconds
-            ),
+            playing_time=initial_playing_time,
             speed=config.speed,
             state=TaskState.PENDING.value,
             updated_at=time.time(),
@@ -528,7 +532,7 @@ class HeartbeatTaskRunner:
     def _send(self, packet: Any, *, apply_progress: bool = True) -> HeartbeatResult:
         result = self.sender.send(packet, cancel_event=self._stopped)
         if result.state is SendState.FORBIDDEN:
-            result = self._recover_after_forbidden(packet, result)
+            result = self._recover_after_forbidden(result)
         self._snapshot.sent_count += int(result.sent)
         self._snapshot.attempts += result.attempts
         self._snapshot.last_send_state = result.state.value
@@ -543,11 +547,10 @@ class HeartbeatTaskRunner:
         self._emit("heartbeat.sent", result.public_dict())
         return result
 
-    def _recover_after_forbidden(self, packet: Any, result: HeartbeatResult) -> HeartbeatResult:
-        """403 后只读刷新任务元数据，并同步刷新后的进度与时长。"""
-        if self.config.status_provider is None or self._forbidden_retries >= self.config.max_forbidden_retries:
+    def _recover_after_forbidden(self, result: HeartbeatResult) -> HeartbeatResult:
+        """403 后仅做只读状态核对；不轮换 rt、不重发被拒绝的心跳。"""
+        if self.config.status_provider is None:
             return result
-        self._forbidden_retries += 1
         status = self._read_server_status("heartbeat.recovery_unavailable")
         if status is None or not status.usable:
             if status is not None:
@@ -565,12 +568,13 @@ class HeartbeatTaskRunner:
         self._snapshot.playing_time = reconciled
         self._runtime_playing_time = float(reconciled)
         self._last_iter = self._clock()
-        self._emit("heartbeat.recovered", {
+        self._emit("heartbeat.forbidden_status_checked", {
             "task_id": self.target.task_id,
-            "attempt": self._forbidden_retries,
             **status.public_dict(),
         })
 
+        # A read-only status response may confirm a completion that already
+        # existed on the server. It must never trigger another heartbeat send.
         if status.passed:
             self._snapshot.server_confirmed = True
             return HeartbeatResult(
@@ -580,20 +584,7 @@ class HeartbeatTaskRunner:
                 sent_at=time.time(), response_excerpt="", rt=result.rt,
                 attempts=result.attempts,
             )
-
-        retry_time = min(calibrated.duration, max(packet.playing_time, reconciled))
-        retried = self.sender.send_with_rt_fallback(
-            self.target, retry_time, failed_rt=result.rt,
-            completion=packet.claims_completion, dtype=packet.dtype, cancel_event=self._stopped,
-        )
-        return HeartbeatResult(
-            state=retried.state, sent=retried.sent,
-            server_confirmed=retried.server_confirmed,
-            http_status=retried.http_status, task_id=retried.task_id,
-            playing_time=retried.playing_time, duration=retried.duration,
-            sent_at=retried.sent_at, response_excerpt=retried.response_excerpt,
-            rt=retried.rt, attempts=result.attempts + retried.attempts,
-        )
+        return result
 
     def _allow_retry(self, state: SendState) -> bool:
         if state is SendState.NETWORK_ERROR:
