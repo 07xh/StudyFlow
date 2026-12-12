@@ -238,9 +238,10 @@ test("Xuexitong parameter drawer matches 2.0.30 controls and passes saved verifi
     await act(async()=>{speed.props.onChange({target:{value:"1.5"}});});
     await act(async()=>{view.root.findAllByType("button").find(node=>textOf(node)==="3 路").props.onClick();});
     const checks=view.root.findAllByType("input").filter(node=>node.props.type==="checkbox");
-    assert.equal(checks.length,2);
-    await act(async()=>{checks[0].props.onChange({currentTarget:{checked:false}});});
+    assert.equal(checks.length,3);
+    await act(async()=>{checks[0].props.onChange({currentTarget:{checked:true}});});
     await act(async()=>{checks[1].props.onChange({currentTarget:{checked:false}});});
+    await act(async()=>{checks[2].props.onChange({currentTarget:{checked:false}});});
     const start=view.root.findAllByType("button").find(node=>textOf(node)==="启动任务");
     await act(async()=>{start.props.onClick();});
     const saved=requests.filter(message=>message.operation==="xuexitong.settings.save").at(-1);
@@ -252,7 +253,7 @@ test("Xuexitong parameter drawer matches 2.0.30 controls and passes saved verifi
     assert.equal(launched.settings.verify_after_run,false);
     assert.equal(launched.speed,1.5);
     assert.equal(launched.jobs,3);
-     assert.equal(Object.hasOwn(launched,"instant_complete"),false);
+    assert.equal(launched.instant_complete,true);
   }finally{
     if(view)await act(async()=>view.unmount());
   }
