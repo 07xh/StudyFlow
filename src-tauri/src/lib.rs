@@ -990,6 +990,7 @@ mod windows_single_instance {
     use windows_sys::Win32::System::Threading::{
         CreateEventW, CreateMutexW, OpenEventW, SetEvent,
     };
+    use windows_sys::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow;
 
     const ERROR_ALREADY_EXISTS: u32 = 183;
     const EVENT_MODIFY_STATE: u32 = 0x0002;
@@ -1040,6 +1041,9 @@ mod windows_single_instance {
                 };
                 if !event.is_null() {
                     unsafe {
+                        // The second launch is initiated by the foreground shell.
+                        // Transfer foreground permission so the first instance can focus its window.
+                        AllowSetForegroundWindow(u32::MAX);
                         SetEvent(event);
                         CloseHandle(event);
                     }
