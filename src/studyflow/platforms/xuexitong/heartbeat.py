@@ -461,12 +461,27 @@ class HeartbeatSender:
                         SendState.CANCELLED, packet, sent_at,
                         sent=False, http_status=None, excerpt="cancelled", attempts=0,
                     )
-                response = self._session.get(
-                    packet.url,
-                    params=packet.params,
-                    headers=packet.headers,
-                    timeout=self._timeout,
-                )
+                get_cancellable = getattr(self._session, "get_cancellable", None)
+                if cancel_event is not None and callable(get_cancellable):
+                    response = get_cancellable(
+                        packet.url,
+                        params=packet.params,
+                        headers=packet.headers,
+                        timeout=self._timeout,
+                        cancel_event=cancel_event,
+                    )
+                    if response is None:
+                        return self._result(
+                            SendState.CANCELLED, packet, sent_at,
+                            sent=False, http_status=None, excerpt="cancelled", attempts=0,
+                        )
+                else:
+                    response = self._session.get(
+                        packet.url,
+                        params=packet.params,
+                        headers=packet.headers,
+                        timeout=self._timeout,
+                    )
             except Exception as exc:  # requests 抛出的连接层异常在本层收敛为公开状态
                 return self._result(
                     SendState.NETWORK_ERROR, packet, sent_at,
