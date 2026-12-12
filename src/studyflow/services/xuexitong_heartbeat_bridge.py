@@ -25,6 +25,7 @@ from studyflow.platforms.xuexitong.service import (
 _LOCK = threading.Lock()
 _SERVICE: XuexitongHeartbeatService | None = None
 _ENVELOPE_KEYS = frozenset({"id", "version", "operation"})
+GRACEFUL_STOP_TIMEOUT_SECONDS = 25.0
 
 
 def state_path() -> str:
@@ -73,7 +74,7 @@ def dispatch(operation: str, request: dict[str, Any]) -> dict[str, Any] | None:
     # A plain stop only signals cancellation; it does not ensure disk flush.
     if (operation == "xuexitong.heartbeat.stop"
             and request.get("graceful") is True
-            and not service.wait(8.0)):
+            and not service.wait(GRACEFUL_STOP_TIMEOUT_SECONDS)):
         return {"ok": False, "error": "XUEXITONG_TASK_STOP_TIMEOUT"}
     return result
 
@@ -86,7 +87,7 @@ def reset_for_credentials_change() -> bool:
     if service is None:
         return True
     service.handle("xuexitong.heartbeat.stop", {})
-    if not service.wait(20.0):
+    if not service.wait(GRACEFUL_STOP_TIMEOUT_SECONDS):
         return False
     with _LOCK:
         if _SERVICE is service:
@@ -103,7 +104,7 @@ def shutdown() -> None:
     try:
         service.handle("xuexitong.heartbeat.stop", {})
     finally:
-        service.wait(10.0)
+        service.wait(GRACEFUL_STOP_TIMEOUT_SECONDS)
 
 
 atexit.register(shutdown)

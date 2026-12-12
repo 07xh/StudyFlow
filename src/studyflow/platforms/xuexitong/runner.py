@@ -16,6 +16,7 @@ HeartbeatSender 与 VideoTarget，不复制第二套请求逻辑。
 """
 from __future__ import annotations
 
+import math
 import random
 import threading
 import time
@@ -98,6 +99,32 @@ class RunConfig:
     chapter_stagger_max_seconds: float = 0.0
 
     def validate(self) -> None:
+        numeric_fields = (
+            self.speed, self.tick_seconds, self.heartbeat_interval_video_seconds,
+            self.min_interval_video_seconds, self.max_interval_video_seconds,
+            self.max_wall_seconds, self.chapter_stagger_max_seconds,
+        )
+        if any(
+            isinstance(value, bool) or not isinstance(value, (int, float))
+            or not math.isfinite(float(value))
+            for value in numeric_fields
+        ):
+            raise ValueError("INVALID_XUEXITONG_CONFIG_NUMBER")
+        integer_fields = (
+            self.max_network_retries, self.max_forbidden_retries, self.max_ticks,
+            self.max_workers, self.max_unconfirmed_rounds, self.completion_rounds,
+            self.mid_calibration_every_rounds,
+        )
+        if any(type(value) is not int for value in integer_fields):
+            raise ValueError("INVALID_XUEXITONG_CONFIG_INTEGER")
+        boolean_fields = (
+            self.instant_complete, self.randomize_interval,
+            self.skip_completed, self.verify_after_run,
+        )
+        if any(type(value) is not bool for value in boolean_fields):
+            raise ValueError("INVALID_XUEXITONG_CONFIG_BOOLEAN")
+        if not isinstance(self.dtype, str):
+            raise ValueError("INVALID_XUEXITONG_DTYPE")
         if not 0.25 <= self.speed <= 2.0:
             raise ValueError("INVALID_XUEXITONG_SPEED")
         if not HEARTBEAT_MIN_VIDEO_SECONDS <= self.heartbeat_interval_video_seconds <= HEARTBEAT_MAX_VIDEO_SECONDS:
@@ -231,7 +258,7 @@ class HeartbeatTaskRunner:
             job_id=target.job_id,
             duration=target.duration,
             playing_time=(
-                resume_playing_time
+                min(target.duration, max(0, int(resume_playing_time)))
                 if resume_playing_time is not None
                 else target.initial_seconds
             ),
@@ -250,11 +277,15 @@ class HeartbeatTaskRunner:
     def status_snapshot(self) -> TaskSnapshot:
         """Live local-time view, not evidence of playback or server completion."""
         item = self.snapshot
-        if item.state in (TaskState.RUNNING.value, TaskState.PAUSED.value):
-            item.playing_time = max(
-                item.playing_time,
-                min(item.duration, int(self._runtime_playing_time)),
+        if item.duration <= 0:
+            item.playing_time = 0
+        elif item.state in (TaskState.RUNNING.value, TaskState.PAUSED.value):
+            item.playing_time = min(
+                item.duration,
+                max(0, item.playing_time, int(self._runtime_playing_time)),
             )
+        else:
+            item.playing_time = min(item.duration, max(0, item.playing_time))
         return item
 
     @property
@@ -314,9 +345,13 @@ class HeartbeatTaskRunner:
                 apply_progress=False,
             )
             if result.completed:
-                # 服务端已确认：把展示进度对齐到申报值；未确认时仍不污染本地进度
+                # A completed response already in flight is authoritative even if
+                # Stop was requested while the HTTP request was finishing.
                 self._snapshot.playing_time = result.playing_time
                 self._finish(TaskState.SUCCEEDED, "confirmed")
+                return self.snapshot
+            if self._stopped.is_set() or self._cancelled():
+                self.stop()
                 return self.snapshot
             if result.state.fatal:
                 self._finish(TaskState.FAILED, result.state.value)
@@ -381,14 +416,17 @@ class HeartbeatTaskRunner:
                     isdrag=drag,
                 )
                 result = self._send(packet)
+                if result.completed:
+                    self._finish(TaskState.SUCCEEDED, "confirmed")
+                    return self.snapshot
+                if self._stopped.is_set() or self._cancelled():
+                    self.stop()
+                    return self.snapshot
                 # HTTP throttling/latency is not virtual playback time. A 403 recovery
                 # may also have refreshed the target duration and checkpoint.
                 duration = float(self.target.duration)
                 play_time = min(duration, max(play_time, float(self._snapshot.playing_time)))
                 self._runtime_playing_time = play_time
-                if result.completed:
-                    self._finish(TaskState.SUCCEEDED, "confirmed")
-                    return self.snapshot
                 if result.state.fatal or not self._allow_retry(result.state):
                     self._finish(TaskState.FAILED, result.state.value)
                     self._maybe_abort_batch(result.state)
@@ -545,6 +583,8 @@ class HeartbeatTaskRunner:
 
     def _recover_after_forbidden(self, packet: Any, result: HeartbeatResult) -> HeartbeatResult:
         """403 后只读刷新任务元数据，并同步刷新后的进度与时长。"""
+        if self._stopped.is_set() or self._cancelled():
+            return result
         if self.config.status_provider is None or self._forbidden_retries >= self.config.max_forbidden_retries:
             return result
         self._forbidden_retries += 1
@@ -574,7 +614,7 @@ class HeartbeatTaskRunner:
         if status.passed:
             self._snapshot.server_confirmed = True
             return HeartbeatResult(
-                state=SendState.CONFIRMED, sent=False, server_confirmed=True,
+                state=SendState.CONFIRMED, sent=result.sent, server_confirmed=True,
                 http_status=None, task_id=self.target.task_id,
                 playing_time=reconciled, duration=calibrated.duration,
                 sent_at=time.time(), response_excerpt="", rt=result.rt,
@@ -587,7 +627,7 @@ class HeartbeatTaskRunner:
             completion=packet.claims_completion, dtype=packet.dtype, cancel_event=self._stopped,
         )
         return HeartbeatResult(
-            state=retried.state, sent=retried.sent,
+            state=retried.state, sent=result.sent or retried.sent,
             server_confirmed=retried.server_confirmed,
             http_status=retried.http_status, task_id=retried.task_id,
             playing_time=retried.playing_time, duration=retried.duration,
@@ -833,7 +873,7 @@ class ChapterQueue:
             resumed = self.store.load(target.task_id, self.config.account_marker) if self.store is not None else None
             # 断点只在同一课程内恢复，禁止把别的课程/批次的进度带进本任务
             resume_at = (
-                resumed.playing_time
+                min(target.duration, resumed.playing_time)
                 if resumed and resumed.resumable and resumed.course_key == target.course_key
                 else None
             )

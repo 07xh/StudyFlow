@@ -73,6 +73,12 @@ class TaskSnapshot:
             value = values.get(key, 0)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ValueError("INVALID_XUEXITONG_STATE_INTEGER")
+        duration = values.get("duration", 0)
+        playing_time = values.get("playing_time", 0)
+        server_play_time = values.get("server_play_time", 0)
+        if ((duration == 0 and (playing_time > 0 or server_play_time > 0))
+                or (duration > 0 and (playing_time > duration or server_play_time > duration))):
+            raise ValueError("INVALID_XUEXITONG_STATE_PROGRESS")
         speed = values.get("speed", 1.0)
         if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not math.isfinite(float(speed)):
             raise ValueError("INVALID_XUEXITONG_STATE_SPEED")
@@ -110,9 +116,12 @@ class StateStore:
         return f"{account_marker}:{task_id}" if account_marker else task_id
 
     def save(self, snapshot: TaskSnapshot) -> None:
+        # Validate before persisting so malformed in-memory state cannot poison
+        # the next launch's resume data.
+        validated = TaskSnapshot.from_dict(snapshot.to_dict())
         with self._lock:
             data = self._read()
-            data[self._key(snapshot.task_id, snapshot.account_marker)] = snapshot.to_dict()
+            data[self._key(validated.task_id, validated.account_marker)] = validated.to_dict()
             self._write(data)
 
     def load(self, task_id: str, account_marker: str = "") -> TaskSnapshot | None:

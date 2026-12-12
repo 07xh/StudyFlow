@@ -9,14 +9,14 @@ use std::path::PathBuf;
 use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tauri::Manager;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 
 struct QrBridgeWorker {
     child: Child,
-    input: ChildStdin,
+    input: Option<ChildStdin>,
     output: BufReader<ChildStdout>,
 }
 
@@ -32,12 +32,13 @@ impl QrBridgeWorker {
         let mut child = command.spawn().map_err(|_| "Could not start QR service")?;
         let input = child.stdin.take().ok_or("QR service stdin unavailable")?;
         let output = BufReader::new(child.stdout.take().ok_or("QR service stdout unavailable")?);
-        Ok(Self { child, input, output })
+        Ok(Self { child, input: Some(input), output })
     }
 
     fn request(&mut self, message: &[u8], expected_id: &str) -> Result<serde_json::Value, String> {
-        self.input.write_all(message).map_err(|_| "QR service request failed")?;
-        self.input.flush().map_err(|_| "QR service flush failed")?;
+        let input = self.input.as_mut().ok_or("QR service stdin unavailable")?;
+        input.write_all(message).map_err(|_| "QR service request failed")?;
+        input.flush().map_err(|_| "QR service flush failed")?;
         let mut line = String::new();
         self.output.read_line(&mut line).map_err(|_| "QR service response failed")?;
         if line.is_empty() || line.len() > 1_048_576 {
@@ -49,15 +50,24 @@ impl QrBridgeWorker {
 
 impl Drop for QrBridgeWorker {
     fn drop(&mut self) {
-        // Ask Python to stop the QR child and clear only its ephemeral PNG.
-        if self.child.try_wait().ok().flatten().is_none() {
-            let _ = self.request(
-                b"{\"id\":\"shutdown\",\"version\":1,\"operation\":\"zhidao.qr.cancel\"}\n",
-                "shutdown",
-            );
+        // Closing stdin lets the JSONL loop reach EOF. Python then runs its
+        // registered shutdown hooks (heartbeat flush + QR cancellation).
+        // Give those hooks a bounded window before reaping the child.
+        self.input.take();
+        let deadline = Instant::now() + Duration::from_secs(27);
+        loop {
+            match self.child.try_wait() {
+                Ok(Some(_)) => break,
+                Ok(None) if Instant::now() < deadline => {
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+                _ => {
+                    let _ = self.child.kill();
+                    let _ = self.child.wait();
+                    break;
+                }
+            }
         }
-        let _ = self.child.kill();
-        let _ = self.child.wait();
     }
 }
 
@@ -459,7 +469,15 @@ fn validate(request: &serde_json::Value) -> Result<(), String> {
                     !part.is_empty() && part.len() <= 24
                     && part.bytes().all(|c| c.is_ascii_digit()))
             })
-            && request.get("settings").map_or(true, |value| value.is_object())
+            && request.get("settings").map_or(true, |value| value.as_object().is_some_and(|settings|
+                settings.len() == 4
+                && settings.get("playback_speed").and_then(|v| v.as_f64())
+                    .is_some_and(|n| (0.25..=2.0).contains(&n))
+                && settings.get("concurrency").and_then(|v| v.as_u64())
+                    .is_some_and(|n| (1..=4).contains(&n))
+                && settings.get("skip_completed").is_some_and(|v| v.is_boolean())
+                && settings.get("verify_after_run").is_some_and(|v| v.is_boolean())))
+            && request.get("instant_complete").map_or(true, |v| v.is_boolean())
             && request.get("dtype").map_or(true, |value|
                 matches!(value.as_str(), Some("Video" | "Audio")))
             && request.get("speed").map_or(true, |v| v.as_f64().is_some_and(|n| (0.25..=2.0).contains(&n)))
@@ -1340,6 +1358,39 @@ mod ipc_validation_tests {
             request.as_object_mut().unwrap().remove("graceful");
             request["run_id"] = json!("old-run");
             assert!(validate(&request).is_err(), "non-hex run accepted: {operation}");
+        }
+    }
+
+    #[test]
+    fn xuexitong_heartbeat_start_rejects_non_boolean_flags_and_malformed_settings() {
+        let base = json!({
+            "id":"xxt-start", "version":1, "operation":"xuexitong.heartbeat.start",
+            "course_id":"100001:200002:300003", "instant_complete":false
+        });
+        assert!(validate(&base).is_ok());
+
+        let mut valid = base.clone();
+        valid["settings"] = json!({
+            "playback_speed":1.0, "concurrency":2,
+            "skip_completed":true, "verify_after_run":true
+        });
+        assert!(validate(&valid).is_ok());
+
+        let mut invalid_flag = base.clone();
+        invalid_flag["instant_complete"] = json!("false");
+        assert!(validate(&invalid_flag).is_err());
+
+        for settings in [
+            json!({"playback_speed":1.0,"concurrency":2,
+                "skip_completed":"true","verify_after_run":true}),
+            json!({"playback_speed":1.0,"concurrency":2.5,
+                "skip_completed":true,"verify_after_run":true}),
+            json!({"playback_speed":1.0,"concurrency":2,
+                "skip_completed":true,"verify_after_run":true,"extra":1}),
+        ] {
+            let mut invalid = base.clone();
+            invalid["settings"] = settings;
+            assert!(validate(&invalid).is_err());
         }
     }
 

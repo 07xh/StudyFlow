@@ -23,7 +23,7 @@ import re
 import threading
 import time
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
 from typing import Any, Protocol
 
@@ -60,6 +60,7 @@ class SendState(str, Enum):
     HTTP_ERROR = "http_error"            # 其他非 200
     NETWORK_ERROR = "network_error"      # 连接层失败
     INVALID_TARGET = "invalid_target"    # 本地参数校验失败，未发包
+    CANCELLED = "cancelled"              # 停止后尚未发起网络请求
 
     @property
     def retryable(self) -> bool:
@@ -221,6 +222,10 @@ class SessionLike(Protocol):
     ) -> ResponseLike: ...
 
 
+class SessionRequestCancelled(Exception):
+    """Raised when cancellation wins before a serialized HTTP request starts."""
+
+
 def get_timestamp_ms() -> str:
     return str(int(time.time() * 1000))
 
@@ -355,7 +360,8 @@ class RateLimiter:
         random_max: float = LOG_JITTER_S,
         *,
         cancel_event: threading.Event | None = None,
-    ) -> None:
+    ) -> bool:
+        """Reserve the existing pacing slot and report whether cancellation won."""
         with self._lock:
             now = self._clock()
             base_wait = max(self._last_call + self.call_interval - now, 0.0)
@@ -364,9 +370,11 @@ class RateLimiter:
             self._last_call = now + wait
         if wait > 0:
             if cancel_event is not None and self._sleeper is time.sleep:
-                cancel_event.wait(wait)
+                if cancel_event.wait(wait):
+                    return False
             else:
                 self._sleeper(wait)
+        return cancel_event is None or not cancel_event.is_set()
 
 
 def identity_from_cookies(cookies: dict[str, str]) -> tuple[str, str]:
@@ -398,6 +406,19 @@ class HeartbeatSender:
         self._clock = clock if clock is not None else time.time
         self._timeout = timeout
 
+    def _acquire_send_lock(self, cancel_event: threading.Event | None) -> bool:
+        """Wait for the shared sender lock without delaying a stop request."""
+        if cancel_event is None:
+            self._send_lock.acquire()
+            return True
+        while not cancel_event.is_set():
+            if self._send_lock.acquire(timeout=0.05):
+                if cancel_event.is_set():
+                    self._send_lock.release()
+                    return False
+                return True
+        return False
+
     def send(
         self,
         packet: HeartbeatPacket,
@@ -405,16 +426,48 @@ class HeartbeatSender:
         attempts: int = 1,
         cancel_event: threading.Event | None = None,
     ) -> HeartbeatResult:
-        """发出一个心跳包；节流与网络请求处于同一串行临界区。"""
-        with self._send_lock:
-            self._limiter.limit_rate(cancel_event=cancel_event)
+        """Serialize session I/O while keeping lock acquisition and rate waits cancellable."""
+        if not self._acquire_send_lock(cancel_event):
+            return self._result(
+                SendState.CANCELLED, packet, self._clock(),
+                sent=False, http_status=None, excerpt="", attempts=0,
+            )
+        try:
+            if cancel_event is not None and cancel_event.is_set():
+                return self._result(
+                    SendState.CANCELLED, packet, self._clock(),
+                    sent=False, http_status=None, excerpt="", attempts=0,
+                )
+            if not self._limiter.limit_rate(cancel_event=cancel_event) or (
+                cancel_event is not None and cancel_event.is_set()
+            ):
+                return self._result(
+                    SendState.CANCELLED, packet, self._clock(),
+                    sent=False, http_status=None, excerpt="", attempts=0,
+                )
             sent_at = self._clock()
             try:
-                response = self._session.get(
-                    packet.url,
-                    params=packet.params,
-                    headers=packet.headers,
-                    timeout=self._timeout,
+                get_interruptible = getattr(self._session, "get_interruptible", None)
+                request_args = {
+                    "params": packet.params,
+                    "headers": packet.headers,
+                    "timeout": self._timeout,
+                }
+                if callable(get_interruptible):
+                    response = get_interruptible(
+                        packet.url, cancel_event=cancel_event, **request_args,
+                    )
+                else:
+                    if cancel_event is not None and cancel_event.is_set():
+                        return self._result(
+                            SendState.CANCELLED, packet, sent_at,
+                            sent=False, http_status=None, excerpt="", attempts=0,
+                        )
+                    response = self._session.get(packet.url, **request_args)
+            except SessionRequestCancelled:
+                return self._result(
+                    SendState.CANCELLED, packet, sent_at,
+                    sent=False, http_status=None, excerpt="", attempts=0,
                 )
             except Exception as exc:  # requests 抛出的连接层异常在本层收敛为公开状态
                 return self._result(
@@ -433,6 +486,8 @@ class HeartbeatSender:
                 excerpt=text[:300], attempts=attempts,
                 confirmed=confirmed,
             )
+        finally:
+            self._send_lock.release()
 
     def send_with_rt_fallback(
         self,
@@ -461,13 +516,19 @@ class HeartbeatSender:
         else:
             candidates = tuple(c for c in _RT_FALLBACKS if c != failed_rt) or _RT_FALLBACKS
         last: HeartbeatResult | None = None
-        for index, candidate in enumerate(candidates, start=1):
+        total_attempts = 0
+        response_received = False
+        for candidate in candidates:
             packet = build_packet(target, playing_time, rt=candidate, **kwargs)
-            last = self.send(packet, attempts=index, cancel_event=cancel_event)
-            # 上游在 403 时切换 rt 继续尝试，只有会话/验证码类失败才提前终止
+            result = self.send(packet, cancel_event=cancel_event)
+            total_attempts += result.attempts
+            response_received = response_received or result.sent
+            last = replace(result, sent=response_received, attempts=total_attempts)
+            # Keep the existing fallback order and stop immediately when cancelled.
             if last.http_status == 200 or last.state in (
                 SendState.RATE_LIMITED, SendState.CAPTCHA,
                 SendState.SESSION_EXPIRED, SendState.INVALID_TARGET,
+                SendState.CANCELLED,
             ):
                 return last
         assert last is not None

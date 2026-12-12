@@ -273,6 +273,54 @@ class TestResponseClassification(unittest.TestCase):
         limiter.limit_rate(random_time=False)
         self.assertGreaterEqual(sum(waits), 2.0)
 
+    def test_cancel_during_rate_limit_wait_never_issues_request(self) -> None:
+        session = FakeSession([])
+        limiter = RateLimiter(1.0)
+        limiter._last_call = time.monotonic() + 0.5
+        sender = HeartbeatSender(session, limiter=limiter)
+        cancel = threading.Event()
+        timer = threading.Timer(0.05, cancel.set)
+        timer.start()
+        try:
+            result = sender.send(build_packet(make_target(), 30), cancel_event=cancel)
+        finally:
+            timer.join(timeout=1.0)
+        self.assertEqual(result.state, SendState.CANCELLED)
+        self.assertFalse(result.sent)
+        self.assertEqual(result.attempts, 0)
+        self.assertEqual(session.calls, [])
+
+    def test_cancel_during_serialized_session_spacing_wait_never_starts_http(self) -> None:
+        from studyflow.platforms.xuexitong.service import _SerializedSession
+
+        underlying = FakeSession([])
+        serialized = _SerializedSession(underlying, min_interval=0.25)
+        serialized._last_get_started = time.monotonic()
+        sender = make_sender(serialized)
+        cancel = threading.Event()
+        timer = threading.Timer(0.04, cancel.set)
+        timer.start()
+        try:
+            result = sender.send(build_packet(make_target(), 30), cancel_event=cancel)
+        finally:
+            timer.join(timeout=1.0)
+        self.assertEqual(result.state, SendState.CANCELLED)
+        self.assertFalse(result.sent)
+        self.assertEqual(result.attempts, 0)
+        self.assertEqual(underlying.calls, [])
+
+    def test_fallback_metrics_include_responses_from_earlier_attempts(self) -> None:
+        target = make_target(rt=0.0, other_info="plain")
+        session = FakeSession([
+            FakeResponse(status=403, text="blocked"),
+            ConnectionError("offline"),
+        ])
+        result = make_sender(session).send_with_rt_fallback(target, 30)
+        self.assertEqual(result.state, SendState.NETWORK_ERROR)
+        self.assertTrue(result.sent)
+        self.assertEqual(result.attempts, 2)
+        self.assertEqual(len(session.calls), 2)
+
 
 class TestRunner(unittest.TestCase):
     def test_instant_completion_confirmed(self) -> None:
@@ -362,9 +410,9 @@ class TestRunner(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             store = StateStore(os.path.join(folder, "state.json"))
             first = TaskSnapshot(task_id="same", account_marker="account-a",
-                                 course_key="course", run_id="r1", playing_time=40)
+                                 course_key="course", run_id="r1", duration=100, playing_time=40)
             second = TaskSnapshot(task_id="same", account_marker="account-b",
-                                  course_key="course", run_id="r2", playing_time=4)
+                                  course_key="course", run_id="r2", duration=100, playing_time=4)
             store.save(first)
             store.save(second)
             self.assertEqual(store.load("same", "account-a").playing_time, 40)
@@ -394,6 +442,21 @@ class TestRunner(unittest.TestCase):
                         "playing_time": 0, "server_play_time": 0, "speed": 1.0}
             }), encoding="utf-8")
             self.assertEqual(StateStore(path).list_all(), [])
+
+    def test_snapshot_progress_cannot_exceed_duration(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            store = StateStore(os.path.join(folder, "state.json"))
+            invalid = TaskSnapshot(
+                task_id="overrun", duration=100, playing_time=101,
+                server_play_time=0,
+            )
+            with self.assertRaisesRegex(ValueError, "INVALID_XUEXITONG_STATE_PROGRESS"):
+                store.save(invalid)
+            with self.assertRaisesRegex(ValueError, "INVALID_XUEXITONG_STATE_PROGRESS"):
+                TaskSnapshot.from_dict({
+                    **TaskSnapshot(task_id="server-overrun", duration=100).to_dict(),
+                    "server_play_time": 101,
+                })
 
     def test_state_persistence_and_resume(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -567,7 +630,10 @@ class TestSidecarService(unittest.TestCase):
             self.assertEqual(started["task_count"], 0)
             self.assertEqual(started["speed"], 1.5)
 
-            self.assertTrue(service.wait(5), "后台队列未在 5s 内结束")
+            self.assertTrue(
+                service.wait(5),
+                f"后台队列未在 5s 内结束：{service.status('100001:200002:300003')!r}",
+            )
             status = service.handle("xuexitong.heartbeat.status")
             self.assertEqual(status["task_count"], 2)
             self.assertEqual(status["queue"]["total_chapters"], 2)
@@ -1276,6 +1342,7 @@ class HeartbeatReliabilityTests(unittest.TestCase):
                             task_id=f"t-{idx}",
                             course_key="c1",
                             run_id="r1",
+                            duration=100,
                             playing_time=step,
                         ))
                 except Exception as exc:
@@ -1309,7 +1376,7 @@ class HeartbeatReliabilityTests(unittest.TestCase):
 
             with mock.patch("studyflow.platforms.xuexitong.state.os.replace", side_effect=flaky_replace), \
                  mock.patch("studyflow.platforms.xuexitong.state.time.sleep", return_value=None):
-                store.save(TaskSnapshot(task_id="retry-ok", course_key="c1", run_id="r1", playing_time=88))
+                store.save(TaskSnapshot(task_id="retry-ok", course_key="c1", run_id="r1", duration=100, playing_time=88))
 
             self.assertEqual(attempts["count"], 3)
             loaded = store.load("retry-ok")
@@ -1572,6 +1639,84 @@ class AuditRemediationTests(unittest.TestCase):
         sender = HeartbeatSender(FakeSession([]))
         self.assertIs(sender._limiter._clock, time.monotonic)
         self.assertIs(sender._clock, time.time)
+
+    def test_sender_cancellation_interrupts_waiting_for_shared_send_lock(self) -> None:
+        session = FakeSession([])
+        sender = make_sender(session)
+        sender._send_lock.acquire()
+        cancel = threading.Event()
+        started = threading.Event()
+        results = []
+
+        def send_while_lock_is_held() -> None:
+            started.set()
+            results.append(sender.send(
+                build_packet(make_target(), 30), cancel_event=cancel,
+            ))
+
+        worker = threading.Thread(target=send_while_lock_is_held, daemon=True)
+        try:
+            worker.start()
+            self.assertTrue(started.wait(1))
+            time.sleep(0.05)
+            cancel.set()
+            worker.join(0.5)
+            self.assertFalse(
+                worker.is_alive(),
+                "cancelled sender must not remain blocked on the shared lock",
+            )
+            self.assertEqual(len(results), 1)
+            self.assertEqual(results[0].state, SendState.CANCELLED)
+            self.assertFalse(results[0].sent)
+            self.assertEqual(session.calls, [])
+        finally:
+            sender._send_lock.release()
+            worker.join(1)
+
+    def test_stop_during_rate_limit_wait_does_not_send_or_fail_the_task(self) -> None:
+        session = FakeSession([FakeResponse(payload={"isPassed": True})])
+        limiter = RateLimiter(1.0)
+        limiter._last_call = time.monotonic() + 0.5
+        sender = HeartbeatSender(session, limiter=limiter)
+        runner = HeartbeatTaskRunner(make_target(), sender, RunConfig(instant_complete=True))
+        thread = threading.Thread(target=runner.start)
+        thread.start()
+        time.sleep(0.05)
+        runner.stop()
+        thread.join(timeout=1.0)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(runner.state, TaskState.STOPPED.value)
+        self.assertEqual(session.calls, [])
+
+    def test_run_config_rejects_non_finite_values_and_wrong_scalar_types(self) -> None:
+        invalid_configs = (
+            {"tick_seconds": float("nan")},
+            {"max_wall_seconds": float("inf")},
+            {"chapter_stagger_max_seconds": float("nan")},
+            {"max_workers": 2.0},
+            {"max_ticks": True},
+            {"instant_complete": 1},
+        )
+        for values in invalid_configs:
+            with self.subTest(values=values):
+                with self.assertRaises(ValueError):
+                    RunConfig(**values).validate()
+
+        from studyflow.platforms.xuexitong.pacing import PacingPolicy
+        with self.assertRaisesRegex(ValueError, "INVALID_XUEXITONG_CONFIG_NUMBER"):
+            PacingPolicy(max_wall_seconds=float("nan"))
+        with self.assertRaisesRegex(ValueError, "INVALID_XUEXITONG_CONFIG_INTEGER"):
+            PacingPolicy(completion_rounds=True)
+
+    def test_resume_checkpoint_is_clamped_to_current_target_duration(self) -> None:
+        runner = HeartbeatTaskRunner(
+            make_target(duration=100, initial_seconds=0),
+            make_sender(FakeSession([])),
+            RunConfig(verify_after_run=False),
+            resume_playing_time=150,
+        )
+        self.assertEqual(runner.snapshot.playing_time, 100)
+        self.assertEqual(runner.status_snapshot.playing_time, 100)
 
     def test_stop_before_start_is_latched(self) -> None:
         session = FakeSession([FakeResponse(payload={"isPassed": True})])

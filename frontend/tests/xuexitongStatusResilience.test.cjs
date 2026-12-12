@@ -47,6 +47,36 @@ test('log API rejection cannot hide valid live task status',async()=>{
  }finally{if(view)await act(async()=>{view.unmount();});}
 });
 
+test('malformed task progress is rejected instead of rendering an impossible percentage',async()=>{
+ let malformed=false;
+ const {XuexitongHeartbeatPanel}=load('components/XuexitongHeartbeatPanel.tsx',{
+  '../bridge':{
+   request:async({operation})=>{
+    if(operation==='xuexitong.settings.get')return settings;
+    if(operation==='xuexitong.heartbeat.status'){
+     const next=status('live','待校验任务');
+     if(malformed)next.tasks[0].playing_time=601;
+     return next;
+    }
+    if(operation==='xuexitong.heartbeat.logs')return {ok:true,events:[]};
+    throw Error('unexpected IPC');
+   },
+   friendlyBridgeError:e=>String(e)
+  }
+ });
+ let view;
+ try{
+  await act(async()=>{view=create(React.createElement(XuexitongHeartbeatPanel,{course,desktop:true}));});
+  assert.match(JSON.stringify(view.toJSON()),/待校验任务/);
+  malformed=true;
+  await act(async()=>{byLabel(view,'刷新运行状态').props.onClick();});
+  const output=JSON.stringify(view.toJSON());
+  assert.match(output,/后台状态待核实/);
+  assert.doesNotMatch(output,/待校验任务/);
+  assert.equal(byLabel(view,'暂停').props.disabled,true);
+ }finally{if(view)await act(async()=>{view.unmount();});}
+});
+
 test('failed status poll hides cached run and blocks actions until retry succeeds',async()=>{
  let statusFails=false;
  const {XuexitongHeartbeatPanel}=load('components/XuexitongHeartbeatPanel.tsx',{
@@ -80,6 +110,28 @@ test('failed status poll hides cached run and blocks actions until retry succeed
   assert.match(restored,/先前任务/);
   assert.doesNotMatch(restored,/后台状态待核实/);
   assert.equal(byLabel(view,'暂停').props.disabled,false);
+ }finally{if(view)await act(async()=>{view.unmount();});}
+});
+
+test('history status uses the same label in the header and detail summary',async()=>{
+ const historical={...status('','历史任务'),running:false,paused:false,run_id:'',queue:null,
+  queue_controls:{pause:false,resume:false,stop:false}};
+ const {XuexitongHeartbeatPanel}=load('components/XuexitongHeartbeatPanel.tsx',{
+  '../bridge':{
+   request:async({operation})=>{
+    if(operation==='xuexitong.settings.get')return settings;
+    if(operation==='xuexitong.heartbeat.status')return historical;
+    if(operation==='xuexitong.heartbeat.logs')return {ok:true,events:[]};
+    throw Error('unexpected IPC');
+   },
+   friendlyBridgeError:e=>String(e)
+  }
+ });
+ let view;
+ try{
+  await act(async()=>{view=create(React.createElement(XuexitongHeartbeatPanel,{course,desktop:true}));});
+  const output=JSON.stringify(view.toJSON());
+  assert.equal((output.match(/历史记录（未运行）/g)||[]).length,2);
  }finally{if(view)await act(async()=>{view.unmount();});}
 });
 

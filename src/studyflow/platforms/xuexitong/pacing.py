@@ -183,6 +183,19 @@ class PacingPolicy:
         self.validate()
 
     def validate(self) -> None:
+        numeric_fields = (
+            self.min_interval_video_seconds, self.max_interval_video_seconds,
+            self.fallback_interval_video_seconds, self.max_wall_seconds,
+        )
+        if any(
+            isinstance(value, bool) or not isinstance(value, (int, float))
+            or not math.isfinite(float(value))
+            for value in numeric_fields
+        ):
+            raise ValueError("INVALID_XUEXITONG_CONFIG_NUMBER")
+        if (type(self.max_unconfirmed_rounds) is not int
+                or type(self.completion_rounds) is not int):
+            raise ValueError("INVALID_XUEXITONG_CONFIG_INTEGER")
         if not HEARTBEAT_MIN_VIDEO_SECONDS <= self.min_interval_video_seconds <= self.max_interval_video_seconds <= HEARTBEAT_MAX_VIDEO_SECONDS:
             raise ValueError("INVALID_XUEXITONG_HEARTBEAT_INTERVAL")
         if self.max_wall_seconds <= 0 or self.max_unconfirmed_rounds < 1 or self.completion_rounds < 1:
