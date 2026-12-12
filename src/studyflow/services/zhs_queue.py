@@ -569,11 +569,16 @@ def _progress_delta_status(current: object, baseline: object) -> int:
 
     Missing or malformed baselines are not evidence of progress. In particular,
     a positive post-run value without a pre-run value cannot be attributed to
-    this run.
+    this run. Python integers are finite by definition; only floating-point
+    values need an explicit NaN/infinity check.
     """
-    if type(current) not in (int, float) or not math.isfinite(current):
+    if type(current) not in (int, float):
         return 17
-    if type(baseline) not in (int, float) or not math.isfinite(baseline):
+    if isinstance(current, float) and not math.isfinite(current):
+        return 17
+    if type(baseline) not in (int, float):
+        return 17
+    if isinstance(baseline, float) and not math.isfinite(baseline):
         return 17
     return 0 if current > baseline else 16
 

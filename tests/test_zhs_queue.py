@@ -17,6 +17,8 @@ from studyflow.platforms.zhidao import zhs_settings
     (5, 10, 16),
     (True, 0, 17),
     (float("nan"), 0, 17),
+    (10 ** 400, 0, 0),
+    (10 ** 400, 10 ** 400, 16),
 ])
 def test_server_progress_requires_a_valid_pre_run_baseline(current, baseline, expected):
     from studyflow.services.zhs_queue import _progress_delta_status
