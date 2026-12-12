@@ -46,6 +46,31 @@ from .state import StateStore, TaskSnapshot
 
 EventSink = Callable[[str, dict[str, Any]], None]
 
+
+class _CancellationProxy:
+    """Expose both runner-local stop and queue-wide cancellation as one waitable signal."""
+
+    def __init__(self, local_event: threading.Event, external_check: Callable[[], bool]) -> None:
+        self._local_event = local_event
+        self._external_check = external_check
+
+    def is_set(self) -> bool:
+        return self._local_event.is_set() or self._external_check()
+
+    def wait(self, timeout: float | None = None) -> bool:
+        deadline = None if timeout is None else time.monotonic() + max(0.0, timeout)
+        while not self.is_set():
+            if deadline is None:
+                interval = 0.05
+            else:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return self.is_set()
+                interval = min(0.05, remaining)
+            self._local_event.wait(interval)
+        return True
+
+
 _PLATFORM_ABORT_STATES = frozenset({
     SendState.FORBIDDEN,
     SendState.RATE_LIMITED,
@@ -518,7 +543,10 @@ class HeartbeatTaskRunner:
         return status.passed
 
     def _send(self, packet: Any, *, apply_progress: bool = True) -> HeartbeatResult:
-        result = self.sender.send(packet, cancel_event=self._stopped)
+        result = self.sender.send(
+            packet,
+            cancel_event=_CancellationProxy(self._stopped, self._cancelled),
+        )
         if (result.state is SendState.FORBIDDEN
                 and not self._stopped.is_set() and not self._cancelled()):
             result = self._recover_after_forbidden(packet, result)
