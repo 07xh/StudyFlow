@@ -861,7 +861,7 @@ class TestRunnerAuditFixes(unittest.TestCase):
         self.assertEqual(len(session.calls), 1)
         self.assertEqual(session.calls[0]["params"]["playingTime"], 300)
 
-    def test_forbidden_refreshes_token_before_retry(self) -> None:
+    def test_forbidden_refreshes_status_without_retry(self) -> None:
         from studyflow.platforms.xuexitong.pacing import VideoStatus
         events: list[str] = []
         session = FakeSession(
@@ -875,7 +875,7 @@ class TestRunnerAuditFixes(unittest.TestCase):
         def provider(target):
             calls["n"] += 1
             if calls["n"] < 2:
-                return None  # 启动前校准不可用，确保刷新确实由 403 触发
+                return None  # 启动前校准不可用，确保只读刷新由 403 触发
             return VideoStatus(target.object_id, "refreshed-token", 600, 45, False)
 
         config = RunConfig(instant_complete=True, heartbeat_interval_video_seconds=30,
@@ -886,10 +886,15 @@ class TestRunnerAuditFixes(unittest.TestCase):
             clock=clock, sleeper=clock.sleep,
             on_event=lambda name, _payload: events.append(name),
         )
-        runner.start()
-        self.assertIn("heartbeat.recovered", events)
-        self.assertNotIn("refreshed-token", session.calls[0]["url"])
-        self.assertIn("refreshed-token", session.calls[1]["url"])
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.FAILED.value)
+        self.assertEqual(snapshot.end_reason, SendState.FORBIDDEN.value)
+        self.assertEqual(len(session.calls), 1)
+        self.assertEqual(snapshot.sent_count, 1)
+        self.assertEqual(snapshot.attempts, 1)
+        self.assertEqual(runner.target.dtoken, "refreshed-token")
+        self.assertIn("heartbeat.forbidden_status_checked", events)
+        self.assertNotIn("heartbeat.recovered", events)
 
     def test_paused_wall_time_is_excluded_from_timeout_budget(self) -> None:
         clock = FakeClock()
