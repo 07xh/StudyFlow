@@ -428,6 +428,73 @@ class TestRunner(unittest.TestCase):
             self.assertIsNone(store.load(snapshot.task_id))
 
 
+    def test_state_store_reconciles_orphaned_tasks_and_keeps_server_confirmed(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            store = StateStore(os.path.join(folder, "state.json"))
+            store.save(TaskSnapshot(task_id="running", course_key="c1", state="running", updated_at=100))
+            store.save(TaskSnapshot(task_id="paused", course_key="c1", state="paused", updated_at=100))
+            store.save(TaskSnapshot(task_id="confirmed", course_key="c1", state="running",
+                                    server_confirmed=True, updated_at=100))
+            changed = store.interrupt_orphaned(now=200)
+            self.assertEqual(changed, 3)
+            self.assertEqual(store.load("running").state, TaskState.INTERRUPTED.value)
+            self.assertEqual(store.load("paused").state, TaskState.INTERRUPTED.value)
+            confirmed = store.load("confirmed")
+            self.assertEqual(confirmed.state, TaskState.SUCCEEDED.value)
+            self.assertTrue(confirmed.confirmed)
+            self.assertEqual(confirmed.confirmation_source, "none")
+
+    def test_legacy_local_confirmation_does_not_invent_readback_provenance(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            store = StateStore(os.path.join(folder, "state.json"))
+            store.save(TaskSnapshot(task_id="legacy", course_key="c1", state="running",
+                                    confirmed=True, server_confirmed=False))
+            store.interrupt_orphaned(now=200)
+            snapshot = store.load("legacy")
+            self.assertEqual(snapshot.state, TaskState.SUCCEEDED.value)
+            self.assertTrue(snapshot.confirmed)
+            self.assertFalse(snapshot.server_confirmed)
+            self.assertEqual(snapshot.confirmation_source, "none")
+
+    def test_state_store_prunes_old_terminal_history_but_keeps_active(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            store = StateStore(os.path.join(folder, "state.json"))
+            store.save(TaskSnapshot(task_id="old", course_key="c1", state="succeeded",
+                                    updated_at=1))
+            store.save(TaskSnapshot(task_id="active", course_key="c1", state="running",
+                                    updated_at=1))
+            removed = store.prune_terminal(now=200 * 86400, retention_days=180)
+            self.assertEqual(removed, 1)
+            self.assertIsNone(store.load("old"))
+            self.assertEqual(store.load("active").state, "running")
+
+
+    def test_stop_during_inflight_send_keeps_stop_state_and_server_evidence(self) -> None:
+        entered = threading.Event()
+        release = threading.Event()
+
+        def on_get(_session):
+            entered.set()
+            release.wait(2)
+
+        session = FakeSession([FakeResponse(payload={"isPassed": True})], on_get=on_get)
+        clock = FakeClock()
+        runner = HeartbeatTaskRunner(
+            make_target(initial_seconds=600), make_sender(session, clock=clock),
+            RunConfig(verify_after_run=False), clock=clock, sleeper=clock.sleep,
+        )
+        thread = threading.Thread(target=runner.start, daemon=True)
+        thread.start()
+        self.assertTrue(entered.wait(2))
+        runner.stop()
+        release.set()
+        thread.join(3)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(runner.state, TaskState.STOPPED.value)
+        self.assertTrue(runner.snapshot.server_confirmed)
+        self.assertFalse(runner.snapshot.confirmed)
+
+
 class TestChapterQueue(unittest.TestCase):
     @staticmethod
     def queue_config(**overrides: object) -> RunConfig:
