@@ -353,6 +353,39 @@ class TestRunner(unittest.TestCase):
         self.assertEqual(runner.state, TaskState.STOPPED.value)
         self.assertFalse(runner.snapshot.confirmed)
 
+    def test_sender_cancellation_interrupts_waiting_for_shared_send_lock(self) -> None:
+        from studyflow.platforms.xuexitong.heartbeat import HeartbeatSender
+        session = FakeSession([])
+        sender = make_sender(session)
+        sender._send_lock.acquire()
+        cancel = threading.Event()
+        started = threading.Event()
+        results = []
+
+        def send_while_lock_is_held() -> None:
+            started.set()
+            results.append(sender.send(
+                build_packet(make_target(), 30), cancel_event=cancel,
+            ))
+
+        worker = threading.Thread(target=send_while_lock_is_held, daemon=True)
+        try:
+            worker.start()
+            self.assertTrue(started.wait(1))
+            time.sleep(0.05)
+            cancel.set()
+            worker.join(0.5)
+            self.assertFalse(worker.is_alive(),
+                             "cancelled sender must not remain blocked on the shared lock")
+            self.assertEqual(len(results), 1)
+            self.assertEqual(results[0].state, SendState.CANCELLED)
+            self.assertFalse(results[0].sent)
+            self.assertEqual(session.calls, [])
+        finally:
+            sender._send_lock.release()
+            worker.join(1)
+
+
     def test_sender_cancellation_during_rate_limit_skips_http_request(self) -> None:
         from studyflow.platforms.xuexitong.heartbeat import HeartbeatSender, RateLimiter
         session = FakeSession([])
