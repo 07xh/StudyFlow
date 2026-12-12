@@ -265,6 +265,23 @@ class TestResponseClassification(unittest.TestCase):
         self.assertEqual([call["params"]["rt"] for call in session.calls], ["0.9", "1"])
         self.assertEqual(result.attempts, 2)
 
+    def test_cancelled_rate_wait_does_not_consume_future_send_slot(self) -> None:
+        clock = FakeClock()
+        cancel = threading.Event()
+        waits: list[float] = []
+
+        def sleeper(seconds: float) -> None:
+            waits.append(seconds)
+            if len(waits) == 1:
+                cancel.set()
+
+        limiter = RateLimiter(2.0, clock=clock, sleeper=sleeper)
+        self.assertFalse(limiter.limit_rate(random_time=False, cancel_event=cancel))
+        self.assertTrue(limiter.limit_rate(random_time=False))
+        self.assertEqual(waits, [2.0, 2.0],
+                         "a cancelled request must not reserve an extra interval")
+
+
     def test_rate_limiter_spacing(self) -> None:
         clock = FakeClock()
         waits: list[float] = []
