@@ -14,6 +14,7 @@ export type HeartbeatTaskView={
   task_id:string;run_id:string;course_key:string;chapter_id?:string;chapter:string;title:string;
   state:string;playing_time:number;duration:number;speed:number;
   last_send_state:string;sent_count:number;request_attempts?:number;server_confirmed:boolean;
+  confirmation_source:"write_response"|"readback"|"none";
   server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
 };
 
@@ -423,7 +424,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             <td>
               <strong>{task.server_confirmed?"已确认完成":task.last_send_state?"未确认完成":"待核验"}</strong>
               <small className="sf-xxt-task-chapter">
-                {task.server_play_time>0?`平台返回 ${formatDuration(task.server_play_time)}`:"未获取可确认的平台观看时长"}
+                {task.confirmation_source==="readback"?"只读回读确认":task.confirmation_source==="write_response"?"写入响应确认":task.server_play_time>0?`平台返回 ${formatDuration(task.server_play_time)}`:"未获取可确认的平台观看时长"}
               </small>
             </td>
             <td>{sendLabels[task.last_send_state]||task.last_send_state}</td>
