@@ -28,6 +28,7 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
   const [progress,setProgress]=useState<UpdateDownloadProgress|null>(null);
   const [loaded,setLoaded]=useState(false);
   const [downloaded,setDownloaded]=useState("");
+  const [stopTasksBeforeInstall,setStopTasksBeforeInstall]=useState(false);
   const [message,setMessage]=useState("");
   const notify=useRef(onDownloaded);
   notify.current=onDownloaded;
@@ -135,7 +136,11 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
         {release?.downloadable&&!downloaded&&<button className="primary" type="button" disabled={busy}
           onClick={()=>void perform(()=>download(current,release))}><Download size={14}/>下载 {release.version}</button>}
         {downloaded&&<button className="secondary" type="button" disabled={busy}
-          onClick={()=>void perform(async()=>{await invoke("updates_open_folder");})}>
+          onClick={()=>void perform(async()=>{
+            if(stopTasksBeforeInstall&&!window.confirm("继续后将停止学序自己启动的课程任务、播放器和后台桥接进程，并退出学序。不会结束其他软件。确定继续吗？"))return;
+            await invoke("updates_open_folder");
+            if(stopTasksBeforeInstall)await invoke("studyflow_exit");
+          })}>
           <FolderOpen size={14}/>打开更新目录</button>}
       </div>
     </div>
@@ -207,7 +212,21 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
     </div>}
     {message&&<p className="sf-update-status" role="status">{message}</p>}
     {release&&<div className="sf-update-release-note"><strong>{release.version}</strong><p style={{whiteSpace:"pre-wrap"}}>{release.notes}</p></div>}
-    {downloaded&&<p className="sf-update-status">{downloaded} · 关闭学序后运行安装包</p>}
+    {downloaded&&<>
+      <div className="sf-settings-line sf-update-final-row">
+        <div className="sf-setting-identity">
+          <span className="sf-setting-icon is-blue"><ShieldCheck size={16} aria-hidden="true"/></span>
+          <div>
+            <label htmlFor="update-stop-owned-tasks">安装前结束学序运行任务</label>
+            <p className="sf-muted">停止学序启动的课程任务、播放器和后台桥接进程；不影响其他软件。</p>
+          </div>
+        </div>
+        <Switch id="update-stop-owned-tasks" checked={stopTasksBeforeInstall} disabled={busy}
+          aria-label="安装前结束学序运行任务"
+          onChange={setStopTasksBeforeInstall}/>
+      </div>
+      <p className="sf-update-status">{downloaded} · 关闭学序后运行安装包</p>
+    </>}
     <div className="sf-update-footer">
       <p className="sf-muted sf-update-footnote">更新包不会自动安装，手动安装后生效。</p>
       <div className="sf-update-footer-links">
