@@ -19,7 +19,7 @@ from collections.abc import Callable
 from typing import Any
 
 from . import credentials
-from .heartbeat import HeartbeatSender, RateLimiter, VideoTarget, identity_from_cookies
+from .heartbeat import CancellationEvent, HeartbeatSender, RateLimiter, VideoTarget, identity_from_cookies
 from .pacing import VideoStatus, status_provider_from_session
 from .runner import ChapterQueue, RunConfig
 from .state import StateStore
@@ -49,6 +49,32 @@ class _SerializedSession:
         self._lock = threading.RLock()
         self._min_interval = max(0.0, float(min_interval))
         self._last_get_started = 0.0
+
+    def get_cancellable(
+        self, *args: Any, cancel_event: CancellationEvent, **kwargs: Any,
+    ) -> Any | None:
+        """Serialize a GET while allowing stop to interrupt lock and spacing waits."""
+        while not cancel_event.is_set():
+            if self._lock.acquire(timeout=0.05):
+                if cancel_event.is_set():
+                    self._lock.release()
+                    return None
+                break
+        else:
+            return None
+        try:
+            now = time.monotonic()
+            delay = self._min_interval - (now - self._last_get_started)
+            if delay > 0:
+                cancel_event.wait(delay)
+                if cancel_event.is_set():
+                    return None
+            if cancel_event.is_set():
+                return None
+            self._last_get_started = time.monotonic()
+            return self._session.get(*args, **kwargs)
+        finally:
+            self._lock.release()
 
     def get(self, *args: Any, **kwargs: Any) -> Any:
         with self._lock:
@@ -91,6 +117,8 @@ class XuexitongHeartbeatService:
         status_provider: Callable[[VideoTarget], VideoStatus | None] | None = None,
     ) -> None:
         self.store = StateStore(state_path)
+        self.store.interrupt_orphaned()
+        self.store.prune_terminal()
         if clock is None:
             self._clock = time.monotonic
             self._wall_clock = wall_clock or time.time
@@ -213,6 +241,7 @@ class XuexitongHeartbeatService:
         config: RunConfig, run_id: str, account_marker: str,
     ) -> None:
         session: _SerializedSession | None = None
+        queue: ChapterQueue | None = None
         try:
             if self._preparation_cancelled.is_set():
                 return
@@ -303,6 +332,8 @@ class XuexitongHeartbeatService:
                 self._preparation_error = "XUEXITONG_INTERNAL_ERROR"
             self._record("service.failed", {"error": "XUEXITONG_INTERNAL_ERROR"})
         finally:
+            if queue is not None:
+                queue.interrupt_unfinished("service_exit")
             with self._lock:
                 self._starting = False
                 if self._session is session:
@@ -462,6 +493,8 @@ class XuexitongHeartbeatService:
             self._record("service.finished", {"task_count": len(results)})
         except Exception:
             self._record("service.failed", {"error": "XUEXITONG_INTERNAL_ERROR"})
+        finally:
+            queue.interrupt_unfinished("service_exit")
 
     def _make_session(self) -> Any:
         if self._session_factory is not None:
@@ -513,6 +546,7 @@ class XuexitongHeartbeatService:
             "sent_count": snapshot.sent_count,
             "request_attempts": snapshot.attempts,
             "server_confirmed": snapshot.server_confirmed,
+            "confirmation_source": snapshot.confirmation_source,
             "server_play_time": snapshot.server_play_time,
             "end_reason": snapshot.end_reason,
             "confirmed": snapshot.confirmed,

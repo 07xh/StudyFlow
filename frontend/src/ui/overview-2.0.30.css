@@ -17,7 +17,19 @@
 .sf-stat-num small{font-size:13px;color:var(--sf-ink-2);font-weight:400}
 .sf-desktop-2030 .main :is(.sf-overview-courses,.sf-overview-platforms) .section-head h3{font-size:15px;font-weight:630;letter-spacing:-.015em;color:var(--sf-ink)}
 .sf-overview-list{overflow:hidden}
-.sf-overview-course-row{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 16px;cursor:pointer;transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease)}
+.sf-overview-course-row{display:flex;align-items:center;gap:12px;min-width:0;padding:12px 16px;transition:background-color 140ms var(--sf-ease),border-color 140ms var(--sf-ease)}
+.sf-shell .sf-overview-course-open{
+  display:flex;align-items:center;flex:1 1 260px;gap:12px;min-width:0;
+  padding:0;border:0;border-radius:8px;background:transparent;box-shadow:none;
+  color:inherit;text-align:left;white-space:normal;appearance:none;-webkit-appearance:none;
+}
+.sf-shell .sf-overview-course-open:hover:not(:disabled){
+  border-color:transparent;background:transparent;color:inherit;box-shadow:none;
+}
+.sf-shell .sf-overview-course-open:focus-visible{
+  outline:2px solid var(--sf-accent);outline-offset:3px;
+}
+.sf-overview-course-open .sf-overview-course-main{flex:1;min-width:0}
 .sf-overview-course-row+.sf-overview-course-row{border-top:1px solid var(--sf-border)}
 .sf-overview-course-row:hover{background:var(--sf-surface-hover)}
 .sf-overview-course-row:hover .sf-overview-course-title strong{color:var(--sf-accent-text)}
@@ -28,7 +40,7 @@
 .sf-overview-details{display:inline-flex;align-items:center;justify-content:center;flex:none;padding:6px 14px;font-size:13px;white-space:nowrap}
 .sf-overview-details:hover{background:var(--sf-surface-hover);color:var(--sf-ink)}
 @media(max-width:960px){.sf-desktop-2030 .main .sf-overview-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:650px){.sf-overview-stats .sf-stat-cell{padding:12px}.sf-overview-course-row{flex-wrap:wrap;gap:8px;padding:12px}.sf-overview-details{margin-left:auto}}
+@media(max-width:650px){.sf-overview-stats .sf-stat-cell{padding:12px}.sf-overview-course-row{flex-wrap:wrap;gap:8px;padding:12px}.sf-overview-course-open{flex-basis:100%}.sf-overview-details{margin-left:auto}}
 @media(prefers-reduced-motion:reduce){.sf-track-confirmed,.sf-check-path{transition-duration:.01ms!important;animation-duration:.01ms!important}}
 
 /* Prototype 2.0.30: clickable statistics, segmented layout switch, platform strip. */
@@ -44,6 +56,7 @@
 .sf-shell .sf-overview-segment button{display:flex;align-items:center;justify-content:center;gap:5px;padding:4px 12px;min-height:28px;border:0;box-shadow:none;border-radius:7.5px;background:transparent;color:var(--sf-ink-2);font-size:13px;font-weight:500;white-space:nowrap;transition:color 150ms var(--sf-ease)}
 .sf-shell .sf-overview-segment button[aria-pressed=true]{background:var(--sf-segment-pill);color:var(--sf-ink);font-weight:600;box-shadow:0 1px 3px rgba(15,23,42,.1),0 .5px 1px rgba(15,23,42,.06)}
 .sf-overview-card-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;overflow:visible}
+.sf-overview-card-grid .sf-overview-course-open{flex-basis:100%;align-items:flex-start}
 .sf-overview-card-grid .sf-overview-course-row{
   flex-wrap:wrap;align-items:flex-start;border:1px solid var(--sf-border);border-radius:16px;
   background:var(--sf-surface-1);box-shadow:var(--sf-shadow-card);

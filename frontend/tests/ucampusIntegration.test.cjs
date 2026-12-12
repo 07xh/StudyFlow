@@ -31,10 +31,12 @@ test("U校园 reads only supported task and server status",()=>{
 test("U校园 read-only progress panel replaces local practice UI",()=>{
   const app=read("App.tsx");
   const panel=read("components/UCampusProgressVerifyPanel.tsx");
-  const synthetic=read("components/UCampusFabricatedPanel.tsx");
   const bridge=read("bridge.ts");
+  const rust=fs.readFileSync(path.join(__dirname,"..","..","src-tauri","src","lib.rs"),"utf8");
+  const productionRust=rust.split("#[cfg(test)")[0];
+  const retiredPanel=path.join(__dirname,"..","src","components","UCampusFabricatedPanel.tsx");
   assert.ok(app.includes("<UCampusProgressVerifyPanel course={course} desktop={desktop}/>"));
-  assert.doesNotMatch(app,/UCampusFabricatedPanel/,"experimental simulated events must not appear in the read-only course workspace");
+  assert.doesNotMatch(app,/UCampusFabricatedPanel/);
   assert.doesNotMatch(app,/UCampusHeartbeatPanel/);
   assert.match(panel,/aria-label="U校园服务器只读核验"/);
   assert.match(panel,/只读读取服务器进度，不发送学习事件/);
@@ -48,9 +50,12 @@ test("U校园 read-only progress panel replaces local practice UI",()=>{
   assert.match(panel,/已记录本次服务器状态为基准/);
   assert.match(panel,/不能推断由某次本地事件引起/);
   assert.match(panel,/verificationToken\.current/);
+  assert.match(panel,/15_000/);
+  assert.match(panel,/monitorStatusInFlight/);
   assert.match(bridge,/ucampus\.progress\.verify/);
-  assert.match(synthetic,/实验性虚构事件模块/);
-  assert.match(synthetic,/回读已通过（归因未知）/);
+  assert.doesNotMatch(bridge,/UCampusFabricated|ucampus\.fabricated\./);
+  assert.equal(fs.existsSync(retiredPanel),false);
+  assert.doesNotMatch(productionRust,/ucampus\.fabricated\./);
 });
 test("U校园 old socket diagnostic remains independent of the progress query",()=>{
   const panel=read("components/UCampusProgressVerifyPanel.tsx");
@@ -59,22 +64,19 @@ test("U校园 old socket diagnostic remains independent of the progress query",(
   assert.doesNotMatch(panel,/ucampus\.socket\.send/);
 });
 
-test("U校园 synthetic module reports no restart recovery and no causal proof",()=>{
-  const panel=read("components/UCampusFabricatedPanel.tsx");
+test("U校园 fabricated runner operations are absent from production IPC",()=>{
+  const rust=fs.readFileSync(path.join(__dirname,"..","..","src-tauri","src","lib.rs"),"utf8");
+  const productionRust=rust.split("#[cfg(test)")[0];
   const bridge=read("bridge.ts");
-  assert.match(panel,/重启后自动续跑/);
-  assert.match(panel,/状态快照不代表应用重启后能断点续传/);
-  assert.match(panel,/发送帧\/尝试次数/);
-  assert.match(bridge,/restart_resume_supported:boolean/);
-  assert.match(panel,/归因未知/);
+  assert.doesNotMatch(productionRust,/ucampus\.fabricated\./);
+  assert.doesNotMatch(bridge,/UCampusFabricated|ucampus\.fabricated\./);
 });
 
-test("U校园 saved local history is inspectable but does not auto-replay",()=>{
-  const panel=read("components/UCampusFabricatedPanel.tsx");
+test("U校园 experimental history is not exposed by the formal UI or bridge",()=>{
+  const panelPath=path.join(__dirname,"..","src","components","UCampusFabricatedPanel.tsx");
   const bridge=read("bridge.ts");
-  assert.match(panel,/ucampus\.fabricated\.history/);
-  assert.match(panel,/不会自动续发或补交模拟事件/);
-  assert.match(bridge,/UCampusFabricatedHistory/);
+  assert.equal(fs.existsSync(panelPath),false);
+  assert.doesNotMatch(bridge,/UCampusFabricated|ucampus\.fabricated\./);
 });
 
 test("U校园 read-only UI keeps unit selection and account copy precise",()=>{
@@ -116,7 +118,8 @@ test("U校园 read-only UI keeps unit selection and account copy precise",()=>{
 test("U校园 SSO login uses the same persistent sidecar as session resets",()=>{
   const tauri=fs.readFileSync(path.join(__dirname,"..","..","src-tauri","src","lib.rs"),"utf8");
   assert.match(tauri,/ucampus\.session\.login" \| "ucampus\.session\.configure"/);
-  assert.match(tauri,/ucampus\.fabricated\./);
+  const production=tauri.split("#[cfg(test)")[0];
+  assert.doesNotMatch(production,/ucampus\.fabricated\./);
 });
 
 
