@@ -1,6 +1,6 @@
 """心跳任务状态持久化：断点续跑，且不落盘任何凭据或令牌。
 
-v2 新增 run_id / server_play_time / end_reason，并保留 v1 记录的读取兼容。
+v2 新增 run_id / server_play_time / end_reason；v3 增加确认来源与孤儿任务恢复，兼容读取 v1/v2。
 查询接口支持按课程与按运行过滤，避免不同课程、不同任务批次的数据混入统计。
 """
 from __future__ import annotations
@@ -17,11 +17,12 @@ from typing import Any
 _SNAPSHOT_FIELDS = frozenset({
     "task_id", "run_id", "account_marker", "course_key", "chapter_id", "chapter", "title", "object_id",
     "job_id", "duration", "playing_time", "speed", "state", "last_send_state",
-    "sent_count", "confirmed", "server_confirmed", "server_play_time", "end_reason",
+    "sent_count", "confirmed", "server_confirmed", "confirmation_source", "server_play_time", "end_reason",
     "attempts", "updated_at",
 })
 
-STATE_VERSION = 2
+STATE_VERSION = 3
+PREVIOUS_STATE_VERSION = 2
 LEGACY_STATE_VERSION = 1
 
 
@@ -46,6 +47,7 @@ class TaskSnapshot:
     sent_count: int = 0
     confirmed: bool = False
     server_confirmed: bool = False
+    confirmation_source: str = "none"  # write_response | readback | none
     server_play_time: int = 0
     end_reason: str = ""
     attempts: int = 0
@@ -58,7 +60,7 @@ class TaskSnapshot:
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> TaskSnapshot:
-        if not isinstance(data, dict) or data.get("version") not in (STATE_VERSION, LEGACY_STATE_VERSION):
+        if not isinstance(data, dict) or data.get("version") not in (STATE_VERSION, PREVIOUS_STATE_VERSION, LEGACY_STATE_VERSION):
             raise ValueError("UNSUPPORTED_XUEXITONG_STATE_VERSION")
         values = {key: data[key] for key in _SNAPSHOT_FIELDS if key in data}
         if not isinstance(values.get("task_id"), str) or not values["task_id"]:
@@ -74,16 +76,28 @@ class TaskSnapshot:
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ValueError("INVALID_XUEXITONG_STATE_INTEGER")
         speed = values.get("speed", 1.0)
-        if isinstance(speed, bool) or not isinstance(speed, (int, float)) or not math.isfinite(float(speed)):
+        if isinstance(speed, bool) or not isinstance(speed, (int, float)):
             raise ValueError("INVALID_XUEXITONG_STATE_SPEED")
-        if not 0.25 <= float(speed) <= 2.0:
+        try:
+            speed_value = float(speed)
+        except (OverflowError, TypeError, ValueError) as exc:
+            raise ValueError("INVALID_XUEXITONG_STATE_SPEED") from exc
+        if not math.isfinite(speed_value) or not 0.25 <= speed_value <= 2.0:
             raise ValueError("INVALID_XUEXITONG_STATE_SPEED")
         for key in ("confirmed", "server_confirmed"):
             if key in values and not isinstance(values[key], bool):
                 raise ValueError("INVALID_XUEXITONG_STATE_BOOLEAN")
+        confirmation_source = values.get("confirmation_source", "none")
+        if confirmation_source not in ("none", "write_response", "readback"):
+            raise ValueError("INVALID_XUEXITONG_CONFIRMATION_SOURCE")
         updated_at = values.get("updated_at", 0.0)
-        if (isinstance(updated_at, bool) or not isinstance(updated_at, (int, float))
-                or not math.isfinite(float(updated_at)) or updated_at < 0):
+        if isinstance(updated_at, bool) or not isinstance(updated_at, (int, float)):
+            raise ValueError("INVALID_XUEXITONG_STATE_TIMESTAMP")
+        try:
+            updated_at_value = float(updated_at)
+        except (OverflowError, TypeError, ValueError) as exc:
+            raise ValueError("INVALID_XUEXITONG_STATE_TIMESTAMP") from exc
+        if not math.isfinite(updated_at_value) or updated_at_value < 0:
             raise ValueError("INVALID_XUEXITONG_STATE_TIMESTAMP")
         return cls(**values)
 
@@ -113,7 +127,93 @@ class StateStore:
         with self._lock:
             data = self._read()
             data[self._key(snapshot.task_id, snapshot.account_marker)] = snapshot.to_dict()
+            self._prune_data(data, time.time())
             self._write(data)
+
+    def interrupt_orphaned(self, *, now: float | None = None) -> int:
+        """Mark nonterminal snapshots from a previous sidecar process as interrupted."""
+        current_time = time.time() if now is None else float(now)
+        changed = 0
+        with self._lock:
+            data = self._read()
+            for key, record in list(data.items()):
+                if not isinstance(record, dict):
+                    continue
+                try:
+                    snapshot = TaskSnapshot.from_dict(record)
+                except (ValueError, TypeError, KeyError):
+                    continue
+                if snapshot.state not in ("pending", "running", "paused"):
+                    continue
+                if snapshot.server_confirmed:
+                    snapshot.state = "succeeded"
+                    snapshot.confirmed = True
+                    snapshot.end_reason = snapshot.end_reason or "server_confirmed_before_restart"
+                elif snapshot.confirmed:
+                    # Preserve legacy local completion semantics without
+                    # mislabelling it as server-confirmed evidence.
+                    snapshot.state = "succeeded"
+                    snapshot.end_reason = snapshot.end_reason or "local_confirmation_before_restart"
+                else:
+                    snapshot.state = "interrupted"
+                    snapshot.confirmed = False
+                    snapshot.end_reason = "process_restarted"
+                snapshot.updated_at = current_time
+                data[key] = snapshot.to_dict()
+                changed += 1
+            if changed:
+                self._prune_data(data, current_time)
+                self._write(data)
+        return changed
+
+    def prune_terminal(self, *, now: float | None = None,
+                       retention_days: int = 180, max_records: int = 10000) -> int:
+        if retention_days < 1 or max_records < 1:
+            raise ValueError("INVALID_XUEXITONG_STATE_RETENTION")
+        current_time = time.time() if now is None else float(now)
+        with self._lock:
+            data = self._read()
+            before = len(data)
+            self._prune_data(data, current_time, retention_days=retention_days,
+                             max_records=max_records)
+            removed = before - len(data)
+            if removed:
+                self._write(data)
+            return removed
+
+    @staticmethod
+    def _prune_data(data: dict[str, Any], now: float, *,
+                    retention_days: int = 180, max_records: int = 10000) -> None:
+        terminal = {"succeeded", "failed", "stopped", "interrupted"}
+        cutoff = now - retention_days * 24 * 60 * 60
+        def updated_timestamp(record: dict[str, Any]) -> float:
+            value = record.get("updated_at", 0)
+            if type(value) not in (int, float):
+                return 0.0
+            try:
+                numeric = float(value)
+            except (OverflowError, TypeError, ValueError):
+                return 0.0
+            return numeric if math.isfinite(numeric) and numeric >= 0 else 0.0
+
+        for key, record in list(data.items()):
+            if not isinstance(record, dict) or record.get("state") not in terminal:
+                continue
+            updated = updated_timestamp(record)
+            if 0 < updated < cutoff:
+                data.pop(key, None)
+        if len(data) <= max_records:
+            return
+        terminal_rows = sorted(
+            ((updated_timestamp(record), key)
+             for key, record in data.items()
+             if isinstance(record, dict) and record.get("state") in terminal),
+            key=lambda item: item[0],
+        )
+        for _updated, key in terminal_rows:
+            if len(data) <= max_records:
+                break
+            data.pop(key, None)
 
     def load(self, task_id: str, account_marker: str = "") -> TaskSnapshot | None:
         with self._lock:

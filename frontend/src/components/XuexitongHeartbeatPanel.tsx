@@ -14,6 +14,7 @@ export type HeartbeatTaskView={
   task_id:string;run_id:string;course_key:string;chapter_id?:string;chapter:string;title:string;
   state:string;playing_time:number;duration:number;speed:number;
   last_send_state:string;sent_count:number;request_attempts?:number;server_confirmed:boolean;
+  confirmation_source:"write_response"|"readback"|"none";
   server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
 };
 
@@ -57,6 +58,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
 }){
   const [speed,setSpeed]=useState(1);
   const [jobs,setJobs]=useState(2);
+  const [instant,setInstant]=useState(false);
   // Only explicit course-level edits may override a newer global saved setting.
   const speedEdited=useRef(false);
   const jobsEdited=useRef(false);
@@ -64,7 +66,6 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const verifyEdited=useRef(false);
   const [skipCompleted,setSkipCompleted]=useState(true);
   const [verifyAfterRun,setVerifyAfterRun]=useState(true);
-  const [instant,setInstant]=useState(false);
   const [mediaType,setMediaType]=useState<"all"|"Video"|"Audio">("all");
   const [status,setStatus]=useState<HeartbeatStatus|null>(null);
   const [logs,setLogs]=useState<HeartbeatLog[]>([]);
@@ -72,6 +73,8 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const [statusError,setStatusError]=useState("");
   const [logsUnavailable,setLogsUnavailable]=useState(false);
   const [busy,setBusy]=useState(false);
+  const [runtimeDetailsOpen,setRuntimeDetailsOpen]=useState(false);
+  const wasRunning=useRef(false);
   const refreshInFlight=useRef(new Set<number>());
   const logsInFlight=useRef(new Map<number,string>());
   const activeRunId=useRef("");
@@ -230,6 +233,12 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   };
 
   const running=Boolean(currentStatus?.running);
+  // Auto-expand only on the idle -> running transition. A user's manual
+  // collapse remains respected across the 2-second status refreshes.
+  useEffect(()=>{
+    if(running&&!wasRunning.current)setRuntimeDetailsOpen(true);
+    wasRunning.current=running;
+  },[running]);
   const paused=Boolean(currentStatus?.paused);
   const tasks=currentStatus?.tasks||[];
   const queue=currentStatus?.queue;
@@ -398,7 +407,9 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         />
       </div>;
     })()}
-    <details className="sf-course-runtime-details" open={running||undefined} data-idle={!running&&tasks.length===0?"true":undefined}>
+    <details className="sf-course-runtime-details" open={runtimeDetailsOpen}
+      onToggle={event=>setRuntimeDetailsOpen(event.currentTarget.open)}
+      data-idle={!running&&tasks.length===0?"true":undefined}>
       <summary>运行详情与任务记录 <span>{tasks.length} 项</span></summary>
       <div className="sf-course-runtime-details-body">
     <h4 className="sf-xxt-section-heading">运行概览</h4>
@@ -440,7 +451,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             <td>
               <strong>{task.server_confirmed?"已确认完成":task.last_send_state?"未确认完成":"待核验"}</strong>
               <small className="sf-xxt-task-chapter">
-                {task.server_play_time>0?`平台返回 ${formatDuration(task.server_play_time)}`:"未获取可确认的平台观看时长"}
+                {task.confirmation_source==="readback"?"只读回读确认":task.confirmation_source==="write_response"?"写入响应确认":task.server_play_time>0?`平台返回 ${formatDuration(task.server_play_time)}`:"未获取可确认的平台观看时长"}
               </small>
             </td>
             <td>{sendLabels[task.last_send_state]||task.last_send_state}</td>
