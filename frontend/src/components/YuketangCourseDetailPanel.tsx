@@ -416,7 +416,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
           :visibleChapters.map(([chapter,items])=>{
             const allItems=chapters.find(([name])=>name===chapter)?.[1]??items;
             const allDone=allItems.length>0&&allItems.every(item=>item.server_completed===true);
-            const isExpanded=expanded[chapter]??shouldExpandChapterGroup(filter,Boolean(search.trim()||chapterFilter),allDone);
+            const isExpanded=expanded[chapter]??shouldExpandChapterGroup(filter,Boolean(search.trim()||chapterFilter),allDone,videos.length);
             const completedGroup=filter==="all"&&!search.trim()&&!chapterFilter&&allDone;
             return <CourseChapterGroup key={chapter} title={chapter}
               meta={completedGroup?`已完成 ${allItems.length} 节`:""}
