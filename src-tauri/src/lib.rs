@@ -1122,7 +1122,7 @@ pub fn run() {
                     }
                 });
                 let mut slot = setup_listener_thread.lock()
-                    .map_err(|_| std::io::Error::other("single-instance listener state poisoned"))?;
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
                 *slot = Some(listener);
             }
 
@@ -1194,10 +1194,10 @@ pub fn run() {
     #[cfg(windows)]
     {
         listener_stop.store(true, Ordering::Release);
-        if let Ok(mut slot) = listener_thread.lock() {
-            if let Some(listener) = slot.take() {
-                let _ = listener.join();
-            }
+        let mut slot = listener_thread.lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(listener) = slot.take() {
+            let _ = listener.join();
         }
     }
     run_result.expect("Failed to launch StudyFlow");
