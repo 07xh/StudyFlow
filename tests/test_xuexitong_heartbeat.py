@@ -353,6 +353,59 @@ class TestRunner(unittest.TestCase):
         self.assertEqual(runner.state, TaskState.STOPPED.value)
         self.assertFalse(runner.snapshot.confirmed)
 
+    def test_sender_cancellation_during_rate_limit_skips_http_request(self) -> None:
+        from studyflow.platforms.xuexitong.heartbeat import HeartbeatSender, RateLimiter
+        session = FakeSession([])
+        sender = HeartbeatSender(session, limiter=RateLimiter(0.5))
+        cancel = threading.Event()
+        results = []
+
+        worker = threading.Thread(
+            target=lambda: results.append(sender.send(build_packet(make_target(), 30),
+                                                      cancel_event=cancel)),
+            daemon=True,
+        )
+        worker.start()
+        time.sleep(0.03)
+        cancel.set()
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].state, SendState.CANCELLED)
+        self.assertFalse(results[0].sent)
+        self.assertEqual(session.calls, [])
+
+    def test_stop_during_forbidden_response_skips_recovery_read(self) -> None:
+        entered = threading.Event()
+        release = threading.Event()
+        status_calls = []
+
+        def on_get(_session):
+            entered.set()
+            release.wait(2)
+
+        def provider(_target):
+            status_calls.append(True)
+            return None
+
+        session = FakeSession([FakeResponse(status=403, text="blocked")], on_get=on_get)
+        runner = HeartbeatTaskRunner(
+            make_target(initial_seconds=600), make_sender(session),
+            RunConfig(max_forbidden_retries=1, status_provider=provider,
+                      verify_after_run=False),
+        )
+        thread = threading.Thread(target=runner.start, daemon=True)
+        thread.start()
+        self.assertTrue(entered.wait(2))
+        runner.stop()
+        release.set()
+        thread.join(3)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(runner.state, TaskState.STOPPED.value)
+        self.assertEqual(len(session.calls), 1)
+        self.assertEqual(status_calls, [])
+
+
     def test_failed_network_call_is_not_counted_as_sent(self) -> None:
         target = make_target()
         session = FakeSession([OSError("offline")])
