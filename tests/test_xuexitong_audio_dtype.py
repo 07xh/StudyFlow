@@ -197,8 +197,8 @@ class TestRunnerUsesTargetDtype(unittest.TestCase):
         sender = CapturingSender()
         clock = Ticker()
         runner = HeartbeatTaskRunner(
-            make_target(dtype="Audio"), sender,
-            RunConfig(dtype="Video", instant_complete=True, max_ticks=1, run_id="run-audio"),
+            make_target(dtype="Audio", initial_seconds=600), sender,
+            RunConfig(dtype="Video", max_ticks=1, run_id="run-audio"),
             clock=clock, sleeper=clock.sleep,
         )
         runner.start()

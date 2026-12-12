@@ -1,5 +1,5 @@
 from studyflow.services.yuketang_progress import (
-    empty_progress, parse_original_log, read_session_progress
+    empty_progress, parse_original_log, read_session_progress, prune_session_logs
 )
 
 
@@ -47,6 +47,46 @@ def test_no_fabricated_percent_when_only_task_state_or_bad_values():
     assert p["simulation_percent"] is None
     assert p["server_percent"] is None
     assert empty_progress()["available"] is False
+
+
+def test_session_log_pruning_preserves_active_and_legacy_root_logs(tmp_path):
+    import os
+    root = tmp_path / "legacy-logs"
+    root.mkdir()
+    active = root / "123-100"
+    expired = root / "123-200"
+    recent = root / "123-300"
+    for folder, payload in ((active, b"a" * 80), (expired, b"b" * 80), (recent, b"c" * 80)):
+        folder.mkdir()
+        (folder / "刷课日志.log").write_bytes(payload)
+    (root / "刷课日志.log").write_text("standalone legacy log", encoding="utf-8")
+    now = 2_000_000_000.0
+    os.utime(expired, (now - 40 * 86400, now - 40 * 86400))
+    os.utime(recent, (now - 2 * 86400, now - 2 * 86400))
+    os.utime(active, (now, now))
+    result = prune_session_logs(root, keep_run_id="123-100", now=now,
+                                retention_days=30, max_total_bytes=100)
+    assert result["removed"] == 1
+    assert active.is_dir() and recent.is_dir()
+    assert not expired.exists()
+    assert (root / "刷课日志.log").is_file()
+
+
+def test_session_log_pruning_applies_size_cap_oldest_first(tmp_path):
+    import os
+    root = tmp_path / "legacy-logs"
+    root.mkdir()
+    older = root / "123-100"
+    newer = root / "123-200"
+    for folder in (older, newer):
+        folder.mkdir()
+        (folder / "刷课日志.log").write_bytes(b"x" * 80)
+    now = 2_000_000_000.0
+    os.utime(older, (now - 20, now - 20))
+    os.utime(newer, (now - 10, now - 10))
+    result = prune_session_logs(root, now=now, retention_days=30, max_total_bytes=100)
+    assert result["removed"] == 1
+    assert not older.exists() and newer.is_dir()
 
 
 def test_session_isolation_and_no_path_traversal(monkeypatch, tmp_path):

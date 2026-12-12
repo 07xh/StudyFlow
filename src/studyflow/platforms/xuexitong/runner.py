@@ -47,6 +47,31 @@ from .state import StateStore, TaskSnapshot
 
 EventSink = Callable[[str, dict[str, Any]], None]
 
+
+class _CancellationProxy:
+    """Expose both runner-local stop and queue-wide cancellation as one waitable signal."""
+
+    def __init__(self, local_event: threading.Event, external_check: Callable[[], bool]) -> None:
+        self._local_event = local_event
+        self._external_check = external_check
+
+    def is_set(self) -> bool:
+        return self._local_event.is_set() or self._external_check()
+
+    def wait(self, timeout: float | None = None) -> bool:
+        deadline = None if timeout is None else time.monotonic() + max(0.0, timeout)
+        while not self.is_set():
+            if deadline is None:
+                interval = 0.05
+            else:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return self.is_set()
+                interval = min(0.05, remaining)
+            self._local_event.wait(interval)
+        return True
+
+
 _PLATFORM_ABORT_STATES = frozenset({
     SendState.FORBIDDEN,
     SendState.RATE_LIMITED,
@@ -305,16 +330,24 @@ class HeartbeatTaskRunner:
         if self._is_terminal() or not self._wait_while_paused():
             return self.snapshot
 
-        # 首包：直接申报整段时长 / 完成状态（上游 study_video 的瞬间完成路径）。
-        # 这是虚构完成包，只用于试探服务端是否接受；不得污染本地渐进进度，
-        # 否则 speed / 心跳间隔 / 暂停计时会全部失效。
+        # Preserve the original optional first-packet completion path.
+        # It does not mutate the local simulated checkpoint unless the server
+        # explicitly confirms the completion response.
         if self.config.instant_complete and self._snapshot.playing_time < self.target.duration:
             result = self._send(
-                build_completion_packet(self.target, dtype=getattr(self.target, "dtype", self.config.dtype)),
+                build_completion_packet(
+                    self.target,
+                    dtype=getattr(self.target, "dtype", self.config.dtype),
+                ),
                 apply_progress=False,
             )
+            # Stop/cancel owns the local lifecycle even if the request returned
+            # a late positive response while it was in flight.
+            if self._stopped.is_set() or self._cancelled():
+                if not self._stopped.is_set():
+                    self.stop()
+                return self.snapshot
             if result.completed:
-                # 服务端已确认：把展示进度对齐到申报值；未确认时仍不污染本地进度
                 self._snapshot.playing_time = result.playing_time
                 self._finish(TaskState.SUCCEEDED, "confirmed")
                 return self.snapshot
@@ -381,6 +414,13 @@ class HeartbeatTaskRunner:
                     isdrag=drag,
                 )
                 result = self._send(packet)
+                # A stop accepted while the request was in flight owns the local
+                # lifecycle state. Keep factual response evidence, but never let
+                # a late response resurrect a stopped task.
+                if self._stopped.is_set() or self._cancelled():
+                    if not self._stopped.is_set():
+                        self.stop()
+                    return self.snapshot
                 # HTTP throttling/latency is not virtual playback time. A 403 recovery
                 # may also have refreshed the target duration and checkpoint.
                 duration = float(self.target.duration)
@@ -472,12 +512,21 @@ class HeartbeatTaskRunner:
         exception might contain a credential-bearing URL, so never log it.
         """
         provider = self.config.status_provider
-        if provider is None:
+        if provider is None or self._stopped.is_set() or self._cancelled():
             return None
         try:
-            status = provider(self.target)
+            read_cancellable = getattr(provider, "read_cancellable", None)
+            if callable(read_cancellable):
+                status = read_cancellable(
+                    self.target,
+                    cancel_event=_CancellationProxy(self._stopped, self._cancelled),
+                )
+            else:
+                status = provider(self.target)
         except Exception:
             status = None
+        if self._stopped.is_set() or self._cancelled():
+            return None
         if not isinstance(status, VideoStatus):
             self._emit(unavailable_event, {"task_id": self.target.task_id})
             return None
@@ -491,10 +540,12 @@ class HeartbeatTaskRunner:
             return
         self._snapshot.server_play_time = status.play_time
         self._emit("heartbeat.calibrated", {"task_id": self.target.task_id, **status.public_dict()})
-        if status.passed and (self.config.skip_completed or complete_if_passed):
+        if status.passed:
             self._snapshot.server_confirmed = True
-            self._finish(TaskState.SUCCEEDED, "server_already_passed")
-            return
+            self._snapshot.confirmation_source = "readback"
+            if self.config.skip_completed or complete_if_passed:
+                self._finish(TaskState.SUCCEEDED, "server_already_passed")
+                return
         calibrated = calibrate_target(self.target, status)
         if calibrated != self.target:
             self.target = calibrated
@@ -522,17 +573,24 @@ class HeartbeatTaskRunner:
         self._snapshot.server_play_time = status.play_time
         if status.passed:
             self._snapshot.server_confirmed = True
+            self._snapshot.confirmation_source = "readback"
         self._emit("heartbeat.verified", {"task_id": self.target.task_id, **status.public_dict()})
         return status.passed
 
     def _send(self, packet: Any, *, apply_progress: bool = True) -> HeartbeatResult:
-        result = self.sender.send(packet, cancel_event=self._stopped)
-        if result.state is SendState.FORBIDDEN:
+        result = self.sender.send(
+            packet,
+            cancel_event=_CancellationProxy(self._stopped, self._cancelled),
+        )
+        if (result.state is SendState.FORBIDDEN
+                and not self._stopped.is_set() and not self._cancelled()):
             result = self._recover_after_forbidden(packet, result)
         self._snapshot.sent_count += int(result.sent)
         self._snapshot.attempts += result.attempts
         self._snapshot.last_send_state = result.state.value
         self._snapshot.server_confirmed = self._snapshot.server_confirmed or result.server_confirmed
+        if result.server_confirmed and self._snapshot.confirmation_source != "readback":
+            self._snapshot.confirmation_source = "write_response"
         if apply_progress and result.state in (SendState.REPORTED, SendState.CONFIRMED):
             self._snapshot.playing_time = max(self._snapshot.playing_time, result.playing_time)
             self._runtime_playing_time = max(
@@ -545,7 +603,9 @@ class HeartbeatTaskRunner:
 
     def _recover_after_forbidden(self, packet: Any, result: HeartbeatResult) -> HeartbeatResult:
         """403 后只读刷新任务元数据，并同步刷新后的进度与时长。"""
-        if self.config.status_provider is None or self._forbidden_retries >= self.config.max_forbidden_retries:
+        if (self.config.status_provider is None
+                or self._forbidden_retries >= self.config.max_forbidden_retries
+                or self._stopped.is_set() or self._cancelled()):
             return result
         self._forbidden_retries += 1
         status = self._read_server_status("heartbeat.recovery_unavailable")
@@ -584,7 +644,8 @@ class HeartbeatTaskRunner:
         retry_time = min(calibrated.duration, max(packet.playing_time, reconciled))
         retried = self.sender.send_with_rt_fallback(
             self.target, retry_time, failed_rt=result.rt,
-            completion=packet.claims_completion, dtype=packet.dtype, cancel_event=self._stopped,
+            completion=packet.claims_completion, dtype=packet.dtype,
+            cancel_event=_CancellationProxy(self._stopped, self._cancelled),
         )
         return HeartbeatResult(
             state=retried.state, sent=retried.sent,
@@ -681,6 +742,7 @@ class HeartbeatTaskRunner:
 
     def _persist(self) -> None:
         if self.store is not None:
+            self._snapshot.updated_at = time.time()
             self.store.save(self.snapshot)
 
     def _maybe_abort_batch(self, state: SendState) -> None:
@@ -893,6 +955,12 @@ class ChapterQueue:
                     state="pending" if running and not self._cancelled.is_set() else "not_started",
                 ))
         return items
+
+    def interrupt_unfinished(self, reason: str = "service_exit") -> None:
+        """Persist a terminal interruption for any runner left live by a queue exception."""
+        for runner in self._current_runners():
+            if not runner._is_terminal():
+                runner._finish(TaskState.INTERRUPTED, reason)
 
     def _current_runners(self) -> list[HeartbeatTaskRunner]:
         with self._lock:

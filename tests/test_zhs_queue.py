@@ -9,6 +9,22 @@ import pytest
 from studyflow.platforms.zhidao import zhs_settings
 
 
+@pytest.mark.parametrize(("current", "baseline", "expected"), [
+    (20, None, 17),
+    (None, 10, 17),
+    (20, 10, 0),
+    (10, 10, 16),
+    (5, 10, 16),
+    (True, 0, 17),
+    (float("nan"), 0, 17),
+    (10 ** 400, 0, 0),
+    (10 ** 400, 10 ** 400, 16),
+])
+def test_server_progress_requires_a_valid_pre_run_baseline(current, baseline, expected):
+    from studyflow.services.zhs_queue import _progress_delta_status
+    assert _progress_delta_status(current, baseline) == expected
+
+
 def test_concurrency_settings_migrate_existing_preferences(tmp_path, monkeypatch):
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     assert zhs_settings.read_settings()["concurrency"] == 2
@@ -369,7 +385,7 @@ def test_public_worker_routes_parallel_options_to_supervisor(monkeypatch, tmp_pa
 
 def test_child_parent_watchdog_exits_when_owner_pipe_closes():
     script = ("from studyflow.services.zhs_queue import watch_parent_pipe; "
-              "import time; watch_parent_pipe(); time.sleep(30)")
+              "import time; watch_parent_pipe(grace_seconds=0.1); time.sleep(30)")
     child = subprocess.Popen([sys.executable, "-c", script], stdin=subprocess.PIPE)
     try:
         assert child.poll() is None
@@ -379,6 +395,96 @@ def test_child_parent_watchdog_exits_when_owner_pipe_closes():
         if child.poll() is None:
             child.kill()
             child.wait()
+
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows uses taskkill /T")
+def test_terminate_closes_parent_lease_before_signalling_worker():
+    from studyflow.services.zhs_queue import terminate
+
+    script = ("from studyflow.services.zhs_queue import watch_parent_pipe; "
+              "import time; watch_parent_pipe(grace_seconds=0.1); time.sleep(30)")
+    child = subprocess.Popen([sys.executable, "-c", script], stdin=subprocess.PIPE)
+    try:
+        terminate(child)
+        assert child.returncode == 15
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+
+
+def test_legacy_fallback_tree_is_reaped_when_parent_lease_is_lost():
+    from studyflow.services import legacy_playback, zhs_queue
+    child = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(30)"],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        start_new_session=(sys.platform != "win32"),
+    )
+    zhs_queue._PARENT_DISCONNECTED.set()
+    try:
+        assert legacy_playback._wait_for_owned_fallback(child, poll_interval=0.01) == 15
+        assert child.poll() is not None
+    finally:
+        zhs_queue._PARENT_DISCONNECTED.clear()
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+
+
+def test_legacy_fallback_kills_descendants_that_ignore_sigterm(tmp_path):
+    if not sys.platform.startswith("linux"):
+        pytest.skip("Linux /proc is used to verify the reaped grandchild")
+    from pathlib import Path
+    from studyflow.services import legacy_playback, zhs_queue
+
+    pid_file = tmp_path / "grandchild.pid"
+    grandchild_code = (
+        "import signal,time; signal.signal(signal.SIGTERM, signal.SIG_IGN); time.sleep(30)"
+    )
+    parent_code = (
+        "import pathlib,subprocess,sys,time; "
+        f"child=subprocess.Popen([sys.executable,'-c',{grandchild_code!r}]); "
+        f"pathlib.Path({str(pid_file)!r}).write_text(str(child.pid)); "
+        "time.sleep(30)"
+    )
+    parent = subprocess.Popen(
+        [sys.executable, "-c", parent_code],
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        start_new_session=True,
+    )
+    zhs_queue._PARENT_DISCONNECTED.clear()
+    try:
+        deadline = time.monotonic() + 3
+        while not pid_file.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert pid_file.exists(), "fallback parent did not start its descendant"
+        grandchild_pid = int(pid_file.read_text())
+        zhs_queue._PARENT_DISCONNECTED.set()
+        assert legacy_playback._wait_for_owned_fallback(parent, poll_interval=0.01) == 15
+        assert parent.poll() is not None
+
+        def grandchild_is_running():
+            try:
+                stat = Path(f"/proc/{grandchild_pid}/stat").read_text()
+            except FileNotFoundError:
+                return False
+            return stat.split()[2] != "Z"
+
+        deadline = time.monotonic() + 2
+        while grandchild_is_running() and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert not grandchild_is_running(), "fallback descendant survived parent-lease cleanup"
+    finally:
+        zhs_queue._PARENT_DISCONNECTED.clear()
+        if parent.poll() is None:
+            parent.kill()
+            parent.wait()
 
 
 def test_worker_can_exit_normally_while_parent_still_owns_stdin():

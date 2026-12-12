@@ -14,6 +14,7 @@ export type HeartbeatTaskView={
   task_id:string;run_id:string;course_key:string;chapter_id?:string;chapter:string;title:string;
   state:string;playing_time:number;duration:number;speed:number;
   last_send_state:string;sent_count:number;request_attempts?:number;server_confirmed:boolean;
+  confirmation_source:"write_response"|"readback"|"none";
   server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
 };
 
@@ -72,6 +73,8 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const [statusError,setStatusError]=useState("");
   const [logsUnavailable,setLogsUnavailable]=useState(false);
   const [busy,setBusy]=useState(false);
+  const [runtimeDetailsOpen,setRuntimeDetailsOpen]=useState(false);
+  const wasRunning=useRef(false);
   const refreshInFlight=useRef(new Set<number>());
   const logsInFlight=useRef(new Map<number,string>());
   const activeRunId=useRef("");
@@ -93,7 +96,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         operation:"xuexitong.heartbeat.status",course_id:course.course_id
       });
       if(!isCurrent())return;
-      if(nextStatus.course_key!==course.course_id)throw new Error("INVALID_IPC_RESPONSE");
+      if(nextStatus.ok!==true||nextStatus.course_key!==course.course_id)throw new Error("INVALID_IPC_RESPONSE");
       setStatus(nextStatus);
       setStatusError("");
       if(nextStatus.preparation_error)setMessage(friendlyBridgeError(nextStatus.preparation_error));
@@ -170,6 +173,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     &&Number.isInteger(jobs)&&jobs>=1&&jobs<=4;
   // Do not expose controls for a previous course during navigation.
   const currentStatus=status?.course_key===course.course_id?status:null;
+  const statusReady=currentStatus?.ok===true&&!statusError;
   const activeReports=desktop&&onRuntimePercent&&currentStatus?.ok&&currentStatus.running&&!currentStatus.paused&&currentStatus.run_id
     ?currentStatus.tasks.filter(task=>task.state==="running"&&task.course_key===course.course_id&&task.run_id===currentStatus.run_id)
     :[];
@@ -180,6 +184,10 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   useEffect(()=>()=>onRuntimePercent?.(course.course_id,null),[course.course_id,onRuntimePercent]);
   const control=async(action:"start"|"pause"|"resume"|"stop")=>{
     if(busy||!desktop)return;
+    if(action==="start"&&!statusReady){
+      setMessage("当前课程运行状态尚未确认，请先刷新运行状态。");
+      return;
+    }
     const actionCourse=course.course_id;
     setBusy(true);setMessage("");
     try{
@@ -230,6 +238,11 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   };
 
   const running=Boolean(currentStatus?.running);
+  // Expand once when a task starts; preserve the user's manual collapse across polling.
+  useEffect(()=>{
+    if(running&&!wasRunning.current)setRuntimeDetailsOpen(true);
+    wasRunning.current=running;
+  },[running]);
   const paused=Boolean(currentStatus?.paused);
   const tasks=currentStatus?.tasks||[];
   const queue=currentStatus?.queue;
@@ -260,17 +273,27 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
       </label>
     </div>);
 
-  const statusLabel=statusError?"状态待核实":!currentStatus?"尚未读取":
+  const statusLabel=statusError?"状态待核实":!currentStatus?"正在读取状态":!statusReady?"状态待核实":
     running?(currentStatus.preparing?"正在读取任务":paused?"已暂停":"运行中"):tasks.length?"本次任务已结束":"空闲";
   const queueSummary=currentStatus?.preparing?"正在读取章节与视频任务":
     queue?`运行 ${queue.active_chapters}/${queue.total_chapters} · 排队 ${queue.queued_chapters}`
     :tasks.length?`${tasks.length} 项记录`:"待命";
 
-  const xxtIdlePorted=Boolean(headerActionSlot)&&!running&&!statusError&&!message&&tasks.length===0;
+  const xxtIdlePorted=Boolean(headerActionSlot)&&statusReady&&!running&&!statusError&&!message&&tasks.length===0;
   const headerCta=headerActionSlot?createPortal(
     running
-      ?<button type="button" className="secondary sf-header-run-btn" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}>停止本课</button>
-      :<button type="button" className="primary sf-header-run-btn sf-header-run-xxt" disabled={busy||!desktop||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动本课</button>,
+      ?<>
+        <button type="button" className="secondary sf-header-run-btn"
+          aria-label={paused?"继续本课":"暂停本课"}
+          disabled={busy||!desktop||!(paused?controls?.resume:controls?.pause)}
+          onClick={()=>void control(paused?"resume":"pause")}>
+          {paused?"继续本课":"暂停本课"}
+        </button>
+        <button type="button" className="secondary sf-header-run-btn"
+          disabled={busy||!desktop||!controls?.stop}
+          onClick={()=>void control("stop")}>停止本课</button>
+      </>
+      :<button type="button" className="primary sf-header-run-btn sf-header-run-xxt" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动本课</button>,
     headerActionSlot
   ):null;
 
@@ -283,7 +306,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         <div><strong>{statusLabel}</strong><small>{queueSummary}</small></div>
       </div>
       <div className="sf-course-runtime-actions">
-        <button type="button" className="primary" disabled={busy||!desktop||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动任务</button>
+        <button type="button" className="primary" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动任务</button>
         <button type="button" className="secondary" disabled={busy||!desktop||!controls?.pause} onClick={()=>void control("pause")}>暂停</button>
         <button type="button" className="secondary" disabled={busy||!desktop||!controls?.resume} onClick={()=>void control("resume")}>继续</button>
         <button type="button" className="secondary" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}>停止</button>
@@ -398,7 +421,9 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         />
       </div>;
     })()}
-    <details className="sf-course-runtime-details" open={running||undefined} data-idle={!running&&tasks.length===0?"true":undefined}>
+    <details className="sf-course-runtime-details" open={runtimeDetailsOpen}
+      onToggle={event=>setRuntimeDetailsOpen(event.currentTarget.open)}
+      data-idle={!running&&tasks.length===0?"true":undefined}>
       <summary>运行详情与任务记录 <span>{tasks.length} 项</span></summary>
       <div className="sf-course-runtime-details-body">
     <h4 className="sf-xxt-section-heading">运行概览</h4>
@@ -440,7 +465,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             <td>
               <strong>{task.server_confirmed?"已确认完成":task.last_send_state?"未确认完成":"待核验"}</strong>
               <small className="sf-xxt-task-chapter">
-                {task.server_play_time>0?`平台返回 ${formatDuration(task.server_play_time)}`:"未获取可确认的平台观看时长"}
+                {task.confirmation_source==="readback"?"只读回读确认":task.confirmation_source==="write_response"?"写入响应确认":task.server_play_time>0?`平台返回 ${formatDuration(task.server_play_time)}`:"未获取可确认的平台观看时长"}
               </small>
             </td>
             <td>{sendLabels[task.last_send_state]||task.last_send_state}</td>

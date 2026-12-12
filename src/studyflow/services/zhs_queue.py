@@ -264,18 +264,32 @@ def sampling_is_stale(kind: str, percent: float | None, *, had_sample: bool,
 
 
 def terminate(child: subprocess.Popen) -> None:
-    if child.poll() is None:
-        if os.name == "nt":
+    if os.name == "nt":
+        if child.poll() is None:
             subprocess.run(["taskkill", "/PID", str(child.pid), "/T", "/F"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            creationflags=subprocess.CREATE_NO_WINDOW, check=False)
-        else:
-            child.terminate()
         try:
             child.wait(timeout=3)
         except subprocess.TimeoutExpired:
             child.kill()
             child.wait()
+    else:
+        # A video worker owns its own fallback process group. Closing the
+        # parent lease first lets its watcher reap that group before we signal
+        # the worker itself; SIGTERM-first would bypass that cleanup path.
+        if child.stdin is not None:
+            child.stdin.close()
+        if child.poll() is None:
+            try:
+                child.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                child.terminate()
+                try:
+                    child.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait()
     if child.stdin is not None:
         child.stdin.close()
 
@@ -540,8 +554,12 @@ def run_queue(course_key: str, token: str, options: dict) -> int:
 _PARENT_DISCONNECTED = threading.Event()
 
 
-def watch_parent_pipe(grace_seconds: float = 1.5) -> None:
-    """Parent owns the write end. EOF signals graceful cleanup before hard exit."""
+def watch_parent_pipe(grace_seconds: float = 10.0) -> None:
+    """Parent EOF allows bounded cleanup of up to three owned child processes.
+
+    Each process-tree termination may wait up to three seconds; the grace period
+    must outlast the supervisor's sequential cleanup before its hard-exit guard.
+    """
     descriptor = sys.stdin.fileno()
     _PARENT_DISCONNECTED.clear()
 
@@ -558,6 +576,25 @@ def watch_parent_pipe(grace_seconds: float = 1.5) -> None:
             time.sleep(max(0.0, grace_seconds))
             os._exit(15)
     threading.Thread(target=wait_for_eof, daemon=True).start()
+
+
+def _progress_delta_status(current: object, baseline: object) -> int:
+    """0=server advanced, 16=unchanged, 17=unavailable.
+
+    Missing or malformed baselines are not evidence of progress. In particular,
+    a positive post-run value without a pre-run value cannot be attributed to
+    this run. Python integers are finite by definition; only floating-point
+    values need an explicit NaN/infinity check.
+    """
+    if type(current) not in (int, float):
+        return 17
+    if isinstance(current, float) and not math.isfinite(current):
+        return 17
+    if type(baseline) not in (int, float):
+        return 17
+    if isinstance(baseline, float) and not math.isfinite(baseline):
+        return 17
+    return 0 if current > baseline else 16
 
 
 def verify_server_advancement(course_key: str, target: QueueTarget) -> int:
@@ -591,11 +628,8 @@ def verify_server_advancement(course_key: str, target: QueueTarget) -> int:
             if record.study_status == 1:
                 return 0
             if type(record.schedule) is int:
-                if target.baseline_progress is not None and record.schedule > target.baseline_progress:
-                    return 0
-                if target.baseline_progress is None and record.schedule > 0:
-                    return 0
-            return 16
+                return _progress_delta_status(record.schedule, target.baseline_progress)
+            return 17
 
         if course["courseType"] != "shared":
             return 17
@@ -613,13 +647,9 @@ def verify_server_advancement(course_key: str, target: QueueTarget) -> int:
             return 17
         if video.watch_state == 1:
             return 0
-        if (type(video.study_total_time) in (int, float)
-                and math.isfinite(video.study_total_time)):
-            if target.baseline_progress is not None and video.study_total_time > target.baseline_progress:
-                return 0
-            if target.baseline_progress is None and video.study_total_time > 0:
-                return 0
-        return 16
+        if type(video.study_total_time) in (int, float):
+            return _progress_delta_status(video.study_total_time, target.baseline_progress)
+        return 17
     except Exception:
         # An unreadable platform status is not evidence of a reporting failure.
         return 17
