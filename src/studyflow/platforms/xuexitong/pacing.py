@@ -19,7 +19,7 @@ from dataclasses import dataclass, replace
 from typing import Any, Protocol
 from urllib.parse import quote
 
-from .heartbeat import STATUS_URL_TEMPLATE, VIDEO_HEADERS, VideoTarget
+from .heartbeat import AUDIO_HEADERS, STATUS_URL_TEMPLATE, VIDEO_HEADERS, VideoTarget
 
 HEARTBEAT_MIN_VIDEO_SECONDS = 30.0
 HEARTBEAT_MAX_VIDEO_SECONDS = 90.0
@@ -201,5 +201,6 @@ def status_provider_from_session(
 ) -> Callable[[VideoTarget], VideoStatus | None]:
     """把刷新逻辑包装成可注入 runner 的回调。"""
     def provider(target: VideoTarget) -> VideoStatus | None:
-        return fetch_video_status(session, target.object_id, fid)
+        headers = AUDIO_HEADERS if getattr(target, "dtype", "Video") == "Audio" else VIDEO_HEADERS
+        return fetch_video_status(session, target.object_id, fid, headers=headers)
     return provider

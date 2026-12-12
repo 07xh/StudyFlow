@@ -172,10 +172,18 @@ def normalize_card_fields(card: dict[str, Any]) -> dict[str, Any]:
     # 部分页面直接给秒，按量级自适应，避免 1000 倍误差
     if 0 < play_time_ms < 60 and isinstance(raw_play_time, float):
         play_time_ms *= 1000
+    raw_rt = prop.get("rt")
+    if raw_rt is None or str(raw_rt).strip() == "":
+        raw_rt = card.get("rt")
     try:
-        rt = float(prop.get("rt") or card.get("rt") or 0.9)
+        rt = float(raw_rt) if raw_rt is not None and str(raw_rt).strip() != "" else 0.0
     except (TypeError, ValueError):
-        rt = 0.9
+        rt = 0.0
+    raw_att_duration = card.get("attDuration", prop.get("attDuration", 0))
+    try:
+        att_duration = max(0, int(float(raw_att_duration))) if raw_att_duration not in (None, "") else 0
+    except (TypeError, ValueError):
+        att_duration = 0
 
     return {
         "type": kind,
@@ -189,6 +197,7 @@ def normalize_card_fields(card: dict[str, Any]) -> dict[str, Any]:
         "play_time_ms": play_time_ms,
         "rt": rt,
         "face_enc": first(card.get("videoFaceCaptureEnc"), prop.get("videoFaceCaptureEnc"))[:500],
+        "att_duration": att_duration,
         "att_duration_enc": first(card.get("attDurationEnc"), prop.get("attDurationEnc"))[:500],
     }
 

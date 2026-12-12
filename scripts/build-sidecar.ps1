@@ -11,6 +11,10 @@ $flags = @('--noconfirm','--clean','--onefile','--console',
   # keyring's optional test suite is not a runtime credential backend.
   # Keep all actual keyring backends; exclude only bundled test code.
   '--exclude-module','keyring.testing','--exclude-module','pytest',
+  '--exclude-module','studyflow.platforms.ucampus.fabricated_transport',
+  '--exclude-module','studyflow.platforms.ucampus.fabricated_runner',
+  '--exclude-module','studyflow.services.ucampus_fabricated_bridge',
+  '--exclude-module','studyflow.platforms.ucampus.socketio_client',
   '--add-data',"$((Resolve-Path 'legacy/yuketang/main.py').Path);legacy/yuketang",
   '--add-data',"$((Resolve-Path 'legacy/yuketang/exe_entry.py').Path);legacy/yuketang",
   '--add-data',"$((Resolve-Path 'legacy/zhidao').Path);legacy/zhidao",

@@ -1321,5 +1321,149 @@ class HeartbeatReliabilityTests(unittest.TestCase):
                 self.assertTrue(service.wait(5))
 
 
+class AuditRemediationTests(unittest.TestCase):
+    """Wave 1 审计修复回归测试（9 项学习通隐患）。"""
+
+    def test_taskparse_preserves_missing_rt_and_extracts_att_duration(self) -> None:
+        from studyflow.platforms.xuexitong.taskparse import normalize_card_fields
+
+        card = {
+            "type": "video",
+            "objectId": "obj-1",
+            "jobid": "job-1",
+            "otherInfo": "nodeId_10-rt_1&x=1",
+            "attDuration": 180,
+            "property": {"name": "测试视频"},
+        }
+        normalized = normalize_card_fields(card)
+        self.assertEqual(normalized["rt"], 0.0)
+        self.assertEqual(normalized["att_duration"], 180)
+        target = make_target(
+            rt=normalized["rt"],
+            other_info=normalized["other_info"],
+            att_duration=normalized["att_duration"],
+        )
+        self.assertEqual(resolve_rt(target), "1")
+        packet = build_packet(target, 60)
+        self.assertEqual(packet.params["rt"], "1")
+        self.assertEqual(packet.params["attDuration"], 180)
+
+    def test_long_video_over_12_rounds_not_killed_by_unconfirmed_limit(self) -> None:
+        # 18 分钟视频，每 60s 发 1 包，超过 12 轮仍在推进，不应被 unconfirmed_limit 误杀
+        responses = [FakeResponse(payload={"isPassed": False}) for _ in range(17)]
+        responses.append(FakeResponse(payload={"isPassed": True}))
+        session = FakeSession(responses)
+        clock = FakeClock(start=1000.0)
+        config = RunConfig(
+            instant_complete=False,
+            tick_seconds=30.0,
+            heartbeat_interval_video_seconds=60.0,
+            max_unconfirmed_rounds=12,
+            max_wall_seconds=3600.0,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            make_target(duration=1080, initial_seconds=0),
+            make_sender(session, clock=clock),
+            config,
+            clock=clock,
+            sleeper=clock.sleep,
+        )
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.SUCCEEDED.value)
+        self.assertEqual(len(session.calls), 18)
+        # 首包 isdrag=3，播放中 isdrag=0，完播 isdrag=4
+        self.assertEqual(session.calls[0]["params"]["isdrag"], 3)
+        self.assertEqual(session.calls[1]["params"]["isdrag"], 0)
+        self.assertEqual(session.calls[-1]["params"]["isdrag"], 4)
+
+    def test_403_captcha_and_session_priority(self) -> None:
+        session = FakeSession([
+            FakeResponse(status=403, text="请完成验证码校验"),
+            FakeResponse(status=403, text="https://passport2.chaoxing.com/login"),
+            FakeResponse(status=403, text="plain forbidden"),
+        ])
+        sender = make_sender(session)
+        pkt = build_packet(make_target(), 60)
+        self.assertEqual(sender.send(pkt).state, SendState.CAPTCHA)
+        self.assertEqual(sender.send(pkt).state, SendState.SESSION_EXPIRED)
+        self.assertEqual(sender.send(pkt).state, SendState.FORBIDDEN)
+
+    def test_recover_after_forbidden_catches_provider_exception(self) -> None:
+        session = FakeSession([FakeResponse(status=403, text="blocked")])
+        clock = FakeClock()
+
+        def broken_provider(_target: VideoTarget):
+            raise RuntimeError("boom")
+
+        events: list[str] = []
+        config = RunConfig(
+            instant_complete=True,
+            status_provider=broken_provider,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            make_target(),
+            make_sender(session, clock=clock),
+            config,
+            on_event=lambda name, _p: events.append(name),
+            clock=clock,
+            sleeper=clock.sleep,
+        )
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.FAILED.value)
+        self.assertIn("heartbeat.recovery_unavailable", events)
+
+    def test_http_error_uses_exponential_backoff_and_caps_retries(self) -> None:
+        session = FakeSession([FakeResponse(status=500, text="err") for _ in range(10)])
+        clock = FakeClock(start=100.0)
+        config = RunConfig(
+            instant_complete=False,
+            tick_seconds=1.0,
+            heartbeat_interval_video_seconds=30.0,
+            max_network_retries=3,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            make_target(duration=300, initial_seconds=0),
+            make_sender(session, clock=clock),
+            config,
+            clock=clock,
+            sleeper=clock.sleep,
+        )
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.FAILED.value)
+        self.assertEqual(snapshot.end_reason, SendState.HTTP_ERROR.value)
+        # 首次 + 3 次重试 = 4 次请求（第 4 次超过 max_network_retries=3 终止）
+        self.assertEqual(len(session.calls), 4)
+
+    def test_sender_default_rate_limiter_uses_monotonic(self) -> None:
+        sender = HeartbeatSender(FakeSession([]))
+        self.assertIs(sender._limiter._clock, time.monotonic)
+        self.assertIs(sender._clock, time.time)
+
+    def test_stop_before_start_is_latched(self) -> None:
+        session = FakeSession([FakeResponse(payload={"isPassed": True})])
+        runner = HeartbeatTaskRunner(make_target(), make_sender(session), RunConfig(instant_complete=True))
+        runner.stop()
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.STOPPED.value)
+        self.assertEqual(len(session.calls), 0)
+
+    def test_status_provider_uses_audio_headers_for_audio_target(self) -> None:
+        from studyflow.platforms.xuexitong.heartbeat import AUDIO_HEADERS, VIDEO_HEADERS
+        from studyflow.platforms.xuexitong.pacing import status_provider_from_session
+
+        session = FakeSession([
+            FakeResponse(payload={"status": "success", "dtoken": "d1", "duration": 100, "playTime": 10}),
+            FakeResponse(payload={"status": "success", "dtoken": "d2", "duration": 100, "playTime": 10}),
+        ])
+        provider = status_provider_from_session(session, fid="1024")
+        provider(make_target(dtype="Audio"))
+        provider(make_target(dtype="Video"))
+        self.assertEqual(session.calls[0]["headers"], AUDIO_HEADERS)
+        self.assertEqual(session.calls[1]["headers"], VIDEO_HEADERS)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

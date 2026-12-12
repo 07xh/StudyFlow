@@ -123,6 +123,7 @@ class VideoTarget:
             dtoken=getattr(task, "dtoken", ""),
             rt=float(getattr(task, "rt", 0.0) or 0.0),
             face_enc=getattr(task, "face_enc", ""),
+            att_duration=int(getattr(task, "att_duration", 0) or 0),
             att_duration_enc=getattr(task, "att_duration_enc", ""),
             userid=userid,
             fid=fid,
@@ -375,13 +376,14 @@ class HeartbeatSender:
         session: SessionLike,
         *,
         limiter: RateLimiter | None = None,
-        clock: Callable[[], float] = time.time,
+        clock: Callable[[], float] | None = None,
         sleeper: Callable[[float], None] = time.sleep,
         timeout: tuple[float, float] = REQUEST_TIMEOUT_S,
     ) -> None:
         self._session = session
-        self._limiter = limiter or RateLimiter(clock=clock, sleeper=sleeper)
-        self._clock = clock
+        limiter_clock = clock if clock is not None else time.monotonic
+        self._limiter = limiter or RateLimiter(clock=limiter_clock, sleeper=sleeper)
+        self._clock = clock if clock is not None else time.time
         self._timeout = timeout
 
     def send(self, packet: HeartbeatPacket, *, attempts: int = 1) -> HeartbeatResult:
@@ -446,12 +448,12 @@ class HeartbeatSender:
 
     @staticmethod
     def _classify(response: ResponseLike, status: int, text: str) -> SendState:
-        if status == 403:
-            return SendState.FORBIDDEN
         if any(marker in text for marker in _CAPTCHA_MARKERS):
             return SendState.CAPTCHA
         if any(marker in text for marker in _SESSION_MARKERS):
             return SendState.SESSION_EXPIRED
+        if status == 403:
+            return SendState.FORBIDDEN
         if status != 200:
             return SendState.HTTP_ERROR
         try:

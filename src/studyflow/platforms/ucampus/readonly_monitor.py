@@ -87,7 +87,18 @@ def _write(data: dict[str, Any] | None) -> None:
             name = handle.name
             os.chmod(name, 0o600)
             json.dump(data, handle, ensure_ascii=False, separators=(",", ":"))
-        os.replace(name, path)
+        last_exc: OSError | None = None
+        for attempt in range(5):
+            try:
+                os.replace(name, path)
+                last_exc = None
+                break
+            except (PermissionError, OSError) as exc:
+                last_exc = exc
+                if attempt < 4:
+                    time.sleep(0.05 * (2 ** attempt))
+        if last_exc is not None:
+            raise last_exc
     except OSError as exc:
         raise UCampusMonitorError("UCAMPUS_MONITOR_STORAGE_FAILED") from exc
     finally:

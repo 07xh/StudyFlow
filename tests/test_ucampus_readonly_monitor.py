@@ -226,3 +226,23 @@ def test_clock_rollback_resumes_readonly_polling_without_request_storm(store):
 
     monitor.tick(clock=lambda: 1_999_010, reader_factory=Reader)
     assert len(calls) == 2, "ordinary 60-second pacing must still apply"
+
+
+def test_atomic_write_retries_on_windows_permission_error(store, monkeypatch):
+    import os
+
+    real_replace = os.replace
+    attempts = {"count": 0}
+
+    def flaky_replace(src, dst):
+        attempts["count"] += 1
+        if attempts["count"] <= 3:
+            raise PermissionError("locked by antivirus")
+        return real_replace(src, dst)
+
+    monkeypatch.setattr(os, "replace", flaky_replace)
+    monkeypatch.setattr(monitor.time, "sleep", lambda _s: None)
+    result = monitor.configure("course-v2:eng+course+1", "U1", True)
+    assert result["enabled"] is True
+    assert result["state"] == "pending"
+    assert attempts["count"] == 4

@@ -190,10 +190,12 @@ class HeartbeatTaskRunner:
         self._cancel_event = cancel_event
         self._paused = threading.Event()
         self._stopped = threading.Event()
-        self._started = False
+        self._started = threading.Event()
         self._ticks = 0
         self._network_retries = 0
+        self._http_retries = 0
         self._forbidden_retries = 0
+        self._resumed_since_last_send = False
         self._last_iter = clock()
         self._paused_wall = 0.0
         self._snapshot = TaskSnapshot(
@@ -244,28 +246,34 @@ class HeartbeatTaskRunner:
         # A queue may pause between runner registration and start().
         # Latch the request even before _started becomes true.
         self._paused.set()
-        if self._started:
+        if self._started.is_set():
             self._transition(TaskState.PAUSED)
 
     def resume(self) -> None:
         if not self._paused.is_set() or self._stopped.is_set():
             return
         self._paused.clear()
+        self._resumed_since_last_send = True
         self._last_iter = self._clock()
-        if self._started:
+        if self._started.is_set():
             self._transition(TaskState.RUNNING)
 
     def stop(self) -> None:
-        if not self._started or self._is_terminal():
+        if self._is_terminal():
             return
+        # Latch stop even before start() runs so a pre-start stop_all() is never lost.
         self._stopped.set()
         self._paused.clear()
-        self._transition(TaskState.STOPPED)
+        if self._started.is_set():
+            self._transition(TaskState.STOPPED)
 
     def start(self) -> TaskSnapshot:
-        if self._started:
+        if self._started.is_set():
             raise RuntimeError("XUEXITONG_TASK_ALREADY_STARTED")
-        self._started = True
+        self._started.set()
+        if self._stopped.is_set() or self._cancelled():
+            self._transition(TaskState.STOPPED)
+            return self.snapshot
         self._transition(TaskState.RUNNING)
         if self._paused.is_set():
             self._transition(TaskState.PAUSED)
@@ -296,12 +304,14 @@ class HeartbeatTaskRunner:
         play_time = float(self._snapshot.playing_time)
         self._runtime_playing_time = play_time
         last_log_time = play_time
+        last_reported_play_time = int(play_time)
+        first_heartbeat = True
         self._last_iter = self._clock()
         start_wall = self._clock()
         self._paused_wall = 0.0
         wait_time = self.config.next_interval()
         duration = float(self.target.duration)
-        unconfirmed_rounds = 0
+        stalled_rounds = 0
         completion_rounds = 0
 
         while not self._stopped.is_set() and not self._cancelled():
@@ -336,9 +346,16 @@ class HeartbeatTaskRunner:
             at_end = play_time >= duration
 
             if play_time - last_log_time >= wait_time or at_end:
+                if at_end:
+                    drag = 4
+                elif first_heartbeat or self._resumed_since_last_send:
+                    drag = 3
+                else:
+                    drag = 0
                 packet = build_packet(
                     self.target, int(play_time), completion=at_end,
                     dtype=getattr(self.target, "dtype", self.config.dtype),
+                    isdrag=drag,
                 )
                 result = self._send(packet)
                 if result.completed:
@@ -347,13 +364,32 @@ class HeartbeatTaskRunner:
                 if result.state.fatal or not self._allow_retry(result.state):
                     self._finish(TaskState.FAILED, result.state.value)
                     return self.snapshot
-                unconfirmed_rounds += 1
-                if unconfirmed_rounds >= self.config.max_unconfirmed_rounds:
+                if result.state is SendState.REPORTED:
+                    first_heartbeat = False
+                    self._resumed_since_last_send = False
+                    self._network_retries = 0
+                    self._http_retries = 0
+                    reported_sec = int(play_time)
+                    if reported_sec > last_reported_play_time:
+                        stalled_rounds = 0
+                        last_reported_play_time = reported_sec
+                    else:
+                        stalled_rounds += 1
+                    last_log_time = play_time
+                    self._snapshot.playing_time = reported_sec
+                else:
+                    stalled_rounds += 1
+                if stalled_rounds >= self.config.max_unconfirmed_rounds:
                     self._finish(TaskState.INTERRUPTED, "unconfirmed_limit")
                     return self.snapshot
-                if result.state is SendState.REPORTED:
-                    last_log_time = play_time
-                    self._snapshot.playing_time = int(play_time)
+                if result.state in (SendState.HTTP_ERROR, SendState.PROTOCOL_ERROR):
+                    backoff = min(30.0, float(2 ** min(max(self._http_retries, 1) - 1, 4)))
+                    if not self._sleep_interruptible(backoff):
+                        return self.snapshot
+                    if not self._consume_tick():
+                        self._finish(TaskState.INTERRUPTED, "tick_limit")
+                        return self.snapshot
+                    continue
                 if at_end:
                     completion_rounds += 1
                     if completion_rounds >= self.config.completion_rounds:
@@ -468,8 +504,11 @@ class HeartbeatTaskRunner:
         if provider is None or self._forbidden_retries >= self.config.max_forbidden_retries:
             return result
         self._forbidden_retries += 1
-        status = provider(self.target)
-        if status is None or not status.usable:
+        try:
+            status = provider(self.target)
+        except Exception:
+            status = None
+        if not isinstance(status, VideoStatus) or not status.usable:
             self._emit("heartbeat.recovery_unavailable", {"task_id": self.target.task_id})
             return result
         calibrated = calibrate_target(self.target, status)
@@ -493,6 +532,9 @@ class HeartbeatTaskRunner:
         if state is SendState.NETWORK_ERROR:
             self._network_retries += 1
             return self._network_retries <= self.config.max_network_retries
+        if state in (SendState.HTTP_ERROR, SendState.PROTOCOL_ERROR):
+            self._http_retries += 1
+            return self._http_retries <= self.config.max_network_retries
         return True
 
     def _sleep_interruptible(self, seconds: float) -> bool:

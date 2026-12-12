@@ -48,6 +48,7 @@ class VideoTask:
     dtoken: str
     rt: float
     face_enc: str = ""
+    att_duration: int = 0
     att_duration_enc: str = ""
     dtype: str = "Video"
 
@@ -316,6 +317,7 @@ class XuexitongAdapter:
                             initial_seconds=min(int(duration), card["play_time_ms"] // 1000),
                             dtoken=dtoken, rt=card["rt"],
                             face_enc=card["face_enc"],
+                            att_duration=card.get("att_duration", 0),
                             att_duration_enc=card["att_duration_enc"],
                             dtype=dtype,
                         ))
