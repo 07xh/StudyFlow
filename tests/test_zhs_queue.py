@@ -9,6 +9,20 @@ import pytest
 from studyflow.platforms.zhidao import zhs_settings
 
 
+@pytest.mark.parametrize(("current", "baseline", "expected"), [
+    (20, None, 17),
+    (None, 10, 17),
+    (20, 10, 0),
+    (10, 10, 16),
+    (5, 10, 16),
+    (True, 0, 17),
+    (float("nan"), 0, 17),
+])
+def test_server_progress_requires_a_valid_pre_run_baseline(current, baseline, expected):
+    from studyflow.services.zhs_queue import _progress_delta_status
+    assert _progress_delta_status(current, baseline) == expected
+
+
 def test_concurrency_settings_migrate_existing_preferences(tmp_path, monkeypatch):
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
     assert zhs_settings.read_settings()["concurrency"] == 2
