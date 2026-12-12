@@ -16,6 +16,7 @@ HeartbeatSender 与 VideoTarget，不复制第二套请求逻辑。
 """
 from __future__ import annotations
 
+import math
 import random
 import threading
 import time
@@ -98,6 +99,32 @@ class RunConfig:
     chapter_stagger_max_seconds: float = 0.0
 
     def validate(self) -> None:
+        numeric_fields = (
+            self.speed, self.tick_seconds, self.heartbeat_interval_video_seconds,
+            self.min_interval_video_seconds, self.max_interval_video_seconds,
+            self.max_wall_seconds, self.chapter_stagger_max_seconds,
+        )
+        if any(
+            isinstance(value, bool) or not isinstance(value, (int, float))
+            or not math.isfinite(float(value))
+            for value in numeric_fields
+        ):
+            raise ValueError("INVALID_XUEXITONG_CONFIG_NUMBER")
+        integer_fields = (
+            self.max_network_retries, self.max_forbidden_retries, self.max_ticks,
+            self.max_workers, self.max_unconfirmed_rounds, self.completion_rounds,
+            self.mid_calibration_every_rounds,
+        )
+        if any(type(value) is not int for value in integer_fields):
+            raise ValueError("INVALID_XUEXITONG_CONFIG_INTEGER")
+        boolean_fields = (
+            self.instant_complete, self.randomize_interval,
+            self.skip_completed, self.verify_after_run,
+        )
+        if any(type(value) is not bool for value in boolean_fields):
+            raise ValueError("INVALID_XUEXITONG_CONFIG_BOOLEAN")
+        if not isinstance(self.dtype, str):
+            raise ValueError("INVALID_XUEXITONG_DTYPE")
         if not 0.25 <= self.speed <= 2.0:
             raise ValueError("INVALID_XUEXITONG_SPEED")
         if not HEARTBEAT_MIN_VIDEO_SECONDS <= self.heartbeat_interval_video_seconds <= HEARTBEAT_MAX_VIDEO_SECONDS:

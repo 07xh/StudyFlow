@@ -222,6 +222,10 @@ class SessionLike(Protocol):
     ) -> ResponseLike: ...
 
 
+class SessionRequestCancelled(Exception):
+    """Raised when cancellation wins before a serialized HTTP request starts."""
+
+
 def get_timestamp_ms() -> str:
     return str(int(time.time() * 1000))
 
@@ -425,11 +429,27 @@ class HeartbeatSender:
                 )
             sent_at = self._clock()
             try:
-                response = self._session.get(
-                    packet.url,
-                    params=packet.params,
-                    headers=packet.headers,
-                    timeout=self._timeout,
+                get_interruptible = getattr(self._session, "get_interruptible", None)
+                request_args = {
+                    "params": packet.params,
+                    "headers": packet.headers,
+                    "timeout": self._timeout,
+                }
+                if callable(get_interruptible):
+                    response = get_interruptible(
+                        packet.url, cancel_event=cancel_event, **request_args,
+                    )
+                else:
+                    if cancel_event is not None and cancel_event.is_set():
+                        return self._result(
+                            SendState.CANCELLED, packet, sent_at,
+                            sent=False, http_status=None, excerpt="", attempts=0,
+                        )
+                    response = self._session.get(packet.url, **request_args)
+            except SessionRequestCancelled:
+                return self._result(
+                    SendState.CANCELLED, packet, sent_at,
+                    sent=False, http_status=None, excerpt="", attempts=0,
                 )
             except Exception as exc:  # requests 抛出的连接层异常在本层收敛为公开状态
                 return self._result(

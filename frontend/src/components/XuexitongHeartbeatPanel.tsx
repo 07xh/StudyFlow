@@ -454,7 +454,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             {activeTask.title||activeTask.task_id}
           </strong>
           <span style={{flex:"none",fontVariantNumeric:"tabular-nums"}}>
-            {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"} · 已响应操作 {activeTask.sent_count} 次 · 心跳 HTTP 尝试 {(activeTask.request_attempts??activeTask.sent_count)} 次
+            本地模拟累计 {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"} · 已响应操作 {activeTask.sent_count} 次 · 心跳 HTTP 尝试 {(activeTask.request_attempts??activeTask.sent_count)} 次
           </span>
         </div>
         <DualTrackProgressBar

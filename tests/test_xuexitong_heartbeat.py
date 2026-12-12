@@ -290,6 +290,25 @@ class TestResponseClassification(unittest.TestCase):
         self.assertEqual(result.attempts, 0)
         self.assertEqual(session.calls, [])
 
+    def test_cancel_during_serialized_session_spacing_wait_never_starts_http(self) -> None:
+        from studyflow.platforms.xuexitong.service import _SerializedSession
+
+        underlying = FakeSession([])
+        serialized = _SerializedSession(underlying, min_interval=0.25)
+        serialized._last_get_started = time.monotonic()
+        sender = make_sender(serialized)
+        cancel = threading.Event()
+        timer = threading.Timer(0.04, cancel.set)
+        timer.start()
+        try:
+            result = sender.send(build_packet(make_target(), 30), cancel_event=cancel)
+        finally:
+            timer.join(timeout=1.0)
+        self.assertEqual(result.state, SendState.CANCELLED)
+        self.assertFalse(result.sent)
+        self.assertEqual(result.attempts, 0)
+        self.assertEqual(underlying.calls, [])
+
     def test_fallback_metrics_include_responses_from_earlier_attempts(self) -> None:
         target = make_target(rt=0.0, other_info="plain")
         session = FakeSession([
@@ -1635,6 +1654,26 @@ class AuditRemediationTests(unittest.TestCase):
         self.assertFalse(thread.is_alive())
         self.assertEqual(runner.state, TaskState.STOPPED.value)
         self.assertEqual(session.calls, [])
+
+    def test_run_config_rejects_non_finite_values_and_wrong_scalar_types(self) -> None:
+        invalid_configs = (
+            {"tick_seconds": float("nan")},
+            {"max_wall_seconds": float("inf")},
+            {"chapter_stagger_max_seconds": float("nan")},
+            {"max_workers": 2.0},
+            {"max_ticks": True},
+            {"instant_complete": 1},
+        )
+        for values in invalid_configs:
+            with self.subTest(values=values):
+                with self.assertRaises(ValueError):
+                    RunConfig(**values).validate()
+
+        from studyflow.platforms.xuexitong.pacing import PacingPolicy
+        with self.assertRaisesRegex(ValueError, "INVALID_XUEXITONG_CONFIG_NUMBER"):
+            PacingPolicy(max_wall_seconds=float("nan"))
+        with self.assertRaisesRegex(ValueError, "INVALID_XUEXITONG_CONFIG_INTEGER"):
+            PacingPolicy(completion_rounds=True)
 
     def test_resume_checkpoint_is_clamped_to_current_target_duration(self) -> None:
         runner = HeartbeatTaskRunner(

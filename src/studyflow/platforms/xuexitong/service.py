@@ -11,6 +11,7 @@ IPC 输出遵循 docs/IPC_CONTRACT.md：只给公开错误码和状态，
 from __future__ import annotations
 
 import hashlib
+import math
 import threading
 import time
 import uuid
@@ -19,7 +20,10 @@ from collections.abc import Callable
 from typing import Any
 
 from . import credentials
-from .heartbeat import HeartbeatSender, RateLimiter, VideoTarget, identity_from_cookies
+from .heartbeat import (
+    HeartbeatSender, RateLimiter, SessionRequestCancelled, VideoTarget,
+    identity_from_cookies,
+)
 from .pacing import VideoStatus, status_provider_from_session
 from .runner import ChapterQueue, RunConfig
 from .state import StateStore
@@ -45,19 +49,60 @@ class _SerializedSession:
     """Serialize GET access shared by concurrent chapter runners and status checks."""
 
     def __init__(self, session: Any, *, min_interval: float = 0.25) -> None:
+        if (isinstance(min_interval, bool) or not isinstance(min_interval, (int, float))
+                or not math.isfinite(float(min_interval)) or min_interval < 0):
+            raise ValueError("INVALID_XUEXITONG_SESSION_INTERVAL")
         self._session = session
         self._lock = threading.RLock()
-        self._min_interval = max(0.0, float(min_interval))
+        self._min_interval = float(min_interval)
         self._last_get_started = 0.0
 
-    def get(self, *args: Any, **kwargs: Any) -> Any:
-        with self._lock:
+    def _get(
+        self,
+        args: tuple[Any, ...],
+        kwargs: dict[str, Any],
+        cancel_event: threading.Event | None,
+    ) -> Any:
+        acquired = False
+        try:
+            if cancel_event is None:
+                self._lock.acquire()
+                acquired = True
+            else:
+                while not cancel_event.is_set():
+                    if self._lock.acquire(timeout=0.05):
+                        acquired = True
+                        break
+                if not acquired:
+                    raise SessionRequestCancelled()
+            if cancel_event is not None and cancel_event.is_set():
+                raise SessionRequestCancelled()
             now = time.monotonic()
             delay = self._min_interval - (now - self._last_get_started)
             if delay > 0:
-                time.sleep(delay)
+                if cancel_event is not None:
+                    if cancel_event.wait(delay):
+                        raise SessionRequestCancelled()
+                else:
+                    time.sleep(delay)
+            if cancel_event is not None and cancel_event.is_set():
+                raise SessionRequestCancelled()
             self._last_get_started = time.monotonic()
             return self._session.get(*args, **kwargs)
+        finally:
+            if acquired:
+                self._lock.release()
+
+    def get(self, *args: Any, **kwargs: Any) -> Any:
+        return self._get(args, kwargs, None)
+
+    def get_interruptible(
+        self,
+        *args: Any,
+        cancel_event: threading.Event | None = None,
+        **kwargs: Any,
+    ) -> Any:
+        return self._get(args, kwargs, cancel_event)
 
     def close(self) -> None:
         with self._lock:
