@@ -72,6 +72,8 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const [statusError,setStatusError]=useState("");
   const [logsUnavailable,setLogsUnavailable]=useState(false);
   const [busy,setBusy]=useState(false);
+  const [runtimeDetailsOpen,setRuntimeDetailsOpen]=useState(false);
+  const wasRunning=useRef(false);
   const refreshInFlight=useRef(new Set<number>());
   const logsInFlight=useRef(new Map<number,string>());
   const activeRunId=useRef("");
@@ -230,6 +232,12 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   };
 
   const running=Boolean(currentStatus?.running);
+  // Auto-expand only on the idle -> running transition. A user's manual
+  // collapse remains respected across the 2-second status refreshes.
+  useEffect(()=>{
+    if(running&&!wasRunning.current)setRuntimeDetailsOpen(true);
+    wasRunning.current=running;
+  },[running]);
   const paused=Boolean(currentStatus?.paused);
   const tasks=currentStatus?.tasks||[];
   const queue=currentStatus?.queue;
@@ -382,7 +390,9 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         />
       </div>;
     })()}
-    <details className="sf-course-runtime-details" open={running||undefined} data-idle={!running&&tasks.length===0?"true":undefined}>
+    <details className="sf-course-runtime-details" open={runtimeDetailsOpen}
+      onToggle={event=>setRuntimeDetailsOpen(event.currentTarget.open)}
+      data-idle={!running&&tasks.length===0?"true":undefined}>
       <summary>运行详情与任务记录 <span>{tasks.length} 项</span></summary>
       <div className="sf-course-runtime-details-body">
     <h4 className="sf-xxt-section-heading">运行概览</h4>
