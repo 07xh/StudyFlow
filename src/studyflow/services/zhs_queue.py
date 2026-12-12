@@ -264,18 +264,32 @@ def sampling_is_stale(kind: str, percent: float | None, *, had_sample: bool,
 
 
 def terminate(child: subprocess.Popen) -> None:
-    if child.poll() is None:
-        if os.name == "nt":
+    if os.name == "nt":
+        if child.poll() is None:
             subprocess.run(["taskkill", "/PID", str(child.pid), "/T", "/F"],
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                            creationflags=subprocess.CREATE_NO_WINDOW, check=False)
-        else:
-            child.terminate()
         try:
             child.wait(timeout=3)
         except subprocess.TimeoutExpired:
             child.kill()
             child.wait()
+    else:
+        # A video worker owns its own fallback process group. Closing the
+        # parent lease first lets its watcher reap that group before we signal
+        # the worker itself; SIGTERM-first would bypass that cleanup path.
+        if child.stdin is not None:
+            child.stdin.close()
+        if child.poll() is None:
+            try:
+                child.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                child.terminate()
+                try:
+                    child.wait(timeout=1)
+                except subprocess.TimeoutExpired:
+                    child.kill()
+                    child.wait()
     if child.stdin is not None:
         child.stdin.close()
 

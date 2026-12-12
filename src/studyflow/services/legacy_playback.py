@@ -512,7 +512,8 @@ def _terminate_owned_fallback_tree(child: subprocess.Popen) -> None:
         if child.poll() is None:
             child.terminate()
     try:
-        child.wait(timeout=3)
+        # Leave time for the supervising worker's three-second graceful wait.
+        child.wait(timeout=2)
     except subprocess.TimeoutExpired:
         pass
     try:

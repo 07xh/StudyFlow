@@ -397,6 +397,23 @@ def test_child_parent_watchdog_exits_when_owner_pipe_closes():
             child.wait()
 
 
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows uses taskkill /T")
+def test_terminate_closes_parent_lease_before_signalling_worker():
+    from studyflow.services.zhs_queue import terminate
+
+    script = ("from studyflow.services.zhs_queue import watch_parent_pipe; "
+              "import time; watch_parent_pipe(grace_seconds=0.1); time.sleep(30)")
+    child = subprocess.Popen([sys.executable, "-c", script], stdin=subprocess.PIPE)
+    try:
+        terminate(child)
+        assert child.returncode == 15
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+
+
 def test_legacy_fallback_tree_is_reaped_when_parent_lease_is_lost():
     from studyflow.services import legacy_playback, zhs_queue
     child = subprocess.Popen(

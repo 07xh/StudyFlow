@@ -165,6 +165,18 @@ def test_tauri_yuketang_launcher_owns_parent_pipe():
     assert "command.stdin(Stdio::piped());" in source
 
 
+
+def test_tauri_unix_stop_releases_parent_lease_before_hard_kill():
+    source = (ROOT / "src-tauri" / "src" / "legacy_tasks.rs").read_text(encoding="utf-8")
+    start = source.index("fn terminate_tree(")
+    unix_start = source.index("#[cfg(not(windows))]", start)
+    end = source.index("\n}\n\nimpl LegacyTasks", unix_start)
+    unix_branch = source[unix_start:end]
+    assert unix_branch.index("child.stdin.take()") < unix_branch.index("child.try_wait()")
+    assert "Duration::from_secs(11)" in unix_branch
+    assert "child.kill()" in unix_branch
+
+
 def test_tauri_task_manager_keeps_original_qr_and_supported_platforms():
     root = ROOT / "src-tauri" / "src"
     lib = (root / "lib.rs").read_text(encoding="utf-8")
