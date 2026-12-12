@@ -489,9 +489,18 @@ class HeartbeatTaskRunner:
         if provider is None or self._stopped.is_set() or self._cancelled():
             return None
         try:
-            status = provider(self.target)
+            read_cancellable = getattr(provider, "read_cancellable", None)
+            if callable(read_cancellable):
+                status = read_cancellable(
+                    self.target,
+                    cancel_event=_CancellationProxy(self._stopped, self._cancelled),
+                )
+            else:
+                status = provider(self.target)
         except Exception:
             status = None
+        if self._stopped.is_set() or self._cancelled():
+            return None
         if not isinstance(status, VideoStatus):
             self._emit(unavailable_event, {"task_id": self.target.task_id})
             return None
