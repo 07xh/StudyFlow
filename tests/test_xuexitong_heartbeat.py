@@ -611,7 +611,10 @@ class TestSidecarService(unittest.TestCase):
             self.assertEqual(started["task_count"], 0)
             self.assertEqual(started["speed"], 1.5)
 
-            self.assertTrue(service.wait(5), "后台队列未在 5s 内结束")
+            self.assertTrue(
+                service.wait(5),
+                f"后台队列未在 5s 内结束：{service.status('100001:200002:300003')!r}",
+            )
             status = service.handle("xuexitong.heartbeat.status")
             self.assertEqual(status["task_count"], 2)
             self.assertEqual(status["queue"]["total_chapters"], 2)
