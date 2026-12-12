@@ -447,7 +447,7 @@ test("single-video refresh picks the exact server ID even when chapter titles re
 });
 
 
-test("authoritative completed=1 classifies a 98.1% watched video as done without falsifying the rate",async()=>{
+test("a single completed lesson stays expanded and displays its 98.1% progress ring",async()=>{
   const reported={...video("done981","第五章",98.1),
     name:"信息化战争的发展趋势",last_point_seconds:1179,duration_seconds:1179,
     server_completed:true};
@@ -457,8 +457,7 @@ test("authoritative completed=1 classifies a 98.1% watched video as done without
   const group=view.root.findAllByType("button").find(button=>
     String(button.props.className||"").includes("sf-ykt-chapter-toggle"));
   assert.ok(group);
-  assert.equal(group.props["aria-expanded"],false,"fully completed groups collapse in the default view");
-  await act(async()=>{group.props.onClick();});
+  assert.equal(group.props["aria-expanded"],true,"the only lesson stays expanded so its ring is visible by default");
   const out=JSON.stringify(view.toJSON());
   assert.equal(Panel.summary("123").completed,1);
   assert.match(out,/服务器已确认完成 · 原始观看进度 98.1%（口径不同）/);
@@ -469,5 +468,7 @@ test("authoritative completed=1 classifies a 98.1% watched video as done without
   const progress=view.root.findAllByProps({"aria-label":"信息化战争的发展趋势服务器进度"});
   assert.equal(progress.length,1);
   assert.equal(progress[0].props["aria-valuenow"],98.1);
+  const ring=view.root.findByProps({className:"sf-activity-ring"});
+  assert.equal(ring.props["aria-label"],"98.1%");
   act(()=>view.unmount());
 });

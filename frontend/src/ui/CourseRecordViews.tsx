@@ -15,9 +15,9 @@ export function prioritizeIncompleteGroups<T>(
     .map(item=>item.group);
 }
 
-/** In the unfiltered view, collapse only fully completed groups by default. */
-export function shouldExpandChapterGroup(filter:string,hasSearch:boolean,allDone:boolean):boolean{
-  return !(filter==="all"&&!hasSearch&&allDone);
+/** Keep a course's only lesson expanded so its per-lesson progress ring stays visible. */
+export function shouldExpandChapterGroup(filter:string,hasSearch:boolean,allDone:boolean,courseLessonCount=2):boolean{
+  return courseLessonCount===1||!(filter==="all"&&!hasSearch&&allDone);
 }
 
 type RecordToolbarProps={

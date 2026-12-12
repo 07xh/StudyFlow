@@ -12,8 +12,10 @@ const Toolbar=views.CourseRecordToolbar;
 test("chapter groups follow the 2.0.30 default expansion and priority rules",()=>{
   const {shouldExpandChapterGroup,prioritizeIncompleteGroups}=views;
   assert.equal(shouldExpandChapterGroup("all",false,false),true,"unfinished groups stay open");
-  assert.equal(shouldExpandChapterGroup("all",false,true),false,"fully completed groups collapse in the default view");
-  assert.equal(shouldExpandChapterGroup("all",true,true),true,"search results stay visible");
+  assert.equal(shouldExpandChapterGroup("all",false,true),false,"completed groups in multi-lesson courses collapse by default");
+  assert.equal(shouldExpandChapterGroup("all",false,true,1),true,"a single-lesson course stays expanded so its progress ring is visible");
+  assert.equal(shouldExpandChapterGroup("all",false,true,2),false,"multi-lesson courses retain completed-group collapsing");
+  assert.equal(shouldExpandChapterGroup("all",true,true,1),true,"search results stay visible");
   assert.equal(shouldExpandChapterGroup("done",false,true),true,"an explicit status filter stays visible");
   const groups=[["已完成",[]],["第二章",[]],["第一章",[]]];
   const ordered=prioritizeIncompleteGroups(groups,name=>name==="已完成");
