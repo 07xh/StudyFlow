@@ -406,6 +406,19 @@ class HeartbeatSender:
         self._clock = clock if clock is not None else time.time
         self._timeout = timeout
 
+    def _acquire_send_lock(self, cancel_event: threading.Event | None) -> bool:
+        """Wait for the shared sender lock without delaying a stop request."""
+        if cancel_event is None:
+            self._send_lock.acquire()
+            return True
+        while not cancel_event.is_set():
+            if self._send_lock.acquire(timeout=0.05):
+                if cancel_event.is_set():
+                    self._send_lock.release()
+                    return False
+                return True
+        return False
+
     def send(
         self,
         packet: HeartbeatPacket,
@@ -413,8 +426,13 @@ class HeartbeatSender:
         attempts: int = 1,
         cancel_event: threading.Event | None = None,
     ) -> HeartbeatResult:
-        """发出一个心跳包；节流与网络请求处于同一串行临界区。"""
-        with self._send_lock:
+        """Serialize session I/O while keeping lock acquisition and rate waits cancellable."""
+        if not self._acquire_send_lock(cancel_event):
+            return self._result(
+                SendState.CANCELLED, packet, self._clock(),
+                sent=False, http_status=None, excerpt="", attempts=0,
+            )
+        try:
             if cancel_event is not None and cancel_event.is_set():
                 return self._result(
                     SendState.CANCELLED, packet, self._clock(),
@@ -468,6 +486,8 @@ class HeartbeatSender:
                 excerpt=text[:300], attempts=attempts,
                 confirmed=confirmed,
             )
+        finally:
+            self._send_lock.release()
 
     def send_with_rt_fallback(
         self,
