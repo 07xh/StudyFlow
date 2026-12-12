@@ -292,6 +292,33 @@ class TestResponseClassification(unittest.TestCase):
 
 
 class TestRunner(unittest.TestCase):
+    def test_instant_completion_confirmed(self) -> None:
+        session = FakeSession([FakeResponse(payload={"isPassed": True})])
+        clock = FakeClock()
+        config = RunConfig(instant_complete=True, heartbeat_interval_video_seconds=30,
+                           tick_seconds=10, max_ticks=8, speed=1.0)
+        runner = HeartbeatTaskRunner(make_target(), make_sender(session, clock=clock),
+                                     config, clock=clock, sleeper=clock.sleep)
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.SUCCEEDED.value)
+        self.assertTrue(snapshot.server_confirmed)
+        self.assertTrue(snapshot.confirmed)
+        self.assertEqual(session.calls[0]["params"]["playingTime"], 600)
+        self.assertEqual(session.calls[0]["params"]["isdrag"], 4)
+
+    def test_unconfirmed_instant_completion_does_not_report_success(self) -> None:
+        session = FakeSession([FakeResponse(payload={"isPassed": False})])
+        clock = FakeClock()
+        config = RunConfig(instant_complete=True, heartbeat_interval_video_seconds=30,
+                           tick_seconds=10, max_ticks=4, speed=1.0)
+        runner = HeartbeatTaskRunner(make_target(), make_sender(session, clock=clock),
+                                     config, clock=clock, sleeper=clock.sleep)
+        snapshot = runner.start()
+        self.assertNotEqual(snapshot.state, TaskState.SUCCEEDED.value)
+        self.assertFalse(snapshot.confirmed)
+        self.assertFalse(snapshot.server_confirmed)
+        self.assertEqual(snapshot.last_send_state, SendState.REPORTED.value)
+
     def test_completion_requires_end_checkpoint_and_server_confirmation(self) -> None:
         session = FakeSession([FakeResponse(payload={"isPassed": True})])
         clock = FakeClock()
@@ -321,6 +348,19 @@ class TestRunner(unittest.TestCase):
         self.assertFalse(snapshot.confirmed)
         self.assertFalse(snapshot.server_confirmed)
         self.assertEqual(snapshot.last_send_state, SendState.REPORTED.value)
+
+    def test_completion_probe_does_not_pollute_local_progress(self) -> None:
+        session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(12)])
+        clock = FakeClock()
+        config = RunConfig(instant_complete=True, heartbeat_interval_video_seconds=30,
+                           tick_seconds=10, max_ticks=4, speed=1.0)
+        runner = HeartbeatTaskRunner(make_target(), make_sender(session, clock=clock),
+                                     config, clock=clock, sleeper=clock.sleep)
+        runner.start()
+        self.assertEqual(session.calls[0]["params"]["isdrag"], 4)
+        self.assertEqual(session.calls[0]["params"]["playingTime"], 600)
+        self.assertLess(session.calls[1]["params"]["playingTime"], 600)
+        self.assertGreater(session.calls[1]["params"]["playingTime"], 0)
 
     def test_speed_changes_reported_playing_time(self) -> None:
         for speed, expected_seconds in [(1.0, 30), (2.0, 40)]:
@@ -966,12 +1006,12 @@ class TestSidecarService(unittest.TestCase):
                 })["error"],
                 "XUEXITONG_INVALID_PARAMETER",
             )
-            self.assertEqual(
-                service.handle("xuexitong.heartbeat.start", {
-                    "course_key": "1:2:3", "instant_complete": True,
-                })["error"],
-                "XUEXITONG_INVALID_PARAMETER",
-            )
+            started = service.handle("xuexitong.heartbeat.start", {
+                "course_key": "1:2:3", "instant_complete": True,
+            })
+            self.assertTrue(started["ok"])
+            self.assertTrue(started["instant_complete"])
+            self.assertTrue(service.wait(2))
             self.assertEqual(
                 service.handle("xuexitong.heartbeat.pause", {})["error"],
                 "XUEXITONG_NO_ACTIVE_TASK",
