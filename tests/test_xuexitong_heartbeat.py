@@ -273,6 +273,35 @@ class TestResponseClassification(unittest.TestCase):
         limiter.limit_rate(random_time=False)
         self.assertGreaterEqual(sum(waits), 2.0)
 
+    def test_cancel_during_rate_limit_wait_never_issues_request(self) -> None:
+        session = FakeSession([])
+        limiter = RateLimiter(1.0)
+        limiter._last_call = time.monotonic() + 0.5
+        sender = HeartbeatSender(session, limiter=limiter)
+        cancel = threading.Event()
+        timer = threading.Timer(0.05, cancel.set)
+        timer.start()
+        try:
+            result = sender.send(build_packet(make_target(), 30), cancel_event=cancel)
+        finally:
+            timer.join(timeout=1.0)
+        self.assertEqual(result.state, SendState.CANCELLED)
+        self.assertFalse(result.sent)
+        self.assertEqual(result.attempts, 0)
+        self.assertEqual(session.calls, [])
+
+    def test_fallback_metrics_include_responses_from_earlier_attempts(self) -> None:
+        target = make_target(rt=0.0, other_info="plain")
+        session = FakeSession([
+            FakeResponse(status=403, text="blocked"),
+            ConnectionError("offline"),
+        ])
+        result = make_sender(session).send_with_rt_fallback(target, 30)
+        self.assertEqual(result.state, SendState.NETWORK_ERROR)
+        self.assertTrue(result.sent)
+        self.assertEqual(result.attempts, 2)
+        self.assertEqual(len(session.calls), 2)
+
 
 class TestRunner(unittest.TestCase):
     def test_instant_completion_confirmed(self) -> None:
@@ -394,6 +423,21 @@ class TestRunner(unittest.TestCase):
                         "playing_time": 0, "server_play_time": 0, "speed": 1.0}
             }), encoding="utf-8")
             self.assertEqual(StateStore(path).list_all(), [])
+
+    def test_snapshot_progress_cannot_exceed_duration(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            store = StateStore(os.path.join(folder, "state.json"))
+            invalid = TaskSnapshot(
+                task_id="overrun", duration=100, playing_time=101,
+                server_play_time=0,
+            )
+            with self.assertRaisesRegex(ValueError, "INVALID_XUEXITONG_STATE_PROGRESS"):
+                store.save(invalid)
+            with self.assertRaisesRegex(ValueError, "INVALID_XUEXITONG_STATE_PROGRESS"):
+                TaskSnapshot.from_dict({
+                    **TaskSnapshot(task_id="server-overrun", duration=100).to_dict(),
+                    "server_play_time": 101,
+                })
 
     def test_state_persistence_and_resume(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -1572,6 +1616,31 @@ class AuditRemediationTests(unittest.TestCase):
         sender = HeartbeatSender(FakeSession([]))
         self.assertIs(sender._limiter._clock, time.monotonic)
         self.assertIs(sender._clock, time.time)
+
+    def test_stop_during_rate_limit_wait_does_not_send_or_fail_the_task(self) -> None:
+        session = FakeSession([FakeResponse(payload={"isPassed": True})])
+        limiter = RateLimiter(1.0)
+        limiter._last_call = time.monotonic() + 0.5
+        sender = HeartbeatSender(session, limiter=limiter)
+        runner = HeartbeatTaskRunner(make_target(), sender, RunConfig(instant_complete=True))
+        thread = threading.Thread(target=runner.start)
+        thread.start()
+        time.sleep(0.05)
+        runner.stop()
+        thread.join(timeout=1.0)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(runner.state, TaskState.STOPPED.value)
+        self.assertEqual(session.calls, [])
+
+    def test_resume_checkpoint_is_clamped_to_current_target_duration(self) -> None:
+        runner = HeartbeatTaskRunner(
+            make_target(duration=100, initial_seconds=0),
+            make_sender(FakeSession([])),
+            RunConfig(verify_after_run=False),
+            resume_playing_time=150,
+        )
+        self.assertEqual(runner.snapshot.playing_time, 100)
+        self.assertEqual(runner.status_snapshot.playing_time, 100)
 
     def test_stop_before_start_is_latched(self) -> None:
         session = FakeSession([FakeResponse(payload={"isPassed": True})])

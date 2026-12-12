@@ -231,7 +231,7 @@ class HeartbeatTaskRunner:
             job_id=target.job_id,
             duration=target.duration,
             playing_time=(
-                resume_playing_time
+                min(target.duration, max(0, int(resume_playing_time)))
                 if resume_playing_time is not None
                 else target.initial_seconds
             ),
@@ -250,11 +250,15 @@ class HeartbeatTaskRunner:
     def status_snapshot(self) -> TaskSnapshot:
         """Live local-time view, not evidence of playback or server completion."""
         item = self.snapshot
-        if item.state in (TaskState.RUNNING.value, TaskState.PAUSED.value):
-            item.playing_time = max(
-                item.playing_time,
-                min(item.duration, int(self._runtime_playing_time)),
+        if item.duration <= 0:
+            item.playing_time = 0
+        elif item.state in (TaskState.RUNNING.value, TaskState.PAUSED.value):
+            item.playing_time = min(
+                item.duration,
+                max(0, item.playing_time, int(self._runtime_playing_time)),
             )
+        else:
+            item.playing_time = min(item.duration, max(0, item.playing_time))
         return item
 
     @property
@@ -313,6 +317,9 @@ class HeartbeatTaskRunner:
                 build_completion_packet(self.target, dtype=getattr(self.target, "dtype", self.config.dtype)),
                 apply_progress=False,
             )
+            if self._stopped.is_set() or self._cancelled():
+                self.stop()
+                return self.snapshot
             if result.completed:
                 # 服务端已确认：把展示进度对齐到申报值；未确认时仍不污染本地进度
                 self._snapshot.playing_time = result.playing_time
@@ -381,6 +388,9 @@ class HeartbeatTaskRunner:
                     isdrag=drag,
                 )
                 result = self._send(packet)
+                if self._stopped.is_set() or self._cancelled():
+                    self.stop()
+                    return self.snapshot
                 # HTTP throttling/latency is not virtual playback time. A 403 recovery
                 # may also have refreshed the target duration and checkpoint.
                 duration = float(self.target.duration)
@@ -545,6 +555,8 @@ class HeartbeatTaskRunner:
 
     def _recover_after_forbidden(self, packet: Any, result: HeartbeatResult) -> HeartbeatResult:
         """403 后只读刷新任务元数据，并同步刷新后的进度与时长。"""
+        if self._stopped.is_set() or self._cancelled():
+            return result
         if self.config.status_provider is None or self._forbidden_retries >= self.config.max_forbidden_retries:
             return result
         self._forbidden_retries += 1
@@ -587,7 +599,7 @@ class HeartbeatTaskRunner:
             completion=packet.claims_completion, dtype=packet.dtype, cancel_event=self._stopped,
         )
         return HeartbeatResult(
-            state=retried.state, sent=retried.sent,
+            state=retried.state, sent=result.sent or retried.sent,
             server_confirmed=retried.server_confirmed,
             http_status=retried.http_status, task_id=retried.task_id,
             playing_time=retried.playing_time, duration=retried.duration,
@@ -833,7 +845,7 @@ class ChapterQueue:
             resumed = self.store.load(target.task_id, self.config.account_marker) if self.store is not None else None
             # 断点只在同一课程内恢复，禁止把别的课程/批次的进度带进本任务
             resume_at = (
-                resumed.playing_time
+                min(target.duration, resumed.playing_time)
                 if resumed and resumed.resumable and resumed.course_key == target.course_key
                 else None
             )

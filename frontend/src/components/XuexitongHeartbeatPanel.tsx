@@ -39,6 +39,61 @@ const formatDuration=(seconds:number):string=>{
   const safe=Math.max(0,Math.floor(Number.isFinite(seconds)?seconds:0));
   return `${Math.floor(safe/60)}:${String(safe%60).padStart(2,"0")}`;
 };
+const isRecord=(value:unknown):value is Record<string,unknown>=>
+  value!==null&&typeof value==="object"&&!Array.isArray(value);
+const isCount=(value:unknown):value is number=>
+  typeof value==="number"&&Number.isSafeInteger(value)&&value>=0;
+const isFiniteNumber=(value:unknown):value is number=>
+  typeof value==="number"&&Number.isFinite(value);
+
+function parseHeartbeatStatus(value:unknown):HeartbeatStatus{
+  if(!isRecord(value)||value.ok!==true
+    ||typeof value.running!=="boolean"||typeof value.paused!=="boolean"
+    ||typeof value.run_id!=="string"||typeof value.course_key!=="string"
+    ||!isCount(value.task_count)||!Array.isArray(value.tasks)
+    ||value.task_count!==value.tasks.length
+    ||(value.preparing!==undefined&&typeof value.preparing!=="boolean")
+    ||(value.preparation_error!==undefined&&typeof value.preparation_error!=="string"))
+    throw new Error("INVALID_IPC_RESPONSE");
+  const config=value.config;
+  if(!isRecord(config)||!isFiniteNumber(config.speed)||config.speed<0.25||config.speed>2
+    ||!isCount(config.jobs)||config.jobs<1||config.jobs>4
+    ||typeof config.instant_complete!=="boolean"||typeof config.randomize_interval!=="boolean")
+    throw new Error("INVALID_IPC_RESPONSE");
+  const heartbeats=value.heartbeats;
+  if(!isRecord(heartbeats)||!isCount(heartbeats.sent)||!isCount(heartbeats.server_confirmed))
+    throw new Error("INVALID_IPC_RESPONSE");
+  const controls=value.queue_controls;
+  if(!isRecord(controls)||typeof controls.pause!=="boolean"
+    ||typeof controls.resume!=="boolean"||typeof controls.stop!=="boolean")
+    throw new Error("INVALID_IPC_RESPONSE");
+  const queue=value.queue;
+  if(queue!==null&&queue!==undefined&&(!isRecord(queue)
+    ||!isCount(queue.total_chapters)||!isCount(queue.active_chapters)
+    ||!isCount(queue.paused_chapters)||!isCount(queue.queued_chapters)
+    ||!isCount(queue.pending_tasks)||!isCount(queue.running_tasks)))
+    throw new Error("INVALID_IPC_RESPONSE");
+  for(const item of value.tasks){
+    if(!isRecord(item)||typeof item.task_id!=="string"||typeof item.run_id!=="string"
+      ||typeof item.course_key!=="string"||typeof item.chapter!=="string"
+      ||typeof item.title!=="string"||typeof item.state!=="string"
+      ||!isCount(item.playing_time)||!isCount(item.duration)
+      ||(item.duration===0&&item.playing_time!==0)
+      ||(item.duration>0&&item.playing_time>item.duration)
+      ||!isFiniteNumber(item.speed)||typeof item.last_send_state!=="string"
+      ||!isCount(item.sent_count)
+      ||(item.request_attempts!==undefined&&!isCount(item.request_attempts))
+      ||typeof item.server_confirmed!=="boolean"
+      ||!isCount(item.server_play_time)
+      ||(item.duration===0&&item.server_play_time!==0)
+      ||(item.duration>0&&item.server_play_time>item.duration)
+      ||typeof item.end_reason!=="string"||typeof item.confirmed!=="boolean"
+      ||typeof item.resumable!=="boolean"
+      ||(item.chapter_id!==undefined&&typeof item.chapter_id!=="string"))
+      throw new Error("INVALID_IPC_RESPONSE");
+  }
+  return value as unknown as HeartbeatStatus;
+}
 const localPercent=(task:HeartbeatTaskView):number|null=>
   task.duration>0&&Number.isFinite(task.playing_time)&&Number.isFinite(task.duration)
     ?Math.max(0,Math.min(100,Math.round(task.playing_time/task.duration*100)))
@@ -47,7 +102,8 @@ const localPercent=(task:HeartbeatTaskView):number|null=>
 const sendLabels:Record<string,string>={
   confirmed:"服务端确认",reported:"已发出未确认",forbidden:"风控拒绝(403)",
   captcha:"触发验证码",session_expired:"会话失效",protocol_error:"响应异常",
-  http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
+  http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效",
+  cancelled:"已停止，未发送","":"尚未发送"
 };
 
 export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,headerActionSlot=null}:{
@@ -89,9 +145,9 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     try{
       // Status is authoritative. A failed or slow *log* request must not
       // hold up fresh task state or leave obsolete action controls enabled.
-      const nextStatus=await request<HeartbeatStatus>({
+      const nextStatus=parseHeartbeatStatus(await request<unknown>({
         operation:"xuexitong.heartbeat.status",course_id:course.course_id
-      });
+      }));
       if(!isCurrent())return;
       if(nextStatus.course_key!==course.course_id)throw new Error("INVALID_IPC_RESPONSE");
       setStatus(nextStatus);
@@ -110,7 +166,11 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
           operation:"xuexitong.heartbeat.logs",limit:30,course_id:course.course_id
         }).then(nextLogs=>{
           if(!isCurrent()||activeRunId.current!==requestedRun)return;
-          setLogs(requestedRun?(nextLogs.events||[]).filter(entry=>entry.run_id===requestedRun):[]);
+          if(!isRecord(nextLogs)||!Array.isArray(nextLogs.events)
+            ||!nextLogs.events.every(entry=>isRecord(entry)&&typeof entry.event==="string"
+              &&isFiniteNumber(entry.at)))
+            throw new Error("INVALID_IPC_RESPONSE");
+          setLogs(requestedRun?(nextLogs.events as HeartbeatLog[]).filter(entry=>entry.run_id===requestedRun):[]);
           setLogsUnavailable(false);
         }).catch(()=>{
           if(!isCurrent()||activeRunId.current!==requestedRun)return;
@@ -205,23 +265,24 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         skipEdited.current=false;verifyEdited.current=false;
         setSpeed(launchSettings.playback_speed);setJobs(launchSettings.concurrency);
         setSkipCompleted(launchSettings.skip_completed);setVerifyAfterRun(launchSettings.verify_after_run);
-        await request<{ok:boolean;run_id:string}>({
+        const started=await request<unknown>({
           operation:"xuexitong.heartbeat.start",course_id:actionCourse,
           speed:launchSettings.playback_speed,jobs:launchSettings.concurrency,
           settings:launchSettings,instant_complete:instant,
           ...(mediaType!=="all"?{dtype:mediaType}:{}),
         });
+        if(!isRecord(started)||started.ok!==true||started.started!==true
+          ||typeof started.run_id!=="string"||!started.run_id)
+          throw new Error("INVALID_IPC_RESPONSE");
         if(selectedCourse.current===actionCourse)setMessage("本地任务已启动，实际完成状态以平台核验为准。");
       }else{
         const runId=currentStatus?.run_id;
         if(!runId)throw new Error("XUEXITONG_RUN_ID_REQUIRED");
-        if(action==="pause"){
-          await request<{ok:boolean}>({operation:"xuexitong.heartbeat.pause",run_id:runId});
-        }else if(action==="resume"){
-          await request<{ok:boolean}>({operation:"xuexitong.heartbeat.resume",run_id:runId});
-        }else{
-          await request<{ok:boolean}>({operation:"xuexitong.heartbeat.stop",run_id:runId});
-        }
+        const operation=action==="pause"?"xuexitong.heartbeat.pause":
+          action==="resume"?"xuexitong.heartbeat.resume":"xuexitong.heartbeat.stop";
+        const result=await request<unknown>({operation,run_id:runId});
+        if(!isRecord(result)||result.ok!==true||result.action!==action||result.run_id!==runId)
+          throw new Error("INVALID_IPC_RESPONSE");
       }
       await refresh();
     }catch(error){
@@ -261,7 +322,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     </div>);
 
   const statusLabel=statusError?"状态待核实":!currentStatus?"尚未读取":
-    running?(currentStatus.preparing?"正在读取任务":paused?"已暂停":"运行中"):tasks.length?"本次任务已结束":"空闲";
+    running?(currentStatus.preparing?"正在读取任务":paused?"已暂停":"运行中"):tasks.length?"历史记录（未运行）":"空闲";
   const queueSummary=currentStatus?.preparing?"正在读取章节与视频任务":
     queue?`运行 ${queue.active_chapters}/${queue.total_chapters} · 排队 ${queue.queued_chapters}`
     :tasks.length?`${tasks.length} 项记录`:"待命";
@@ -385,7 +446,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             {activeTask.title||activeTask.task_id}
           </strong>
           <span style={{flex:"none",fontVariantNumeric:"tabular-nums"}}>
-            {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"} · 已响应 {activeTask.sent_count} 包 · 请求尝试 {(activeTask.request_attempts??activeTask.sent_count)} 次
+            {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"} · 已响应操作 {activeTask.sent_count} 次 · 心跳 HTTP 尝试 {(activeTask.request_attempts??activeTask.sent_count)} 次
           </span>
         </div>
         <DualTrackProgressBar
@@ -403,8 +464,8 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
       <div className="sf-course-runtime-details-body">
     <h4 className="sf-xxt-section-heading">运行概览</h4>
     <dl className="sf-stat-grid">
-      <div><dt>运行状态</dt><dd>{statusError?"状态待核实":!currentStatus?"尚未读取":running?(paused?"已暂停":"运行中"):tasks.length?"历史记录（未运行）":"空闲"}</dd></div>
-      <div><dt>已响应请求</dt><dd>{currentStatus?.heartbeats.sent??0}</dd></div>
+      <div><dt>运行状态</dt><dd>{statusLabel}</dd></div>
+      <div><dt>已响应上报操作</dt><dd>{currentStatus?.heartbeats.sent??0}</dd></div>
       <div><dt>服务端确认</dt><dd>{currentStatus?.heartbeats.server_confirmed??0}</dd></div>
       <div><dt>正在运行章节</dt><dd>{queue?`${queue.active_chapters} / ${queue.total_chapters}`:"—"}</dd></div>
       <div><dt>排队章节</dt><dd>{queue?queue.queued_chapters:"—"}</dd></div>
