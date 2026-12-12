@@ -136,10 +136,15 @@ class StateStore:
                     continue
                 if snapshot.state not in ("pending", "running", "paused"):
                     continue
-                if snapshot.server_confirmed or snapshot.confirmed:
+                if snapshot.server_confirmed:
                     snapshot.state = "succeeded"
                     snapshot.confirmed = True
                     snapshot.end_reason = snapshot.end_reason or "server_confirmed_before_restart"
+                elif snapshot.confirmed:
+                    # Preserve legacy local completion semantics without
+                    # mislabelling it as server-confirmed evidence.
+                    snapshot.state = "succeeded"
+                    snapshot.end_reason = snapshot.end_reason or "local_confirmation_before_restart"
                 else:
                     snapshot.state = "interrupted"
                     snapshot.confirmed = False
@@ -172,16 +177,23 @@ class StateStore:
                     retention_days: int = 180, max_records: int = 10000) -> None:
         terminal = {"succeeded", "failed", "stopped", "interrupted"}
         cutoff = now - retention_days * 24 * 60 * 60
+        def updated_timestamp(record: dict[str, Any]) -> float:
+            value = record.get("updated_at", 0)
+            if type(value) not in (int, float):
+                return 0.0
+            numeric = float(value)
+            return numeric if math.isfinite(numeric) and numeric >= 0 else 0.0
+
         for key, record in list(data.items()):
             if not isinstance(record, dict) or record.get("state") not in terminal:
                 continue
-            updated = record.get("updated_at", 0)
-            if isinstance(updated, (int, float)) and not isinstance(updated, bool) and 0 < updated < cutoff:
+            updated = updated_timestamp(record)
+            if 0 < updated < cutoff:
                 data.pop(key, None)
         if len(data) <= max_records:
             return
         terminal_rows = sorted(
-            ((float(record.get("updated_at") or 0), key)
+            ((updated_timestamp(record), key)
              for key, record in data.items()
              if isinstance(record, dict) and record.get("state") in terminal),
             key=lambda item: item[0],

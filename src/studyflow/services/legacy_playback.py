@@ -13,6 +13,7 @@ import json
 import os
 import re
 import runpy
+import signal
 import subprocess
 import sys
 import tempfile
@@ -489,6 +490,47 @@ def _run_bundled_zhs(course_id: str, class_id: str, monitor_token: str | None = 
     )
 
 
+def _terminate_owned_fallback_tree(child: subprocess.Popen) -> None:
+    """Terminate only the legacy fallback process tree owned by this worker."""
+    if child.poll() is None:
+        if os.name == "nt":
+            # taskkill /T is PID-scoped and covers descendants when the parent
+            # could not assign this worker to a Windows Job Object.
+            from studyflow.services.zhs_queue import terminate
+            terminate(child)
+            return
+        try:
+            os.killpg(child.pid, signal.SIGTERM)
+        except ProcessLookupError:
+            pass
+        except OSError:
+            child.terminate()
+        try:
+            child.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(child.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            except OSError:
+                child.kill()
+            child.wait()
+
+
+def _wait_for_owned_fallback(child: subprocess.Popen, poll_interval: float = 0.1) -> int:
+    """Watch parent-lease loss while waiting; reap the exact owned child tree."""
+    from studyflow.services import zhs_queue
+
+    while True:
+        if zhs_queue._PARENT_DISCONNECTED.is_set():
+            _terminate_owned_fallback_tree(child)
+            return 15
+        try:
+            return child.wait(timeout=poll_interval)
+        except subprocess.TimeoutExpired:
+            continue
+
+
 def run_zhidao_original(course_key: str, monitor_token: str | None = None, zhs_options: dict | None = None,
                         target_resource=None) -> int:
     if monitor_token is not None and MONITOR_TOKEN.fullmatch(monitor_token) is None:
@@ -548,10 +590,17 @@ def run_zhidao_original(course_key: str, monitor_token: str | None = None, zhs_o
     if not executable.is_file():
         return 5
     try:
-        completed = subprocess.run(
-            command, cwd=Path.home(), stdin=subprocess.DEVNULL, check=False,
+        from studyflow.services import zhs_queue
+        if zhs_queue._PARENT_DISCONNECTED.is_set():
+            return 15
+        child = subprocess.Popen(
+            command,
+            cwd=Path.home(),
+            stdin=subprocess.DEVNULL,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            start_new_session=(os.name != "nt"),
         )
-        return completed.returncode
+        return _wait_for_owned_fallback(child)
     except OSError:
         return 1
 
