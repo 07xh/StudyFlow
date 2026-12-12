@@ -540,8 +540,12 @@ def run_queue(course_key: str, token: str, options: dict) -> int:
 _PARENT_DISCONNECTED = threading.Event()
 
 
-def watch_parent_pipe(grace_seconds: float = 1.5) -> None:
-    """Parent owns the write end. EOF signals graceful cleanup before hard exit."""
+def watch_parent_pipe(grace_seconds: float = 10.0) -> None:
+    """Parent EOF allows bounded cleanup of up to three owned child processes.
+
+    Each process-tree termination may wait up to three seconds; the grace period
+    must outlast the supervisor's sequential cleanup before its hard-exit guard.
+    """
     descriptor = sys.stdin.fileno()
     _PARENT_DISCONNECTED.clear()
 

@@ -491,30 +491,39 @@ def _run_bundled_zhs(course_id: str, class_id: str, monitor_token: str | None = 
 
 
 def _terminate_owned_fallback_tree(child: subprocess.Popen) -> None:
-    """Terminate only the legacy fallback process tree owned by this worker."""
-    if child.poll() is None:
-        if os.name == "nt":
+    """Terminate only the fresh process group owned by this legacy fallback."""
+    if os.name == "nt":
+        if child.poll() is None:
             # taskkill /T is PID-scoped and covers descendants when the parent
             # could not assign this worker to a Windows Job Object.
             from studyflow.services.zhs_queue import terminate
             terminate(child)
-            return
-        try:
-            os.killpg(child.pid, signal.SIGTERM)
-        except ProcessLookupError:
-            pass
-        except OSError:
+        return
+
+    # The fallback is launched with start_new_session=True, so its PID is the
+    # process-group ID. Send TERM first, then KILL any surviving descendants
+    # even if the group leader itself exited promptly.
+    try:
+        os.killpg(child.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        if child.poll() is None:
             child.terminate()
-        try:
-            child.wait(timeout=3)
-        except subprocess.TimeoutExpired:
-            try:
-                os.killpg(child.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
-            except OSError:
-                child.kill()
-            child.wait()
+    except OSError:
+        if child.poll() is None:
+            child.terminate()
+    try:
+        child.wait(timeout=3)
+    except subprocess.TimeoutExpired:
+        pass
+    try:
+        os.killpg(child.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    except OSError:
+        if child.poll() is None:
+            child.kill()
+    if child.poll() is None:
+        child.wait()
 
 
 def _wait_for_owned_fallback(child: subprocess.Popen, poll_interval: float = 0.1) -> int:
@@ -593,10 +602,15 @@ def run_zhidao_original(course_key: str, monitor_token: str | None = None, zhs_o
         from studyflow.services import zhs_queue
         if zhs_queue._PARENT_DISCONNECTED.is_set():
             return 15
+        child_env = os.environ.copy()
+        # The nested legacy executable is not the Tauri-owned bridge worker;
+        # do not let it inherit the outer worker's stdin-lease watchdog flag.
+        child_env.pop("STUDYFLOW_WATCH_PARENT_PIPE", None)
         child = subprocess.Popen(
             command,
             cwd=Path.home(),
             stdin=subprocess.DEVNULL,
+            env=child_env,
             creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
             start_new_session=(os.name != "nt"),
         )
