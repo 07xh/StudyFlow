@@ -365,17 +365,28 @@ class RateLimiter:
         cancel_event: CancellationEvent | None = None,
     ) -> bool:
         with self._lock:
+            if cancel_event is not None and cancel_event.is_set():
+                return False
+            previous_reservation = self._last_call
             now = self._clock()
             base_wait = max(self._last_call + self.call_interval - now, 0.0)
             extra = random.uniform(0.0, random_max) if random_time else 0.0
             wait = base_wait + extra
-            self._last_call = now + wait
+            reservation = now + wait
+            self._last_call = reservation
         if wait > 0:
             if cancel_event is not None and self._sleeper is time.sleep:
                 cancel_event.wait(wait)
             else:
                 self._sleeper(wait)
-        return cancel_event is None or not cancel_event.is_set()
+        if cancel_event is not None and cancel_event.is_set():
+            # A cancelled attempt never reached the network. Release its
+            # reservation if no later caller has already advanced the limiter.
+            with self._lock:
+                if self._last_call == reservation:
+                    self._last_call = previous_reservation
+            return False
+        return True
 
 
 def identity_from_cookies(cookies: dict[str, str]) -> tuple[str, str]:
