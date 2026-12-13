@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useMemo,useState,useSyncExternalStore} from "react";
-import {RefreshCw} from "lucide-react";
+import {CheckCircle2,RefreshCw} from "lucide-react";
 import {friendlyBridgeError,request,type YuketangCourseProgress,
   type YuketangVideoProgress} from "../bridge";
 import type {Course} from "../types";
@@ -507,6 +507,13 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
               />)}
             </CourseChapterGroup>;
           })}
+      {filter==="pending"&&!search.trim()&&completed>0&&
+        <div className="sf-record-hidden-done-bar">
+          <button type="button" className="secondary sf-record-show-all-pill" onClick={()=>setFilter("all")}>
+            <CheckCircle2 size={14} aria-hidden="true"/>
+            <span>已自动收起 {completed} 节已完成章节 · 查看全部</span>
+          </button>
+        </div>}
     </div>}
 
 

@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
-import {RefreshCw} from "lucide-react";
+import {CheckCircle2,RefreshCw} from "lucide-react";
 import {friendlyBridgeError,request,type ZhidaoCourseDetail,type ZhidaoProgressSnapshot} from "../bridge";
 import type {Course} from "../types";
 import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecordRow,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
@@ -242,6 +242,13 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
           })}
         </CourseChapterGroup>;
       })}
+      {statusFilter==="incomplete"&&!search.trim()&&counts.completed>0&&
+        <div className="sf-record-hidden-done-bar">
+          <button type="button" className="secondary sf-record-show-all-pill" onClick={()=>setStatusFilter("all")}>
+            <CheckCircle2 size={14} aria-hidden="true"/>
+            <span>已自动收起 {counts.completed} 节已完成章节 · 查看全部</span>
+          </button>
+        </div>}
     </div>
 
 

@@ -38,6 +38,11 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
       view=create(React.createElement(XuexitongCourseDetailPanel,{course,desktop:true}));
     });
     assert.equal(chapterCalls,1);
+    const showAllPill=view.root.findAllByType("button").find(node=>
+      String(node.props.className||"").includes("sf-record-show-all-pill")
+    );
+    assert.ok(showAllPill,"unfinished default view offers a pill to expand hidden completed chapters");
+    await act(async()=>{showAllPill.props.onClick();});
     const chapterProgress=view.root.findAll(node=>node.props.role==="progressbar"&&node.props["aria-label"]?.endsWith("学习通进度"));
     assert.equal(chapterProgress.length,1,"only a chapter explicitly marked complete receives a full ring");
     assert.equal(chapterProgress[0].props["aria-valuenow"],100);

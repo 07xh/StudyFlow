@@ -1,6 +1,7 @@
 import type {XuexitongLiveChapter} from "../xuexitongCatalog";
 import {AuthSecretInput} from "../ui/AuthSecretInput";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
+import {CheckCircle2,ChevronDown} from "lucide-react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongTaskItem} from "../bridge";
 import {
@@ -123,6 +124,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
   const [recheckFeedback,setRecheckFeedback]=useState<{text:string;error:boolean}|null>(null);
   const [chapterSearch,setChapterSearch]=useState("");
   const [chapterFilter,setChapterFilter]=useState<ChapterFilter>("all");
+  const filterPinned=useRef(false);
   const [taskSearch,setTaskSearch]=useState("");
   const [taskFilter,setTaskFilter]=useState<TaskFilter>("all");
   const [taskCompletion,setTaskCompletion]=useState<CompletionFilter>("all");
@@ -153,6 +155,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
     setDrawer(null);
     taskCache.current.clear();
     setChapterSearch("");
+    filterPinned.current=false;
     setChapterFilter("all");
   },[course.course_id]);
 
@@ -185,6 +188,11 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
   },[progressByChapter,activeChapterIds]);
   const matchedChapters=useMemo(()=>chapters.filter(chapter=>matchesChapterSearch(chapter,chapterSearch)),[chapters,chapterSearch]);
   const overview=useMemo(()=>chapterOverview(matchedChapters,activeChapterIds),[matchedChapters,activeChapterIds]);
+  useEffect(()=>{
+    if(filterPinned.current||chapters.length===0)return;
+    const hasUnfinished=overview.pending+overview.active>0;
+    setChapterFilter(hasUnfinished?"pending":"all");
+  },[chapters.length,overview.pending,overview.active]);
   const visibleChapters=useMemo(()=>chapterFilter==="all"?matchedChapters:
     matchedChapters.filter(chapter=>matchesChapterFilter(chapter,chapterFilter,activeChapterIds)),
     [chapterFilter,matchedChapters,activeChapterIds]);
@@ -363,7 +371,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
         {id:"completed",label:"已完成",count:overview.completed},
         {id:"unverified",label:"未核验",count:overview.unverified}
       ]}
-      activeFilter={chapterFilter} onFilter={value=>setChapterFilter(value as ChapterFilter)}
+      activeFilter={chapterFilter} onFilter={value=>{filterPinned.current=true;setChapterFilter(value as ChapterFilter);}}
       search={chapterSearch} onSearch={setChapterSearch}
       chapters={[]} chapter="" onChapter={()=>{}} onExpandAll={()=>{}}
       showChapterSelect={false} showExpandAll={false}
@@ -485,7 +493,14 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
               ?`本机 100% · ${group.items.length} 节`
               :`共 ${group.items.length} 节`;
           return <details className={"sf-xxt-done-unit"+(group.localComplete?" sf-xxt-local-done-unit":"")} key={group.key}>
-            <summary><span>{group.title}</span><span className={"sf-xxt-state "+badgeClass}>{badgeText}</span></summary>
+            <summary>
+              <span className="sf-xxt-done-unit-head">
+                {group.allDone&&<CheckCircle2 size={15} className="sf-xxt-done-unit-icon" aria-hidden="true"/>}
+                <span className="sf-xxt-done-unit-title">{group.title}</span>
+                <span className={"sf-xxt-state "+badgeClass}>{badgeText}</span>
+              </span>
+              <ChevronDown size={15} className="sf-xxt-done-unit-chevron" aria-hidden="true"/>
+            </summary>
             <div className="sf-xxt-unit">{rows}</div>
           </details>;
         }
@@ -493,6 +508,14 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
           <h4>{group.title}</h4>{rows}
         </section>;
       })}
+      {chapterFilter==="pending"&&!chapterSearch.trim()&&overview.completed>0&&
+        <div className="sf-record-hidden-done-bar">
+          <button type="button" className="secondary sf-record-show-all-pill"
+            onClick={()=>{filterPinned.current=true;setChapterFilter("all");}}>
+            <CheckCircle2 size={14} aria-hidden="true"/>
+            <span>已自动收起 {overview.completed} 节已完成章节 · 查看全部</span>
+          </button>
+        </div>}
     </div>
 
 

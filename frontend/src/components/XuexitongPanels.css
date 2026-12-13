@@ -67,10 +67,28 @@
 /* Chapter units follow the reference: quiet headings and a fold for fully completed units. */
 .sf-shell .sf-xxt-unit{display:grid;min-width:0;gap:2px}
 .sf-shell .sf-xxt-unit>h4{margin:0 0 3px;padding-inline:8px;color:var(--sf-ink-3);font-size:13px;font-weight:550}
-.sf-shell .sf-xxt-done-unit{border:1px solid var(--sf-border);border-radius:10px;background:var(--sf-surface-2);padding:0 8px}
-.sf-shell .sf-xxt-done-unit>summary{cursor:pointer;padding:8px 0;color:var(--sf-ink-2);font-size:13px}
-.sf-shell .sf-xxt-done-unit>summary .sf-xxt-state{margin-inline-start:8px}
-.sf-shell .sf-xxt-done-unit[open]>.sf-xxt-unit{border-top:1px solid var(--sf-border);padding-bottom:3px}
+.sf-shell .sf-xxt-done-unit{
+  border:1px solid var(--sf-border);border-radius:12px;background:var(--sf-surface-2);padding:0 12px;
+}
+.sf-shell .sf-xxt-done-unit>summary{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  cursor:pointer;padding:10px 0;color:var(--sf-ink-2);font-size:13px;list-style:none;
+}
+.sf-shell .sf-xxt-done-unit>summary::-webkit-details-marker{display:none}
+.sf-shell .sf-xxt-done-unit-head{display:flex;align-items:center;gap:8px;min-width:0}
+.sf-shell .sf-xxt-done-unit-icon{color:var(--sf-ok);flex:none}
+.sf-shell .sf-xxt-done-unit-title{font-weight:550;color:var(--sf-ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sf-shell .sf-xxt-done-unit-chevron{color:var(--sf-ink-3);flex:none;transition:transform 160ms var(--sf-ease)}
+.sf-shell .sf-xxt-done-unit[open]>summary .sf-xxt-done-unit-chevron{transform:rotate(180deg)}
+.sf-shell .sf-xxt-done-unit>summary .sf-xxt-state{margin-inline-start:0}
+.sf-shell .sf-xxt-done-unit[open]>.sf-xxt-unit{border-top:1px solid var(--sf-border);padding:6px 0 8px}
+
+.sf-shell .sf-record-hidden-done-bar{display:flex;justify-content:center;padding-top:6px}
+.sf-shell .sf-record-show-all-pill{
+  display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:4px 14px;border-radius:999px;
+  font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--sf-ink-2);
+}
+.sf-shell .sf-record-show-all-pill svg{color:var(--sf-ok);flex:none}
 
 .sf-shell .sf-xxt-running-hint{margin:0}
 .sf-shell .sf-xxt-catalog .sf-record-chapter-subtitle{
