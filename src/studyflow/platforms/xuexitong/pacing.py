@@ -14,12 +14,13 @@ from __future__ import annotations
 
 import math
 import random
-from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import Any, Protocol
 from urllib.parse import quote
 
-from .heartbeat import AUDIO_HEADERS, STATUS_URL_TEMPLATE, VIDEO_HEADERS, VideoTarget
+from .heartbeat import (
+    AUDIO_HEADERS, CancellationEvent, STATUS_URL_TEMPLATE, VIDEO_HEADERS, VideoTarget,
+)
 
 HEARTBEAT_MIN_VIDEO_SECONDS = 30.0
 HEARTBEAT_MAX_VIDEO_SECONDS = 90.0
@@ -117,16 +118,29 @@ def fetch_video_status(
     *,
     timeout: tuple[float, float] = STATUS_TIMEOUT_S,
     headers: dict[str, str] | None = None,
+    cancel_event: CancellationEvent | None = None,
 ) -> VideoStatus | None:
     """只读刷新视频元数据；任何异常都降级为 None，不阻断任务状态机。"""
     url = STATUS_URL_TEMPLATE.format(object_id=quote(object_id, safe=""))
     try:
-        response = session.get(
-            url,
-            params={"k": fid, "flag": "normal"},
-            headers=dict(headers or VIDEO_HEADERS),
-            timeout=timeout,
-        )
+        if cancel_event is not None and cancel_event.is_set():
+            return None
+        request_kwargs = {
+            "params": {"k": fid, "flag": "normal"},
+            "headers": dict(headers or VIDEO_HEADERS),
+            "timeout": timeout,
+        }
+        get_cancellable = getattr(session, "get_cancellable", None)
+        if cancel_event is not None and callable(get_cancellable):
+            response = get_cancellable(
+                url, cancel_event=cancel_event, **request_kwargs,
+            )
+            if response is None:
+                return None
+        else:
+            response = session.get(url, **request_kwargs)
+        if cancel_event is not None and cancel_event.is_set():
+            return None
     except Exception:
         return None
     try:
@@ -195,12 +209,32 @@ class PacingPolicy:
         ))
 
 
+class _SessionStatusProvider:
+    """Callable read-only provider with an optional interruptible read path."""
+
+    def __init__(self, session: StatusSessionLike, fid: str) -> None:
+        self._session = session
+        self._fid = fid
+
+    def __call__(self, target: VideoTarget) -> VideoStatus | None:
+        return self.read_cancellable(target)
+
+    def read_cancellable(
+        self,
+        target: VideoTarget,
+        *,
+        cancel_event: CancellationEvent | None = None,
+    ) -> VideoStatus | None:
+        headers = AUDIO_HEADERS if getattr(target, "dtype", "Video") == "Audio" else VIDEO_HEADERS
+        return fetch_video_status(
+            self._session, target.object_id, self._fid,
+            headers=headers, cancel_event=cancel_event,
+        )
+
+
 def status_provider_from_session(
     session: StatusSessionLike,
     fid: str = "1024",
-) -> Callable[[VideoTarget], VideoStatus | None]:
-    """把刷新逻辑包装成可注入 runner 的回调。"""
-    def provider(target: VideoTarget) -> VideoStatus | None:
-        headers = AUDIO_HEADERS if getattr(target, "dtype", "Video") == "Audio" else VIDEO_HEADERS
-        return fetch_video_status(session, target.object_id, fid, headers=headers)
-    return provider
+) -> _SessionStatusProvider:
+    """Create a read-only provider with optional stop-aware session waiting."""
+    return _SessionStatusProvider(session, fid)

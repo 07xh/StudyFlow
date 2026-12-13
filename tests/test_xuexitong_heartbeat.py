@@ -265,6 +265,23 @@ class TestResponseClassification(unittest.TestCase):
         self.assertEqual([call["params"]["rt"] for call in session.calls], ["0.9", "1"])
         self.assertEqual(result.attempts, 2)
 
+    def test_cancelled_rate_wait_does_not_consume_future_send_slot(self) -> None:
+        clock = FakeClock()
+        cancel = threading.Event()
+        waits: list[float] = []
+
+        def sleeper(seconds: float) -> None:
+            waits.append(seconds)
+            if len(waits) == 1:
+                cancel.set()
+
+        limiter = RateLimiter(2.0, clock=clock, sleeper=sleeper)
+        self.assertFalse(limiter.limit_rate(random_time=False, cancel_event=cancel))
+        self.assertTrue(limiter.limit_rate(random_time=False))
+        self.assertEqual(waits, [2.0, 2.0],
+                         "a cancelled request must not reserve an extra interval")
+
+
     def test_rate_limiter_spacing(self) -> None:
         clock = FakeClock()
         waits: list[float] = []
@@ -289,7 +306,7 @@ class TestRunner(unittest.TestCase):
         self.assertEqual(session.calls[0]["params"]["playingTime"], 600)
         self.assertEqual(session.calls[0]["params"]["isdrag"], 4)
 
-    def test_unconfirmed_never_reports_completed(self) -> None:
+    def test_unconfirmed_instant_completion_does_not_report_success(self) -> None:
         session = FakeSession([FakeResponse(payload={"isPassed": False})])
         clock = FakeClock()
         config = RunConfig(instant_complete=True, heartbeat_interval_video_seconds=30,
@@ -302,12 +319,55 @@ class TestRunner(unittest.TestCase):
         self.assertFalse(snapshot.server_confirmed)
         self.assertEqual(snapshot.last_send_state, SendState.REPORTED.value)
 
+    def test_completion_requires_end_checkpoint_and_server_confirmation(self) -> None:
+        session = FakeSession([FakeResponse(payload={"isPassed": True})])
+        clock = FakeClock()
+        config = RunConfig(heartbeat_interval_video_seconds=30, tick_seconds=10,
+                           max_ticks=8, speed=1.0)
+        runner = HeartbeatTaskRunner(make_target(initial_seconds=600),
+                                     make_sender(session, clock=clock), config,
+                                     clock=clock, sleeper=clock.sleep)
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.SUCCEEDED.value)
+        self.assertTrue(snapshot.server_confirmed)
+        self.assertTrue(snapshot.confirmed)
+        self.assertEqual(session.calls[0]["params"]["playingTime"], 600)
+        self.assertEqual(session.calls[0]["params"]["isdrag"], 4)
+        self.assertEqual(snapshot.confirmation_source, "write_response")
+
+    def test_unconfirmed_end_checkpoint_never_reports_completed(self) -> None:
+        session = FakeSession([FakeResponse(payload={"isPassed": False})])
+        clock = FakeClock()
+        config = RunConfig(heartbeat_interval_video_seconds=30, tick_seconds=10,
+                           max_ticks=4, speed=1.0, completion_rounds=1)
+        runner = HeartbeatTaskRunner(make_target(initial_seconds=600),
+                                     make_sender(session, clock=clock), config,
+                                     clock=clock, sleeper=clock.sleep)
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.INTERRUPTED.value)
+        self.assertFalse(snapshot.confirmed)
+        self.assertFalse(snapshot.server_confirmed)
+        self.assertEqual(snapshot.last_send_state, SendState.REPORTED.value)
+
+    def test_completion_probe_does_not_pollute_local_progress(self) -> None:
+        session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(12)])
+        clock = FakeClock()
+        config = RunConfig(instant_complete=True, heartbeat_interval_video_seconds=30,
+                           tick_seconds=10, max_ticks=4, speed=1.0)
+        runner = HeartbeatTaskRunner(make_target(), make_sender(session, clock=clock),
+                                     config, clock=clock, sleeper=clock.sleep)
+        runner.start()
+        self.assertEqual(session.calls[0]["params"]["isdrag"], 4)
+        self.assertEqual(session.calls[0]["params"]["playingTime"], 600)
+        self.assertLess(session.calls[1]["params"]["playingTime"], 600)
+        self.assertGreater(session.calls[1]["params"]["playingTime"], 0)
+
     def test_speed_changes_reported_playing_time(self) -> None:
         for speed, expected_seconds in [(1.0, 30), (2.0, 40)]:
             with self.subTest(speed=speed):
                 session = FakeSession([FakeResponse(payload={"isPassed": False})])
                 clock = FakeClock()
-                config = RunConfig(instant_complete=False, speed=speed,
+                config = RunConfig(speed=speed,
                                    heartbeat_interval_video_seconds=30,
                                    tick_seconds=10, max_ticks=4)
                 runner = HeartbeatTaskRunner(make_target(), make_sender(session, clock=clock),
@@ -334,9 +394,9 @@ class TestRunner(unittest.TestCase):
             if name == "heartbeat.sent":
                 first_packet.set()
 
-        config = RunConfig(instant_complete=True, heartbeat_interval_video_seconds=30,
+        config = RunConfig(heartbeat_interval_video_seconds=30,
                            tick_seconds=1, speed=1.0)
-        runner = HeartbeatTaskRunner(make_target(), make_sender(session, clock=clock),
+        runner = HeartbeatTaskRunner(make_target(initial_seconds=600), make_sender(session, clock=clock),
                                      config, on_event=on_event, clock=clock, sleeper=clock.sleep)
         thread = threading.Thread(target=runner.start, daemon=True)
         thread.start()
@@ -350,10 +410,197 @@ class TestRunner(unittest.TestCase):
         self.assertEqual(runner.state, TaskState.STOPPED.value)
         self.assertFalse(runner.snapshot.confirmed)
 
+    def test_stop_interrupts_serialized_read_only_status_spacing_wait(self) -> None:
+        from studyflow.platforms.xuexitong.pacing import status_provider_from_session
+        from studyflow.platforms.xuexitong.service import _SerializedSession
+        inner = FakeSession([])
+        session = _SerializedSession(inner, min_interval=1.0)
+        session._last_get_started = time.monotonic()
+        runner = HeartbeatTaskRunner(
+            make_target(), make_sender(FakeSession([])),
+            RunConfig(status_provider=status_provider_from_session(session)),
+        )
+        results = []
+        worker = threading.Thread(
+            target=lambda: results.append(
+                runner._read_server_status("heartbeat.test_unavailable")
+            ),
+            daemon=True,
+        )
+        worker.start()
+        time.sleep(0.05)
+        runner.stop()
+        worker.join(0.5)
+        self.assertFalse(worker.is_alive(),
+                         "stop must interrupt a queued read-only status refresh")
+        self.assertEqual(results, [None])
+        self.assertEqual(inner.calls, [])
+
+
+    def test_sender_cancellation_interrupts_serialized_session_spacing_wait(self) -> None:
+        from studyflow.platforms.xuexitong.service import _SerializedSession
+        inner = FakeSession([])
+        session = _SerializedSession(inner, min_interval=1.0)
+        session._last_get_started = time.monotonic()
+        sender = HeartbeatSender(session, limiter=quiet_limiter())
+        cancel = threading.Event()
+        results = []
+        worker = threading.Thread(
+            target=lambda: results.append(sender.send(
+                build_packet(make_target(), 30), cancel_event=cancel,
+            )),
+            daemon=True,
+        )
+        worker.start()
+        time.sleep(0.05)
+        cancel.set()
+        worker.join(0.5)
+        self.assertFalse(worker.is_alive(),
+                         "stop must interrupt the serialized-session spacing wait")
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].state, SendState.CANCELLED)
+        self.assertEqual(inner.calls, [])
+
+    def test_sender_cancellation_interrupts_serialized_session_lock_wait(self) -> None:
+        from studyflow.platforms.xuexitong.service import _SerializedSession
+        inner = FakeSession([])
+        session = _SerializedSession(inner, min_interval=0.0)
+        sender = HeartbeatSender(session, limiter=quiet_limiter())
+        session._lock.acquire()
+        cancel = threading.Event()
+        results = []
+        worker = threading.Thread(
+            target=lambda: results.append(sender.send(
+                build_packet(make_target(), 30), cancel_event=cancel,
+            )),
+            daemon=True,
+        )
+        try:
+            worker.start()
+            time.sleep(0.05)
+            cancel.set()
+            worker.join(0.5)
+            self.assertFalse(worker.is_alive(),
+                             "stop must interrupt waiting for the serialized-session lock")
+            self.assertEqual(len(results), 1)
+            self.assertEqual(results[0].state, SendState.CANCELLED)
+            self.assertEqual(inner.calls, [])
+        finally:
+            session._lock.release()
+            worker.join(1)
+
+
+    def test_sender_cancellation_interrupts_waiting_for_shared_send_lock(self) -> None:
+        from studyflow.platforms.xuexitong.heartbeat import HeartbeatSender
+        session = FakeSession([])
+        sender = make_sender(session)
+        sender._send_lock.acquire()
+        cancel = threading.Event()
+        started = threading.Event()
+        results = []
+
+        def send_while_lock_is_held() -> None:
+            started.set()
+            results.append(sender.send(
+                build_packet(make_target(), 30), cancel_event=cancel,
+            ))
+
+        worker = threading.Thread(target=send_while_lock_is_held, daemon=True)
+        try:
+            worker.start()
+            self.assertTrue(started.wait(1))
+            time.sleep(0.05)
+            cancel.set()
+            worker.join(0.5)
+            self.assertFalse(worker.is_alive(),
+                             "cancelled sender must not remain blocked on the shared lock")
+            self.assertEqual(len(results), 1)
+            self.assertEqual(results[0].state, SendState.CANCELLED)
+            self.assertFalse(results[0].sent)
+            self.assertEqual(session.calls, [])
+        finally:
+            sender._send_lock.release()
+            worker.join(1)
+
+
+    def test_sender_cancellation_during_rate_limit_skips_http_request(self) -> None:
+        from studyflow.platforms.xuexitong.heartbeat import HeartbeatSender, RateLimiter
+        session = FakeSession([])
+        sender = HeartbeatSender(session, limiter=RateLimiter(0.5))
+        cancel = threading.Event()
+        results = []
+
+        worker = threading.Thread(
+            target=lambda: results.append(sender.send(build_packet(make_target(), 30),
+                                                      cancel_event=cancel)),
+            daemon=True,
+        )
+        worker.start()
+        time.sleep(0.03)
+        cancel.set()
+        worker.join(2)
+        self.assertFalse(worker.is_alive())
+        self.assertEqual(len(results), 1)
+        self.assertEqual(results[0].state, SendState.CANCELLED)
+        self.assertFalse(results[0].sent)
+        self.assertEqual(session.calls, [])
+
+    def test_queue_cancellation_interrupts_runner_rate_wait(self) -> None:
+        from studyflow.platforms.xuexitong.heartbeat import HeartbeatSender, RateLimiter
+        cancel = threading.Event()
+        session = FakeSession([])
+        sender = HeartbeatSender(session, limiter=RateLimiter(0.5))
+        runner = HeartbeatTaskRunner(
+            make_target(initial_seconds=600), sender, RunConfig(),
+            cancel_event=cancel,
+        )
+        thread = threading.Thread(target=runner.start, daemon=True)
+        thread.start()
+        time.sleep(0.03)
+        cancel.set()
+        thread.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(runner.state, TaskState.STOPPED.value)
+        self.assertEqual(session.calls, [])
+
+
+    def test_stop_during_forbidden_response_skips_recovery_read(self) -> None:
+        entered = threading.Event()
+        release = threading.Event()
+        status_calls = []
+
+        def on_get(_session):
+            entered.set()
+            release.wait(2)
+
+        def provider(_target):
+            status_calls.append(True)
+            return None
+
+        session = FakeSession([FakeResponse(status=403, text="blocked")], on_get=on_get)
+        clock = FakeClock()
+        runner = HeartbeatTaskRunner(
+            make_target(initial_seconds=600), make_sender(session, clock=clock),
+            RunConfig(max_forbidden_retries=1, status_provider=provider,
+                      verify_after_run=False),
+            clock=clock, sleeper=clock.sleep,
+        )
+        thread = threading.Thread(target=runner.start, daemon=True)
+        thread.start()
+        self.assertTrue(entered.wait(2))
+        runner.stop()
+        release.set()
+        thread.join(3)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(runner.state, TaskState.STOPPED.value)
+        self.assertEqual(len(session.calls), 1)
+        self.assertEqual(status_calls, [])
+
+
     def test_failed_network_call_is_not_counted_as_sent(self) -> None:
         target = make_target()
         session = FakeSession([OSError("offline")])
-        runner = HeartbeatTaskRunner(target, make_sender(session), RunConfig(instant_complete=False))
+        runner = HeartbeatTaskRunner(target, make_sender(session), RunConfig())
         runner._send(build_packet(target, 12))
         self.assertEqual(runner.snapshot.sent_count, 0)
         self.assertEqual(runner.snapshot.last_send_state, SendState.NETWORK_ERROR.value)
@@ -386,12 +633,45 @@ class TestRunner(unittest.TestCase):
             self.assertEqual(backups[0].read_text(encoding="utf-8"), "{broken-json")
             self.assertEqual(store.load("safe-task").task_id, "safe-task")
 
+    def test_state_store_loads_v2_without_inventing_confirmation_source(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "state.json")
+            legacy = TaskSnapshot(task_id="legacy-v2", course_key="c1").to_dict()
+            legacy.pop("confirmation_source", None)
+            legacy["version"] = 2
+            Path(path).write_text(json.dumps({"legacy-v2": legacy}), encoding="utf-8")
+            snapshot = StateStore(path).load("legacy-v2")
+            self.assertIsNotNone(snapshot)
+            self.assertEqual(snapshot.confirmation_source, "none")
+
+
+    def test_state_store_loads_v1_with_safe_defaults(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            path = os.path.join(folder, "state.json")
+            legacy = {
+                "version": 1, "task_id": "legacy-v1", "course_key": "c1",
+                "chapter_id": "ch1", "chapter": "第一章", "title": "视频",
+                "object_id": "obj", "job_id": "job", "duration": 100,
+                "playing_time": 30, "speed": 1.0, "state": "running",
+                "last_send_state": "reported", "sent_count": 2,
+                "confirmed": False, "attempts": 2, "updated_at": 100.0,
+            }
+            Path(path).write_text(json.dumps({"legacy-v1": legacy}), encoding="utf-8")
+            snapshot = StateStore(path).load("legacy-v1")
+            self.assertIsNotNone(snapshot)
+            self.assertEqual(snapshot.run_id, "")
+            self.assertEqual(snapshot.server_play_time, 0)
+            self.assertEqual(snapshot.confirmation_source, "none")
+            self.assertEqual(snapshot.playing_time, 30)
+
     def test_invalid_snapshot_schema_is_ignored(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "state.json")
             Path(path).write_text(json.dumps({
                 "bad": {"version": 2, "task_id": "bad", "duration": True,
-                        "playing_time": 0, "server_play_time": 0, "speed": 1.0}
+                        "playing_time": 0, "server_play_time": 0, "speed": 1.0},
+                "overflow": {"version": 1, "task_id": "overflow",
+                             "updated_at": 10 ** 400},
             }), encoding="utf-8")
             self.assertEqual(StateStore(path).list_all(), [])
 
@@ -400,7 +680,7 @@ class TestRunner(unittest.TestCase):
             store = StateStore(os.path.join(folder, "state.json"))
             session = FakeSession([FakeResponse(payload={"isPassed": False})])
             clock = FakeClock()
-            config = RunConfig(instant_complete=False, heartbeat_interval_video_seconds=30,
+            config = RunConfig(heartbeat_interval_video_seconds=30,
                                tick_seconds=10, max_ticks=3, speed=2.0)
             runner = HeartbeatTaskRunner(make_target(), make_sender(session, clock=clock),
                                          config, store=store, clock=clock, sleeper=clock.sleep)
@@ -425,16 +705,104 @@ class TestRunner(unittest.TestCase):
             self.assertIsNone(store.load(snapshot.task_id))
 
 
+    def test_state_store_reconciles_orphaned_tasks_and_keeps_server_confirmed(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            store = StateStore(os.path.join(folder, "state.json"))
+            store.save(TaskSnapshot(task_id="running", course_key="c1", state="running", updated_at=100))
+            store.save(TaskSnapshot(task_id="paused", course_key="c1", state="paused", updated_at=100))
+            store.save(TaskSnapshot(task_id="confirmed", course_key="c1", state="running",
+                                    server_confirmed=True, updated_at=100))
+            changed = store.interrupt_orphaned(now=200)
+            self.assertEqual(changed, 3)
+            self.assertEqual(store.load("running").state, TaskState.INTERRUPTED.value)
+            self.assertEqual(store.load("paused").state, TaskState.INTERRUPTED.value)
+            confirmed = store.load("confirmed")
+            self.assertEqual(confirmed.state, TaskState.SUCCEEDED.value)
+            self.assertTrue(confirmed.confirmed)
+            self.assertEqual(confirmed.confirmation_source, "none")
+            self.assertEqual(confirmed.end_reason, "server_confirmed_before_restart")
+
+    def test_legacy_local_confirmation_does_not_invent_readback_provenance(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            store = StateStore(os.path.join(folder, "state.json"))
+            store.save(TaskSnapshot(task_id="legacy", course_key="c1", state="running",
+                                    confirmed=True, server_confirmed=False))
+            store.interrupt_orphaned(now=200)
+            snapshot = store.load("legacy")
+            self.assertEqual(snapshot.state, TaskState.SUCCEEDED.value)
+            self.assertTrue(snapshot.confirmed)
+            self.assertFalse(snapshot.server_confirmed)
+            self.assertEqual(snapshot.confirmation_source, "none")
+            self.assertEqual(snapshot.end_reason, "local_confirmation_before_restart")
+
+    def test_state_store_prunes_old_terminal_history_but_keeps_active(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            store = StateStore(os.path.join(folder, "state.json"))
+            now = time.time()
+            store.save(TaskSnapshot(task_id="old", course_key="c1", state="succeeded",
+                                    updated_at=now - 1))
+            store.save(TaskSnapshot(task_id="active", course_key="c1", state="running",
+                                    updated_at=now - 1))
+            removed = store.prune_terminal(now=now + 181 * 86400, retention_days=180)
+            self.assertEqual(removed, 1)
+            self.assertIsNone(store.load("old"))
+            self.assertEqual(store.load("active").state, "running")
+
+
+    def test_state_pruning_handles_malformed_timestamps_without_dropping_active(self) -> None:
+        data = {
+            "bad-string": {"state": "succeeded", "updated_at": "not-a-timestamp"},
+            "bad-nan": {"state": "failed", "updated_at": float("nan")},
+            "overflow": {"state": "failed", "updated_at": 10 ** 400},
+            "valid": {"state": "stopped", "updated_at": 10},
+            "active": {"state": "running", "updated_at": "bad"},
+        }
+        StateStore._prune_data(data, now=100, retention_days=1, max_records=2)
+        self.assertLessEqual(len(data), 2)
+        self.assertIn("active", data)
+        self.assertTrue(all(
+            record["state"] not in {"succeeded", "failed", "stopped", "interrupted"}
+            or isinstance(record.get("updated_at"), (int, float))
+            for record in data.values()
+        ))
+
+    def test_stop_during_inflight_send_keeps_stop_state_and_server_evidence(self) -> None:
+        entered = threading.Event()
+        release = threading.Event()
+
+        def on_get(_session):
+            entered.set()
+            release.wait(2)
+
+        session = FakeSession([FakeResponse(payload={"isPassed": True})], on_get=on_get)
+        clock = FakeClock()
+        runner = HeartbeatTaskRunner(
+            make_target(initial_seconds=600), make_sender(session, clock=clock),
+            RunConfig(verify_after_run=False), clock=clock, sleeper=clock.sleep,
+        )
+        thread = threading.Thread(target=runner.start, daemon=True)
+        thread.start()
+        self.assertTrue(entered.wait(2))
+        runner.stop()
+        release.set()
+        thread.join(3)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(runner.state, TaskState.STOPPED.value)
+        self.assertTrue(runner.snapshot.server_confirmed)
+        self.assertFalse(runner.snapshot.confirmed)
+
+
 class TestChapterQueue(unittest.TestCase):
     @staticmethod
     def queue_config(**overrides: object) -> RunConfig:
-        values = dict(max_ticks=6, tick_seconds=0.01, instant_complete=True,
+        values = dict(max_ticks=6, tick_seconds=0.01,
                       heartbeat_interval_video_seconds=30, max_workers=1)
         values.update(overrides)
         return RunConfig(**values)  # type: ignore[arg-type]
 
     def test_chapter_order_and_no_duplicate_submit(self) -> None:
-        targets = [make_target(object_id="v1", job_id="j1"), make_target(object_id="v2", job_id="j2")]
+        targets = [make_target(object_id="v1", job_id="j1", initial_seconds=600),
+                   make_target(object_id="v2", job_id="j2", initial_seconds=600)]
         session = FakeSession([FakeResponse(payload={"isPassed": True}),
                                FakeResponse(payload={"isPassed": True})])
         queue = ChapterQueue(make_sender(session), self.queue_config())
@@ -449,9 +817,9 @@ class TestChapterQueue(unittest.TestCase):
         session = FakeSession([FakeResponse(payload={"isPassed": True})])
         queue = ChapterQueue(
             make_sender(session),
-            self.queue_config(max_workers=1, instant_complete=True),
+            self.queue_config(max_workers=1),
         )
-        queue.submit_chapter("c1", [make_target(object_id="later", job_id="j-later")])
+        queue.submit_chapter("c1", [make_target(object_id="later", job_id="j-later", initial_seconds=600)])
         queue.pause_all()
         results = {}
 
@@ -500,8 +868,8 @@ class TestChapterQueue(unittest.TestCase):
         session = FakeSession([FakeResponse(payload={"isPassed": True}),
                                FakeResponse(payload={"isPassed": True})], on_get=on_get)
         queue = ChapterQueue(make_sender(session), self.queue_config(max_workers=2))
-        queue.submit_chapter("c1", [make_target(object_id="v1", job_id="j1")])
-        queue.submit_chapter("c2", [make_target(object_id="v2", job_id="j2")])
+        queue.submit_chapter("c1", [make_target(object_id="v1", job_id="j1", initial_seconds=600)])
+        queue.submit_chapter("c2", [make_target(object_id="v2", job_id="j2", initial_seconds=600)])
         results = queue.run()
         self.assertEqual(len(arrived), 2, "两个独立章节必须并发进入心跳发送")
         self.assertEqual(len(results), 2)
@@ -512,7 +880,6 @@ class TestChapterQueue(unittest.TestCase):
         events: list[str] = []
         clock = FakeClock()
         config = RunConfig(
-            instant_complete=False,
             tick_seconds=30.0,
             heartbeat_interval_video_seconds=30.0,
             max_workers=1,
@@ -548,11 +915,45 @@ class TestSidecarService(unittest.TestCase):
             sleeper=lambda _seconds: None,
         )
 
+    def test_service_status_and_logs_are_scoped_by_current_account(self) -> None:
+        from studyflow.platforms.xuexitong import credentials
+        from studyflow.platforms.xuexitong.service import XuexitongHeartbeatService
+
+        with tempfile.TemporaryDirectory() as folder:
+            service = XuexitongHeartbeatService(
+                os.path.join(folder, "state.json"),
+                targets_provider=lambda _key: [],
+            )
+            account_a = {"_uid": "account-a", "fid": "1024"}
+            account_b = {"_uid": "account-b", "fid": "1024"}
+            with unittest.mock.patch.object(credentials, "load", return_value=account_a):
+                marker_a = service._current_account_marker()
+                service.store.save(TaskSnapshot(
+                    task_id="account-a-task", run_id="run-a",
+                    account_marker=marker_a, course_key="c1", state="interrupted",
+                ))
+                service._account_marker = marker_a
+                service._course_key = "c1"
+                service._run_id = "run-a"
+                service._record("account.a.event", {})
+                status_a = service.status("c1")
+                logs_a = service.logs()
+            with unittest.mock.patch.object(credentials, "load", return_value=account_b):
+                status_b = service.status("c1")
+                logs_b = service.logs()
+
+            self.assertEqual(status_a["task_count"], 1)
+            self.assertEqual(status_a["tasks"][0]["task_id"], "account-a-task")
+            self.assertEqual([event["event"] for event in logs_a["events"]], ["account.a.event"])
+            self.assertEqual(status_b["task_count"], 0)
+            self.assertEqual(logs_b["events"], [])
+            self.assertNotIn("account-a", repr(status_a) + repr(logs_a))
+
     def test_start_status_logs_and_public_output(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             targets = [
-                make_target(object_id="v1", job_id="j1", chapter_id="c1"),
-                make_target(object_id="v2", job_id="j2", chapter_id="c2"),
+                make_target(object_id="v1", job_id="j1", chapter_id="c1", initial_seconds=600),
+                make_target(object_id="v2", job_id="j2", chapter_id="c2", initial_seconds=600),
             ]
             service = self.make_service(
                 folder, targets,
@@ -560,7 +961,7 @@ class TestSidecarService(unittest.TestCase):
             )
             started = service.handle("xuexitong.heartbeat.start", {
                 "course_key": "100001:200002:300003", "speed": 1.5, "jobs": 2,
-                "instant_complete": True,  # This fixture's clock is intentionally static.
+                  # The end checkpoint is already server-calibrated.
             })
             self.assertTrue(started["ok"])
             self.assertTrue(started["preparing"])
@@ -605,6 +1006,12 @@ class TestSidecarService(unittest.TestCase):
                 })["error"],
                 "XUEXITONG_INVALID_PARAMETER",
             )
+            started = service.handle("xuexitong.heartbeat.start", {
+                "course_key": "1:2:3", "instant_complete": True,
+            })
+            self.assertTrue(started["ok"])
+            self.assertTrue(started["instant_complete"])
+            self.assertTrue(service.wait(2))
             self.assertEqual(
                 service.handle("xuexitong.heartbeat.pause", {})["error"],
                 "XUEXITONG_NO_ACTIVE_TASK",
@@ -633,7 +1040,7 @@ class TestSidecarService(unittest.TestCase):
                 sleeper=lambda _seconds: None,
             )
             started = service.handle("xuexitong.heartbeat.start", {
-                "course_key": "1:2:3", "instant_complete": True,
+                "course_key": "1:2:3", 
             })
             self.assertTrue(started["ok"])
             self.assertTrue(entered.wait(2), "后台任务发现没有启动")
@@ -788,7 +1195,7 @@ class TestPacingAndParsing(unittest.TestCase):
 
 
 class TestRunnerAuditFixes(unittest.TestCase):
-    """审计整改：虚构完成包隔离、403 恢复、暂停计时、退出边界、队列取消。"""
+    """审计整改：终点确认、403 恢复、暂停计时、退出边界、队列取消。"""
 
     def test_settings_contract_is_the_default(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -800,26 +1207,43 @@ class TestRunnerAuditFixes(unittest.TestCase):
         self.assertTrue(config.skip_completed)
         self.assertTrue(config.verify_after_run)
 
-    def test_completion_probe_does_not_pollute_local_progress(self) -> None:
-        session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(12)])
+    def test_readback_confirmation_has_distinct_provenance(self) -> None:
+        from studyflow.platforms.xuexitong.pacing import VideoStatus
+        session = FakeSession([])
         clock = FakeClock()
-        config = RunConfig(instant_complete=True, heartbeat_interval_video_seconds=30,
-                           tick_seconds=10, max_ticks=4, speed=1.0)
+        status = VideoStatus("object-001", "token", 600, 600, True)
+        config = RunConfig(status_provider=lambda _target: status, skip_completed=True)
         runner = HeartbeatTaskRunner(make_target(), make_sender(session, clock=clock),
                                      config, clock=clock, sleeper=clock.sleep)
-        runner.start()
-        self.assertEqual(session.calls[0]["params"]["isdrag"], 4)
-        self.assertEqual(session.calls[0]["params"]["playingTime"], 600)
-        self.assertLess(session.calls[1]["params"]["playingTime"], 600)
-        self.assertGreater(session.calls[1]["params"]["playingTime"], 0)
+        snapshot = runner.start()
+        self.assertEqual(snapshot.state, TaskState.SUCCEEDED.value)
+        self.assertTrue(snapshot.server_confirmed)
+        self.assertEqual(snapshot.confirmation_source, "readback")
+        self.assertEqual(session.calls, [])
 
+    def test_completion_packet_is_only_sent_from_end_checkpoint(self) -> None:
+        session = FakeSession([FakeResponse(payload={"isPassed": False})])
+        clock = FakeClock()
+        config = RunConfig(heartbeat_interval_video_seconds=30, tick_seconds=10,
+                           max_ticks=2, speed=1.0, completion_rounds=1)
+        runner = HeartbeatTaskRunner(make_target(initial_seconds=590),
+                                     make_sender(session, clock=clock), config,
+                                     clock=clock, sleeper=clock.sleep,
+                                     resume_playing_time=590)
+        snapshot = runner.start()
+        self.assertEqual(len(session.calls), 1)
+        self.assertEqual(session.calls[0]["params"]["playingTime"], 600)
+        self.assertEqual(session.calls[0]["params"]["isdrag"], 4)
+        self.assertEqual(snapshot.state, TaskState.INTERRUPTED.value)
+        self.assertFalse(snapshot.confirmed)
+        
     def test_resume_checkpoint_is_clamped_after_duration_refresh(self) -> None:
         from studyflow.platforms.xuexitong.pacing import VideoStatus
         clock = FakeClock()
         session = FakeSession([FakeResponse(payload={"isPassed": False})])
         status = VideoStatus("object-001", "updated-token", 300, 20, False)
         config = RunConfig(
-            instant_complete=False, heartbeat_interval_video_seconds=30,
+            heartbeat_interval_video_seconds=30,
             tick_seconds=1, max_ticks=1, status_provider=lambda _target: status,
         )
         runner = HeartbeatTaskRunner(
@@ -847,9 +1271,9 @@ class TestRunnerAuditFixes(unittest.TestCase):
             calls["n"] += 1
             if calls["n"] < 2:
                 return None  # 启动前校准不可用，确保刷新确实由 403 触发
-            return VideoStatus(target.object_id, "refreshed-token", 600, 45, False)
+            return VideoStatus(target.object_id, "refreshed-token", 30, 600, False)
 
-        config = RunConfig(instant_complete=True, heartbeat_interval_video_seconds=30,
+        config = RunConfig(heartbeat_interval_video_seconds=30,
                            tick_seconds=10, max_ticks=4, speed=1.0,
                            max_forbidden_retries=2,
                            status_provider=provider)
@@ -865,7 +1289,7 @@ class TestRunnerAuditFixes(unittest.TestCase):
 
     def test_paused_wall_time_is_excluded_from_timeout_budget(self) -> None:
         clock = FakeClock()
-        config = RunConfig(instant_complete=False, tick_seconds=100, max_ticks=3,
+        config = RunConfig(tick_seconds=100, max_ticks=3,
                            max_wall_seconds=50, heartbeat_interval_video_seconds=30)
 
         def resume_after_two_waits(seconds: float) -> None:
@@ -884,7 +1308,7 @@ class TestRunnerAuditFixes(unittest.TestCase):
     def test_unconfirmed_round_limit_ends_loop(self) -> None:
         session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(20)])
         clock = FakeClock()
-        config = RunConfig(instant_complete=False, heartbeat_interval_video_seconds=30,
+        config = RunConfig(heartbeat_interval_video_seconds=30,
                            tick_seconds=10, max_ticks=0, max_unconfirmed_rounds=2, speed=1.0)
         runner = HeartbeatTaskRunner(make_target(), make_sender(session, clock=clock),
                                      config, clock=clock, sleeper=clock.sleep)
@@ -911,7 +1335,7 @@ class TestRunnerAuditFixes(unittest.TestCase):
 
         session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(8)])
         clock = FakeClock()
-        config = RunConfig(instant_complete=False, max_ticks=2, tick_seconds=10,
+        config = RunConfig(max_ticks=2, tick_seconds=10,
                            heartbeat_interval_video_seconds=30,
                            status_provider=provider, verify_after_run=True,
                            skip_completed=True)
@@ -931,7 +1355,7 @@ class TestRunnerAuditFixes(unittest.TestCase):
             raise OSError("credential-bearing upstream URL must not reach UI")
 
         config = RunConfig(
-            instant_complete=False, max_ticks=1, tick_seconds=1,
+            max_ticks=1, tick_seconds=1,
             heartbeat_interval_video_seconds=30, status_provider=unavailable,
             verify_after_run=True,
         )
@@ -959,7 +1383,7 @@ class TestRunnerAuditFixes(unittest.TestCase):
         for returned in responses:
             with self.subTest(returned=returned):
                 config = RunConfig(
-                    instant_complete=False, max_ticks=1, tick_seconds=1,
+                    max_ticks=1, tick_seconds=1,
                     heartbeat_interval_video_seconds=30,
                     status_provider=lambda _target: returned,
                     verify_after_run=True,
@@ -976,7 +1400,7 @@ class TestRunnerAuditFixes(unittest.TestCase):
     def test_run_id_is_attached_to_snapshot(self) -> None:
         session = FakeSession([FakeResponse(payload={"isPassed": True})])
         clock = FakeClock()
-        config = RunConfig(run_id="run-xyz", instant_complete=True, max_ticks=2)
+        config = RunConfig(run_id="run-xyz", max_ticks=2)
         runner = HeartbeatTaskRunner(make_target(), make_sender(session, clock=clock),
                                      config, clock=clock, sleeper=clock.sleep)
         self.assertEqual(runner.start().run_id, "run-xyz")
@@ -996,14 +1420,13 @@ class TestSidecarContractFixes(unittest.TestCase):
 
     def test_run_id_contract_and_status_scope(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
-            targets = [make_target(object_id="v1", job_id="j1")]
+            targets = [make_target(object_id="v1", job_id="j1", initial_seconds=600)]
             service = self.make_service(
                 folder, targets,
                 [FakeResponse(payload={"isPassed": True}) for _ in range(3)],
             )
             started = service.handle("xuexitong.heartbeat.start", {
                 "course_key": "100001:200002:300003",
-                "instant_complete": True,  # Synthetic test clock never advances.
             })
             self.assertTrue(started["ok"])
             run_id = started["run_id"]
@@ -1025,11 +1448,11 @@ class TestSidecarContractFixes(unittest.TestCase):
     def test_ui_settings_are_mapped_into_run_config(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             service = self.make_service(
-                folder, [make_target()], [FakeResponse(payload={"isPassed": True})],
+                folder, [make_target(initial_seconds=600)], [FakeResponse(payload={"isPassed": True})],
             )
             started = service.handle("xuexitong.heartbeat.start", {
                 "course_key": "100001:200002:300003",
-                "instant_complete": True,
+                
                 "settings": {
                     "playback_speed": 1.75, "concurrency": 3,
                     "skip_completed": False, "verify_after_run": False,
@@ -1074,7 +1497,6 @@ class HeartbeatReliabilityTests(unittest.TestCase):
         session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(5)])
         target = make_target(duration=600)
         config = RunConfig(
-            instant_complete=False,
             tick_seconds=1.0,
             heartbeat_interval_video_seconds=30.0,
             speed=2.0,
@@ -1111,7 +1533,6 @@ class HeartbeatReliabilityTests(unittest.TestCase):
 
         session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(5)])
         config = RunConfig(
-            instant_complete=False,
             tick_seconds=2.0,
             heartbeat_interval_video_seconds=30.0,
             speed=1.0,
@@ -1140,7 +1561,6 @@ class HeartbeatReliabilityTests(unittest.TestCase):
 
         session.get = tracking_get  # type: ignore[method-assign]
         config = RunConfig(
-            instant_complete=False,
             tick_seconds=1.0,
             heartbeat_interval_video_seconds=30.0,
             completion_rounds=2,
@@ -1201,7 +1621,6 @@ class HeartbeatReliabilityTests(unittest.TestCase):
                 observed_checkpoints.append(runner_holder[0].snapshot.playing_time)
 
         config = RunConfig(
-            instant_complete=False,
             tick_seconds=10.0,
             heartbeat_interval_video_seconds=30.0,
             max_network_retries=2,
@@ -1234,7 +1653,7 @@ class HeartbeatReliabilityTests(unittest.TestCase):
             FakeResponse(status=403, text="forbidden"),
             FakeResponse(payload={"isPassed": True}),
         ])
-        target = make_target(duration=120, rt=0.0, other_info="plain-rt_1")
+        target = make_target(duration=120, initial_seconds=120, rt=0.0, other_info="plain-rt_1")
 
         def provider(t: VideoTarget) -> VideoStatus:
             return VideoStatus(
@@ -1246,7 +1665,6 @@ class HeartbeatReliabilityTests(unittest.TestCase):
             )
 
         config = RunConfig(
-            instant_complete=True,
             max_forbidden_retries=2,
             status_provider=provider,
             verify_after_run=False,
@@ -1380,7 +1798,7 @@ class HeartbeatReliabilityTests(unittest.TestCase):
             with mock.patch.object(service, "_identity", side_effect=fake_identity):
                 started = service.handle("xuexitong.heartbeat.start", {
                     "course_key": "100001:200002:300003",
-                    "instant_complete": True,
+                    
                     "verify_after_run": False,
                 })
                 self.assertTrue(started["ok"])
@@ -1424,7 +1842,6 @@ class AuditRemediationTests(unittest.TestCase):
         session = FakeSession(responses)
         clock = FakeClock(start=1000.0)
         config = RunConfig(
-            instant_complete=False,
             tick_seconds=30.0,
             heartbeat_interval_video_seconds=60.0,
             max_unconfirmed_rounds=12,
@@ -1467,7 +1884,6 @@ class AuditRemediationTests(unittest.TestCase):
 
         events: list[str] = []
         config = RunConfig(
-            instant_complete=True,
             max_forbidden_retries=2,
             status_provider=broken_provider,
             verify_after_run=False,
@@ -1502,7 +1918,7 @@ class AuditRemediationTests(unittest.TestCase):
             return VideoStatus(target.object_id, "refreshed-token", 300, 120, False)
 
         config = RunConfig(
-            instant_complete=True, max_forbidden_retries=1,
+            max_forbidden_retries=1,
             max_ticks=1, tick_seconds=1.0, status_provider=provider,
             verify_after_run=False,
         )
@@ -1523,7 +1939,6 @@ class AuditRemediationTests(unittest.TestCase):
         session = FakeSession([FakeResponse(status=500, text="err") for _ in range(10)])
         clock = FakeClock(start=100.0)
         config = RunConfig(
-            instant_complete=False,
             tick_seconds=1.0,
             heartbeat_interval_video_seconds=30.0,
             max_network_retries=3,
@@ -1575,7 +1990,7 @@ class AuditRemediationTests(unittest.TestCase):
 
     def test_stop_before_start_is_latched(self) -> None:
         session = FakeSession([FakeResponse(payload={"isPassed": True})])
-        runner = HeartbeatTaskRunner(make_target(), make_sender(session), RunConfig(instant_complete=True))
+        runner = HeartbeatTaskRunner(make_target(), make_sender(session), RunConfig())
         runner.stop()
         snapshot = runner.start()
         self.assertEqual(snapshot.state, TaskState.STOPPED.value)
@@ -1599,7 +2014,6 @@ class AuditRemediationTests(unittest.TestCase):
         session = FakeSession([FakeResponse(status=429, text="Too Many Requests") for _ in range(5)])
         clock = FakeClock(start=100.0)
         config = RunConfig(
-            instant_complete=False,
             tick_seconds=10.0,
             heartbeat_interval_video_seconds=30.0,
             max_network_retries=3,
@@ -1626,7 +2040,6 @@ class AuditRemediationTests(unittest.TestCase):
         events: list[str] = []
         clock = FakeClock(start=100.0)
         config = RunConfig(
-            instant_complete=True,
             max_workers=1,
             verify_after_run=False,
         )
@@ -1656,7 +2069,6 @@ class AuditRemediationTests(unittest.TestCase):
         events: list[str] = []
         clock = FakeClock(start=100.0)
         config = RunConfig(
-            instant_complete=True,
             max_workers=1,
             verify_after_run=False,
         )
@@ -1702,7 +2114,6 @@ class AuditRemediationTests(unittest.TestCase):
         session = FakeSession([FakeResponse(payload={"isPassed": False}) for _ in range(10)])
         clock = FakeClock()
         config = RunConfig(
-            instant_complete=False,
             tick_seconds=10.0,
             heartbeat_interval_video_seconds=30.0,
             mid_calibration_every_rounds=2,
@@ -1726,7 +2137,6 @@ class AuditRemediationTests(unittest.TestCase):
     def test_event_driven_sleep_wakes_immediately_on_stop(self) -> None:
         session = FakeSession([FakeResponse(payload={"isPassed": False})])
         config = RunConfig(
-            instant_complete=False,
             tick_seconds=5.0,
             heartbeat_interval_video_seconds=60.0,
             verify_after_run=False,

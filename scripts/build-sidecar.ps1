@@ -67,9 +67,18 @@ if ($oldPulse.id -cne 'packaging-ucampus-retired' -or $oldPulse.ok -or
 }
 $oldFabricated = Invoke-JsonlProbe '{"id":"packaging-ucampus-fab-retired","version":1,"operation":"ucampus.fabricated.capabilities"}'
 if ($oldFabricated.id -cne 'packaging-ucampus-fab-retired' -or $oldFabricated.ok -or
-    $oldFabricated.error -cne 'UNSUPPORTED_OPERATION') {
+    $oldFabricated.error -cne 'UNKNOWN_OPERATION') {
   throw 'Retired UCampus fabricated IPC was unexpectedly accepted'
 }
+# The retired official player must not remain callable in the frozen sidecar.
+$oldPlayer = Invoke-JsonlProbe '{"id":"packaging-player-retired","version":1,"operation":"zhidao.player.settings.get"}'
+if ($oldPlayer.id -cne 'packaging-player-retired' -or $oldPlayer.ok -or
+    $oldPlayer.error -cne 'UNKNOWN_OPERATION') {
+  throw 'Retired official player IPC was unexpectedly restored'
+}
+
+# Verify every retired UCampus fabricated operation is absent from the frozen sidecar.
+# These probes use synthetic identifiers and never contact the UCampus service.
 $retiredUCampusOperations = @(
   'ucampus.fabricated.capabilities',
   'ucampus.fabricated.start',
@@ -91,15 +100,9 @@ foreach ($operation in $retiredUCampusOperations) {
   } | ConvertTo-Json -Compress
   $response = Invoke-JsonlProbe $request
   if ($response.id -cne 'packaging-ucampus-fabricated-retired' -or
-      $response.ok -or $response.error -cne 'UNSUPPORTED_OPERATION') {
-    throw "Retired UCampus fabricated IPC was unexpectedly accepted: $operation"
+      $response.ok -or $response.error -cne 'UNKNOWN_OPERATION') {
+    throw "Retired UCampus fabricated IPC was unexpectedly restored: $operation"
   }
-}
-# The retired official player must not remain callable in the frozen sidecar.
-$oldPlayer = Invoke-JsonlProbe '{"id":"packaging-player-retired","version":1,"operation":"zhidao.player.settings.get"}'
-if ($oldPlayer.id -cne 'packaging-player-retired' -or $oldPlayer.ok -or
-    $oldPlayer.error -cne 'UNKNOWN_OPERATION') {
-  throw 'Retired official player IPC was unexpectedly restored'
 }
 # Isolate the probe from any settings already present on the build machine.
 $oldYktHome = $env:YKT_HOME

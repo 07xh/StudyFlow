@@ -32,11 +32,11 @@ test("U校园 read-only progress panel replaces local practice UI",()=>{
   const app=read("App.tsx");
   const panel=read("components/UCampusProgressVerifyPanel.tsx");
   const bridge=read("bridge.ts");
-  const retiredPanel=path.join(__dirname,"..","src","components","UCampusFabricatedPanel.tsx");
   const rust=fs.readFileSync(path.join(__dirname,"..","..","src-tauri","src","lib.rs"),"utf8");
   const productionRust=rust.split("#[cfg(test)")[0];
+  const retiredPanel=path.join(__dirname,"..","src","components","UCampusFabricatedPanel.tsx");
   assert.ok(app.includes("<UCampusProgressVerifyPanel course={course} desktop={desktop}/>"));
-  assert.doesNotMatch(app,/UCampusFabricatedPanel/,"experimental simulated events must not appear in the read-only course workspace");
+  assert.doesNotMatch(app,/UCampusFabricatedPanel/);
   assert.doesNotMatch(app,/UCampusHeartbeatPanel/);
   assert.match(panel,/aria-label="U校园服务器只读核验"/);
   assert.match(panel,/只读读取服务器进度，不发送学习事件/);
@@ -50,6 +50,8 @@ test("U校园 read-only progress panel replaces local practice UI",()=>{
   assert.match(panel,/已记录本次服务器状态为基准/);
   assert.match(panel,/不能推断由某次本地事件引起/);
   assert.match(panel,/verificationToken\.current/);
+  assert.match(panel,/15_000/);
+  assert.match(panel,/monitorStatusInFlight/);
   assert.match(bridge,/ucampus\.progress\.verify/);
   assert.doesNotMatch(bridge,/UCampusFabricated|ucampus\.fabricated\./);
   assert.equal(fs.existsSync(retiredPanel),false);
@@ -129,8 +131,6 @@ test("U校园 read-only progress monitor resumes on app startup and requires opt
   assert.match(app,/operation:"ucampus.monitor.tick"/);
   assert.match(app,/90_000/);
   assert.match(panel,/operation:"ucampus.monitor.configure",enabled/);
-  assert.match(panel,/monitorStatusInFlight/);
-  assert.match(panel,/15_000/);
   assert.match(panel,/启用重启后自动核验/);
   assert.match(panel,/不会恢复或补发本地模拟心跳/);
   assert.match(bridge,/UCampusMonitorStatus/);

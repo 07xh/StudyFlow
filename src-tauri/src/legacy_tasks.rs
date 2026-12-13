@@ -477,9 +477,22 @@ fn terminate_tree(child: &mut Child, #[cfg(windows)] process_job: Option<&Window
     }
     #[cfg(not(windows))]
     {
-        if child.try_wait().map_err(|_| "TASK_STOP_FAILED".to_owned())?.is_none() {
-            child.kill().map_err(|_| "TASK_STOP_FAILED".to_owned())?;
+        // EOF is the worker's parent-lease signal. Let its own supervisor
+        // reap owned descendants before escalating to a hard process kill.
+        let has_parent_lease = child.stdin.take().is_some();
+        if has_parent_lease {
+            let deadline = Instant::now() + Duration::from_secs(11);
+            loop {
+                match child.try_wait().map_err(|_| "TASK_STOP_FAILED".to_owned())? {
+                    Some(_) => return Ok(()),
+                    None if Instant::now() < deadline => {
+                        std::thread::sleep(Duration::from_millis(50));
+                    }
+                    None => break,
+                }
+            }
         }
+        child.kill().map_err(|_| "TASK_STOP_FAILED".to_owned())?;
         child.wait().map_err(|_| "TASK_STOP_FAILED".to_owned())?;
         Ok(())
     }
@@ -601,14 +614,11 @@ fn legacy_start_blocking(
         }
     }
     // A Job Object is not always assignable (e.g. nested Windows jobs).
-    // Keep a parent-owned stdin pipe as a second, independent liveness lease:
-    // on EXE crash/exit, EOF makes only our own ZHS task tree shut down.
-    if platform == "zhidao" {
-        command.env("STUDYFLOW_WATCH_PARENT_PIPE", "1");
-        command.stdin(Stdio::piped());
-    } else {
-        command.stdin(Stdio::null());
-    }
+    // Both original executors receive a parent-owned stdin lease. If StudyFlow
+    // crashes and the Job Object is unavailable, EOF terminates only this
+    // owned child process; unrelated platform processes are untouched.
+    command.env("STUDYFLOW_WATCH_PARENT_PIPE", "1");
+    command.stdin(Stdio::piped());
     command.stdout(Stdio::null()).stderr(Stdio::null());
     #[cfg(windows)]
     {

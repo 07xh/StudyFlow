@@ -13,6 +13,7 @@ import json
 import os
 import re
 import runpy
+import signal
 import subprocess
 import sys
 import tempfile
@@ -77,14 +78,13 @@ def run_yuketang_original() -> int:
     # Override an old .env with the currently chosen StudyFlow credential.
     os.environ.update(values)
     root = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local"))
-    log_dir = root / "StudyFlow" / "legacy-logs"
-    # The Tauri launcher assigns a separate log folder to each run. The
-    # original main.py is unchanged; without a launcher token, retain the
-    # original log location for standalone backwards compatibility.
-    from studyflow.services.yuketang_progress import RUN_ID
+    log_root = root / "StudyFlow" / "legacy-logs"
+    # Keep each run isolated, and prune only old per-run directories.
+    from studyflow.services.yuketang_progress import RUN_ID, prune_session_logs
     run_id = os.environ.get("STUDYFLOW_YKT_RUN_ID", "")
-    if run_id and RUN_ID.fullmatch(run_id):
-        log_dir = log_dir / run_id
+    scoped_run_id = run_id if RUN_ID.fullmatch(run_id) else ""
+    prune_session_logs(log_root, keep_run_id=scoped_run_id or None)
+    log_dir = log_root / scoped_run_id if scoped_run_id else log_root
     log_dir.mkdir(parents=True, exist_ok=True)
     os.environ["YKT_HOME"] = str(log_dir)
     # Keep scoped progress logs and load original launcher options.
@@ -110,6 +110,9 @@ def run_yuketang_original() -> int:
     except Exception:
         # Never print a raw exception that could contain request credentials.
         return 1
+    finally:
+        # Preserve the active run for UI diagnostics; prune it on a later launch.
+        prune_session_logs(log_root, keep_run_id=scoped_run_id or None)
 
 
 def _current_course_row(key: str) -> dict:
@@ -487,6 +490,57 @@ def _run_bundled_zhs(course_id: str, class_id: str, monitor_token: str | None = 
     )
 
 
+def _terminate_owned_fallback_tree(child: subprocess.Popen) -> None:
+    """Terminate only the fresh process group owned by this legacy fallback."""
+    if os.name == "nt":
+        if child.poll() is None:
+            # taskkill /T is PID-scoped and covers descendants when the parent
+            # could not assign this worker to a Windows Job Object.
+            from studyflow.services.zhs_queue import terminate
+            terminate(child)
+        return
+
+    # The fallback is launched with start_new_session=True, so its PID is the
+    # process-group ID. Send TERM first, then KILL any surviving descendants
+    # even if the group leader itself exited promptly.
+    try:
+        os.killpg(child.pid, signal.SIGTERM)
+    except ProcessLookupError:
+        if child.poll() is None:
+            child.terminate()
+    except OSError:
+        if child.poll() is None:
+            child.terminate()
+    try:
+        # Leave time for the supervising worker's three-second graceful wait.
+        child.wait(timeout=2)
+    except subprocess.TimeoutExpired:
+        pass
+    try:
+        os.killpg(child.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    except OSError:
+        if child.poll() is None:
+            child.kill()
+    if child.poll() is None:
+        child.wait()
+
+
+def _wait_for_owned_fallback(child: subprocess.Popen, poll_interval: float = 0.1) -> int:
+    """Watch parent-lease loss while waiting; reap the exact owned child tree."""
+    from studyflow.services import zhs_queue
+
+    while True:
+        if zhs_queue._PARENT_DISCONNECTED.is_set():
+            _terminate_owned_fallback_tree(child)
+            return 15
+        try:
+            return child.wait(timeout=poll_interval)
+        except subprocess.TimeoutExpired:
+            continue
+
+
 def run_zhidao_original(course_key: str, monitor_token: str | None = None, zhs_options: dict | None = None,
                         target_resource=None) -> int:
     if monitor_token is not None and MONITOR_TOKEN.fullmatch(monitor_token) is None:
@@ -546,10 +600,22 @@ def run_zhidao_original(course_key: str, monitor_token: str | None = None, zhs_o
     if not executable.is_file():
         return 5
     try:
-        completed = subprocess.run(
-            command, cwd=Path.home(), stdin=subprocess.DEVNULL, check=False,
+        from studyflow.services import zhs_queue
+        if zhs_queue._PARENT_DISCONNECTED.is_set():
+            return 15
+        child_env = os.environ.copy()
+        # The nested legacy executable is not the Tauri-owned bridge worker;
+        # do not let it inherit the outer worker's stdin-lease watchdog flag.
+        child_env.pop("STUDYFLOW_WATCH_PARENT_PIPE", None)
+        child = subprocess.Popen(
+            command,
+            cwd=Path.home(),
+            stdin=subprocess.DEVNULL,
+            env=child_env,
+            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            start_new_session=(os.name != "nt"),
         )
-        return completed.returncode
+        return _wait_for_owned_fallback(child)
     except OSError:
         return 1
 
@@ -636,6 +702,14 @@ def _run_exclusive(platform: str, callback) -> int:
 def main(argv: list[str] | None = None) -> int:
     args = list(sys.argv[1:] if argv is None else argv)
     if args == ["--legacy-yuketang"]:
+        if os.environ.get("STUDYFLOW_WATCH_PARENT_PIPE") == "1":
+            # The parent owns the only write end. EOF is a crash/kill signal;
+            # terminate only this worker if its Job Object was unavailable.
+            from studyflow.services.zhs_queue import watch_parent_pipe
+            try:
+                watch_parent_pipe()
+            except (OSError, ValueError):
+                return 15
         return _run_exclusive("yuketang", run_yuketang_original)
     if len(args) in (2, 3, 4) and args[0] == "--legacy-zhidao":
         if os.environ.get("STUDYFLOW_WATCH_PARENT_PIPE") == "1":

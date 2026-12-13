@@ -97,12 +97,14 @@ class TestHeartbeatBridge(unittest.TestCase):
         self.assertTrue(result["ok"])
         self.assertEqual([name for name, _payload in self.fake.calls],
                          ["xuexitong.heartbeat.stop", "__wait__"])
+        self.assertEqual(self.fake.calls[-1][1]["timeout"], 20.0)
 
     def test_shutdown_stops_and_waits(self) -> None:
         bridge.shutdown()
         operations = [name for name, _payload in self.fake.calls]
         self.assertIn("xuexitong.heartbeat.stop", operations)
         self.assertIn("__wait__", operations)
+        self.assertEqual(self.fake.calls[-1][1]["timeout"], 20.0)
 
     def test_state_path_is_user_scoped_and_versioned(self) -> None:
         path = bridge.state_path().replace("\\", "/")
