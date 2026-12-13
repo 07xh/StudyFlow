@@ -19,8 +19,8 @@
   --sf-border-strong: rgba(15, 23, 42, 0.12);
   --sf-specular: inset 0 1px 0 rgba(255, 255, 255, 0.92);
   --sf-ink: #111827;
-  --sf-ink-2: #526071;
-  --sf-ink-3: #5B6779;
+  --sf-ink-2: #374151;
+  --sf-ink-3: #64748B;
   --sf-accent: #0062CC;
   --sf-accent-hover: #004FA8;
   --sf-accent-soft: rgba(0, 122, 255, 0.105);
@@ -31,6 +31,7 @@
   --sf-warn-soft: rgba(255, 159, 10, 0.12);
   --sf-warn-border: rgba(217, 119, 6, 0.26);
   --sf-danger: #D92D20;
+  --sf-danger-fill: #D92D20;
   --sf-danger-soft: rgba(217, 45, 32, 0.10);
   --sf-track-bg: rgba(216, 224, 236, 0.72);
   --sf-shadow-card: 0 1px 2px rgba(15, 23, 42, 0.035), 0 6px 18px -10px rgba(15, 23, 42, 0.065), var(--sf-specular);
@@ -77,8 +78,8 @@
   --sf-border-strong: rgba(255, 255, 255, 0.15);
   --sf-specular: inset 0 1px 0 rgba(255, 255, 255, 0.075);
   --sf-ink: #F5F7FA;
-  --sf-ink-2: #98A4B7;
-  --sf-ink-3: #8C99AE;
+  --sf-ink-2: #CBD5E1;
+  --sf-ink-3: #7E8CA3;
   --sf-accent: #0066D6;
   --sf-accent-hover: #0052B3;
   --sf-accent-soft: rgba(10, 132, 255, 0.18);
@@ -89,6 +90,7 @@
   --sf-warn-soft: rgba(255, 159, 10, 0.14);
   --sf-warn-border: rgba(255, 159, 10, 0.32);
   --sf-danger: #FF453A;
+  --sf-danger-fill: #D92D20;
   --sf-danger-soft: rgba(255, 69, 58, 0.16);
   --sf-track-bg: rgba(45, 56, 76, 0.75);
   --sf-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -8px rgba(0, 0, 0, 0.45), var(--sf-specular);
@@ -103,7 +105,7 @@
 .sf-btn-primary { background-color: var(--sf-accent); color: #fff; font-weight: 550; border: none; border-radius: 999px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); cursor: pointer; transition: background-color 140ms var(--sf-ease), transform 110ms var(--sf-ease); }
 .sf-btn-primary:hover:not(:disabled) { background-color: var(--sf-accent-hover); }
 .sf-btn-ghost { background-color: var(--sf-surface-control); color: var(--sf-ink-2); border: 1px solid var(--sf-border-strong); border-radius: 999px; box-shadow: var(--sf-specular); cursor: pointer; }
-.sf-btn-danger { background-color: var(--sf-danger); color: #fff; border: none; border-radius: 999px; cursor: pointer; }
+.sf-btn-danger { background-color: var(--sf-danger-fill, #D92D20); color: #fff; border: none; border-radius: 999px; cursor: pointer; }
 
 /* UI Kit modal and toolbar primitives, scoped to the command palette. */
 .sf-command-overlay { position: fixed; inset: 0; z-index: var(--sf-z-modal, 10040); display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--sf-backdrop); }
@@ -127,7 +129,7 @@
 @media(prefers-reduced-motion:reduce) { .sf-track-sent,.sf-track-confirmed,.sf-row,.sf-check-path,.sf-btn-primary,.sf-toolbar-icon { transition: none!important; animation:none!important; } }
 
 /* One brand palette for navigation, platform cards and the overview strip. */
-:root{--sf-brand-xuexitong:#007AFF;--sf-brand-zhidao:#34C759;--sf-brand-yuketang:#5856D6;--sf-brand-ucampus:#8E8E93}
+:root{--sf-brand-xuexitong:#007AFF;--sf-brand-zhidao:#24A148;--sf-brand-yuketang:#5856D6;--sf-brand-ucampus:#6B7280}
 .sf-brand-xuexitong{--sf-provider-color:var(--sf-brand-xuexitong)}
 .sf-brand-zhidao{--sf-provider-color:var(--sf-brand-zhidao)}
 .sf-brand-yuketang{--sf-provider-color:var(--sf-brand-yuketang)}

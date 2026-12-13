@@ -63,7 +63,7 @@ test("platform navigation and platform cards share the approved Apple system bad
  const shell=read("ui/shell-2.0.30.css");
  const tokens=read("ui/tokens-2.0.30.css");
  const foundation=read("ui/foundation.css");
- for(const [name,color] of [["xuexitong","#007AFF"],["zhidao","#34C759"],["yuketang","#5856D6"],["ucampus","#8E8E93"]]){
+ for(const [name,color] of [["xuexitong","#007AFF"],["zhidao","#24A148"],["yuketang","#5856D6"],["ucampus","#6B7280"]]){
   assert.match(tokens,new RegExp("--sf-brand-"+name+":"+color));
  }
  assert.match(app,/sf-v2-nav-app-badge sf-brand-/);

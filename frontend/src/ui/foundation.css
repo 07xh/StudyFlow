@@ -298,7 +298,7 @@
 .qr-backdrop[data-theme="light"] .qr-image-area{background:var(--sf-surface-2)}
 .qr-backdrop .qr-placeholder{min-height:220px;color:var(--qr-muted);font-size:12px}
 .qr-backdrop .qr-stage{margin:10px 0;color:var(--qr-fg);font-size:12px}
-.qr-backdrop .qr-error{color:#ff8585;font-size:11px}
+.qr-backdrop .qr-error{color:var(--sf-danger);font-size:11px}
 .qr-backdrop .qr-footer{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
 .qr-backdrop .qr-privacy{
   margin:13px 0 0;padding-top:10px;border-top:1px solid var(--qr-line);

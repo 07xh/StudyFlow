@@ -42,7 +42,7 @@ test("global styles and 2.0.30 tokens load before component-scoped styles",()=>{
 test("light-theme text status tokens meet WCAG AA on white surfaces",()=>{
  const tokens=read("ui/tokens-2.0.30.css");
  const appearance=read("ui/useAppearance.ts");
- const expected={"--sf-ink-3":"#5B6779","--sf-ok":"#157F41","--sf-warn":"#A35700"};
+ const expected={"--sf-ink-3":"#64748B","--sf-ok":"#157F41","--sf-warn":"#A35700"};
  const luminance=color=>{
   const channels=color.match(/[0-9a-f]{2}/gi).map(value=>parseInt(value,16)/255)
    .map(value=>value<=0.04045?value/12.92:((value+0.055)/1.055)**2.4);

@@ -23,7 +23,7 @@ test("2.0.30 sidebar is persistent, collapsible and grouped around the real work
   assert.match(shell,/aria-label="主导航"/);
   assert.match(shell,/onRefresh/);
   assert.match(tokens,/--sf-accent:\s*#0062CC/);
-  for(const [platform,color] of [["xuexitong","#007AFF"],["zhidao","#34C759"],["yuketang","#5856D6"],["ucampus","#8E8E93"]])
+  for(const [platform,color] of [["xuexitong","#007AFF"],["zhidao","#24A148"],["yuketang","#5856D6"],["ucampus","#6B7280"]])
     assert.match(tokens,new RegExp("--sf-brand-"+platform+":\\s*"+color));
   for(const [platform,glyph] of [["xuexitong","学"],["zhidao","知"],["yuketang","雨"],["ucampus","U"]])
     assert.ok(shell.includes('"platform-'+platform+'":{glyph:"'+glyph+'",bg:"var(--sf-brand-'+platform+')",fg:"#FFFFFF"}'));
