@@ -12,6 +12,15 @@ import {ActivityRing} from "../ui/ActivityRing";
 import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecordRow} from "../ui/CourseRecordViews";
 
 type Chapter = XuexitongChapter;
+function XuexitongProgressRing({label,completed,size=36}:{label:string;completed:boolean|null;size?:number}){
+  if(completed===true)return <span role="progressbar" aria-label={label+"学习通进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={100}>
+    <ActivityRing pct={100} size={size}/>
+  </span>;
+  return <span role="img" aria-label={label+(completed===false?"未完成，暂无可确认的百分比进度":"暂无可确认进度")}>
+    <ActivityRing pct={null} size={size}/>
+  </span>;
+}
+
 const taskLabels:Record<string,string>={
   video:"视频",audio:"音频",document:"文档",workid:"章节测验",
   read:"阅读",live:"直播",flash:"交互课件"
@@ -214,7 +223,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
     <div className="sf-xxt-chapters">
       {visibleChapters.map(item=><CourseChapterGroup key={item.id} title={item.title}
         toggleLabel={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")}
-        leading={<span role="img" aria-label="学习通未提供可确认的章节进度"><ActivityRing pct={null} size={34}/></span>}
+        leading={<XuexitongProgressRing label={item.title} completed={item.completed}/>}
         meta={item.locked?"未解锁":item.completed?"已标记完成":"待学习"}
         metaClassName={"sf-xxt-state "+(item.locked?"locked":item.completed?"completed":"pending")}
         trailing={item.locked?undefined:expanded===item.id?"收起":"查看任务点"}
@@ -258,7 +267,10 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
             </p>}
           <ul className="sf-xxt-task-list">
             {!taskLoading&&!taskError&&visibleTasks.map(task=><CourseRecordRow as="li" key={task.id} rowClassName="sf-xxt-task-item"
-              leading={<span className="sf-xxt-task-type">{taskLabels[task.type]??"其他任务"}</span>}
+              leading={<span className="sf-xxt-task-leading">
+                <XuexitongProgressRing label={task.title} completed={task.completed}/>
+                <span className="sf-xxt-task-type">{taskLabels[task.type]??"其他任务"}</span>
+              </span>}
               title={task.title}
               status={<span className={"sf-xxt-state "+(task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
                 {task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}

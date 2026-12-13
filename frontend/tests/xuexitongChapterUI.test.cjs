@@ -37,6 +37,11 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
       view=create(React.createElement(XuexitongCourseDetailPanel,{course,desktop:true}));
     });
     assert.equal(chapterCalls,1);
+    const chapterProgress=view.root.findAll(node=>node.props.role==="progressbar"&&node.props["aria-label"]?.endsWith("学习通进度"));
+    assert.equal(chapterProgress.length,1,"only a chapter explicitly marked complete receives a full ring");
+    assert.equal(chapterProgress[0].props["aria-valuenow"],100);
+    assert.ok(view.root.findAll(node=>node.props.role==="img"&&node.props["aria-label"]==="第一节 电路基础未完成，暂无可确认的百分比进度").length===1,
+      "an incomplete chapter must not be misrepresented as zero percent");
     const button=label=>view.root.findAllByType("button").find(node=>
       node.props["aria-label"]?.includes(label)
     );
@@ -44,6 +49,10 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
     await act(async()=>{button("查看任务点").props.onClick();});
     assert.equal(taskCalls,1);
     assert.equal(view.root.findAllByProps({className:"sf-xxt-task-item"}).length,3);
+    const taskProgress=view.root.findAll(node=>node.props.role==="progressbar"&&node.props["aria-label"]?.endsWith("学习通进度"));
+    assert.equal(taskProgress.length,2,"the completed chapter and completed task both render a full ring");
+    assert.ok(view.root.findAll(node=>node.props.role==="img"&&node.props["aria-label"]==="讲解视频未完成，暂无可确认的百分比进度").length===1);
+    assert.ok(view.root.findAll(node=>node.props.role==="img"&&node.props["aria-label"]==="课后阅读暂无可确认进度").length===1);
     const typeSelect=view.root.findAllByType("select").find(node=>
       node.findAllByType("option").some(option=>option.props.value==="video")
     );

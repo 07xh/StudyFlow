@@ -58,3 +58,7 @@
   outline:2px solid var(--sf-accent);
   outline-offset:2px;
 }
+
+.sf-shell .sf-xxt-task-leading{
+  display:inline-flex;align-items:center;gap:8px;flex:none;min-width:0
+}
