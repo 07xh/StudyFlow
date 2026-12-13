@@ -10,8 +10,8 @@
 ## 雨课堂
 - 上游仓库：`07xh/yuketang-heartbeat`；本次复核的上游 `main` 文件 blob：`main.py=1e64ab67376c43060e1dcdf4dfa9949b6bb27b8c`、`exe_entry.py=7a3399f3cd30d8b046225fa25940b5b835938cf8`。
 - 本地补丁：`legacy/yuketang/main.py` 已合入心跳批量与 fp/waiting 修正，当前本地 blob 为 `e88fb146cefd84b71110d46b72ab7ae8e51aed20`；上游原 blob `1e64ab67…` 仅作来源记录，不再代表仓库内文件内容。
-- `legacy/yuketang/main.py` 与 `legacy/yuketang/exe_entry.py` 均与上游对应文件逐字节一致；`tests/test_original_playback.py` 持续锁定 Git blob SHA。
-- `main.py` 由隔离的 sidecar 子进程通过 `runpy.run_path` 执行，不在 GUI/JSONL 进程中直接导入；原脚本不作改写。
+- `legacy/yuketang/exe_entry.py` 与上游对应文件逐字节一致；`legacy/yuketang/main.py` 因防封补丁不再与上游逐字节一致，其当前 blob 由 `docs/ORIGINAL_SOURCE_MANIFEST.json` 登记，并由 `tests/test_original_playback.py` 与 `tests/test_original_source_snapshot.py` 持续锁定。
+- `main.py` 由隔离的 sidecar 子进程通过 `runpy.run_path` 执行，不在 GUI/JSONL 进程中直接导入；原脚本除上述防封补丁外不作改写。
 - `exe_entry.py` 的 `read_cfg/save_cfg` 由 `src/studyflow/platforms/yuketang/legacy_config.py` 直接调用。主脚本读取的 12 个非凭据环境参数均映射到雨课堂二级页面，参数校验后经 Rust 子进程环境透传；凭据使用当前 Windows 用户的 DPAPI 加密后独立保存在本机。
 - `exe_entry.py` 自述原 EXE 字节码未完全反编译。学序承接了可确认的运行、设置、启动/停止操作，但不能声称旧二进制所有未知菜单/行为均已恢复；这仍是明确的恢复边界。
 
