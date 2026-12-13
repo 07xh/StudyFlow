@@ -237,13 +237,14 @@ def test_single_chapter_resource_mode_fills_slots_without_duplicate_launch(tmp_p
                for i, kind in ((1, "video"), (2, "article"), (3, "ppt"), (4, "video"))]
     children, started = [], []
     release = tmp_path / "release-resources"
-    script = (
-        "import pathlib,sys,time;"
-        "gate=pathlib.Path(sys.argv[1]);"
-        "deadline=time.monotonic()+5;"
-        "while not gate.exists() and time.monotonic()<deadline: time.sleep(.01);"
-        "time.sleep(.1)"
-    )
+    script = """
+import pathlib, sys, time
+gate = pathlib.Path(sys.argv[1])
+deadline = time.monotonic() + 5
+while not gate.exists() and time.monotonic() < deadline:
+    time.sleep(.01)
+time.sleep(.1)
+"""
     def launch(target, token):
         active = sum(child.poll() is None for child in children)
         assert active < 3, "global process limit exceeded"
