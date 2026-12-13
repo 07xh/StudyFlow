@@ -178,6 +178,10 @@ class XuexitongAdapter:
         return courses
 
     def list_chapters(self, course_key: str, *, session: requests.Session | None = None) -> list[dict[str, Any]]:
+        return self.read_course_catalog(course_key, session=session, include_progress=False)["chapters"]
+
+    def read_course_catalog(self, course_key: str, *, session: requests.Session | None = None,
+                            include_progress: bool = True) -> dict[str, Any]:
         course_id, clazz_id, cpi = _course_ids(course_key)
         owned = session is None
         session = session or _session()
@@ -228,7 +232,22 @@ class XuexitongAdapter:
                         item.find_parent("div", class_="chapter_unit")
                     ))) else {}),
                 })
-            return result
+            progress = None
+            if include_progress:
+                # Read only the labeled counter in the official chapter header.
+                matches = [
+                    match
+                    for header in soup.select(".chapter_head .xs_head_name")
+                    for match in re.finditer(
+                        r"已完成任务点\s*[:：]\s*([0-9]{1,6})\s*[/／]\s*([0-9]{1,6})(?=\s|$)",
+                        header.get_text(" ", strip=True),
+                    )
+                ]
+                if len(matches) == 1:
+                    completed, total = map(int, matches[0].groups())
+                    if 0 <= completed <= total and total > 0:
+                        progress = {"completed": completed, "total": total}
+            return {"chapters": result, "progress": progress}
         finally:
             if owned:
                 session.close()

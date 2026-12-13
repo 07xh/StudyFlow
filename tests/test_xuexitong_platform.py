@@ -520,3 +520,44 @@ def test_chapter_catalog_carries_only_page_provided_unit_titles():
     rows = adapter.XuexitongAdapter().list_chapters("9:8:7", session=Session(html, ""))
     assert rows[0]["group"] == "制图标准与规范"
     assert "group" not in rows[1]
+
+
+def test_course_task_point_totals_use_named_header_and_one_read():
+    html = (
+        '<article>已完成任务点: 90/99</article>'
+        '<div class="chapter_head clearfix"><h2 class="xs_head_name fl">'
+        '已完成任务点: <span>34</span>/96<div class="catalog_jindu"></div>'
+        '</h2></div>' + CHAPTER_HTML
+    )
+    session = Session(html, "")
+    result = adapter.XuexitongAdapter().read_course_catalog("9:8:7", session=session)
+    assert result["progress"] == {"completed": 34, "total": 96}
+    assert result["chapters"][0]["id"] == "42"
+    assert len(session.calls) == 1
+
+
+@pytest.mark.parametrize("sample, expected", [
+    ("已完成任务点: 0/96", {"completed": 0, "total": 96}),
+    ("已完成任务点: 96/34", None),
+    ("已完成任务点: 0/0", None),
+    ("未读到任务点: 34/96", None),
+    ("已完成任务点: 34/96 已完成任务点: 35/96", None),
+])
+def test_invalid_or_missing_official_summary_is_never_inferred(sample, expected):
+    html = '<div class="chapter_head"><h2 class="xs_head_name">'+sample+'</h2></div>'
+    assert adapter.XuexitongAdapter().read_course_catalog("9:8:7", session=Session(html, ""))["progress"] == expected
+
+
+def test_chapter_progress_envelope_is_opt_in_and_boolean_strict(monkeypatch):
+    import types
+
+    chapters = [{"id": "42", "title": "第一节", "completed": False, "locked": False}]
+    progress = {"completed": 34, "total": 96}
+    monkeypatch.setitem(bridge.ADAPTERS, "xuexitong", types.SimpleNamespace(
+        list_chapters=lambda _key: chapters,
+        read_course_catalog=lambda _key: {"chapters": chapters, "progress": progress},
+    ))
+    base = {"id": "catalog", "version": 1, "operation": "xuexitong.chapters.list", "course_id": "9:8:7"}
+    assert bridge.dispatch(base)["data"] == chapters
+    assert bridge.dispatch({**base, "include_progress": True})["data"]["progress"] == progress
+    assert bridge.dispatch({**base, "include_progress": "true"})["error"] == "INVALID_REQUEST"

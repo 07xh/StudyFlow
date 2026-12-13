@@ -100,9 +100,8 @@ function legacyStatus(platform){
        {key:'ucampus',courseId:'uc-visual-001',title:'视觉验收样例 · U校园'}
      ];
      const syntheticCourse=platform=>({platform:platform.key,course_id:platform.courseId,title:platform.title,
-       progress_percent:platform.key==='xuexitong'?35:null,course_type:platform.key==='zhidao'?'shared':null,
-       stale:false,progress_evidence:platform.key==='xuexitong'?'server_verified':null,
-       verified_at:platform.key==='xuexitong'?'2026-12-13T07:15:00Z':null});
+       progress_percent:null,course_type:platform.key==='zhidao'?'shared':null,
+       stale:false,progress_evidence:null,verified_at:null});
      const zhs={speed:1.5,speed_cap:2,limit_minutes:0,learn_optional:false,max_videos:0,
        stop_on_error:false,concurrency:2,parallel_mode:'chapters',completion_threshold:null};
      const ykt={video_speed:1.5,heartbeat_interval:5,max_concurrent_videos:3,completion_threshold:90,
@@ -110,7 +109,8 @@ function legacyStatus(platform){
        debug:false,richtext_stay_seconds:3,richtext_skip_delay:1};
      const xxt={playback_speed:1,concurrency:2,skip_completed:true,verify_after_run:true};
      const monitor={enabled:false,course_id:'',unit_id:'',state:'idle',checked_at:'',total:0,passed:0,unknown:0};
-     let xxtRun="idle", xxtPlatformSeconds=null;
+     let xxtRun="idle", xxtPlatformSeconds=null, xxtCourseProgress={completed:34,total:96};
+     window.showXxtCourseProgress=show=>{xxtCourseProgress=show?{completed:34,total:96}:null;};
      window.setXxtPlatformSeconds=seconds=>{xxtPlatformSeconds=seconds;};
      window.advanceXxtFixture=(withDuration=true)=>{xxtRun=withDuration?"running":"running-no-duration";};
      function data(req){
@@ -177,11 +177,11 @@ function legacyStatus(platform){
              heartbeats:{sent:active?1:0,server_confirmed:0},queue_controls:{pause:active&&!paused,resume:paused,stop:running}};
          }
          case 'xuexitong.heartbeat.logs':return [];
-         case 'xuexitong.chapters.list':return [
+         case 'xuexitong.chapters.list':if(!req.include_progress)throw Error('course progress flag absent');return {progress:xxtCourseProgress,chapters:[
            {id:'chapter-1',title:'第一章 · 基础内容',group:'制图标准与规范',completed:false,locked:false,completion_status:false},
            {id:'chapter-2',title:'第二章 · 完成样例',group:'已学示例单元',completed:true,locked:false},
            {id:'chapter-3',title:'第三章 · 未解锁样例',completed:false,locked:true},
-           {id:'chapter-4',title:'第四章 · 待核验样例',group:'投影基础知识',completed:false,locked:false,completion_status:null}];
+           {id:'chapter-4',title:'第四章 · 待核验样例',group:'投影基础知识',completed:false,locked:false,completion_status:null}]};
          case 'xuexitong.chapter.tasks':return [{id:'video:job-1',type:'video',title:'章节导学视频',chapter_id:'chapter-1',completed:false}];
          default:return {};
        }
@@ -334,6 +334,15 @@ function legacyStatus(platform){
        const search=catalog.getByRole('searchbox',{name:'筛选章节与学习内容'});
        const all=filters.getByRole('button',{name:'全部 4',exact:true});
        await all.waitFor();
+       const refreshCatalog=catalog.getByRole('button',{name:'刷新章节',exact:true});
+       await page.evaluate(()=>window.showXxtCourseProgress(false));
+       await refreshCatalog.click();
+       await all.waitFor();
+       assert.equal(await page.locator('.sf-course-progress-evidence').count(),0,
+         'No official header means no horizontal bar; known chapter data is still usable');
+       await page.evaluate(()=>window.showXxtCourseProgress(true));
+       await refreshCatalog.click();
+       await page.getByText('34/96 任务点',{exact:true}).waitFor();
        assert.equal(await all.locator('span').isVisible(),false,'Prototype tabs keep the counts accessible without visible badges');
        for(const [label,count,title] of [['待学',1,'第一章'],['已完成',1,'第二章'],['未核验',1,'第四章']]){
          await filters.getByRole('button',{name:label+' '+count,exact:true}).click();
@@ -381,13 +390,15 @@ function legacyStatus(platform){
        assert.equal(await ring.getAttribute('aria-valuenow'),'40');
        const courseTrack=page.locator('.sf-course-progress-evidence .sf-track');
        assert.equal(await page.locator('.sf-course-workspace .sf-track').count(),1,'Only the course-level horizontal track is drawn');
-       assert.match(await courseTrack.getAttribute('aria-label'),/平台课程进度 35/);
+       assert.match(await courseTrack.getAttribute('aria-label'),/平台任务点进度 35/);
+       assert.equal(await page.getByText('34/96 任务点',{exact:true}).count(),1);
+       assert.equal(await page.getByText('平台已读取',{exact:true}).count(),1);
        await chapterToggle.click();
        await chapterRow.locator(':scope > button').focus();
        await chapterRow.locator(':scope > button').evaluate(node=>{window.originalXxtToggle=node;});
        await page.evaluate(()=>window.setXxtPlatformSeconds(180));
        await page.waitForTimeout(2300);
-       assert.match(await courseTrack.getAttribute('aria-label'),/平台课程进度 35/,
+       assert.match(await courseTrack.getAttribute('aria-label'),/平台任务点进度 35/,
           'Reading single-task progress does not change the course-level progress track');
        assert.equal(await page.evaluate(()=>document.activeElement===window.originalXxtToggle),true,
          'A new progress snapshot must not steal chapter focus');

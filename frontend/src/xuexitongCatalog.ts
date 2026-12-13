@@ -4,6 +4,16 @@
  */
 import type {XuexitongTaskItem} from "./bridge";
 
+export type XuexitongCourseProgress={completed:number;total:number};
+
+export function parseXuexitongCourseProgress(value:unknown):XuexitongCourseProgress|null {
+  if(!value||typeof value!=="object"||!("completed" in value)||!("total" in value))return null;
+  const {completed,total}=value;
+  if(typeof completed!=="number"||typeof total!=="number"||
+     !Number.isSafeInteger(completed)||!Number.isSafeInteger(total)||completed<0||total<=0||completed>total)return null;
+  return {completed,total};
+}
+
 export type XuexitongChapter = {
   id: string;
   title: string;

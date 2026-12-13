@@ -1,4 +1,4 @@
-import type {XuexitongLiveChapter} from "./xuexitongCatalog";
+import type {XuexitongCourseProgress,XuexitongLiveChapter} from "./xuexitongCatalog";
 import {cleanContext,courseEvents,storedActivity,type ActivityFilter,type ActivityEntry,type EventContext,type EventResult} from "./activity";
 import {useRuntimeTasks,observeYuketangSlots,type ObservedSlots} from "./runtimeTasks";
 import {TaskRecoveryPanel} from "./taskRecovery";
@@ -131,6 +131,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [busy,setBusy]=useState("");
   const [statusCheckFailed,setStatusCheckFailed]=useState(false);
   const [selectedCourse,setSelectedCourse]=useState<Course|null>(null);
+  const [xuexitongCourseProgress,setXuexitongCourseProgress]=useState<{courseId:string;record:XuexitongCourseProgress}|null>(null);
+  const captureXuexitongCourseProgress=useCallback((courseId:string,record:XuexitongCourseProgress|null)=>{
+    setXuexitongCourseProgress(previous=>record?{courseId,record}:previous?.courseId===courseId?null:previous);
+  },[]);
   const [xuexitongLive,setXuexitongLive]=useState<{courseId:string;chapters:readonly XuexitongLiveChapter[]}|null>(null);
   const captureXuexitongLive=useCallback((courseId:string,chapters:readonly XuexitongLiveChapter[])=>{
     setXuexitongLive(previous=>{
@@ -689,6 +693,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const zhsRun=course.platform==="zhidao"?runtime.tasks.find(task=>task.runner==="zhs"&&
       task.platform===course.platform&&task.courseId===course.course_id&&task.runId&&task.state==="running"&&!task.unavailable):undefined;
     const sentPct=zhsRun?.localVideoPct??null;
+    const xxtProgress=course.platform==="xuexitong"&&xuexitongCourseProgress?.courseId===course.course_id
+      ?xuexitongCourseProgress.record:null;
     const completedUnits=courseSummary?.complete&&!course.stale?courseSummary.completed:undefined;
     const totalUnits=courseSummary?.complete&&!course.stale?courseSummary.total:undefined;
     const progressTone=course.platform==="ucampus"
@@ -724,7 +730,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <div className="sf-course-title-block">
             <h2 title={course.title}>{course.title}</h2>
             <div className="sf-course-context-meta">
-              <span className={"sf-course-evidence-chip is-"+metric.status}>{metric.evidenceLabel}</span>
+              <span className={"sf-course-evidence-chip is-"+(xxtProgress?"verified":metric.status)}>
+                {xxtProgress?"平台已读取":metric.evidenceLabel}</span>
               <span>{course.course_type==="ai"?"智慧课程":course.course_type==="shared"?"共享课程":platformNames[course.platform]}</span>
               {course.platform==="xuexitong"&&<span className="sf-xxt-header-status" ref={setXuexitongHeaderStatus}/>}
             </div>
@@ -749,9 +756,13 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <span className="sf-course-header-run-slot" ref={setHeaderRunSlot}/>
         </div>
       </div>
-      {(course.platform!=="xuexitong"||metric.percent!==null)&&<div className="sf-course-progress-evidence" aria-label="当前课程进度">
+      {course.platform==="xuexitong"?xxtProgress&&<div className="sf-course-progress-evidence" aria-label="当前课程进度">
+        <DualTrackProgressBar confirmedPct={Math.floor(xxtProgress.completed*100/xxtProgress.total)} sentPct={null}
+          metricLabel="平台任务点进度" completedUnits={xxtProgress.completed} totalUnits={xxtProgress.total} unitLabel="任务点"
+          tone={xxtProgress.completed===xxtProgress.total?"done":"readonly"}/>
+      </div>:<div className="sf-course-progress-evidence" aria-label="当前课程进度">
         <DualTrackProgressBar confirmedPct={metric.percent} sentPct={sentPct} sentLabel="当前资源本机进度"
-          metricLabel={course.platform==="xuexitong"?"平台课程进度":metric.label} lastSyncAt={metric.verifiedAt??undefined}
+          metricLabel={metric.label} lastSyncAt={metric.verifiedAt??undefined}
           completedUnits={completedUnits} totalUnits={totalUnits} tone={progressTone}/>
         <p className="sf-course-progress-note">{metric.detail}</p>
       </div>}
@@ -809,7 +820,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       </>:course.platform==="xuexitong"?<>
         <XuexitongCourseDetailPanel key={"xuexitong-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
           liveChapters={xuexitongLive?.courseId===course.course_id?xuexitongLive.chapters:undefined}
-          refreshSignal={xuexitongRefreshSignal}/>
+          refreshSignal={xuexitongRefreshSignal} onCourseProgress={captureXuexitongCourseProgress}/>
       </>:<>
         <YuketangCourseDetailPanel key={"yuketang-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
             connected={platforms.yuketang.status==="connected"} scopeDirty={scopeDirty}/>

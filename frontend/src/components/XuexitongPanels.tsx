@@ -4,8 +4,8 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongTaskItem} from "../bridge";
 import {
-  chapterCompletion,chapterOverview,chapterStatus,filterXuexitongTasks,groupXuexitongChapters,matchesChapterFilter,matchesChapterSearch,
-  type XuexitongChapter,type ChapterFilter,type TaskFilter,type CompletionFilter
+  chapterCompletion,chapterOverview,chapterStatus,filterXuexitongTasks,groupXuexitongChapters,matchesChapterFilter,matchesChapterSearch,parseXuexitongCourseProgress,
+  type XuexitongChapter,type XuexitongCourseProgress,type ChapterFilter,type TaskFilter,type CompletionFilter
 } from "../xuexitongCatalog";
 import "./XuexitongPanels.css";
 import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
@@ -102,8 +102,9 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
   </div>;
 }
 
-export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapters=[],refreshSignal=0}:{
+export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapters=[],refreshSignal=0,onCourseProgress}:{
   course:Course;desktop:boolean;dark?:boolean;liveChapters?:readonly XuexitongLiveChapter[];refreshSignal?:number;
+  onCourseProgress?:(courseId:string,progress:XuexitongCourseProgress|null)=>void;
 }){
   const [drawer,setDrawer]=useState<ChapterDrawerItem|null>(null);
   const [chapters,setChapters]=useState<Chapter[]>([]);
@@ -208,22 +209,26 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
   };
 
   useEffect(()=>{
+    onCourseProgress?.(course.course_id,null);
     if(!desktop){setLoading(false);return;}
     let live=true;
     setLoading(true);setMessage("");setChapterError("");
     setChapters([]);
     taskCache.current.clear();
     setExpanded(null);setTasks([]);setTaskError("");
-    void request<Chapter[]>({operation:"xuexitong.chapters.list",course_id:course.course_id})
-      .then(list=>{
+    void request<Chapter[]|{chapters:Chapter[];progress:unknown}>({
+      operation:"xuexitong.chapters.list",course_id:course.course_id,include_progress:true
+    }).then(result=>{
         if(!live)return;
+        const list=Array.isArray(result)?result:result?.chapters;
         if(!Array.isArray(list))throw Error("INVALID_IPC_RESPONSE");
         setChapters(list);
+        onCourseProgress?.(course.course_id,parseXuexitongCourseProgress(Array.isArray(result)?null:result?.progress));
         if(!list.length)setMessage("当前课程未返回可读取的章节。");
       }).catch(error=>{if(live)setChapterError(friendlyBridgeError(error));})
       .finally(()=>{if(live)setLoading(false);});
-    return ()=>{live=false;};
-  },[desktop,course.course_id,revision]);
+    return ()=>{live=false;onCourseProgress?.(course.course_id,null);};
+  },[desktop,course.course_id,revision,onCourseProgress]);
 
   useEffect(()=>{
     if(!desktop||expanded===null){setTaskLoading(false);return;}
