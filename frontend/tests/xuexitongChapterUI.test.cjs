@@ -37,6 +37,11 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
       view=create(React.createElement(XuexitongCourseDetailPanel,{course,desktop:true}));
     });
     assert.equal(chapterCalls,1);
+    const chapterProgress=view.root.findAll(node=>node.props.role==="progressbar"&&node.props["aria-label"]?.endsWith("学习通进度"));
+    assert.equal(chapterProgress.length,1,"only a chapter explicitly marked complete receives a full ring");
+    assert.equal(chapterProgress[0].props["aria-valuenow"],100);
+    assert.ok(view.root.findAll(node=>node.props.role==="img"&&node.props["aria-label"]==="第一节 电路基础未完成，暂无可确认的百分比进度").length===1,
+      "an incomplete chapter must not be misrepresented as zero percent");
     const button=label=>view.root.findAllByType("button").find(node=>
       node.props["aria-label"]?.includes(label)
     );
@@ -55,9 +60,11 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
     for(const row of rows){
       assert.ok(row.props.className.split(" ").includes("sf-record-item"),"uses the same row styling as Zhidao");
       assert.equal(row.findAllByProps({className:"sf-activity-ring"}).length,1);
-      assert.equal(row.findAllByProps({role:"progressbar"}).length,0,"a completion flag is not a percentage");
+      const confirmed=row.findAllByProps({role:"progressbar"});
+      assert.equal(confirmed.length,row.findAllByProps({"aria-label":"实验讲义学习通进度"}).length>0?1:0);
     }
-    assert.equal(view.root.findAllByType("li").filter(node=>node.props.className?.split(" ").includes("sf-xxt-task-item")).length,3);
+    assert.equal(view.root.findAll(node=>node.props.role==="progressbar"&&node.props["aria-label"]?.endsWith("学习通进度")).length,2,
+      "confirmed chapter and confirmed task keep their completed rings");
     const typeSelect=view.root.findAllByType("select").find(node=>
       node.findAllByType("option").some(option=>option.props.value==="video")
     );
@@ -83,5 +90,38 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
     assert.equal(taskCalls,2,"explicit refresh invalidates previous task metadata");
   }finally{
     if(view)await act(async()=>{view.unmount();});
+  }
+});
+
+test("hung task recheck releases the drawer and shows timeout without changing prior evidence",async(t)=>{
+  t.mock.timers.enable({apis:["setTimeout"]});
+  let calls=0, finishLate;
+  function Drawer(){return null;}
+  const {XuexitongCourseDetailPanel}=load("components/XuexitongPanels.tsx",{
+    "../ui/ChapterDetailDrawer":{ChapterDetailDrawer:Drawer},
+    "../bridge":{friendlyBridgeError:String,request:async({operation})=>{
+      if(operation==="xuexitong.chapters.list")return [{id:"42",title:"第一节",completed:false,locked:false}];
+      if(operation!=="xuexitong.chapter.tasks")throw Error(operation);
+      if(++calls===1)return [{id:"v1",type:"video",chapter_id:"42",title:"视频",completed:null}];
+      return new Promise(resolve=>{finishLate=resolve;});
+    }}
+  });
+  let view;
+  try{
+    await act(async()=>{view=create(React.createElement(XuexitongCourseDetailPanel,
+      {course:{platform:"xuexitong",course_id:"9:8:7",title:"测试课程"},desktop:true}));});
+    await act(async()=>view.root.findByProps({"aria-label":"第一节：查看任务点"}).props.onClick());
+    await act(async()=>view.root.findByProps({className:"sf-chapter-detail-link"}).props.onClick());
+    const drawer=()=>view.root.findByType(Drawer).props;
+    await act(async()=>{void drawer().onRecheck("v1");});
+    assert.equal(drawer().recheckBusy,true);
+    await act(async()=>t.mock.timers.tick(25000));
+    assert.equal(drawer().recheckBusy,false);
+    assert.match(drawer().recheckFeedback?.text??"",/超时/);
+    assert.equal(drawer().item.verified,false);
+    await act(async()=>finishLate([{id:"v1",type:"video",chapter_id:"42",title:"视频",completed:true}]));
+    assert.equal(drawer().item.verified,false,"a late result cannot overwrite the displayed evidence");
+  }finally{
+    if(view)await act(async()=>view.unmount());
   }
 });

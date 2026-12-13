@@ -28,6 +28,7 @@ interface ChapterDetailDrawerProps {
   onClose: () => void;
   onRecheck?: (id: string) => void;
   recheckBusy?: boolean;
+  recheckFeedback?: {text:string;error:boolean}|null;
 }
 
 function statusPresentation(status:ChapterDrawerItem["status"],platformLabel:string){
@@ -70,7 +71,7 @@ const DrawerProgressRow:React.FC<{label:string;value:number|null|undefined;confi
 };
 
 export const ChapterDetailDrawer: React.FC<ChapterDetailDrawerProps> = ({
-  item, dark=false, onClose, onRecheck, recheckBusy=false
+  item, dark=false, onClose, onRecheck, recheckBusy=false, recheckFeedback
 }) => {
   const panelRef=useRef<HTMLDivElement>(null);
   const closeRef=useRef<HTMLButtonElement>(null);
@@ -136,6 +137,7 @@ export const ChapterDetailDrawer: React.FC<ChapterDetailDrawerProps> = ({
               <dt>核验依据</dt><dd>{item.evidenceLabel}</dd>
             </div>}
           </dl>
+          {recheckFeedback&&<p className="sf-muted" role={recheckFeedback.error?"alert":"status"}>{recheckFeedback.text}</p>}
         </div>
         <div className="sf-drawer-footer">
           <button type="button" onClick={requestClose} className="sf-btn-ghost">关闭</button>

@@ -377,6 +377,10 @@ function legacyStatus(platform){
      else
        assert.equal(await chapterDrawer.getByRole('button',{name:'复核本节',exact:true}).count(),0,
          'Zhidao exposes no unsupported per-knowledge-point recheck action');
+     if(provider.key==='xuexitong'){
+       await chapterDrawer.getByRole('button',{name:'重新读取任务点',exact:true}).click();
+       await chapterDrawer.getByText('已重新读取学习通页面。',{exact:true}).waitFor();
+     }
      await page.screenshot({animations:'disabled',
        path:path.join(output,'course-chapter-'+provider.key+'-'+width+'.png')});
      await page.keyboard.press('Escape');

@@ -13,6 +13,15 @@ import {ActivityRing} from "../ui/ActivityRing";
 import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecordRow} from "../ui/CourseRecordViews";
 
 type Chapter = XuexitongChapter;
+function XuexitongProgressRing({label,completed,size=36}:{label:string;completed:boolean|null;size?:number}){
+  if(completed===true)return <span role="progressbar" aria-label={label+"学习通进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={100}>
+    <ActivityRing pct={100} size={size}/>
+  </span>;
+  return <span role="img" aria-label={label+(completed===false?"未完成，暂无可确认的百分比进度":"暂无可确认进度")}>
+    <ActivityRing pct={null} size={size}/>
+  </span>;
+}
+
 const taskLabels:Record<string,string>={
   video:"视频",audio:"音频",document:"文档",workid:"章节测验",
   read:"阅读",live:"直播",flash:"交互课件"
@@ -87,6 +96,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
   const [taskError,setTaskError]=useState("");
   const [recheckingTask,setRecheckingTask]=useState<string|null>(null);
   const recheckRevision=useRef(0);
+  const [recheckFeedback,setRecheckFeedback]=useState<{text:string;error:boolean}|null>(null);
   const [chapterSearch,setChapterSearch]=useState("");
   const [chapterFilter,setChapterFilter]=useState<ChapterFilter>("all");
   const [taskSearch,setTaskSearch]=useState("");
@@ -111,11 +121,13 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
   const recheckTask=async(id:string)=>{
     if(!desktop||!expanded||recheckingTask!==null)return;
     const courseId=course.course_id,chapterId=expanded,token=++recheckRevision.current;
-    setTaskError("");setRecheckingTask(id);
+    setRecheckFeedback(null);setRecheckingTask(id);
+    let timeout:ReturnType<typeof setTimeout>|undefined;
     try{
-      const fresh=await request<XuexitongTaskItem[]>({
-        operation:"xuexitong.chapter.tasks",course_id:courseId,chapter_id:chapterId
-      });
+      const fresh=await Promise.race([
+        request<XuexitongTaskItem[]>({operation:"xuexitong.chapter.tasks",course_id:courseId,chapter_id:chapterId}),
+        new Promise<never>((_,reject)=>{timeout=setTimeout(()=>reject(new Error("XUEXITONG_RECHECK_TIMEOUT")),25_000);})
+      ]);
       if(token!==recheckRevision.current)return;
       if(!Array.isArray(fresh))throw Error("INVALID_IPC_RESPONSE");
       taskCache.current.set(courseId+":"+chapterId,{items:fresh,readAt:Date.now()});
@@ -125,6 +137,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
         setDrawer(null);setTaskError("最新章节目录中已没有该任务，已关闭过期详情。");
         return;
       }
+      setRecheckFeedback({text:typeof latest.completed==="boolean"?"已重新读取学习通页面。":"已重新读取，但学习通页面仍未提供完成状态。",error:false});
       setDrawer(previous=>previous?.id===id?{
         ...previous,
         status:latest.completed===true?"done":latest.completed===false?"queued":"unknown",
@@ -134,8 +147,14 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
           latest.completed===false?"学习通页面标记未完成":"当前页面未提供完成标记"
       }:previous);
     }catch(error){
-      if(token===recheckRevision.current)setTaskError(friendlyBridgeError(error));
+      if(token===recheckRevision.current)setRecheckFeedback({
+        text:error instanceof Error&&error.message==="XUEXITONG_RECHECK_TIMEOUT"
+          ?"重新读取超时，未更新上次记录。你可以重试。"
+          :"重新读取失败："+friendlyBridgeError(error),
+        error:true
+      });
     }finally{
+      if(timeout!==undefined)clearTimeout(timeout);
       if(token===recheckRevision.current)setRecheckingTask(null);
     }
   };
@@ -209,8 +228,9 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
       </button>}
     />}
     footer={<details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">章节与任务状态来自学习通页面返回的标记，不等于官方课程总进度。</p></details>}
-    drawer={<ChapterDetailDrawer item={drawer} dark={dark} onClose={()=>setDrawer(null)}
-      onRecheck={id=>void recheckTask(id)} recheckBusy={recheckingTask===drawer?.id}/>}>
+    drawer={<ChapterDetailDrawer item={drawer} dark={dark}
+      onClose={()=>{recheckRevision.current++;setRecheckingTask(null);setRecheckFeedback(null);setDrawer(null);}}
+      onRecheck={id=>void recheckTask(id)} recheckBusy={recheckingTask===drawer?.id} recheckFeedback={recheckFeedback}/>}>
 
 
     <div className="sf-xxt-chapters">
@@ -218,11 +238,11 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
         const live=item.locked?undefined:activeByChapter.get(item.id);
         const label=live?live.title+" · 本机任务进度":"";
         return <CourseChapterGroup key={item.id} title={item.title}
-        leading={live&&<span role={live.percent===null?"img":"progressbar"} aria-label={label}
+        leading={live?<span role={live.percent===null?"img":"progressbar"} aria-label={label}
           aria-valuemin={live.percent===null?undefined:0} aria-valuemax={live.percent===null?undefined:100}
           aria-valuenow={live.percent??undefined}>
           <span aria-hidden="true"><ActivityRing pct={live.percent} size={32} showCompletionCheck={false}/></span>
-        </span>}
+        </span>:<XuexitongProgressRing label={item.title} completed={item.locked?null:item.completed}/>}
         toggleLabel={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")+
           (live?"，"+label+(live.percent===null?"暂无百分比":live.percent+"%"):"")}
         meta={live?<span title={live.title}>{live.state==="paused"?"已暂停":"运行中"} · 本机任务</span>:item.locked?"未解锁":item.completed?"已标记完成":"待学习"}
@@ -267,8 +287,8 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
             </p>}
           <ul className="sf-xxt-task-list">
             {!taskLoading&&!taskError&&visibleTasks.map(task=><CourseRecordRow as="li" key={task.id} rowClassName="sf-xxt-task-item sf-record-item"
-              leading={<ActivityRing pct={null} size={36}/>}
-              meta={<small>{taskLabels[task.type]??"其他任务"} · 无可确认百分比</small>}
+              leading={<XuexitongProgressRing label={task.title} completed={task.completed}/>}
+              meta={<small>{taskLabels[task.type]??"其他任务"}</small>}
               title={task.title}
               status={<span className={"sf-xxt-state "+(task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
                 {task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}
