@@ -65,15 +65,6 @@
   box-shadow:0 1px 3px rgba(15,23,42,.09),var(--sf-specular);
 }
 .sf-settings-menu button:disabled{opacity:.5;cursor:not-allowed}
-:is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-platform-settings-view>.sf-fold{margin:8px 0}
-:is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-fold{
-  overflow:hidden;border:1px solid var(--sf-border);border-radius:12px;
-  background:var(--sf-surface-1);box-shadow:var(--sf-shadow-card);
-}
-:is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-fold-toggle{min-height:44px;padding:10px 14px;color:var(--sf-ink);transition:background-color 140ms var(--sf-ease)}
-:is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-fold-toggle:hover{background:var(--sf-surface-2)}
-:is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-fold-toggle strong{color:var(--sf-ink);font-size:14px;font-weight:630}
-:is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-fold-body{gap:10px;padding:0 14px 14px}
 .sf-shell :is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-zd-progress-grid>label{min-height:0;padding:12px}
 .sf-shell :is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-zd-progress-value{min-height:0;background:var(--sf-accent-soft)}
 .sf-shell :is(.sf-settings-modal-body,.sf-platform-settings-content) .sf-zd-progress-grid>label select{

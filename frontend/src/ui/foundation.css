@@ -872,51 +872,6 @@
   gap:11px;
   min-width:0;
 }
-.sf-shell :is(.main,.sf-settings-modal-body) .sf-fold{
-  display:block;
-  min-width:0;
-  margin:0;
-  overflow:hidden;
-  border:1px solid var(--line);
-  border-radius:16px;
-  background:var(--sf-surface-1);
-  box-shadow:var(--sf-shadow-card);
-}
-.sf-shell .sf-fold-toggle{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  width:100%;
-  min-height:45px;
-  padding:11px 15px;
-  border:0;
-  background:transparent;
-  color:var(--text);
-  text-align:left;
-  cursor:pointer;
-}
-.sf-shell .sf-fold-toggle strong{
-  min-width:0;
-  font-size:13px;
-  font-weight:700;
-}
-.sf-shell .sf-fold-toggle svg{
-  flex:none;
-  color:var(--muted);
-  transition:transform .18s ease;
-}
-.sf-shell .sf-fold-chevron-closed{transform:rotate(-90deg)}
-.sf-shell .sf-fold-toggle:hover{background:var(--soft-accent)}
-.sf-shell .sf-fold-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
-.sf-shell .sf-fold-body{
-  display:grid;
-  min-width:0;
-  gap:11px;
-  padding:0 13px 14px;
-}
-.sf-shell .sf-fold-body[hidden]{display:none!important}
-.sf-shell .sf-fold-body>section,
-.sf-shell .sf-fold-body>article,
 .sf-shell .sf-course-evidence{
   display:block;
   color:var(--muted);
@@ -924,16 +879,12 @@
   line-height:1.5;
 }
 
-@media(max-width:720px){
-          }
-
 @media(max-width:500px){
   .sf-shell .sf-workspace-progress-course strong{font-size:11px}
   .sf-shell .sf-workspace-progress-value{font-size:13px}
-  .sf-shell .sf-fold-body{padding:0 9px 10px}
 }
 @media(prefers-reduced-motion:reduce){
-  .sf-shell .sf-fold-toggle svg,.sf-shell .sf-workspace-progress-track>span{transition:none}
+  .sf-shell .sf-workspace-progress-track>span{transition:none}
 }
 
 .sf-shell .sf-zhs-chapter-lane{margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;min-width:0}
@@ -992,9 +943,7 @@
 .sf-shell .sf-history-list time,.sf-shell .sf-history-list span{font-size:11px;color:var(--muted)}
 .sf-shell .sf-history-list strong,.sf-shell .sf-history-list span{display:block}
 .sf-shell .sf-history-list p{font-size:12px;line-height:1.5;overflow-wrap:anywhere;margin:6px 0}
-.sf-shell .sf-fold-body>.settings-card{border:0;background:transparent;box-shadow:none;padding:8px 2px;margin:0}
 .sf-shell .sf-destructive-action{color:var(--sf-danger)}
-.sf-shell .main .sf-fold-toggle strong{font-size:14px}
 @media(max-width:800px){.sf-shell .sf-history-list article{flex-wrap:wrap}.sf-shell .sf-history-list article>time{flex-basis:100%}}
 
 .sf-shell .sf-platform-expanded .sf-zhidao-account-tools{border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;background:transparent;margin:10px 0 0;padding:12px 0 0}
@@ -1126,17 +1075,6 @@
 
 /* Rain Classroom full-width chapter layout repair (do not inherit the
    legacy horizontal course-v2-detail flex row). */
-.sf-shell .sf-fold-body > section.sf-ykt-course-chapters.course-v2-detail{
-  display:flex;
-  flex-direction:column;
-  align-items:stretch;
-  justify-content:flex-start;
-  gap:13px;
-  width:100%;
-  max-width:100%;
-  min-width:0;
-  box-sizing:border-box;
-}
 .sf-shell .sf-ykt-course-chapters > *{
   width:100%;
   max-width:100%;
@@ -1230,9 +1168,6 @@
   }
 }
 @media(max-width:460px){
-  .sf-shell .sf-fold-body > section.sf-ykt-course-chapters.course-v2-detail{
-    padding:13px 12px;
-  }
   .sf-shell .sf-ykt-course-chapters .sf-zd-detail-summary.sf-ykt-progress-summary{
     grid-template-columns:minmax(0,1fr);
   }
@@ -1241,10 +1176,6 @@
 
 /* Unified course-record workspace V2: one visual language for Zhidao and Rain Classroom.
    Preserve platform-specific evidence labels; only layout and interaction are shared. */
-.sf-shell .sf-fold-body > section.sf-unified-records.course-v2-detail{
-  display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
-  gap:13px;width:100%;max-width:100%;min-width:0;padding:17px 18px;
-}
 .sf-shell .sf-unified-records > *{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
 .sf-shell .sf-unified-records .sf-zd-detail-heading{
   display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;
@@ -1355,7 +1286,6 @@
   .sf-shell .sf-record-toolbar-actions{justify-content:flex-start}
 }
 @media(max-width:760px){
-  .sf-shell .sf-fold-body > section.sf-unified-records.course-v2-detail{padding:14px}
   .sf-shell .sf-unified-records .sf-zd-detail-summary.sf-record-summary{
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
