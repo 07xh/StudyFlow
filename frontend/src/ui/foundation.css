@@ -740,9 +740,6 @@
   content:"＋";float:right;color:var(--accent-text);font-size:12px;
 }
 .sf-shell .sf-ykt-advanced-options[open]>summary::after{content:"−"}
-.sf-shell .sf-ykt-advanced-note{
-  margin:7px 0 0;color:var(--muted);font-size:9px;line-height:1.5;
-}
 
 
 /* Shared course heading; detailed visual layout lives in workspace-2.0.30.css. */
@@ -827,13 +824,6 @@
 .sf-shell .sf-course-workspace>section{margin:0}
 
 
-.sf-shell .sf-workspace-progress-head{
-  display:flex;
-  justify-content:space-between;
-  align-items:end;
-  gap:14px;
-  min-width:0;
-}
 .sf-shell .sf-workspace-progress-course strong{
   color:var(--text);
   font-size:13px;
@@ -980,7 +970,6 @@
 /* Information ownership: identity, task actions, content and maintenance. */
 .sf-shell .sf-header-evidence{font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-top:7px}
 .sf-shell .sf-connection-confirmed{color:var(--accent-text)!important}
-.sf-shell .sf-connection-pending{color:var(--muted)!important}
 :where(.sf-shell .sf-muted){color:var(--sf-ink-2);font-size:12px;line-height:1.6}
 .sf-shell .sf-task-context{padding:10px 12px;border-left:3px solid var(--accent);background:var(--soft-accent);font-size:12px;line-height:1.6}
 .sf-shell .sf-task-context .text-button{margin-left:8px}
@@ -1389,7 +1378,6 @@
   align-items:center;
   min-width:0;
 }
-.sf-shell .sf-workspace-progress-summary{min-width:0}
 .sf-shell .sf-workspace-progress-layout .sf-header-course-picker{
   min-width:0;
   align-self:center;

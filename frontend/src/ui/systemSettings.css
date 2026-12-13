@@ -15,7 +15,6 @@
 .sf-system-settings-content .settings-card{min-width:0}
 .sf-system-settings-content :is(input,select,textarea,button){max-width:100%}
 .sf-system-card-2030{width:100%;min-width:0;padding:8px 20px}
-.sf-guardrails-intro{margin:0 0 8px;color:var(--sf-ink-2);font-size:13px;line-height:1.6}
 .sf-guardrails-status{display:inline-flex;align-items:center;justify-content:center;flex:none;max-width:100%;padding:5px 10px;border-radius:999px;background:var(--sf-surface-2);color:var(--sf-ink-2);font-size:12px;white-space:normal;text-align:center}
 .sf-guardrails-status.is-ok{background:var(--sf-ok-soft);color:var(--sf-ok)}
 .sf-guardrails-status.is-warn{background:var(--sf-warn-soft);color:var(--sf-warn)}
@@ -28,7 +27,6 @@
 .sf-guardrails-task-row>div{display:flex;flex-direction:column;gap:3px;min-width:0}
 .sf-guardrails-task-row strong{color:var(--sf-ink);font-size:13px;font-weight:560;overflow-wrap:anywhere}
 .sf-guardrails-task-row small{color:var(--sf-ink-2);font-size:12px}
-.sf-guardrails-note{margin:12px 0 0;color:var(--sf-ink-2);font-size:12px;line-height:1.6}
 @media(min-width:1024px){
  .sf-system-settings-layout{grid-template-columns:236px minmax(0,1fr)}
 }
