@@ -49,6 +49,46 @@ const localPercent=(task:HeartbeatTaskView):number|null=>
     ?Math.max(0,Math.min(100,Math.round(task.playing_time/task.duration*100)))
     :null;
 
+// server_play_time comes from the platform status readback; an outbound request is not evidence.
+const readbackPercent=(task:HeartbeatTaskView):number|null=>
+  task.server_confirmed&&task.confirmation_source==="readback"?100:
+    Number.isFinite(task.duration)&&task.duration>0&&Number.isFinite(task.server_play_time)&&task.server_play_time>0
+      ?Math.max(0,Math.min(100,Math.round(task.server_play_time/task.duration*100))):null;
+
+type VisibleTiming={duration:number;local:number|null;server:number|null;priorRun:boolean};
+type LastReadback={duration:number;percent:number;runId:string};
+type SessionTiming={courseId:string;runId:string;tasks:Map<string,VisibleTiming>;readbacks:Map<string,LastReadback>};
+function scopedTiming(status:HeartbeatStatus,previous:SessionTiming|null):SessionTiming{
+  const sameCourse=previous?.courseId===status.course_key?previous:null;
+  const sameRun=sameCourse?.runId===status.run_id?sameCourse.tasks:null;
+  // UI-only and scoped to the open course. Keep prior platform evidence separate
+  // from the new run; it is never sent to the runner.
+  const readbacks=new Map(sameCourse?.readbacks);
+  const tasks=new Map<string,VisibleTiming>();
+  if(status.run_id&&!status.preparing)for(const task of status.tasks){
+    if(task.course_key!==status.course_key||task.run_id!==status.run_id)continue;
+    const last=sameRun?.get(task.task_id);
+    const prior=last?.duration===task.duration?last:undefined;
+    const local=localPercent(task), server=readbackPercent(task);
+    if(server!==null&&task.duration>0){
+      readbacks.delete(task.task_id);
+      readbacks.set(task.task_id,{duration:task.duration,percent:server,runId:status.run_id});
+    }
+    const lastServer=readbacks.get(task.task_id);
+    const evidence=lastServer?.duration===task.duration?lastServer:undefined;
+    tasks.set(task.task_id,{duration:task.duration,
+      local:local===null?prior?.local??null:Math.max(local,prior?.local??0),
+      server:server??evidence?.percent??null,
+      priorRun:server===null&&Boolean(evidence&&evidence.runId!==status.run_id)});
+  }
+  while(readbacks.size>512){
+    const oldest=readbacks.keys().next().value;
+    if(oldest===undefined)break;
+    readbacks.delete(oldest);
+  }
+  return {courseId:status.course_key,runId:status.run_id,tasks,readbacks};
+}
+
 const sendLabels:Record<string,string>={
   confirmed:"服务端确认",reported:"已发出未确认",forbidden:"风控拒绝(403)",
   captcha:"触发验证码",session_expired:"会话失效",protocol_error:"响应异常",
@@ -88,6 +128,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const activeRunId=useRef("");
   const courseRevision=useRef(0);
   const selectedCourse=useRef(course.course_id);
+  const timing=useRef<SessionTiming|null>(null);
   selectedCourse.current=course.course_id;
 
   const refresh=useCallback(async()=>{
@@ -105,6 +146,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
       });
       if(!isCurrent())return;
       if(nextStatus.ok!==true||nextStatus.course_key!==course.course_id)throw new Error("INVALID_IPC_RESPONSE");
+      timing.current=scopedTiming(nextStatus,timing.current);
       setStatus(nextStatus);
       setStatusError("");
       if(nextStatus.preparation_error)setMessage(friendlyBridgeError(nextStatus.preparation_error));
@@ -135,6 +177,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     }catch(error){
       if(isCurrent()){
         activeRunId.current="";
+        timing.current=null;
         setStatus(null);
         setLogs([]);
         setStatusError(friendlyBridgeError(error));
@@ -145,6 +188,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   useEffect(()=>{
     courseRevision.current++;
     activeRunId.current="";
+    timing.current=null;
     setStatus(null);setLogs([]);setMessage("");
     setStatusError("");setLogsUnavailable(false);
     if(desktop)void refresh();
@@ -198,7 +242,11 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         (currentStatus.run_id&&task.run_id!==currentStatus.run_id))continue;
       const live=Boolean(currentStatus.running&&currentStatus.run_id)&&
         (task.state==="running"||task.state==="paused");
-      const percent=localPercent(task);
+      const measured=timing.current?.courseId===task.course_key&&timing.current.runId===task.run_id?timing.current.tasks.get(task.task_id):undefined;
+      const local=measured?.local??localPercent(task);
+      const server=measured?.server??readbackPercent(task);
+      const showsReadback=server!==null&&(local===null||server>=local);
+      const percent=showsReadback?server:local;
       // A stopped/interrupted snapshot is a local record, never a live run or server evidence.
       if(!live&&(!["stopped","interrupted","failed","succeeded"].includes(task.state)||
         task.server_confirmed||percent===null||percent<=0))continue;
@@ -207,6 +255,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         jobId:xuexitongRuntimeJobId(task.task_id,task.course_key,task.chapter_id),
         title:task.title||"当前任务",
         percent,
+        ...(showsReadback?{basis:measured?.priorRun?"prior-readback" as const:"readback" as const}:{}),
         state:live?(currentStatus.paused||task.state==="paused"?"paused":"running"):"recorded"
       });
     }
@@ -367,11 +416,9 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         <tr><th>任务与章节</th><th>运行状态</th><th>双轨进度（本机 / 平台）</th><th>学习通返回状态</th><th>最近一次请求</th></tr>}</thead>
       <tbody>
         {tasks.map(task=>{
-          const percent=localPercent(task);
-          const serverPercent=task.server_confirmed?100:
-            task.duration>0&&Number.isFinite(task.server_play_time)&&task.server_play_time>0
-              ?Math.max(0,Math.min(100,Math.round(task.server_play_time/task.duration*100)))
-              :null;
+          const shown=timing.current?.courseId===task.course_key&&timing.current.runId===task.run_id?timing.current.tasks.get(task.task_id):undefined;
+          const percent=shown?.local??localPercent(task);
+          const serverPercent=task.server_confirmed?100:shown?.server??readbackPercent(task);
           if(compact)return <tr key={task.task_id}>
             <td><strong>{task.title||task.task_id}</strong><small className="sf-xxt-task-chapter">{task.chapter||"未知章节"}</small></td>
             <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}
@@ -381,7 +428,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
               <span title={task.duration>0?formatDuration(task.playing_time)+" / "+formatDuration(task.duration):undefined}>
                 本机 {percent!==null?percent+"%":task.playing_time>0?formatDuration(task.playing_time):"—"}
               </span>
-              <span>平台 {serverPercent===null?"—":serverPercent+"%"}</span>
+              <span title={shown?.priorRun?"上次平台回读记录":undefined}>{shown?.priorRun?"上次平台":"平台"} {serverPercent===null?"—":serverPercent+"%"}</span>
             </div></td>
           </tr>;
           return <tr key={task.task_id}>

@@ -60,6 +60,7 @@ export type XuexitongLiveChapter = {
   jobId?:string;
   title:string;
   percent:number|null;
+  basis?:"readback"|"prior-readback";
   state:"running"|"paused"|"recorded";
 };
 

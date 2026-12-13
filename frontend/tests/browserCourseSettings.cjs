@@ -159,17 +159,20 @@ function legacyStatus(platform){
          case 'xuexitong.settings.get':return {...xxt};
          case 'xuexitong.settings.save':return {...req.settings};
          case 'xuexitong.heartbeat.start':xxtRun="preparing";return {ok:true,run_id:"layout-fixture"};
+         case 'xuexitong.heartbeat.pause':xxtRun="paused";return {ok:true};
+         case 'xuexitong.heartbeat.resume':xxtRun="resumed";return {ok:true};
          case 'xuexitong.heartbeat.stop':xxtRun="stopped";return {ok:true};
          case 'xuexitong.heartbeat.status':{
            const course_key=req.course_id||"";
            const stopped=xxtRun==="stopped", running=xxtRun!=="idle"&&!stopped,
-             preparing=xxtRun==="preparing", active=xxtRun==="running"||xxtRun==="running-no-duration";
+             preparing=xxtRun==="preparing", paused=xxtRun==="paused",
+             active=["running","running-no-duration","paused","resumed"].includes(xxtRun);
            const run_id=running||stopped?"layout-fixture":"";
-           return {ok:true,running,preparing,paused:false,run_id,course_key,
+           return {ok:true,running,preparing,paused,run_id,course_key,
              config:{speed:1,jobs:2,instant_complete:false,randomize_interval:false},
              task_count:active||stopped?1:0,tasks:active||stopped?[{task_id:course_key+":chapter-1:object-1:job-1",chapter_id:"chapter-1",
-               title:"章节导学视频",course_key,run_id,state:stopped?"stopped":"running",playing_time:stopped?339:240,duration:stopped?802:xxtRun==="running"?600:0,sent_count:stopped?0:1}]:[],
-             heartbeats:{sent:active?1:0,server_confirmed:0},queue_controls:{pause:active,resume:false,stop:running}};
+               title:"章节导学视频",course_key,run_id,state:stopped?"stopped":paused?"paused":"running",playing_time:stopped?339:paused?120:xxtRun==="resumed"?90:240,duration:stopped?802:xxtRun==="running-no-duration"?0:600,sent_count:stopped?0:1}]:[],
+             heartbeats:{sent:active?1:0,server_confirmed:0},queue_controls:{pause:active&&!paused,resume:paused,stop:running}};
          }
          case 'xuexitong.heartbeat.logs':return [];
          case 'xuexitong.chapters.list':return [{id:'chapter-1',title:'第一章 · 基础内容',completed:false,locked:false}];
@@ -354,6 +357,13 @@ function legacyStatus(platform){
        await taskRing.waitFor({timeout:8000});
        assert.equal(await taskRing.getAttribute('aria-valuenow'),'40');
        assert.equal(await ring.count(),1,'The chapter proxy is replaced by the precise task ring');
+       const runControls=page.locator('.sf-course-header-run-slot');
+       await runControls.getByRole('button',{name:'暂停本课',exact:true}).click();
+       await runControls.getByRole('button',{name:'继续本课',exact:true}).waitFor();
+       assert.equal(await taskRing.getAttribute('aria-valuenow'),'40','Pausing must not move the video ring backward');
+       await runControls.getByRole('button',{name:'继续本课',exact:true}).click();
+       await runControls.getByRole('button',{name:'暂停本课',exact:true}).waitFor();
+       assert.equal(await taskRing.getAttribute('aria-valuenow'),'40','Resuming keeps the last local reading for the same run');
        await page.locator('.sf-xxt-catalog').getByRole('button',{name:/第一章 · 基础内容：收起任务点/}).click();
        await page.locator('.sf-course-header-run-slot').getByRole('button',{name:'停止本课',exact:true}).click();
        await page.getByRole('button',{name:/本机任务进度42%/}).waitFor();
