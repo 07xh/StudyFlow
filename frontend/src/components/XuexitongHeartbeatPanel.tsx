@@ -52,6 +52,29 @@ const formatClock=(ts:number):string=>{
   const d=new Date(ts*1000);
   return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}:${String(d.getSeconds()).padStart(2,"0")}`;
 };
+function TaskVerification({task,compact=false}:{task:HeartbeatTaskView;compact?:boolean}){
+  const verdict=task.server_confirmed?"平台已判通过":
+    task.progress_seen_at>0?"平台位置已变化 · 待核验":
+    task.reported_at>0?"已上报 · 待核验":"待核验";
+  const source=task.confirmation_source==="readback"?"只读回查":
+    task.confirmation_source==="write_response"?"写入响应":"";
+  return <>
+    {compact?<small className="sf-xxt-task-chapter">{verdict}</small>:<strong>{verdict}</strong>}
+    <small className="sf-xxt-task-chapter">
+      {task.reported_at>0?`本机收到 200 ${formatClock(task.reported_at)}`:"本机未记录收到 200"}
+    </small>
+    <small className="sf-xxt-task-chapter">
+      {task.server_play_time>0||task.progress_seen_at>0
+        ?`平台位置 ${formatDuration(task.server_play_time)}${task.progress_seen_at>0?`（${formatClock(task.progress_seen_at)} 见到变化）`:""}`
+        :"平台未回传可用位置"}
+    </small>
+    <small className="sf-xxt-task-chapter">
+      {task.server_confirmed
+        ?`平台确认 ${task.confirmed_at>0?formatClock(task.confirmed_at):"时刻未记录"}${source?` · ${source}`:""}`
+        :"平台尚未确认完成"}
+    </small>
+  </>;
+}
 const localPercent=(task:HeartbeatTaskView):number|null=>
   ratioPercent(task.playing_time,task.duration);
 
@@ -455,7 +478,9 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             <td><strong>{task.title||task.task_id}</strong><small className="sf-xxt-task-chapter">{task.chapter||"未知章节"}</small></td>
             <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}
               title={[taskStateLabel(task),sendLabels[task.last_send_state]].filter(Boolean).join(" · ")}>
-              {task.state==="succeeded"&&!task.server_confirmed?"本机完成":taskStateLabel(task)}</span></td>
+              {task.state==="succeeded"&&!task.server_confirmed?"本机完成":taskStateLabel(task)}</span>
+              <TaskVerification task={task} compact/>
+            </td>
             <td><div className="sf-xxt-compact-progress">
               <span title={task.duration>0?formatDuration(task.playing_time)+" / "+formatDuration(task.duration):undefined}>
                 本机 {percent!==null?percent+"%":task.playing_time>0?formatDuration(task.playing_time):"—"}
@@ -474,16 +499,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
                 metricLabel="学习通返回进度" tone={task.server_confirmed?"done":"default"}/>
               <small className="sf-xxt-task-chapter">本地记录 · 已响应 {task.sent_count} 包 · 请求尝试 {(task.request_attempts??task.sent_count)} 次</small>
             </td>
-            <td>
-              <strong>{task.confirmed_at>0||task.server_confirmed?"平台已判通过":task.progress_seen_at>0?"平台位置已变化 · 待核验":task.reported_at>0?"已上报 · 待核验":"待核验"}</strong>
-              <small className="sf-xxt-task-chapter">
-                {"本机："+(task.reported_at>0?`已上报 ${formatClock(task.reported_at)}`:task.sent_count>0?"已发请求，未收到 200":"未上报")}
-                {" · "}
-                {task.server_play_time>0?`平台位置 ${formatDuration(task.server_play_time)}${task.progress_seen_at>0?`（${formatClock(task.progress_seen_at)} 见到变化）`:""}`:"平台未回传位置"}
-                {" · "}
-                {task.confirmed_at>0?`平台确认 ${formatClock(task.confirmed_at)}`:task.server_confirmed?"平台已判过（旧记录，无确认时刻）":"平台未判过"}
-              </small>
-            </td>
+            <td><TaskVerification task={task}/></td>
             <td>{sendLabels[task.last_send_state]||task.last_send_state}</td>
           </tr>;
         })}
