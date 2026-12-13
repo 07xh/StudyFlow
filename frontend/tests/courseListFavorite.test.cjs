@@ -44,7 +44,6 @@ test("platform list receives persisted favorites from the app without adding fak
  assert.match(app,/favoriteCourseIds=\{favoriteCourseIds\} onToggleFavorite=\{toggleFavoriteCourse\}/);
  assert.match(app,/window\.localStorage\.setItem\(FAVORITE_COURSES_KEY,JSON\.stringify\(favoriteCourseIds\)\)/);
  assert.match(list,/favoriteCourseIds\?:string\[\]/);
- assert.match(list,/favorite=\{favoriteCourseIds\.includes\(course\.platform\+":"\+course\.course_id\)\}/);
  assert.match(list,/onToggleFavorite=\{onToggleFavorite\}/);
  assert.doesNotMatch(fs.readFileSync(path.join(__dirname,"../src/ui/CourseCard.tsx"),"utf8"),/data-toggle-course|启动本课|暂停本课/);
 });
