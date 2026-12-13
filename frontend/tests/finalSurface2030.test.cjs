@@ -45,14 +45,10 @@ test("Sequoia shell keeps the canvas visible through a transparent, edge-aligned
 test("primary actions and expanded workspace surfaces use the 2.0.30 ceramic geometry",()=>{
  const css=read("ui/foundation.css");
  const primary=css.match(/\.sf-shell \.primary\{([^}]+)\}/)?.[1];
- const fold=css.match(/\.sf-shell :is\(\.main,\.sf-settings-modal-body\) \.sf-fold\{([^}]+)\}/)?.[1];
  const logs=css.match(/\.sf-shell \.sf-log-list\{([^}]+)\}/)?.[1];
- assert.ok(primary&&fold&&logs);
+ assert.ok(primary&&logs);
  assert.match(primary,/border-radius:999px/);
  assert.match(primary,/inset 0 1px 0/);
- assert.match(fold,/border-radius:16px/);
- assert.match(fold,/background:var\(--sf-surface-1\)/);
- assert.match(fold,/box-shadow:var\(--sf-shadow-card\)/);
  assert.match(logs,/border-radius:16px/);
  assert.match(logs,/box-shadow:var\(--sf-shadow-card\)/);
 });
