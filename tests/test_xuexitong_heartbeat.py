@@ -1709,6 +1709,8 @@ class HeartbeatReliabilityTests(unittest.TestCase):
         self.assertEqual(snapshot.state, TaskState.SUCCEEDED.value)
         self.assertTrue(snapshot.server_confirmed)
         self.assertEqual(snapshot.confirmation_source, "readback")
+        self.assertEqual(snapshot.sent_count, 1)
+        self.assertEqual(snapshot.attempts, 1)
         self.assertEqual(len(session.calls), 1)
         self.assertEqual(status_calls, 2)
 
