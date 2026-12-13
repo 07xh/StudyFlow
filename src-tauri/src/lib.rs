@@ -1458,21 +1458,6 @@ mod ipc_validation_tests {
     }
 
     #[test]
-    fn ucampus_fabricated_operation_guard() {
-        assert!(validate(&json!({"id":"u","version":1,
-            "operation":"ucampus.fabricated.capabilities"})).is_err());
-        assert!(validate(&json!({"id":"u","version":1,
-            "operation":"ucampus.fabricated.history","course_id":"course-v2:1"})).is_err());
-        assert!(validate(&json!({"id":"u","version":1,
-            "operation":"ucampus.fabricated.start","course_id":"course-v2:1",
-            "unit_id":"u1","pulses":6,"speed":2,"duration_seconds":600,
-            "heartbeat_interval":20,"instant_complete":false})).is_err());
-        assert!(validate(&json!({"id":"u","version":1,
-            "operation":"ucampus.fabricated.stop","course_id":"c1",
-            "run_id":"abcdef0123456789abcdef0123456789"})).is_err());
-    }
-
-    #[test]
     fn xuexitong_controls_require_explicit_run_identity() {
         for operation in ["xuexitong.heartbeat.pause", "xuexitong.heartbeat.resume",
                           "xuexitong.heartbeat.stop"] {

@@ -70,6 +70,31 @@ if ($oldFabricated.id -cne 'packaging-ucampus-fab-retired' -or $oldFabricated.ok
     $oldFabricated.error -cne 'UNSUPPORTED_OPERATION') {
   throw 'Retired UCampus fabricated IPC was unexpectedly accepted'
 }
+$retiredUCampusOperations = @(
+  'ucampus.fabricated.capabilities',
+  'ucampus.fabricated.start',
+  'ucampus.fabricated.status',
+  'ucampus.fabricated.history',
+  'ucampus.fabricated.pause',
+  'ucampus.fabricated.resume',
+  'ucampus.fabricated.stop'
+)
+foreach ($operation in $retiredUCampusOperations) {
+  $request = @{
+    id = 'packaging-ucampus-fabricated-retired'
+    version = 1
+    operation = $operation
+    course_id = 'course-v2:packaging-probe'
+    unit_id = 'unit-packaging-probe'
+    run_id = '0123456789abcdef0123456789abcdef'
+    enabled = $false
+  } | ConvertTo-Json -Compress
+  $response = Invoke-JsonlProbe $request
+  if ($response.id -cne 'packaging-ucampus-fabricated-retired' -or
+      $response.ok -or $response.error -cne 'UNSUPPORTED_OPERATION') {
+    throw "Retired UCampus fabricated IPC was unexpectedly accepted: $operation"
+  }
+}
 # The retired official player must not remain callable in the frozen sidecar.
 $oldPlayer = Invoke-JsonlProbe '{"id":"packaging-player-retired","version":1,"operation":"zhidao.player.settings.get"}'
 if ($oldPlayer.id -cne 'packaging-player-retired' -or $oldPlayer.ok -or
