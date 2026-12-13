@@ -1,7 +1,7 @@
 import {AuthSecretInput} from "../ui/AuthSecretInput";
 import {useEffect,useRef,useState} from "react";
 import type {Course} from "../types";
-import {friendlyBridgeError,request,type XuexitongSettings,type XuexitongTaskItem} from "../bridge";
+import {friendlyBridgeError,request,type XuexitongTaskItem} from "../bridge";
 import {
   chapterOverview,filterXuexitongChapters,filterXuexitongTasks,
   type XuexitongChapter,type ChapterFilter,type TaskFilter,type CompletionFilter
@@ -12,9 +12,6 @@ import {ActivityRing} from "../ui/ActivityRing";
 import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecordRow} from "../ui/CourseRecordViews";
 
 type Chapter = XuexitongChapter;
-const initialSettings:XuexitongSettings={
-  playback_speed:1,concurrency:2,skip_completed:true,verify_after_run:true
-};
 const taskLabels:Record<string,string>={
   video:"视频",audio:"音频",document:"文档",workid:"章节测验",
   read:"阅读",live:"直播",flash:"交互课件"
@@ -72,81 +69,6 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
       {message&&<p role="status">{message}</p>}
     </div>}
   </div>;
-}
-
-export function XuexitongSettingsPanel({desktop,onDraftChange}:{
-  desktop:boolean;
-  onDraftChange?:(state:{dirty:boolean;saving:boolean})=>void;
-}){
-  const [settings,setSettings]=useState<XuexitongSettings>(initialSettings);
-  const [baseline,setBaseline]=useState<XuexitongSettings|null>(null);
-  const [busy,setBusy]=useState(false);
-  const [notice,setNotice]=useState("");
-  const [loaded,setLoaded]=useState(false);
-  const dirty=baseline!==null&&JSON.stringify(settings)!==JSON.stringify(baseline);
-  useEffect(()=>{onDraftChange?.({dirty,saving:busy});},[dirty,busy,onDraftChange]);
-
-  useEffect(()=>{
-    if(!desktop)return;
-    let live=true;
-    void request<XuexitongSettings>({operation:"xuexitong.settings.get"})
-      .then(result=>{if(live){setSettings(result);setBaseline(result);setLoaded(true);}})
-      .catch(error=>{if(live)setNotice(friendlyBridgeError(error));});
-    return ()=>{live=false;};
-  },[desktop]);
-
-  const save=async()=>{
-    if(!desktop||busy||!loaded)return;
-    setBusy(true);setNotice("");
-    try{
-      const saved=await request<XuexitongSettings>({operation:"xuexitong.settings.save",settings});
-      const confirmed=await request<XuexitongSettings>({operation:"xuexitong.settings.get"});
-      if(JSON.stringify(confirmed)!==JSON.stringify(saved))throw new Error("XUEXITONG_SETTINGS_VERIFY_FAILED");
-      setSettings(confirmed);setBaseline(confirmed);
-      setNotice("参数预设已保存在本机，后续课程任务会读取这些默认参数。");
-    }catch(error){setNotice(friendlyBridgeError(error));}
-    finally{setBusy(false);}
-  };
-  return <section className="sf-platform-settings-view" aria-label="学习通参数预设">
-    <p className="sf-muted">保存本机任务参数预设；课程工作台启动任务时也会同步保存速度与并发。</p>
-    <div className="sf-settings-line">
-      <label htmlFor="xxt-speed">播放速度预设</label>
-      <select id="xxt-speed" disabled={!desktop||!loaded||busy}
-        value={settings.playback_speed}
-        onChange={e=>setSettings(previous=>({...previous,playback_speed:Number(e.target.value)}))}>
-        <option value={1}>1×</option><option value={1.25}>1.25×</option>
-        <option value={1.5}>1.5×</option><option value={2}>2×</option>
-      </select>
-    </div>
-    <div className="sf-settings-line">
-      <label htmlFor="xxt-concurrency">独立章节并发预设</label>
-      <select id="xxt-concurrency" disabled={!desktop||!loaded||busy}
-        value={settings.concurrency}
-        onChange={e=>setSettings(previous=>({...previous,concurrency:Number(e.target.value)}))}>
-        <option value={1}>1</option><option value={2}>2</option>
-        <option value={3}>3</option><option value={4}>4</option>
-      </select>
-    </div>
-    <label className="sf-settings-line">
-      <span>跳过服务器确认已完成的任务</span>
-      <input type="checkbox" disabled={!desktop||!loaded||busy}
-        checked={settings.skip_completed}
-        onChange={e=>setSettings(previous=>({...previous,skip_completed:e.target.checked}))}/>
-    </label>
-    <label className="sf-settings-line">
-      <span>任务结束后核验</span>
-      <input type="checkbox" disabled={!desktop||!loaded||busy}
-        checked={settings.verify_after_run}
-        onChange={e=>setSettings(previous=>({...previous,verify_after_run:e.target.checked}))}/>
-    </label>
-    {dirty&&<p className="sf-muted" role="status">存在尚未保存的修改。</p>}
-    <div className="actions">
-      <button type="button" disabled={!desktop||!loaded||busy} onClick={()=>void save()}>
-        {busy?"保存中…":"保存参数预设"}
-      </button>
-    </div>
-    {notice&&<p role="status">{notice}</p>}
-  </section>;
 }
 
 export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{

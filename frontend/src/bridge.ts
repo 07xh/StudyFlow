@@ -104,6 +104,7 @@ export type HeartbeatTaskView={
   task_id:string;run_id:string;course_key:string;chapter_id?:string;chapter:string;title:string;
   state:string;playing_time:number;duration:number;speed:number;
   last_send_state:string;sent_count:number;request_attempts:number;server_confirmed:boolean;
+   confirmation_source:"write_response"|"readback"|"none";
   server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
 };
 export type HeartbeatStatus={
@@ -124,7 +125,7 @@ export type HeartbeatStartResult={
 };
 export type XuexitongTaskItem = {id:string;type:string;title:string;chapter_id:string;completed:boolean|null};
 export type ZhidaoProgressSnapshot = {courses:Course[];incomplete:boolean;fetched_at:string|null};
-export type UpdateSettings = {channel:"stable"|"beta"; mode:"notify"|"download"; source:"auto"|"github"|"proxy"; fallback:boolean};
+export type UpdateSettings = {channel:"stable"|"beta"; mode:"notify"|"download"; source:"auto"|"github"|"proxy"|"gh-proxy.org"|"ghfast.top"; fallback:boolean};
 export type UpdateDownloadProgress = {phase:"idle"|"downloading"|"verifying"|"done"|"error";version:string;source:string;downloaded_bytes:number;total_bytes:number|null;percent:number|null};
 export type AvailableUpdate = {version:string;notes:string;downloadable:boolean};
 export type ReleaseChangelogEntry = {version:string;title:string;notes:string;published_at:string};

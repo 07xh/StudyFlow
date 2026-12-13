@@ -159,8 +159,6 @@ def dispatch(request: dict[str, Any]) -> dict[str, Any]:
             return {"id": request_id, "ok": True, "data": heartbeat}
         return {"id": request_id, "ok": False,
                 "error": str(heartbeat.get("error") or "XUEXITONG_INTERNAL_ERROR")}
-    if operation.startswith("ucampus.fabricated."):
-        return {"id": request_id, "ok": False, "error": "UNSUPPORTED_OPERATION"}
     if operation == "ucampus.socket.diagnose":
         socket_status = diagnose_legacy_socket()
         if socket_status.get("ok") is True:

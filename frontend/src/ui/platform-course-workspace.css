@@ -56,10 +56,6 @@
   border-radius:12px;
   background:var(--sf-surface-2);
 }
-.sf-shell .sf-platform-course-workspace .sf-xxt-chapter-head{
-  min-height:48px;
-  padding:9px 11px;
-}
 .sf-shell .sf-platform-course-workspace .sf-xxt-task-panel{
   border-top:1px solid var(--sf-border);
   background:var(--sf-surface-1);

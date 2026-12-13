@@ -14,6 +14,7 @@ export type HeartbeatTaskView={
   task_id:string;run_id:string;course_key:string;chapter_id?:string;chapter:string;title:string;
   state:string;playing_time:number;duration:number;speed:number;
   last_send_state:string;sent_count:number;request_attempts?:number;server_confirmed:boolean;
+  confirmation_source:"write_response"|"readback"|"none";
   server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
 };
 
@@ -34,6 +35,9 @@ const stateLabels:Record<string,string>={
   pending:"排队中",not_started:"未启动",running:"运行中",paused:"已暂停",succeeded:"服务端已确认",
   failed:"失败",stopped:"已停止",interrupted:"中断待续"
 };
+const taskStateLabel=(task:HeartbeatTaskView):string=>
+  task.state==="succeeded"&&!task.server_confirmed?"本地完成（未核验）":
+    stateLabels[task.state]||task.state;
 
 const formatDuration=(seconds:number):string=>{
   const safe=Math.max(0,Math.floor(Number.isFinite(seconds)?seconds:0));
@@ -72,6 +76,9 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const [statusError,setStatusError]=useState("");
   const [logsUnavailable,setLogsUnavailable]=useState(false);
   const [busy,setBusy]=useState(false);
+  const [runtimeDetailsOpen,setRuntimeDetailsOpen]=useState(false);
+  const wasRunning=useRef(false);
+  const lastExpandedRunId=useRef("");
   const refreshInFlight=useRef(new Set<number>());
   const logsInFlight=useRef(new Map<number,string>());
   const activeRunId=useRef("");
@@ -235,6 +242,19 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   };
 
   const running=Boolean(currentStatus?.running);
+  // Expand once on a new run; preserve manual collapse across polls and transient status failures.
+  useEffect(()=>{
+    if(!currentStatus||statusError)return;
+    const runId=running?(currentStatus.run_id||""):"";
+    const newRunStarted=running&&(
+      !wasRunning.current||
+      Boolean(runId&&lastExpandedRunId.current&&runId!==lastExpandedRunId.current)
+    );
+    if(newRunStarted)setRuntimeDetailsOpen(true);
+    wasRunning.current=running;
+    if(!running)lastExpandedRunId.current="";
+    else if(runId)lastExpandedRunId.current=runId;
+  },[running,statusError,currentStatus?.run_id]);
   const paused=Boolean(currentStatus?.paused);
   const tasks=currentStatus?.tasks||[];
   const queue=currentStatus?.queue;
@@ -393,7 +413,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         activeTask.duration>0&&Number.isFinite(activeTask.server_play_time)&&activeTask.server_play_time>0
           ?Math.max(0,Math.min(100,Math.round(activeTask.server_play_time/activeTask.duration*100)))
           :null;
-      const doneCount=tasks.filter(t=>t.server_confirmed||t.state==="succeeded").length;
+      const doneCount=tasks.filter(t=>t.server_confirmed).length;
       return <div className="sf-xxt-live-progress" style={{marginTop:10}}>
         <div style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:12,color:"var(--sf-ink-2)",marginBottom:6}}>
           <strong style={{color:"var(--sf-ink)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
@@ -413,7 +433,9 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         />
       </div>;
     })()}
-    <details className="sf-course-runtime-details" open={running||undefined} data-idle={!running&&tasks.length===0?"true":undefined}>
+    <details className="sf-course-runtime-details" open={runtimeDetailsOpen}
+      onToggle={event=>setRuntimeDetailsOpen(event.currentTarget.open)}
+      data-idle={!running&&tasks.length===0?"true":undefined}>
       <summary>运行详情与任务记录 <span>{tasks.length} 项</span></summary>
       <div className="sf-course-runtime-details-body">
     <h4 className="sf-xxt-section-heading">运行概览</h4>
@@ -443,7 +465,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
               :null;
           return <tr key={task.task_id}>
             <td><strong>{task.title||task.task_id}</strong><small className="sf-xxt-task-chapter">{task.chapter||"未知章节"}</small></td>
-            <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}>{stateLabels[task.state]||task.state}</span></td>
+            <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}>{taskStateLabel(task)}</span></td>
             <td>
               <div className="sf-xxt-local-time">
                 <span>本地计时（非平台进度） · 本机 {formatDuration(task.playing_time)} / {task.duration>0?formatDuration(task.duration):"未知"}</span>
@@ -455,7 +477,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             <td>
               <strong>{task.server_confirmed?"已确认完成":task.last_send_state?"未确认完成":"待核验"}</strong>
               <small className="sf-xxt-task-chapter">
-                {task.server_play_time>0?`平台返回 ${formatDuration(task.server_play_time)}`:"未获取可确认的平台观看时长"}
+                {task.confirmation_source==="readback"?"只读回读确认":task.confirmation_source==="write_response"?"写入响应确认":task.server_play_time>0?`平台返回 ${formatDuration(task.server_play_time)}`:"未获取可确认的平台观看时长"}
               </small>
             </td>
             <td>{sendLabels[task.last_send_state]||task.last_send_state}</td>

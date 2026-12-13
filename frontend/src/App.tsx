@@ -296,17 +296,28 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       courseId,enabled,preferences:{...previous.preferences,[courseId]:enabled}
     }));
   }
-  function toggleFavoriteCourse(course:Course){
+  const toggleFavoriteCourse=useCallback((course:Course)=>{
     const key=favoriteCourseKey(course);
     setFavoriteCourseIds(previous=>previous.includes(key)
       ?previous.filter(item=>item!==key):[...previous,key]);
-  }
+  },[]);
 
   const courses=useMemo(()=>Object.values(platforms).flatMap(item=>item.courses),[platforms]);
-  const commandCourses=courses.filter(course=>!course.stale&&platforms[course.platform].status==="connected");
-  const favoriteCourses=useMemo(()=>courses.filter(course=>
-    !course.stale&&favoriteCourseIds.includes(favoriteCourseKey(course))
-  ),[courses,favoriteCourseIds]);
+  const commandCourses=useMemo(()=>{
+    const commandCourses=courses.filter(course=>!course.stale&&platforms[course.platform].status==="connected");
+    return {
+      options:commandCourses.map(course=>({id:favoriteCourseKey(course),title:course.title,platform:course.platform})),
+      byId:new Map(commandCourses.map(course=>[favoriteCourseKey(course),course]))
+    };
+  },[courses,platforms]);
+  const favoriteCourses=useMemo(()=>{
+    const ids=new Set(favoriteCourseIds);
+    const items=courses.filter(course=>!course.stale&&ids.has(favoriteCourseKey(course)));
+    return {
+      options:items.map(course=>({id:favoriteCourseKey(course),title:course.title})),
+      byId:new Map(items.map(course=>[favoriteCourseKey(course),course]))
+    };
+  },[courses,favoriteCourseIds]);
   const yuketangSummaries=useMemo(()=>{
     const results:Record<string,YuketangVideoSummary>={};
     for(const course of platforms.yuketang.courses){
@@ -527,7 +538,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     if(field==="classroom_id"||field==="university_id"||field==="sign"){setVideos([]);setScopeDirty(true);}
     if(field==="sign")setSignDirty(true);
   }
-  function inspectCourse(course:Course){
+  const inspectCourse=useCallback(function inspectCourse(course:Course){
     if(course.platform==="zhidao"){
       setAutoVerify(previous=>previous.courseId===course.course_id?previous:{
         ...previous,courseId:course.course_id,
@@ -538,7 +549,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     setYuketangCourseSettingsOpen(false);
     setPlatformLoginExpanded(previous=>({...previous,[course.platform]:false}));
     setCourseLogsOpen(false);setSelectedCourse(course);setPage("platform-"+course.platform as Page);
-  }
+  },[]);
   function renderPlatformLogin(platform:Platform,mode:"auth"|"reauth"|"logout"){
     if(platform==="zhidao")return <>{mode!=="logout"&&<ZhidaoLoginPanel desktop={desktop} busy={Boolean(busy)} dark={dark}
       onQrVerified={()=>{invalidatePlatform("zhidao");recordEvent("知到","扫码登录","success","知到服务端验证通过");void refresh().then(()=>setNotice(previous=>previous||"知到登录已通过服务端核验。"));}}
@@ -857,8 +868,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
 
   return <>
     <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenUpdates={()=>openSystemSettings("updates")} onOpenQuestionBank={()=>setPage("questionbank")}
-      favoriteCourses={favoriteCourses.map(course=>({id:favoriteCourseKey(course),title:course.title}))}
-      onFavoriteCourseSelect={id=>{const course=favoriteCourses.find(item=>favoriteCourseKey(item)===id);if(course)inspectCourse(course);}}
+      favoriteCourses={favoriteCourses.options}
+      onFavoriteCourseSelect={id=>{const course=favoriteCourses.byId.get(id);if(course)inspectCourse(course);}}
       engineStatus={!desktop?"desktop-only":!consentAccepted||runtime.loading||runtime.tasks.length!==3?"checking":runtime.tasks.some(task=>task.unavailable)?"unavailable":"ready"}
       engineDetail={!desktop?"浏览器预览不连接本地引擎":!consentAccepted?"等待首次授权":runtime.loading?"正在读取执行器状态":
         runtime.tasks.length!==3?"执行器状态尚未完整返回":runtime.tasks.some(task=>task.unavailable)?"部分执行器状态不可用":runtime.tasks.length+" 个执行器已核验"}
@@ -882,9 +893,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         ?runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable).length:null}
       currentPlatform={headerPlatform?platformNames[headerPlatform]:undefined}
       currentPlatformStatus={headerPlatform?platforms[headerPlatform].status:undefined}
-      courseOptions={commandCourses.map(course=>({id:favoriteCourseKey(course),title:course.title,platform:course.platform}))}
+      courseOptions={commandCourses.options}
       onCourseSelect={id=>{
-        const course=commandCourses.find(item=>favoriteCourseKey(item)===id);
+        const course=commandCourses.byId.get(id);
         if(course)inspectCourse(course);
       }}>
       <TaskRecoveryPanel desktop={desktop} consentAccepted={consentAccepted}

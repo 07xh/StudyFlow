@@ -1,19 +1,19 @@
+import {memo} from "react";
 import {Star} from "lucide-react";
 import type {Course} from "../types";
-import {presentCourse,courseMetric,type YuketangVideoSummary} from "../presentation";
+import {courseMetric,type YuketangVideoSummary} from "../presentation";
 
-export function CourseCard({course,onInspect,yuketangSummary,selected=false,running=false,favorite=false,onToggleFavorite}:{
+export const CourseCard=memo(function CourseCard({course,onInspect,yuketangSummary,selected=false,running=false,favorite=false,onToggleFavorite}:{
   course:Course;onInspect:(item:Course)=>void;yuketangSummary?:YuketangVideoSummary;
   selected?:boolean;running?:boolean;favorite?:boolean;onToggleFavorite?:(course:Course)=>void
 }){
-  const progress=presentCourse(course,yuketangSummary);
-  const metric=courseMetric(course,yuketangSummary);
+  const progress=courseMetric(course,yuketangSummary);
   const verified=progress.percent!==null;
   const progressWidth=progress.percent===null?null:Math.max(0, Math.min(100, progress.percent));
   const tone=running?"running":course.stale?"stale":verified&&progress.percent===100?"done":verified?"verified":"unknown";
   const percentLabel=progress.percent===null?null:(progress.percent===100?"100%":(Math.floor(progress.percent*10)/10).toFixed(1)+"%");
   const courseTypeLabel=course.course_type==="ai"?"智慧课程":course.course_type==="shared"?"共享课程":null;
-  const statusLabel=running?"正在运行":verified?metric.label:progress.label;
+  const statusLabel=running?"正在运行":verified?progress.label:progress.evidenceLabel;
   return <div className={"sf-row sf-master-course-row"+(selected?" is-selected":"")+(running?" is-running":"")}>
     <button type="button" className="sf-master-course-select"
       aria-pressed={selected} aria-label={"打开课程 "+course.title+(running?"，正在运行":"")}
@@ -43,4 +43,4 @@ export function CourseCard({course,onInspect,yuketangSummary,selected=false,runn
       <Star size={14} fill={favorite?"currentColor":"none"} aria-hidden="true"/>
     </button>}
   </div>;
-}
+});

@@ -44,6 +44,15 @@ test("mirror controls expose only packaged sources and safe failover",()=>{
   assert.ok(code.includes('aria-label="安装包下载进度"'));
 });
 
+test("individual approved proxy choices are exposed without changing official metadata flow",()=>{
+  assert.ok(code.includes('settings.source==="gh-proxy.org"'));
+  assert.ok(code.includes('settings.source==="ghfast.top"'));
+  assert.ok(code.includes('>gh-proxy.org</button>'));
+  assert.ok(code.includes('>ghfast.top</button>'));
+  const bridge = fs.readFileSync(path.join(__dirname,"../src/bridge.ts"),"utf8");
+  assert.ok(bridge.includes('"gh-proxy.org"|"ghfast.top"'));
+});
+
 
 test("update install offers an explicit opt-in to stop only StudyFlow-owned tasks",()=>{
   const rust=fs.readFileSync(path.join(__dirname,"../../src-tauri/src/lib.rs"),"utf8");

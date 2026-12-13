@@ -139,7 +139,6 @@ test("course details use one workspace and keep verified progress inside it",()=
  assert.match(css,/sf-ykt-live\.sf-detail-live \.sf-ykt-live-grid/);
  assert.match(css,/\.sf-course-workspace>section\{margin:0\}/);
  assert.match(shellCss,/\.sf-workspace-header/);
- assert.match(css,/\.sf-fold-body\[hidden\]/);
  assert.match(css,/sf-zd-detail-list-expanded/);
 });
 

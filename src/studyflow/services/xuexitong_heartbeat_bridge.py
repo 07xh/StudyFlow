@@ -25,10 +25,13 @@ from studyflow.platforms.xuexitong.service import (
 _LOCK = threading.Lock()
 _SERVICE: XuexitongHeartbeatService | None = None
 _ENVELOPE_KEYS = frozenset({"id", "version", "operation"})
+# One request can occupy up to 17s (5s connect + 12s read); reserve
+# bounded headroom for cancellation, queue teardown and atomic state flush.
+GRACEFUL_STOP_TIMEOUT_S = 20.0
 
 
 def state_path() -> str:
-    """与 settings.py 一致落在 %LOCALAPPDATA%/StudyFlow，跨进程重启可恢复。"""
+    """Use the stable v2 filename; the JSON payload carries its independent schema version."""
     base = Path(
         os.environ.get("LOCALAPPDATA")
         or (Path.home() / "AppData" / "Local")
@@ -73,7 +76,7 @@ def dispatch(operation: str, request: dict[str, Any]) -> dict[str, Any] | None:
     # A plain stop only signals cancellation; it does not ensure disk flush.
     if (operation == "xuexitong.heartbeat.stop"
             and request.get("graceful") is True
-            and not service.wait(8.0)):
+            and not service.wait(GRACEFUL_STOP_TIMEOUT_S)):
         return {"ok": False, "error": "XUEXITONG_TASK_STOP_TIMEOUT"}
     return result
 
@@ -103,7 +106,7 @@ def shutdown() -> None:
     try:
         service.handle("xuexitong.heartbeat.stop", {})
     finally:
-        service.wait(10.0)
+        service.wait(GRACEFUL_STOP_TIMEOUT_S)
 
 
 atexit.register(shutdown)

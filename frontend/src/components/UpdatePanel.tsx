@@ -176,6 +176,10 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
           onClick={()=>void save({...settings,source:"auto"})}>自动（代理优先）</button>
         <button type="button" aria-pressed={settings.source==="proxy"} disabled={controlsDisabled||!sources.proxy}
           onClick={()=>void save({...settings,source:"proxy"})}>国内公共 GitHub 代理</button>
+        <button type="button" aria-pressed={settings.source==="gh-proxy.org"} disabled={controlsDisabled||!sources.proxy}
+          onClick={()=>void save({...settings,source:"gh-proxy.org"})}>gh-proxy.org</button>
+        <button type="button" aria-pressed={settings.source==="ghfast.top"} disabled={controlsDisabled||!sources.proxy}
+          onClick={()=>void save({...settings,source:"ghfast.top"})}>ghfast.top</button>
         <button type="button" aria-pressed={settings.source==="github"} disabled={controlsDisabled}
           onClick={()=>void save({...settings,source:"github"})}>GitHub 官方源</button>
       </div>
