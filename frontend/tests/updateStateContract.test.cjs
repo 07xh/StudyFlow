@@ -43,3 +43,16 @@ test("mirror controls expose only packaged sources and safe failover",()=>{
   assert.ok(code.includes('国内公共 GitHub 代理'));
   assert.ok(code.includes('aria-label="安装包下载进度"'));
 });
+
+
+test("update install offers an explicit opt-in to stop only StudyFlow-owned tasks",()=>{
+  const rust=fs.readFileSync(path.join(__dirname,"../../src-tauri/src/lib.rs"),"utf8");
+  assert.match(code,/stopTasksBeforeInstall,setStopTasksBeforeInstall\]=useState\(false\)/);
+  assert.match(code,/安装前结束学序运行任务/);
+  assert.match(code,/不会结束其他软件/);
+  assert.match(code,/window\.confirm\(/);
+  assert.match(code,/invoke\("studyflow_exit"\)/);
+  assert.match(rust,/fn shutdown_owned_services\(app: &tauri::AppHandle\)/);
+  assert.match(rust,/state::<legacy_tasks::LegacyTasks>\(\)\.shutdown\(\)/);
+  assert.match(rust,/state::<zhidao_player::ZhidaoPlayerManager>\(\)\.shutdown\(\)/);
+});

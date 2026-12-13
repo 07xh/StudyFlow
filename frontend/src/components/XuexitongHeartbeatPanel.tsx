@@ -93,7 +93,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         operation:"xuexitong.heartbeat.status",course_id:course.course_id
       });
       if(!isCurrent())return;
-      if(nextStatus.course_key!==course.course_id)throw new Error("INVALID_IPC_RESPONSE");
+      if(nextStatus.ok!==true||nextStatus.course_key!==course.course_id)throw new Error("INVALID_IPC_RESPONSE");
       setStatus(nextStatus);
       setStatusError("");
       if(nextStatus.preparation_error)setMessage(friendlyBridgeError(nextStatus.preparation_error));
@@ -170,6 +170,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     &&Number.isInteger(jobs)&&jobs>=1&&jobs<=4;
   // Do not expose controls for a previous course during navigation.
   const currentStatus=status?.course_key===course.course_id?status:null;
+  const statusReady=currentStatus?.ok===true&&!statusError;
   const activeReports=desktop&&onRuntimePercent&&currentStatus?.ok&&currentStatus.running&&!currentStatus.paused&&currentStatus.run_id
     ?currentStatus.tasks.filter(task=>task.state==="running"&&task.course_key===course.course_id&&task.run_id===currentStatus.run_id)
     :[];
@@ -180,6 +181,10 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   useEffect(()=>()=>onRuntimePercent?.(course.course_id,null),[course.course_id,onRuntimePercent]);
   const control=async(action:"start"|"pause"|"resume"|"stop")=>{
     if(busy||!desktop)return;
+    if(action==="start"&&!statusReady){
+      setMessage("当前课程运行状态尚未确认，请先刷新运行状态。");
+      return;
+    }
     const actionCourse=course.course_id;
     setBusy(true);setMessage("");
     try{
@@ -260,17 +265,27 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
       </label>
     </div>);
 
-  const statusLabel=statusError?"状态待核实":!currentStatus?"尚未读取":
+  const statusLabel=statusError?"状态待核实":!currentStatus?"正在读取状态":!statusReady?"状态待核实":
     running?(currentStatus.preparing?"正在读取任务":paused?"已暂停":"运行中"):tasks.length?"本次任务已结束":"空闲";
   const queueSummary=currentStatus?.preparing?"正在读取章节与视频任务":
     queue?`运行 ${queue.active_chapters}/${queue.total_chapters} · 排队 ${queue.queued_chapters}`
     :tasks.length?`${tasks.length} 项记录`:"待命";
 
-  const xxtIdlePorted=Boolean(headerActionSlot)&&!running&&!statusError&&!message&&tasks.length===0;
+  const xxtIdlePorted=Boolean(headerActionSlot)&&statusReady&&!running&&!statusError&&!message&&tasks.length===0;
   const headerCta=headerActionSlot?createPortal(
     running
-      ?<button type="button" className="secondary sf-header-run-btn" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}>停止本课</button>
-      :<button type="button" className="primary sf-header-run-btn sf-header-run-xxt" disabled={busy||!desktop||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动本课</button>,
+      ?<>
+        <button type="button" className="secondary sf-header-run-btn"
+          aria-label={paused?"继续本课":"暂停本课"}
+          disabled={busy||!desktop||!(paused?controls?.resume:controls?.pause)}
+          onClick={()=>void control(paused?"resume":"pause")}>
+          {paused?"继续本课":"暂停本课"}
+        </button>
+        <button type="button" className="secondary sf-header-run-btn"
+          disabled={busy||!desktop||!controls?.stop}
+          onClick={()=>void control("stop")}>停止本课</button>
+      </>
+      :<button type="button" className="primary sf-header-run-btn sf-header-run-xxt" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动本课</button>,
     headerActionSlot
   ):null;
 
@@ -283,7 +298,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         <div><strong>{statusLabel}</strong><small>{queueSummary}</small></div>
       </div>
       <div className="sf-course-runtime-actions">
-        <button type="button" className="primary" disabled={busy||!desktop||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动任务</button>
+        <button type="button" className="primary" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动任务</button>
         <button type="button" className="secondary" disabled={busy||!desktop||!controls?.pause} onClick={()=>void control("pause")}>暂停</button>
         <button type="button" className="secondary" disabled={busy||!desktop||!controls?.resume} onClick={()=>void control("resume")}>继续</button>
         <button type="button" className="secondary" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}>停止</button>

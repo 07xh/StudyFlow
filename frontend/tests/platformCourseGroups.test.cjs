@@ -108,6 +108,21 @@ test("course rows show only server-verified percentages and preserve stale evide
  }finally{if(view)act(()=>view.unmount());}
 });
 
+test("fresh unverified courses keep a neutral empty progress track without fabricating zero percent",()=>{
+ let view;
+ const unknown=course("unknown-course","zhidao",{progress_percent:0,progress_evidence:null,verified_at:null});
+ try{
+  act(()=>{view=create(React.createElement(CourseCard,{course:unknown,onInspect:()=>{}}));});
+  const output=plain(view.toJSON());
+  assert.match(output,/未核验/);
+  const track=view.root.findByProps({className:"sf-master-course-progress is-unverified"});
+  assert.equal(track.props.role,"img");
+  assert.equal(track.props["aria-label"],"课程进度待核验");
+  assert.doesNotMatch(output,/0%|0\.0%/);
+  assert.equal(view.root.findAllByProps({role:"progressbar"}).length,0);
+ }finally{if(view)act(()=>view.unmount());}
+});
+
 test("course type remains visible as a quiet label without changing course identity",()=>{
  let view;
  try{

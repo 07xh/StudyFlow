@@ -25,12 +25,14 @@ export function CourseCard({course,onInspect,yuketangSummary,selected=false,runn
           {courseTypeLabel&&<small className="sf-master-course-type">{courseTypeLabel}</small>}
           <small className="sf-master-course-status">{statusLabel}</small>
         </span>
-        {progressWidth!==null&&<span className="sf-master-course-progress-row">
+        {progressWidth!==null?<span className="sf-master-course-progress-row">
           <span className="sf-master-course-progress" aria-hidden="true">
             <span className={"sf-master-course-progress-fill"+(progressWidth===100?" is-complete":"")}
               style={{width:progressWidth+"%"}}/>
           </span>
           {percentLabel&&<small className="sf-master-course-percent">{percentLabel}</small>}
+        </span>:!course.stale&&<span className="sf-master-course-progress-row">
+          <span className="sf-master-course-progress is-unverified" role="img" aria-label="课程进度待核验"/>
         </span>}
       </span>
     </button>

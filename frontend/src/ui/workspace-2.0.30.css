@@ -119,14 +119,14 @@
 @media (min-width: 1024px){
   .sf-platform-workspace-2030 .sf-platform-split{align-items:start}
   .sf-platform-workspace-2030 .sf-platform-split > .sf-master-pane{
-    align-self:start;display:flex;flex-direction:column;
-    max-height:calc(100vh - 110px)
+    align-self:start;display:flex;flex-direction:column;box-sizing:border-box;
+    height:calc(100vh - 110px);max-height:calc(100vh - 110px);min-height:0
   }
   .sf-master-pane > .sf-master-course-groups{
-    flex:0 1 auto;min-height:0;max-height:none;overflow-y:auto;align-content:start
+    flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;align-content:start
   }
-  .sf-master-pane > .sf-session-footer{flex:none;margin-top:12px}
-  .sf-master-pane > .sf-empty{flex:0 1 auto;min-height:0;overflow-y:auto}
+  .sf-master-pane > .sf-session-footer{flex:none;margin-top:auto}
+  .sf-master-pane > .sf-empty{flex:1 1 auto;min-height:0;overflow-y:auto}
 }
 @media (min-width: 1024px) and (max-height: 760px){
   .sf-platform-workspace-2030 .sf-platform-split > .sf-master-pane{

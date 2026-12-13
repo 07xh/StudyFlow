@@ -121,3 +121,43 @@ test('hung old-run logs do not block a new-run status or its own log request',as
   if(oldWindow===undefined)delete global.window;else global.window=oldWindow;
  }
 });
+
+test('unknown initial status keeps the runtime panel visible and blocks launch until confirmed idle',async()=>{
+ let resolveStatus;
+ const pendingStatus=new Promise(resolve=>{resolveStatus=resolve;});
+ const {XuexitongHeartbeatPanel}=load('components/XuexitongHeartbeatPanel.tsx',{
+  '../bridge':{
+   request:async({operation})=>{
+    if(operation==='xuexitong.settings.get')return settings;
+    if(operation==='xuexitong.heartbeat.status')return pendingStatus;
+    if(operation==='xuexitong.heartbeat.logs')return {ok:true,events:[]};
+    throw Error('unexpected IPC');
+   },
+   friendlyBridgeError:e=>String(e)
+  },
+  'react-dom':{createPortal:children=>children}
+ });
+ let view;
+ try{
+  await act(async()=>{view=create(React.createElement(XuexitongHeartbeatPanel,{
+   course,desktop:true,headerActionSlot:{}
+  }));});
+  const runtime=()=>view.root.findByProps({className:'sf-course-runtime-control sf-xxt-runtime'});
+  const headerStart=()=>byLabel(view,'启动本课');
+  assert.equal(runtime().props['data-idle-ported'],undefined,
+   'the panel stays visible while the status request is pending');
+  assert.equal(headerStart().props.disabled,true,
+   'header launch is disabled until the current course status is confirmed');
+  assert.equal(byLabel(view,'启动任务').props.disabled,true,
+   'the in-panel launch is also disabled while status is unknown');
+  await act(async()=>{
+   resolveStatus({...status('',''),running:false,paused:false,task_count:0,tasks:[],
+    queue_controls:{pause:false,resume:false,stop:false}});
+   await pendingStatus;
+  });
+  assert.equal(runtime().props['data-idle-ported'],'true',
+   'only a confirmed idle state may be ported out of the playback stage');
+  assert.equal(headerStart().props.disabled,false,
+   'launch becomes available after an authoritative idle response');
+ }finally{if(view)await act(async()=>{view.unmount();});}
+});

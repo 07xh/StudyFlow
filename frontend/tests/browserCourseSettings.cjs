@@ -212,7 +212,11 @@ function legacyStatus(platform){
      const layout=await footer.evaluate(e=>{
        const status=e.querySelector('.sf-session-status'),actions=e.querySelector('.sf-session-actions');
        const buttons=[...actions.querySelectorAll('button')],pane=e.closest('.sf-master-pane');
-       return {paneWidth:pane.getBoundingClientRect().width,vertical:getComputedStyle(e).flexDirection,
+       const paneStyle=getComputedStyle(pane),paneBounds=pane.getBoundingClientRect(),footerBounds=e.getBoundingClientRect();
+       return {paneWidth:paneBounds.width,paneHeight:paneBounds.height,
+         footerBottomGap:paneBounds.bottom-footerBounds.bottom,
+         expectedBottomGap:parseFloat(paneStyle.paddingBottom)+parseFloat(paneStyle.borderBottomWidth),
+         vertical:getComputedStyle(e).flexDirection,
          statusBottom:status.getBoundingClientRect().bottom,actionTop:actions.getBoundingClientRect().top,
          fits:e.scrollWidth<=e.clientWidth+1&&actions.scrollWidth<=actions.clientWidth+1,
          nowrap:buttons.every(b=>getComputedStyle(b).whiteSpace==='nowrap'),
@@ -223,6 +227,9 @@ function legacyStatus(platform){
        provider.label+' session footer fits on two rows without button wrapping');
      if(width>=1024){
        assert.ok(layout.paneWidth>=224&&layout.paneWidth<=298,'Desktop master pane stays bounded on desktop');
+       assert.ok(Math.abs(layout.paneHeight-(height-110))<2,'Desktop master pane fills the available viewport height');
+       assert.ok(Math.abs(layout.footerBottomGap-layout.expectedBottomGap)<2,
+         'Account footer stays pinned to the bottom padding of the master pane');
        const buttonBounds=await footer.getByRole('button',{name:'退出登录'}).boundingBox();
        assert.ok(buttonBounds.y>=0&&buttonBounds.y+buttonBounds.height<=height,'Account actions remain visible at 720px height');
        await page.locator('.sf-course-workspace').getByRole('heading',{name:provider.title,exact:true}).waitFor();

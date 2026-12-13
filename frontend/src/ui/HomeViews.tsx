@@ -236,26 +236,29 @@ export function RecentCourses({courses,filter="all",runtimeTasks=[],yuketangSumm
 
   function renderRows(items:typeof visible){
     return <div className={"sf-overview-list "+(layout==="cards"?"sf-overview-card-grid":"sf-t1 sf-inset-list")}>
-      {items.map(({course,data})=><article className={"sf-overview-course-row"+(layout==="cards"?" sf-t1-stage":"")} key={courseKey(course)}
-        onClick={()=>inspectCourse(course)}>
-        <ActivityRing pct={data.percent} verifying={Boolean(course.stale)} size={40}/>
-        <div className="sf-overview-course-main">
-          <div className="sf-overview-course-title">
-            <span className={"sf-course-platform-tag "+course.platform}>{platformNames[course.platform]}</span>
-            <strong title={course.title}>{course.title}</strong>
-            {data.percent===100&&<span className="sf-completed-tag">内容全部完成</span>}
+      {items.map(({course,data})=><article className={"sf-overview-course-row"+(layout==="cards"?" sf-t1-stage":"")} key={courseKey(course)}>
+        <button type="button" className="sf-overview-course-open"
+          aria-label={"打开课程："+course.title} onClick={()=>inspectCourse(course)}>
+          <ActivityRing pct={data.percent} verifying={Boolean(course.stale)} size={40}/>
+          <div className="sf-overview-course-main">
+            <div className="sf-overview-course-title">
+              <span className={"sf-course-platform-tag "+course.platform}>{platformNames[course.platform]}</span>
+              <strong title={course.title}>{course.title}</strong>
+              {data.percent===100&&<span className="sf-completed-tag">内容全部完成</span>}
+            </div>
+            <div className="sf-overview-course-meta">
+              <span>{data.percent===null?"待核验":(data.percent===100?"100":(Math.floor(data.percent*10)/10).toFixed(1))+"%"}</span>
+              {course.platform==="ucampus"&&<span>只读</span>}
+              {course.stale&&<span>待刷新</span>}
+            </div>
+            {data.percent!==null&&<div className="sf-track" role="progressbar"
+              aria-label={data.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={data.percent}>
+              <span className={"sf-track-confirmed"+(data.percent===100?" is-done":"")} style={{width:data.percent+"%"}}/>
+            </div>}
           </div>
-          <div className="sf-overview-course-meta">
-            <span>{data.percent===null?"待核验":(data.percent===100?"100":(Math.floor(data.percent*10)/10).toFixed(1))+"%"}</span>
-            {course.platform==="ucampus"&&<span>只读</span>}
-            {course.stale&&<span>待刷新</span>}
-          </div>
-          {data.percent!==null&&<div className="sf-track" role="progressbar"
-            aria-label={data.label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={data.percent}>
-            <span className={"sf-track-confirmed"+(data.percent===100?" is-done":"")} style={{width:data.percent+"%"}}/>
-          </div>}
-        </div>
-        <button className="sf-btn-ghost sf-overview-details" type="button" onClick={e=>{e.stopPropagation();inspectCourse(course);}}>课程详情</button>
+        </button>
+        <button className="sf-btn-ghost sf-overview-details" type="button"
+          aria-label={"查看课程详情："+course.title} onClick={()=>inspectCourse(course)}>课程详情</button>
       </article>)}
     </div>;
   }

@@ -54,6 +54,25 @@ test("overview archives completed and read-only courses without duplicating acti
   assert.equal(rows(view).length,5);
  }finally{if(view)act(()=>view.unmount());}
 });
+test("recent course rows expose native keyboard-operable course open controls",()=>{
+ let inspected,view;
+ const course=known("keyboard-open",65);
+ try{
+  act(()=>{view=create(React.createElement(RecentCourses,{
+   ...props,courses:[course],inspectCourse:value=>{inspected=value.course_id;}
+  }));});
+  const row=rows(view)[0];
+  const open=row.findAllByType("button").find(button=>button.props.className==="sf-overview-course-open");
+  assert.ok(open,"course surface is a native button");
+  assert.equal(open.props.type,"button");
+  assert.equal(open.props["aria-label"],"打开课程：keyboard-open");
+  act(()=>open.props.onClick());
+  assert.equal(inspected,"keyboard-open");
+  const details=row.findAllByType("button").find(button=>button.props.className?.includes("sf-overview-details"));
+  assert.ok(details,"course details remains a separate keyboard-operable button");
+ }finally{if(view)act(()=>view.unmount());}
+});
+
 test("overview stat cells delegate selection without changing their counts",()=>{
  let view,selected;
  try{

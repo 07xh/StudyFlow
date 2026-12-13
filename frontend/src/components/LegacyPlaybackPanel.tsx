@@ -109,6 +109,7 @@ export function LegacyPlaybackPanel({
     !connected?"当前学习平台尚未确认连接；请先在平台页面检查登录状态。":
     busy?"任务操作正在进行，请等待当前操作结束。":
     statusReadFailed?"当前无法确认任务状态；请先查询运行状态。":
+    !status?"正在读取本地任务状态，请稍候。":
     status?.state==="running"?(ownsStatus?"当前任务已在运行，可以查询状态或停止任务。":"已有另一门课程的原版任务在运行，请在学习任务中管理。"):
     platform==="zhidao"?
       !selection?"尚未选择知到课程；请先从已同步课程列表进入课程详情。":
@@ -252,6 +253,11 @@ export function LegacyPlaybackPanel({
 
   async function start() {
     if (taskActionInFlight.current) return;
+    if (!status||statusReadFailed) {
+      setMessage("当前运行状态尚未确认，请先查询运行状态。");
+      void updateStatus();
+      return;
+    }
     taskActionInFlight.current = true;
     const requestId = ++latestStatusRequest.current;
     setBusy(true); setMessage("");setYktProgress(null);
@@ -343,7 +349,7 @@ export function LegacyPlaybackPanel({
     const resourceTitle=zhsContent?.resource_name??(status?.state==="running"&&ownsStatus
       ?"等待识别当前内容":status?.state==="exited"?"本次已结束":"待命");
     const zhsRunning=Boolean(status?.state==="running"&&ownsStatus);
-    const zhsIdlePorted=Boolean(headerActionSlot)&&!zhsRunning&&!statusReadFailed&&!message&&!startUnavailableReason&&verificationState==="idle"&&!(status?.run_id&&ownsStatus);
+    const zhsIdlePorted=Boolean(headerActionSlot)&&status?.state==="idle"&&!zhsRunning&&!statusReadFailed&&!message&&!startUnavailableReason&&verificationState==="idle"&&!(status?.run_id&&ownsStatus);
     const headerCta=headerActionSlot?createPortal(
       zhsRunning
         ?<button className="secondary sf-header-run-btn" type="button" disabled={!desktop||busy||!status?.run_id} onClick={()=>void stop()}><Square size={13}/>停止本课</button>
@@ -403,7 +409,7 @@ export function LegacyPlaybackPanel({
       :status?.state==="running"?"批量执行器运行中":"待命";
     const hasLiveDetails=Boolean(status?.run_id&&status.state!=="idle")||Boolean(yktProgress?.available)||videoTasks.length>0;
     const yktRunning=status?.state==="running";
-    const yktIdlePorted=Boolean(headerActionSlot)&&!yktRunning&&!statusReadFailed&&!message&&!startUnavailableReason&&!hasLiveDetails&&status?.state!=="exited";
+    const yktIdlePorted=Boolean(headerActionSlot)&&status?.state==="idle"&&!yktRunning&&!statusReadFailed&&!message&&!startUnavailableReason&&!hasLiveDetails;
     const yktHeaderCta=headerActionSlot?createPortal(
       yktRunning
         ?<button className="secondary sf-header-run-btn" type="button" disabled={!desktop||busy||!status?.run_id} onClick={()=>void stop()}><Square size={13}/>停止任务</button>

@@ -3,155 +3,155 @@
   display:grid;grid-template-columns:minmax(0,1fr);gap:14px;
   width:100%;min-width:0;margin:0;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-settings-row{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-settings-row{
   display:flex;align-items:flex-end;justify-content:space-between;
   flex-wrap:wrap;gap:10px;min-width:0;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-settings-row>label{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-settings-row>label{
   display:grid;gap:6px;flex:1 1 220px;min-width:0;
   color:var(--sf-ink-2);font-size:13px;line-height:1.5;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-settings-row :is(input[type="number"],select){
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-settings-row :is(input[type="number"],select){
   width:100%;min-width:0;min-height:36px;padding:7px 10px;
   border:1px solid var(--sf-border-strong);border-radius:9px;
   background:var(--sf-surface-control);color:var(--sf-ink);font:inherit;font-size:13px;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-settings-row .sf-check{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-settings-row .sf-check{
   display:flex;flex-direction:row;align-items:center;gap:8px;
   min-height:36px;padding:7px 10px;border:1px solid var(--sf-border);
   border-radius:10px;background:var(--sf-surface-2);color:var(--sf-ink-2);font-size:13px;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-check input{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-check input{
   width:15px;height:15px;flex:none;accent-color:var(--sf-accent);
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-section-heading{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-section-heading{
   display:flex;align-items:baseline;justify-content:space-between;
   gap:10px;margin:0;color:var(--sf-ink);font-size:14px;font-weight:650;line-height:1.4;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-section-heading span{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-section-heading span{
   color:var(--sf-ink-3);font-size:12px;font-weight:450;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-stat-grid{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-stat-grid{
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
   gap:10px;min-width:0;margin:0;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-stat-grid>div{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-stat-grid>div{
   display:flex;flex-direction:column;justify-content:center;gap:6px;
   min-width:0;min-height:78px;padding:13px 14px;
   border:1px solid var(--sf-border);border-radius:12px;
   background:var(--sf-surface-2);box-shadow:var(--sf-specular);
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-stat-grid dt{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-stat-grid dt{
   margin:0;color:var(--sf-ink-2);font-size:12px;line-height:1.45;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-stat-grid dd{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-stat-grid dd{
   margin:0;min-width:0;color:var(--sf-ink);font-size:17px;font-weight:650;
   line-height:1.4;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-table-scroll{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-table-scroll{
   width:100%;min-width:0;overflow-x:auto;
   border:1px solid var(--sf-border);border-radius:12px;background:var(--sf-surface-1);
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-task-table{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-task-table{
   width:100%;min-width:0;border-collapse:collapse;table-layout:fixed;
   color:var(--sf-ink);font-size:13px;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-task-table th,
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-task-table td{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-task-table th,
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-task-table td{
   padding:12px 13px;text-align:left;vertical-align:top;overflow-wrap:anywhere;
   border-bottom:1px solid var(--sf-border);
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-task-table th{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-task-table th{
   background:var(--sf-surface-2);color:var(--sf-ink-2);font-size:12px;font-weight:650;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-task-table tr:last-child td{border-bottom:0}
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-task-table th:first-child{width:26%}
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-task-table th:nth-child(2){width:15%}
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-empty{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-task-table tr:last-child td{border-bottom:0}
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-task-table th:first-child{width:26%}
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-task-table th:nth-child(2){width:15%}
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-empty{
   padding:22px 16px;border:1px dashed var(--sf-border-strong);
   border-radius:12px;background:var(--sf-surface-2);color:var(--sf-ink-2);
   text-align:center;font-size:13px;line-height:1.55;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-log,
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-evidence-note{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-log,
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-evidence-note{
   width:100%;min-width:0;margin:0;padding:12px 14px;
   border:1px solid var(--sf-border);border-radius:12px;
   background:var(--sf-surface-2);color:var(--sf-ink-2);
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-log summary,
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-evidence-note>summary{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-log summary,
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-evidence-note>summary{
   color:var(--sf-ink);font-size:13px;font-weight:600;line-height:1.45;cursor:pointer;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-log-list{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-log-list{
   display:grid;gap:7px;margin:12px 0 0;padding:0 0 0 18px;
   color:var(--sf-ink-2);font-size:12px;line-height:1.55;overflow-wrap:anywhere;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-task-chapter{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-chapter{
   display:block;margin-top:5px;color:var(--sf-ink-3);
   font-size:12px;font-weight:400;line-height:1.45;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-task-state{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-state{
   display:inline-flex;align-items:center;min-height:24px;padding:3px 9px;
   border:1px solid var(--sf-border);border-radius:999px;
   background:var(--sf-surface-2);color:var(--sf-ink-2);font-size:12px;font-weight:600;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-local-time{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-local-time{
   display:flex;justify-content:space-between;gap:6px;margin-bottom:7px;
   color:var(--sf-ink-2);font-size:12px;font-variant-numeric:tabular-nums;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-progress{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-progress{
   height:6px;overflow:hidden;border-radius:999px;background:var(--sf-track-bg);
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-progress span{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-progress span{
   display:block;height:100%;border-radius:inherit;background:var(--sf-accent);
   transition:width 220ms var(--sf-ease);
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-progress-unknown{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-progress-unknown{
   display:block;color:var(--sf-ink-3);font-size:12px;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-task-list{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-list{
   display:grid;gap:0;list-style:none;margin:0;padding:0;min-width:0;
   border-top:1px solid var(--sf-border);
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-task-item{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-item{
   display:grid;align-items:center;grid-template-columns:minmax(64px,auto) minmax(0,1fr) auto;
   gap:10px;padding:10px 4px;border-bottom:1px solid var(--sf-border);
   background:transparent;min-width:0;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-task-item:last-child{border-bottom:0}
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-task-item strong{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-item:last-child{border-bottom:0}
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-item strong{
   min-width:0;overflow-wrap:anywhere;color:var(--sf-ink);font-size:13px;font-weight:600;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-task-item>small{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-item>small{
   color:var(--sf-ink-3);font-size:12px;overflow-wrap:anywhere;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-execution-actions{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-execution-actions{
   display:flex;align-items:center;flex-wrap:wrap;gap:8px;
 }
-.sf-shell .sf-execution-panel.sf-xxt-runtime .sf-execution-actions .sf-execution-button{
+.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-execution-actions .sf-execution-button{
   min-height:34px;min-width:76px;
 }
 @media(max-width:1280px){
-  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-task-table th,
-  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-task-table td{padding:9px 10px}
+  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-task-table th,
+  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-task-table td{padding:9px 10px}
 }
 @media(max-width:850px){
-  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:620px){
-  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media(max-width:460px){
   .sf-shell .sf-platform-settings-view.sf-xxt-runtime.sf-execution-panel{padding:13px}
-  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-settings-row{align-items:stretch}
-  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-settings-row>label{flex-basis:100%}
-  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-stat-grid{grid-template-columns:minmax(0,1fr)}
-  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-section-heading{align-items:flex-start;flex-wrap:wrap}
-  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-task-item,
-  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-task-item:has(>small){grid-template-columns:auto minmax(0,1fr)}
-  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-task-item>small{grid-column:2;justify-self:start}
-  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-task-item .sf-xxt-state{grid-column:2;justify-self:start}
+  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-settings-row{align-items:stretch}
+  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-settings-row>label{flex-basis:100%}
+  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-stat-grid{grid-template-columns:minmax(0,1fr)}
+  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-section-heading{align-items:flex-start;flex-wrap:wrap}
+  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-item,
+  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-item:has(>small){grid-template-columns:auto minmax(0,1fr)}
+  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-item>small{grid-column:2;justify-self:start}
+  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-item .sf-xxt-state{grid-column:2;justify-self:start}
 }
 @media(prefers-reduced-motion:reduce){
-  .sf-shell .sf-execution-panel.sf-xxt-runtime .sf-xxt-progress span{transition:none}
+  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-progress span{transition:none}
 }
