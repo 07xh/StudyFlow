@@ -187,6 +187,15 @@ class XuexitongAdapter:
             soup = BeautifulSoup(html, "html.parser")
             result = []
             seen = set()
+            group_titles = {}
+            for unit in soup.select("div.chapter_unit"):
+                for heading in unit.select("h2, h3, h4, .chapter_title, .chapter-title"):
+                    if heading.find_parent("li") or heading.find_parent("div", class_="chapter_unit") is not unit:
+                        continue
+                    label = heading.get_text(" ", strip=True)
+                    if label:
+                        group_titles[id(unit)] = label[:180]
+                        break
             for item in soup.select("div.chapter_unit li"):
                 node = item.select_one("div[id^=cur]")
                 title_node = item.select_one("a.clicktitle")
@@ -215,6 +224,9 @@ class XuexitongAdapter:
                     "id": chapter_id, "title": (title_node.get_text(" ", strip=True) if title_node else f"章节 {len(result) + 1}")[:180],
                     "completed": "已完成" in status, "locked": "解锁" in status and "未解锁" in status,
                     "completion_status": completion_status,
+                    **({"group": group} if (group := group_titles.get(id(
+                        item.find_parent("div", class_="chapter_unit")
+                    ))) else {}),
                 })
             return result
         finally:

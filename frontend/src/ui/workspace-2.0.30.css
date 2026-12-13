@@ -346,15 +346,7 @@
 .sf-desktop-2030 .main .sf-record-toolbar .sf-record-status-tabs button span{display:none}
 .sf-desktop-2030 .main .sf-xxt-catalog .sf-record-toolbar{flex-wrap:wrap}
 .sf-desktop-2030 .main .sf-xxt-catalog .sf-record-toolbar .sf-record-toolbar-main{max-width:100%}
-.sf-desktop-2030 .main .sf-xxt-catalog .sf-record-toolbar .sf-record-status-tabs{flex-wrap:wrap;max-width:100%;column-gap:12px;row-gap:2px}
-.sf-desktop-2030 .main .sf-xxt-catalog .sf-record-toolbar .sf-record-status-tabs button span{
-  display:inline-block;margin-inline-start:4px;padding:0 4px;border-radius:7px;
-  background:var(--sf-surface-2);color:var(--sf-ink-3);font-size:11px;font-variant-numeric:tabular-nums;
-}
-.sf-desktop-2030 .main .sf-xxt-catalog .sf-record-toolbar .sf-record-status-tabs button.active span{
-  color:var(--sf-accent-text);background:var(--sf-accent-soft);
-}
-
+.sf-desktop-2030 .main .sf-xxt-catalog .sf-record-toolbar .sf-record-status-tabs{flex-wrap:wrap;max-width:100%;column-gap:16px;row-gap:2px}
 .sf-desktop-2030 .main .sf-record-toolbar .sf-ykt-expand-actions{
   display:none;
 }

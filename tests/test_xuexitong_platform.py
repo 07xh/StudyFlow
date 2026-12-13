@@ -508,3 +508,15 @@ def test_chapter_catalog_distinguishes_unknown_task_marker_from_explicit_incompl
     rows = adapter.XuexitongAdapter().list_chapters("9:8:7", session=Session(chapter_html, ""))
     assert [row["completion_status"] for row in rows] == [False, True, None, None, None, None]
     assert rows[4]["locked"]
+
+
+def test_chapter_catalog_carries_only_page_provided_unit_titles():
+    html = (
+        '<div class="chapter_unit"><h3>制图标准与规范</h3><ul>'
+        '<li><div id="cur42"><a class="clicktitle">绪论</a></div></li></ul></div>'
+        '<div class="chapter_unit"><ul><li><div id="cur43">'
+        '<a class="clicktitle">投影</a></div></li></ul></div>'
+    )
+    rows = adapter.XuexitongAdapter().list_chapters("9:8:7", session=Session(html, ""))
+    assert rows[0]["group"] == "制图标准与规范"
+    assert "group" not in rows[1]

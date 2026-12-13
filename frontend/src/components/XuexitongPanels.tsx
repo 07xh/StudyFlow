@@ -4,7 +4,7 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongTaskItem} from "../bridge";
 import {
-  chapterCompletion,chapterOverview,chapterStatus,filterXuexitongChapters,filterXuexitongTasks,
+  chapterCompletion,chapterOverview,chapterStatus,filterXuexitongTasks,groupXuexitongChapters,matchesChapterSearch,
   type XuexitongChapter,type ChapterFilter,type TaskFilter,type CompletionFilter
 } from "../xuexitongCatalog";
 import "./XuexitongPanels.css";
@@ -144,11 +144,12 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
   const activeChapterIds=useMemo(()=>new Set(liveChapters
     .filter(progress=>progress.state==="running"||progress.state==="paused")
     .map(progress=>progress.chapterId)),[liveChapters]);
-  const matchedChapters=useMemo(()=>filterXuexitongChapters(chapters,chapterSearch,"all",activeChapterIds),[chapters,chapterSearch,activeChapterIds]);
+  const matchedChapters=useMemo(()=>chapters.filter(chapter=>matchesChapterSearch(chapter,chapterSearch)),[chapters,chapterSearch]);
   const overview=useMemo(()=>chapterOverview(matchedChapters,activeChapterIds),[matchedChapters,activeChapterIds]);
   const visibleChapters=useMemo(()=>chapterFilter==="all"?matchedChapters:
     matchedChapters.filter(chapter=>chapterStatus(chapter,activeChapterIds)===chapterFilter),
     [chapterFilter,matchedChapters,activeChapterIds]);
+  const visibleGroups=useMemo(()=>groupXuexitongChapters(visibleChapters,activeChapterIds),[visibleChapters,activeChapterIds]);
   const visibleTasks=filterXuexitongTasks(tasks,taskSearch,taskFilter,taskCompletion);
   useEffect(()=>{recheckRevision.current++;setRecheckingTask(null);},[expanded]);
   useEffect(()=>()=>{recheckRevision.current++;},[]);
@@ -251,7 +252,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
         {id:"pending",label:"待学",count:overview.pending},
         {id:"all",label:"全部",count:overview.total},
         {id:"completed",label:"已完成",count:overview.completed},
-        {id:"unverified",label:"待核验",count:overview.unverified}
+        {id:"unverified",label:"未核验",count:overview.unverified}
       ]}
       activeFilter={chapterFilter} onFilter={value=>setChapterFilter(value as ChapterFilter)}
       search={chapterSearch} onSearch={setChapterSearch}
@@ -269,7 +270,8 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
 
 
     <div className="sf-xxt-chapters">
-      {visibleChapters.map(item=>{
+      {visibleGroups.map(group=>{
+        const rows=group.items.map(item=>{
         const records=item.locked?[]:progressByChapter.get(item.id)??[];
         const active=records.filter(progress=>progress.state!=="recorded");
         const runtimeState=active.length?(active.every(progress=>progress.state==="paused")?"paused":"running"):undefined;
@@ -353,7 +355,18 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
             />;})}
           </ul>
         </div>
-      </CourseChapterGroup>;})}
+      </CourseChapterGroup>;});
+        if(!group.title)return <div className="sf-xxt-unit" key={group.key}>{rows}</div>;
+        if(chapterFilter==="all"&&!chapterSearch.trim()&&group.allDone&&!group.items.some(item=>item.id===expanded)){
+          return <details className="sf-xxt-done-unit" key={group.key}>
+            <summary><span>{group.title}</span><span className="sf-xxt-state completed">已完成 {group.items.length} 节</span></summary>
+            <div className="sf-xxt-unit">{rows}</div>
+          </details>;
+        }
+        return <section className="sf-xxt-unit" key={group.key} aria-label={group.title}>
+          <h4>{group.title}</h4>{rows}
+        </section>;
+      })}
     </div>
 
 

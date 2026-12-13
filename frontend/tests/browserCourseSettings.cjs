@@ -177,10 +177,10 @@ function legacyStatus(platform){
          }
          case 'xuexitong.heartbeat.logs':return [];
          case 'xuexitong.chapters.list':return [
-           {id:'chapter-1',title:'第一章 · 基础内容',completed:false,locked:false,completion_status:false},
-           {id:'chapter-2',title:'第二章 · 完成样例',completed:true,locked:false},
+           {id:'chapter-1',title:'第一章 · 基础内容',group:'制图标准与规范',completed:false,locked:false,completion_status:false},
+           {id:'chapter-2',title:'第二章 · 完成样例',group:'已学示例单元',completed:true,locked:false},
            {id:'chapter-3',title:'第三章 · 未解锁样例',completed:false,locked:true},
-           {id:'chapter-4',title:'第四章 · 待核验样例',completed:false,locked:false,completion_status:null}];
+           {id:'chapter-4',title:'第四章 · 待核验样例',group:'投影基础知识',completed:false,locked:false,completion_status:null}];
          case 'xuexitong.chapter.tasks':return [{id:'video:job-1',type:'video',title:'章节导学视频',chapter_id:'chapter-1',completed:false}];
          default:return {};
        }
@@ -333,8 +333,8 @@ function legacyStatus(platform){
        const search=catalog.getByRole('searchbox',{name:'筛选章节与学习内容'});
        const all=filters.getByRole('button',{name:'全部 4',exact:true});
        await all.waitFor();
-       assert.equal(await all.locator('span').isVisible(),true,'Chapter tab counts must be visible');
-       for(const [label,count,title] of [['待学',1,'第一章'],['已完成',1,'第二章'],['待核验',1,'第四章']]){
+       assert.equal(await all.locator('span').isVisible(),false,'Prototype tabs keep the counts accessible without visible badges');
+       for(const [label,count,title] of [['待学',1,'第一章'],['已完成',1,'第二章'],['未核验',1,'第四章']]){
          await filters.getByRole('button',{name:label+' '+count,exact:true}).click();
          const rows=catalog.locator('.sf-record-chapter');
          assert.equal(await rows.count(),1);
@@ -375,7 +375,7 @@ function legacyStatus(platform){
        await filters.getByRole('button',{name:'待学 0',exact:true}).click();
        assert.equal(await catalog.locator('.sf-record-chapter').count(),0);
        assert.equal(await live.getByText('章节导学视频',{exact:true}).isVisible(),true);
-       await filters.getByRole('button',{name:'待核验 1',exact:true}).click();
+       await filters.getByRole('button',{name:'未核验 1',exact:true}).click();
        assert.match(await catalog.locator('.sf-record-chapter').first().innerText(),/第四章/);
        assert.equal(await live.getByText('章节导学视频',{exact:true}).isVisible(),true);
        await all.click();

@@ -7,6 +7,7 @@ import type {XuexitongTaskItem} from "./bridge";
 export type XuexitongChapter = {
   id: string;
   title: string;
+  group?: string;
   completed: boolean;
   completion_status?: boolean|null;
   locked: boolean;
@@ -44,11 +45,34 @@ export function chapterOverview(chapters:readonly XuexitongChapter[],active:Read
 }
 
 const chapterRank:Record<ChapterStatus,number>={active:0,pending:1,unverified:2,completed:3,locked:4};
+export function matchesChapterSearch(chapter:XuexitongChapter,query:string):boolean {
+  return [chapter.title,chapter.id,chapter.group??""].some(value=>includesSearch(value,query));
+}
+
+type ChapterGroup={key:string;title:string|null;items:XuexitongChapter[];allDone:boolean;hasActive:boolean};
+export function groupXuexitongChapters(chapters:readonly XuexitongChapter[],active:ReadonlySet<string>):ChapterGroup[]{
+  const groups=new Map<string,ChapterGroup>();
+  for(const chapter of chapters){
+    const title=chapter.group?.trim()||null;
+    const key=title===null?"ungrouped":"group:"+title;
+    let group=groups.get(key);
+    if(!group){group={key,title,items:[],allDone:true,hasActive:false};groups.set(key,group);}
+    const status=chapterStatus(chapter,active);
+    group.items.push(chapter);
+    group.allDone&&=status==="completed";
+    group.hasActive||=status==="active";
+  }
+  const tier=(group:ChapterGroup)=>group.hasActive?0:group.allDone?2:1;
+  return [...groups.values()].sort((a,b)=>tier(a)-tier(b)).map(group=>({
+    ...group,items:group.items.sort((a,b)=>chapterRank[chapterStatus(a,active)]-chapterRank[chapterStatus(b,active)])
+  }));
+}
+
 export function filterXuexitongChapters(
   chapters:readonly XuexitongChapter[],query:string,status:ChapterFilter,active:ReadonlySet<string>=noActiveChapters
 ):XuexitongChapter[] {
   return chapters.filter(chapter=>
-    (includesSearch(chapter.title,query)||includesSearch(chapter.id,query))&&
+    matchesChapterSearch(chapter,query)&&
     (status==="all"||chapterStatus(chapter,active)===status))
     .sort((left,right)=>chapterRank[chapterStatus(left,active)]-chapterRank[chapterStatus(right,active)]);
 }

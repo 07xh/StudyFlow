@@ -87,3 +87,14 @@ test("running and unverified chapters are not counted as waiting to study",()=>{
   assert.deepEqual(filterXuexitongChapters(all,"","all",active).map(c=>c.id),["live","pending","unknown","done","locked"]);
   assert.deepEqual(chapterOverview(all,active),{total:5,locked:1,completed:1,pending:1,unverified:1,active:1});
 });
+
+test("prototype order keeps active units first and complete units last",()=>{
+  const {groupXuexitongChapters}=load("xuexitongCatalog.ts");
+  const make=(id,group,completion_status)=>({id,title:id,group,locked:false,completed:completion_status===true,completion_status});
+  const items=[make("done","已学单元",true),make("next","当前单元",false),
+    make("other","后续单元",null),make("running","当前单元",false),make("ungrouped",undefined,null)];
+  const groups=groupXuexitongChapters(items,new Set(["running"]));
+  assert.deepEqual(groups.map(group=>group.title),["当前单元","后续单元",null,"已学单元"]);
+  assert.deepEqual(groups[0].items.map(item=>item.id),["running","next"]);
+  assert.equal(groups[3].allDone,true);
+});
