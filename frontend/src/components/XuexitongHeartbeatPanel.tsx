@@ -78,6 +78,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const [busy,setBusy]=useState(false);
   const [runtimeDetailsOpen,setRuntimeDetailsOpen]=useState(false);
   const wasRunning=useRef(false);
+  const lastExpandedRunId=useRef("");
   const refreshInFlight=useRef(new Set<number>());
   const logsInFlight=useRef(new Map<number,string>());
   const activeRunId=useRef("");
@@ -241,11 +242,19 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   };
 
   const running=Boolean(currentStatus?.running);
-  // Expand once when a task starts; preserve the user's manual collapse across polling.
+  // Expand once on a new run; preserve manual collapse across polls and transient status failures.
   useEffect(()=>{
-    if(running&&!wasRunning.current)setRuntimeDetailsOpen(true);
+    if(!currentStatus||statusError)return;
+    const runId=running?(currentStatus.run_id||""):"";
+    const newRunStarted=running&&(
+      !wasRunning.current||
+      Boolean(runId&&lastExpandedRunId.current&&runId!==lastExpandedRunId.current)
+    );
+    if(newRunStarted)setRuntimeDetailsOpen(true);
     wasRunning.current=running;
-  },[running]);
+    if(!running)lastExpandedRunId.current="";
+    else if(runId)lastExpandedRunId.current=runId;
+  },[running,statusError,currentStatus?.run_id]);
   const paused=Boolean(currentStatus?.paused);
   const tasks=currentStatus?.tasks||[];
   const queue=currentStatus?.queue;
