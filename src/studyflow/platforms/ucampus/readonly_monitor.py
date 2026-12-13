@@ -29,6 +29,12 @@ _ALLOWED_STATUS = frozenset((
     "UCAMPUS_OPEN_ID_REQUIRED", "UCAMPUS_AI_ONLY", "account_changed",
     "UCAMPUS_CONTENT_AUTH_REJECTED", "UCAMPUS_CONTENT_ACCESS_DENIED",
 ))
+_AUTH_STOP_STATUS = frozenset((
+    "UCAMPUS_CONTENT_AUTH_REJECTED",
+    "UCAMPUS_CONTENT_ACCESS_DENIED",
+    "UCAMPUS_SESSION_EXPIRED",
+    "UCAMPUS_SESSION_MISSING",
+))
 
 
 class UCampusMonitorError(RuntimeError):
@@ -168,12 +174,16 @@ def configure(course_id: str, unit_id: str, enabled: bool) -> dict[str, Any]:
         return _public(_load())
 
 
-def tick(*, clock=None, reader_factory=UCampusProgressReader) -> dict[str, Any]:
+def tick(*, clock=None, reader_factory=UCampusProgressReader, force: bool = False) -> dict[str, Any]:
     """One bounded, read-only GET; old results cannot undo a reconfiguration."""
     with _LOCK:
         saved = _load()
         public = _public(saved)
         if not public["enabled"] or saved is None:
+            return public
+        if not force and saved.get("state") in _AUTH_STOP_STATUS:
+            # Stop automatic background ticks after 401/403/session expiry until
+            # the user re-authenticates or explicitly re-triggers verification.
             return public
         now = float(clock() if clock else time.time())
         previous_attempt = saved.get("last_attempt", 0)

@@ -17,10 +17,14 @@ test("Zhidao automatic read-only verification is owned by app, not the unmounted
  assert.match(app,/function inspectCourse\(course:Course\)/);
  assert.match(app,/onAutoVerifyChange=\{configureAutoVerify\}/);
  assert.match(app,/preferences\[course\.course_id\]\?\?true/);
- assert.match(monitor,/window\.setInterval\(check,120000\)/);
+ assert.match(monitor,/ZHIDAO_ACTIVE_INTERVAL_MS=75_000/);
+ assert.match(monitor,/ZHIDAO_IDLE_INTERVAL_MS=6\*60_000/);
+ assert.match(monitor,/ZHIDAO_SETTLE_DELAYS_MS=\[5_000,20_000\]/);
+ assert.match(monitor,/window\.setInterval\(\(\)=>check\(false\),intervalMs\)/);
  assert.match(monitor,/window\.clearInterval\(timer\)/);
- assert.match(monitor,/window\.addEventListener\("focus",check\)/);
- assert.match(monitor,/now-lastAttempt\.current\.at<60000/);
+ assert.match(monitor,/window\.addEventListener\("focus",onFocus\)/);
+ assert.match(monitor,/document\.addEventListener\("visibilitychange",onVisibility\)/);
+ assert.match(monitor,/now-lastAttempt\.current\.at<cooldown/);
  assert.match(monitor,/inFlight\.current/);
  assert.match(monitor,/active=false/);
  assert.match(monitor,/operation:"zhidao\.progress\.verify"/);

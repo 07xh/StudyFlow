@@ -12,7 +12,7 @@ import {XuexitongLoginPanel,XuexitongCourseDetailPanel} from "./components/Xuexi
 import {XuexitongHeartbeatPanel} from "./components/XuexitongHeartbeatPanel";
 import {UCampusLoginPanel} from "./components/UCampusLoginPanel";
 import {UCampusCourseDetailPanel} from "./components/UCampusCourseDetailPanel";
-import {UCampusProgressVerifyPanel} from "./components/UCampusProgressVerifyPanel";
+import {UCampusProgressVerifyPanel,resetUCampusVerificationCache} from "./components/UCampusProgressVerifyPanel";
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState,useSyncExternalStore} from "react";
 import {ArrowLeft,SlidersHorizontal} from "lucide-react";
 import {initialPlatforms} from "./platforms";
@@ -35,7 +35,7 @@ import {YuketangLoginPanel} from "./components/YuketangLoginPanel";
 import {
   fetchStatuses,fetchCoursesFromDesktop,friendlyBridgeError,isDesktop,request
 } from "./bridge";
-import type {Config,Video,YuketangScope} from "./bridge";
+import type {Config,UCampusMonitorStatus,Video,YuketangScope} from "./bridge";
 import type {Course,Platform,PlatformState} from "./types";
 import {AppShell,readSidebarCollapsed,type Page} from "./ui/AppShell";
 import {PlatformCourseWorkspace} from "./ui/PlatformCourseWorkspace";
@@ -154,7 +154,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     });
   },[]);
   const [xuexitongRefreshSignal,setXuexitongRefreshSignal]=useState(0);
-  const triggerXuexitongRefresh=useCallback((_courseId:string)=>{
+  const [xuexitongSettledChapters,setXuexitongSettledChapters]=useState<readonly string[]>([]);
+  const triggerXuexitongRefresh=useCallback((_courseId:string,chapterIds?:readonly string[])=>{
+    setXuexitongSettledChapters(chapterIds??[]);
     setXuexitongRefreshSignal(previous=>previous+1);
   },[]);
   // One monitored course across the entire app, with explicit per-course off/on choices.
@@ -198,23 +200,53 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   // Restore only an explicitly enabled read-only U校园 progress check after
   // StudyFlow restarts. The backend persists a scoped checkpoint and rate-limits
   // GET requests; this never resumes fabricated playback or sends heartbeats.
+  // Stops automatic ticks on 401/403/session expiry and pauses while hidden.
   useEffect(()=>{
     if(!desktop||!consentAccepted)return;
     let live=true;
     let inFlight=false;
-    const tick=async()=>{
-      if(!live||inFlight)return;
+    let stoppedByAuthOrDisabled=false;
+    let lastTickAt=0;
+    const stopStates=new Set([
+      "UCAMPUS_CONTENT_AUTH_REJECTED",
+      "UCAMPUS_CONTENT_ACCESS_DENIED",
+      "UCAMPUS_SESSION_EXPIRED",
+      "UCAMPUS_SESSION_MISSING",
+      "account_changed",
+    ]);
+    const tick=async(ignoreHidden=false)=>{
+      if(!live||inFlight||stoppedByAuthOrDisabled)return;
+      if(!ignoreHidden&&typeof document!=="undefined"&&document.hidden)return;
       inFlight=true;
-      try{await request({operation:"ucampus.monitor.tick"});}
+      lastTickAt=Date.now();
+      try{
+        const status=await request<UCampusMonitorStatus>({operation:"ucampus.monitor.tick"});
+        if(status&&(!status.enabled||stopStates.has(status.state))){
+          stoppedByAuthOrDisabled=true;
+        }
+      }
       catch{/* Fail closed; do not infer progress from a failed readback. */}
       finally{inFlight=false;}
     };
-    void tick();
+    void tick(true);
     const timer=typeof window.setInterval==="function"
-      ?window.setInterval(()=>void tick(),90_000):null;
-    return()=>{live=false;if(timer!==null&&typeof window.clearInterval==="function")
-      window.clearInterval(timer);};
-  },[desktop,consentAccepted]);
+      ?window.setInterval(()=>void tick(false),90_000):null;
+    const onVisibility=()=>{
+      if(typeof document!=="undefined"&&!document.hidden&&Date.now()-lastTickAt>=60_000){
+        void tick(false);
+      }
+    };
+    if(typeof document!=="undefined"&&typeof document.addEventListener==="function"){
+      document.addEventListener("visibilitychange",onVisibility);
+    }
+    return()=>{
+      live=false;
+      if(timer!==null&&typeof window.clearInterval==="function")window.clearInterval(timer);
+      if(typeof document!=="undefined"&&typeof document.removeEventListener==="function"){
+        document.removeEventListener("visibilitychange",onVisibility);
+      }
+    };
+  },[desktop,consentAccepted,platforms.ucampus.status,statusCheckRevision]);
 
   const releaseChangelog=useReleaseChangelog(desktop,consentAccepted);
   const yuketangRun=runtime.tasks.find(task=>task.runner==="yuketang"&&!task.unavailable);
@@ -254,9 +286,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         if(!snapshot.available||!Array.isArray(snapshot.video_tasks))return;
         const now=Date.now();
         for(const video of snapshot.video_tasks){
-          if(!video||!video.name||!Number.isInteger(video.video_index)||
+          if(!video||(!video.name&&!video.leaf_id)||!Number.isInteger(video.video_index)||
              !["watching","completed","skipped"].includes(video.state))continue;
-          const key=video.video_index+":"+video.name;
+          const key=video.video_index+":"+(video.leaf_id||video.name||"");
           const signature=[video.state,video.server_source,video.server_percent].join(":");
           const last=observed.get(key);
           // After a completed/skipped worker, allow up to three bounded server
@@ -268,9 +300,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           if(!final&&last&&now-last.at<30_000)continue;
           observed.set(key,{at:now,signature,
             finalChecks:terminal?(last?.finalChecks??0)+1:0});
-          void verifyYuketangPlayedVideo(yuketangCourseId,video.name,{
+          void verifyYuketangPlayedVideo(yuketangCourseId,video.name??"",{
             desktop:true,connected:true,scopeDirty:false
-          },final);
+          },final,video.leaf_id);
         }
       }catch{
         if(live)setYuketangObservedSlots(null);
@@ -303,12 +335,16 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     });
   },[]);
 
+  const zhidaoCourseRunning=runtime.tasks.some(task=>
+    task.runner==="zhs"&&task.state==="running"&&!task.unavailable&&
+    (!task.courseId||task.courseId===autoVerify.courseId));
   const autoVerifyError=useZhidaoAutoVerify({
     desktop:desktop&&consentAccepted,
     connected:platforms.zhidao.status==="connected"&&platforms.zhidao.courses.some(
       item=>item.course_id===autoVerify.courseId&&!item.stale),
     enabled:autoVerify.enabled,
     courseId:autoVerify.courseId,
+    running:zhidaoCourseRunning,
     onSnapshot:snapshot=>setPlatforms(previous=>({
       ...previous,zhidao:{...previous.zhidao,
         courses:mergeZhidaoEvidence(previous.zhidao.courses,snapshot.courses)}
@@ -381,6 +417,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         if(platformInfo(status.platform)&&status.status!=="connected"){
           invalidateCourseSync(syncCheckpoints.current[status.platform]);
           if(status.platform==="yuketang")resetYuketangVerification();
+          if(status.platform==="ucampus")resetUCampusVerificationCache();
         }
       }
       setSyncFeedback(previous=>{
@@ -444,6 +481,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const sync=useCallback(async(platform:Platform,manual=false)=>{
     if(!desktop||!consentAccepted||!platformInfo(platform))return;
     if(platformsRef.current[platform].status!=="connected")return;
+    if(!manual&&typeof document!=="undefined"&&document.hidden)return;
     const checkpoint=syncCheckpoints.current[platform];
     if(!shouldStartCourseSync(checkpoint,Date.now(),manual))return;
     const name=platformNames[platform]??platform;
@@ -502,11 +540,20 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   useEffect(()=>{
     if(!desktop||!consentAccepted||typeof window.addEventListener!=="function")return;
     const onFocus=()=>{
+      if(typeof document!=="undefined"&&document.hidden)return;
       const platform=page==="platform-zhidao"?"zhidao":page==="platform-yuketang"?"yuketang":page==="platform-xuexitong"?"xuexitong":page==="platform-ucampus"?"ucampus":null;
       if(platform&&platformsRef.current[platform].status==="connected")void sync(platform);
     };
     window.addEventListener("focus",onFocus);
-    return ()=>window.removeEventListener("focus",onFocus);
+    if(typeof document!=="undefined"&&typeof document.addEventListener==="function"){
+      document.addEventListener("visibilitychange",onFocus);
+    }
+    return ()=>{
+      window.removeEventListener("focus",onFocus);
+      if(typeof document!=="undefined"&&typeof document.removeEventListener==="function"){
+        document.removeEventListener("visibilitychange",onFocus);
+      }
+    };
   },[desktop,consentAccepted,page,sync]);
 
   async function clear(){
@@ -679,6 +726,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   function invalidatePlatform(platform:Platform, resetStatus = false){
     invalidateCourseSync(syncCheckpoints.current[platform]);
     if(platform==="yuketang")resetYuketangVerification();
+    if(platform==="ucampus")resetUCampusVerificationCache();
     setSyncFeedback(previous=>({...previous,[platform]:{phase:"idle",error:""}}));
     setPlatforms(previous=>({...previous,[platform]:resetStatus
       ?initialPlatforms[platform]
@@ -821,7 +869,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       </>:course.platform==="xuexitong"?<>
         <XuexitongCourseDetailPanel key={"xuexitong-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
           liveChapters={xuexitongLive?.courseId===course.course_id?xuexitongLive.chapters:undefined}
-          refreshSignal={xuexitongRefreshSignal} onCourseProgress={captureXuexitongCourseProgress}/>
+          refreshSignal={xuexitongRefreshSignal} settledChapterIds={xuexitongSettledChapters}
+          onCourseProgress={captureXuexitongCourseProgress}/>
       </>:<>
         <YuketangCourseDetailPanel key={"yuketang-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
             connected={platforms.yuketang.status==="connected"} scopeDirty={scopeDirty}/>

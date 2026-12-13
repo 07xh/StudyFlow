@@ -24,10 +24,28 @@ from .heartbeat import (
 
 HEARTBEAT_MIN_VIDEO_SECONDS = 30.0
 HEARTBEAT_MAX_VIDEO_SECONDS = 90.0
+DEFAULT_MIN_WALL_INTERVAL_SECONDS = 25.0
 DEFAULT_MAX_WALL_SECONDS = 3600.0
+MAX_DYNAMIC_WALL_SECONDS = 14400.0
 DEFAULT_MAX_UNCONFIRMED_ROUNDS = 12
 DEFAULT_COMPLETION_ROUNDS = 3
 STATUS_TIMEOUT_S: tuple[float, float] = (5.0, 12.0)
+
+
+def effective_max_wall_seconds(
+    duration: float,
+    speed: float,
+    configured_max_wall: float = DEFAULT_MAX_WALL_SECONDS,
+) -> float:
+    """按视频时长动态放宽墙钟上限：既防死循环又不误杀 60 分钟以上的长视频。
+
+    若调用方显式指定了小于默认 3600s 的紧上限（如离线测试），则原样遵守。
+    """
+    if configured_max_wall < DEFAULT_MAX_WALL_SECONDS:
+        return configured_max_wall
+    safe_speed = max(float(speed), 0.25)
+    estimated = (max(0.0, float(duration)) / safe_speed) * 1.35 + 300.0
+    return min(MAX_DYNAMIC_WALL_SECONDS, max(configured_max_wall, estimated))
 
 
 class StatusResponseLike(Protocol):
@@ -186,6 +204,7 @@ class PacingPolicy:
 
     min_interval_video_seconds: float = HEARTBEAT_MIN_VIDEO_SECONDS
     max_interval_video_seconds: float = HEARTBEAT_MAX_VIDEO_SECONDS
+    min_wall_interval_seconds: float = DEFAULT_MIN_WALL_INTERVAL_SECONDS
     fallback_interval_video_seconds: float = 60.0
     max_wall_seconds: float = DEFAULT_MAX_WALL_SECONDS
     max_unconfirmed_rounds: int = DEFAULT_MAX_UNCONFIRMED_ROUNDS
@@ -199,14 +218,22 @@ class PacingPolicy:
     def validate(self) -> None:
         if not HEARTBEAT_MIN_VIDEO_SECONDS <= self.min_interval_video_seconds <= self.max_interval_video_seconds <= HEARTBEAT_MAX_VIDEO_SECONDS:
             raise ValueError("INVALID_XUEXITONG_HEARTBEAT_INTERVAL")
-        if self.max_wall_seconds <= 0 or self.max_unconfirmed_rounds < 1 or self.completion_rounds < 1:
+        if (
+            self.min_wall_interval_seconds < 0.0
+            or self.max_wall_seconds <= 0
+            or self.max_unconfirmed_rounds < 1
+            or self.completion_rounds < 1
+        ):
             raise ValueError("INVALID_XUEXITONG_PACING_LIMIT")
 
-    def next_interval(self) -> float:
-        """上游行为：每次上报后重新随机 30–90 视频秒。"""
-        return float(self.rng.uniform(  # type: ignore[union-attr]
+    def next_interval(self, speed: float = 1.0) -> float:
+        """随机 30–90 视频秒，并叠加墙钟下限避免高倍速下高频发包。"""
+        video_interval = float(self.rng.uniform(  # type: ignore[union-attr]
             self.min_interval_video_seconds, self.max_interval_video_seconds,
         ))
+        if self.min_wall_interval_seconds > 0.0 and speed > 0.0:
+            return max(video_interval, self.min_wall_interval_seconds * speed)
+        return video_interval
 
 
 class _SessionStatusProvider:

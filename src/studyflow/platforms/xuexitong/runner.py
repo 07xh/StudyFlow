@@ -37,11 +37,13 @@ from .pacing import (
     DEFAULT_COMPLETION_ROUNDS,
     DEFAULT_MAX_UNCONFIRMED_ROUNDS,
     DEFAULT_MAX_WALL_SECONDS,
+    DEFAULT_MIN_WALL_INTERVAL_SECONDS,
     HEARTBEAT_MAX_VIDEO_SECONDS,
     HEARTBEAT_MIN_VIDEO_SECONDS,
     PacingPolicy,
     VideoStatus,
     calibrate_target,
+    effective_max_wall_seconds,
 )
 from .state import StateStore, TaskSnapshot
 
@@ -78,6 +80,7 @@ _PLATFORM_ABORT_STATES = frozenset({
     SendState.CAPTCHA,
     SendState.SESSION_EXPIRED,
 })
+_TRANSIENT_BACKOFF_SCHEDULE: tuple[float, ...] = (2.0, 5.0, 12.0)
 
 
 class TaskState(str, Enum):
@@ -107,6 +110,7 @@ class RunConfig:
     randomize_interval: bool = False
     min_interval_video_seconds: float = HEARTBEAT_MIN_VIDEO_SECONDS
     max_interval_video_seconds: float = HEARTBEAT_MAX_VIDEO_SECONDS
+    min_wall_interval_seconds: float = DEFAULT_MIN_WALL_INTERVAL_SECONDS
     max_wall_seconds: float = DEFAULT_MAX_WALL_SECONDS
     max_unconfirmed_rounds: int = DEFAULT_MAX_UNCONFIRMED_ROUNDS
     completion_rounds: int = DEFAULT_COMPLETION_ROUNDS
@@ -119,6 +123,8 @@ class RunConfig:
     verify_after_run: bool = True
     # 长视频中途定期向服务端校准（按成功上报轮数计数，0 表示关闭）
     mid_calibration_every_rounds: int = 8
+    # 连续未获服务端确认达到该轮数时提前只读校准刷新 dtoken（0 表示关闭）
+    early_calibration_unconfirmed_rounds: int = 2
     # 多章节并发启动错峰上限（秒，0 表示关闭）
     chapter_stagger_max_seconds: float = 0.0
 
@@ -138,10 +144,12 @@ class RunConfig:
         if self.max_network_retries < 0 or self.max_forbidden_retries != 0:
             raise ValueError("INVALID_XUEXITONG_RETRY")
         if (
-            self.max_wall_seconds <= 0
+            self.min_wall_interval_seconds < 0.0
+            or self.max_wall_seconds <= 0
             or self.max_unconfirmed_rounds < 1
             or self.completion_rounds < 1
             or self.mid_calibration_every_rounds < 0
+            or self.early_calibration_unconfirmed_rounds < 0
             or self.chapter_stagger_max_seconds < 0.0
         ):
             raise ValueError("INVALID_XUEXITONG_PACING_LIMIT")
@@ -172,13 +180,15 @@ class RunConfig:
                     "playback_speed": 1.0, "concurrency": 2,
                     "skip_completed": True, "verify_after_run": True,
                 }
+        concurrency = int(raw.get("concurrency", 2))
+        default_stagger = 8.0 if concurrency >= 3 else 3.0
         config = cls(
             speed=float(raw.get("playback_speed", 1.0)),
-            max_workers=int(raw.get("concurrency", 2)),
+            max_workers=concurrency,
             max_forbidden_retries=int(raw.get("max_forbidden_retries", 0)),
             skip_completed=bool(raw.get("skip_completed", True)),
             verify_after_run=bool(raw.get("verify_after_run", True)),
-            chapter_stagger_max_seconds=float(raw.get("chapter_stagger_max_seconds", 3.0)),
+            chapter_stagger_max_seconds=float(raw.get("chapter_stagger_max_seconds", default_stagger)),
             randomize_interval=True,
             rng=random.Random(),
         )
@@ -192,6 +202,7 @@ class RunConfig:
         return PacingPolicy(
             min_interval_video_seconds=self.min_interval_video_seconds,
             max_interval_video_seconds=self.max_interval_video_seconds,
+            min_wall_interval_seconds=self.min_wall_interval_seconds,
             fallback_interval_video_seconds=self.heartbeat_interval_video_seconds,
             max_wall_seconds=self.max_wall_seconds,
             max_unconfirmed_rounds=self.max_unconfirmed_rounds,
@@ -202,7 +213,7 @@ class RunConfig:
     def next_interval(self) -> float:
         if not self.randomize_interval:
             return self.heartbeat_interval_video_seconds
-        return self.pacing().next_interval()
+        return self.pacing().next_interval(self.speed)
 
 
 class HeartbeatTaskRunner:
@@ -369,6 +380,9 @@ class HeartbeatTaskRunner:
         self._paused_wall = 0.0
         wait_time = self.config.next_interval()
         duration = float(self.target.duration)
+        effective_wall_limit = effective_max_wall_seconds(
+            duration, self.config.speed, self.config.max_wall_seconds,
+        )
         stalled_rounds = 0
         completion_rounds = 0
         reported_rounds = 0
@@ -396,10 +410,13 @@ class HeartbeatTaskRunner:
                 if self._is_terminal():
                     return self.snapshot
                 duration = float(self.target.duration)
+                effective_wall_limit = effective_max_wall_seconds(
+                    duration, self.config.speed, self.config.max_wall_seconds,
+                )
                 play_time = min(duration, max(play_time, float(self._snapshot.playing_time)))
                 self._runtime_playing_time = play_time
-            # 墙钟总时限只统计实际运行时间，暂停等待不计入（审计 P1）
-            if now - start_wall - self._paused_wall > self.config.max_wall_seconds:
+            # 墙钟总时限只统计实际运行时间，暂停等待不计入（审计 P1）；长视频按时长动态放宽
+            if now - start_wall - self._paused_wall > effective_wall_limit:
                 self._finish(TaskState.INTERRUPTED, "wall_timeout")
                 return self.snapshot
             at_end = play_time >= duration
@@ -455,9 +472,33 @@ class HeartbeatTaskRunner:
                 if stalled_rounds >= self.config.max_unconfirmed_rounds:
                     self._finish(TaskState.INTERRUPTED, "unconfirmed_limit")
                     return self.snapshot
+                # 连续未获服务端确认达到阈值时，提前触发只读 /ananas/status 校准刷新 dtoken
+                if (
+                    self.config.early_calibration_unconfirmed_rounds > 0
+                    and stalled_rounds > 0
+                    and stalled_rounds % self.config.early_calibration_unconfirmed_rounds == 0
+                    and self.config.status_provider is not None
+                    and not (result.state is SendState.REPORTED and at_end)
+                ):
+                    self._calibrate_from_server(complete_if_passed=True)
+                    if self._is_terminal():
+                        return self.snapshot
+                    duration = float(self.target.duration)
+                    effective_wall_limit = effective_max_wall_seconds(
+                        duration, self.config.speed, self.config.max_wall_seconds,
+                    )
+                    play_time = min(duration, max(play_time, float(self._snapshot.playing_time)))
+                    self._runtime_playing_time = play_time
                 if result.state in (SendState.HTTP_ERROR, SendState.NETWORK_ERROR, SendState.PROTOCOL_ERROR):
                     retry_num = max(self._http_retries, self._network_retries, 1)
-                    backoff = min(30.0, float(2 ** min(retry_num - 1, 4)))
+                    base_backoff = _TRANSIENT_BACKOFF_SCHEDULE[
+                        min(retry_num - 1, len(_TRANSIENT_BACKOFF_SCHEDULE) - 1)
+                    ]
+                    backoff = (
+                        base_backoff * self.config.rng.uniform(0.85, 1.15)
+                        if self.config.rng is not None
+                        else base_backoff
+                    )
                     if not self._sleep_interruptible(backoff):
                         return self.snapshot
                     self._last_iter = self._clock()

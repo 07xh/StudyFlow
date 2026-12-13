@@ -51,7 +51,7 @@ TAGGED_SERVER = re.compile(
 TAGGED_DURATION = re.compile(
     r"\[StudyFlow-Worker-(\d{1,6})\]\s+DURATION\s+seconds=" + FLOAT
 )
-WORKER_NAME = re.compile(r"\[Worker-(\d{1,6})\]\s*开始处理视频:\s*(.*?)\s*\(ID:\s*[0-9]{1,20}\)")
+WORKER_NAME = re.compile(r"\[Worker-(\d{1,6})\]\s*开始处理视频:\s*(.*?)\s*\(ID:\s*([0-9]{1,20})\)")
 WORKER_NAME_FALLBACK = re.compile(r"\[Worker-(\d{1,6})\]\s*开始处理视频:\s*(.+)$")
 WORKER_SKIPPED_RATE = re.compile(r"\[Worker-(\d{1,6})\].*?视频已完成\s*\(" + FLOAT + r"%\)")
 MAX_VIDEO_ROWS = 256
@@ -173,7 +173,7 @@ class IncrementalLogParser:
                     return None
                 self.tasks.pop(candidates[0])
             self.tasks[index] = {
-                "video_index": index, "name": None, "state": "preparing",
+                "video_index": index, "name": None, "leaf_id": None, "state": "preparing",
                 "simulation_percent": None, "simulation_position": None,
                 "simulation_duration": None, "server_percent": None,
                 "server_position": None, "server_source": None,
@@ -207,7 +207,8 @@ class IncrementalLogParser:
                 ]
         match = WORKER_START.search(line)
         if match:
-            named = WORKER_NAME.search(line) or WORKER_NAME_FALLBACK.search(line)
+            named_with_id = WORKER_NAME.search(line)
+            named = named_with_id or WORKER_NAME_FALLBACK.search(line)
             detail = self._video_task(int(match.group(1)))
             if detail is not None:
                 detail["state"] = "preparing"
@@ -215,6 +216,8 @@ class IncrementalLogParser:
                     name = re.sub(r"[\x00-\x1f\x7f]", "", named.group(2)).strip()
                     name = re.sub(r"\s*\(ID:\s*[^)]{0,60}\)\s*$", "", name).strip()
                     detail["name"] = name[:120] if name else None
+                if named_with_id:
+                    detail["leaf_id"] = named_with_id.group(3)
         if match and self.worker_slots:
             video_index = int(match.group(1))
             if video_index not in self.active_workers:

@@ -103,8 +103,9 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
   </div>;
 }
 
-export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapters=[],refreshSignal=0,onCourseProgress}:{
+export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapters=[],refreshSignal=0,settledChapterIds,onCourseProgress}:{
   course:Course;desktop:boolean;dark?:boolean;liveChapters?:readonly XuexitongLiveChapter[];refreshSignal?:number;
+  settledChapterIds?:readonly string[];
   onCourseProgress?:(courseId:string,progress:XuexitongCourseProgress|null)=>void;
 }){
   const [drawer,setDrawer]=useState<ChapterDrawerItem|null>(null);
@@ -126,6 +127,8 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
   const [taskFilter,setTaskFilter]=useState<TaskFilter>("all");
   const [taskCompletion,setTaskCompletion]=useState<CompletionFilter>("all");
   const taskCache=useRef(new Map<string,{items:XuexitongTaskItem[];readAt:number}>());
+  const expandedRef=useRef<string|null>(expanded);
+  expandedRef.current=expanded;
   const lastRefreshSignal=useRef(refreshSignal);
   const catalogInFlight=useRef<{courseId:string;promise:Promise<ChapterCatalog>}|null>(null);
   const quietBlockedFor=useRef<string|null>(null);
@@ -250,25 +253,63 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
     const id=course.course_id;
     if(!desktop||quietBlockedFor.current===id)return;
     let live=true;
-    const refreshAfterRun=async()=>{
+    let recheckTimer:ReturnType<typeof setTimeout>|null=null;
+    const settled=settledChapterIds&&settledChapterIds.length>0?settledChapterIds:null;
+    const invalidateAffectedCache=()=>{
+      if(settled){
+        for(const chapterId of settled)taskCache.current.delete(id+":"+chapterId);
+      }else{
+        taskCache.current.clear();
+      }
+    };
+    const refreshExpandedChapter=async()=>{
+      const currentExpanded=expandedRef.current;
+      if(!currentExpanded||(settled&&!settled.includes(currentExpanded)))return;
+      try{
+        const items=await request<XuexitongTaskItem[]>({
+          operation:"xuexitong.chapter.tasks",course_id:id,chapter_id:currentExpanded
+        });
+        if(!live||expandedRef.current!==currentExpanded||!Array.isArray(items))return;
+        taskCache.current.set(id+":"+currentExpanded,{items,readAt:Date.now()});
+        setTasks(items);
+      }catch{/* Keep previous chapter tasks on transient error. */}
+    };
+    const refreshAfterRun=async(allowSecondaryCheck:boolean)=>{
       // An earlier sample cannot confirm the post-run value. Wait for it to
       // finish before the final read rather than overlapping requests.
       if(catalogInFlight.current?.courseId===id)await catalogInFlight.current.promise;
       if(!live||quietBlockedFor.current===id)return;
       const {chapters:list,progress}=await readChapterCatalog();
       if(!live)return;
-      taskCache.current.clear();
+      invalidateAffectedCache();
       setChapters(list);
       setExpanded(previous=>previous&&list.some(item=>item.id===previous)?previous:null);
       onCourseProgress?.(id,progress);
+      await refreshExpandedChapter();
+      if(!live||!allowSecondaryCheck||!progress||progress.total<=0)return;
+      const pct=(progress.completed*100)/progress.total;
+      // Bounded secondary confirmation for server settlement lag (95%–99%).
+      if(progress.completed<progress.total&&pct>=95){
+        recheckTimer=setTimeout(()=>{
+          recheckTimer=null;
+          if(live)void refreshAfterRun(false).catch(()=>{});
+        },18_000);
+        if(typeof recheckTimer==="object"&&recheckTimer!==null&&"unref" in recheckTimer&&
+           typeof (recheckTimer as {unref?:()=>void}).unref==="function"){
+          (recheckTimer as {unref:()=>void}).unref();
+        }
+      }
     };
-    void refreshAfterRun().catch(()=>{
+    void refreshAfterRun(true).catch(()=>{
       if(!live)return;
       quietBlockedFor.current=id;
       onCourseProgress?.(id,null);
     });
-    return ()=>{live=false;};
-  },[desktop,course.course_id,refreshSignal,readChapterCatalog,onCourseProgress]);
+    return ()=>{
+      live=false;
+      if(recheckTimer!==null)clearTimeout(recheckTimer);
+    };
+  },[desktop,course.course_id,refreshSignal,settledChapterIds,readChapterCatalog,onCourseProgress]);
 
   useEffect(()=>{
     if(!desktop||expanded===null){setTaskLoading(false);return;}

@@ -13,6 +13,9 @@ type Props={course:Course;desktop:boolean;connected:boolean;scopeDirty:boolean;d
 type LoadState="idle"|"loading"|"ready"|"blocked"|"error";
 type ProgressFilter="all"|"pending"|"done"|"unknown";
 const PAGE_SIZE=8;
+const BATCH_PACING_DELAY_MS=250;
+const NEAR_COMPLETE_RECHECK_DELAY_MS=18_000;
+const MAX_NEAR_COMPLETE_RECHECKS=2;
 
 /** Display precision must never round a non-complete server record up to 100%. */
 function verifiedPercentLabel(value:number){
@@ -59,6 +62,7 @@ type Entry={
   snapshot:Snapshot;listeners:Set<()=>void>;revision:number;attempted:boolean;
   fullRun:Promise<void>|null;pending:PartialScan|null;
   targetRequests:Set<string>;targetAttempts:Map<string,number>;
+  delayedRechecks:Map<string,number>;delayedTimers:Set<ReturnType<typeof setTimeout>>;
 };
 const entries=new Map<string,Entry>();
 const summaryListeners=new Set<()=>void>();
@@ -88,7 +92,8 @@ function getEntry(courseId:string):Entry{
   if(!entry){
     entry={snapshot:emptySnapshot(),listeners:new Set(),revision:0,
       attempted:false,fullRun:null,pending:null,
-      targetRequests:new Set(),targetAttempts:new Map()};
+      targetRequests:new Set(),targetAttempts:new Map(),
+      delayedRechecks:new Map(),delayedTimers:new Set()};
     entries.set(courseId,entry);
   }
   return entry;
@@ -100,6 +105,12 @@ function publish(entry:Entry,next:Snapshot){
   for(const listener of summaryListeners)listener();
 }
 
+function clearDelayedTimers(entry:Entry){
+  for(const timer of entry.delayedTimers)clearTimeout(timer);
+  entry.delayedTimers.clear();
+  entry.delayedRechecks.clear();
+}
+
 /** Never reuse one login or classroom's evidence with a different scope. */
 export function resetYuketangVerification(){
   for(const entry of entries.values()){
@@ -109,13 +120,14 @@ export function resetYuketangVerification(){
     entry.pending=null;
     entry.targetRequests.clear();
     entry.targetAttempts.clear();
+    clearDelayedTimers(entry);
     publish(entry,emptySnapshot());
   }
 }
 
 /** Bounded sequential full-course scan, only on first entry or explicit click. */
 export function verifyYuketangCourse(
-  courseId:string,access:Access,options:{manual?:boolean;resume?:boolean}={}
+  courseId:string,access:Access,options:{manual?:boolean;resume?:boolean;batchDelayMs?:number}={}
 ):Promise<void>{
   if(!courseId||!access.desktop||!access.connected||access.scopeDirty)return Promise.resolve();
   const entry=getEntry(courseId);
@@ -126,6 +138,7 @@ export function verifyYuketangCourse(
   // Older targeted replies from before a manual scan must not unlock new work.
   entry.targetRequests.clear();
   entry.targetAttempts.clear();
+  clearDelayedTimers(entry);
   const keepComplete=entry.snapshot.checkedAt!==null&&entry.snapshot.nextOffset===null;
   const resume=options.resume===true&&entry.pending!==null;
   const partial:PartialScan=resume
@@ -170,6 +183,17 @@ export function verifyYuketangCourse(
           ...(!keepComplete?{videos:rows,total:data.total,nextOffset:data.next_offset}:{}),
           state:"loading",scanningCount:rows.length,scanningTotal:data.total
         });
+        // Small inter-batch pacing delay avoids bursty full-course scans on large courses.
+        const pacingDelay=options.batchDelayMs??(typeof window!=="undefined"?BATCH_PACING_DELAY_MS:0);
+        if(pacingDelay>0){
+          await new Promise<void>(resolve=>{
+            const timer=setTimeout(resolve,pacingDelay);
+            if(typeof timer==="object"&&timer!==null&&"unref" in timer&&typeof (timer as {unref?:()=>void}).unref==="function"){
+              (timer as {unref:()=>void}).unref();
+            }
+          });
+          if(revision!==entry.revision)return;
+        }
       }
     }catch(error){
       if(revision!==entry.revision)return;
@@ -202,8 +226,7 @@ async function verifyKnownYuketangVideo(
 ):Promise<boolean>{
   if(!courseId||!videoId||!access.desktop||!access.connected||access.scopeDirty)return false;
   const entry=entries.get(courseId);
-  if(!entry||entry.fullRun||entry.snapshot.checkedAt===null||
-     entry.snapshot.nextOffset!==null)return false;
+  if(!entry)return false;
   const previous=entry.snapshot.videos[index];
   if(!previous||previous.id!==videoId||previous.server_completed===true)return false;
   const now=Date.now();
@@ -216,8 +239,9 @@ async function verifyKnownYuketangVideo(
     const data=await request<YuketangCourseProgress>({
       operation:"yuketang.course.detail",course_id:courseId,offset:index,limit:1
     });
-    if(revision!==entry.revision||entry.fullRun||
-       !validPage(data,courseId,index)||data.total!==entry.snapshot.total||
+    if(revision!==entry.revision||
+       !validPage(data,courseId,index)||
+       (entry.snapshot.total>0&&data.total!==entry.snapshot.total)||
        data.items.length!==1||data.items[0].id!==videoId)return false;
     const confirmed=data.items[0];
     // Missing server evidence must never replace earlier authentic progress.
@@ -226,6 +250,26 @@ async function verifyKnownYuketangVideo(
     if(updated[index]?.id!==videoId)return false;
     updated[index]=confirmed;
     publish(entry,{...entry.snapshot,videos:updated,lastPlaybackAt:Date.now()});
+    // Bounded secondary confirmation for server settlement lag (95%–99% not yet marked completed).
+    if(confirmed.server_completed===true){
+      entry.delayedRechecks.delete(videoId);
+    }else if(confirmed.progress_percent>=95&&confirmed.progress_percent<100){
+      const count=entry.delayedRechecks.get(videoId)??0;
+      if(count<MAX_NEAR_COMPLETE_RECHECKS){
+        entry.delayedRechecks.set(videoId,count+1);
+        const timer=setTimeout(()=>{
+          entry.delayedTimers.delete(timer);
+          if(revision!==entry.revision)return;
+          const currentIndex=entry.snapshot.videos.findIndex(item=>item.id===videoId);
+          if(currentIndex<0)return;
+          void verifyKnownYuketangVideo(courseId,videoId,currentIndex,access,true);
+        },NEAR_COMPLETE_RECHECK_DELAY_MS);
+        if(typeof timer==="object"&&timer!==null&&"unref" in timer&&typeof (timer as {unref?:()=>void}).unref==="function"){
+          (timer as {unref:()=>void}).unref();
+        }
+        entry.delayedTimers.add(timer);
+      }
+    }
     return true;
   }catch{
     // Preserve the last confirmed server record on a transient read failure.
@@ -242,13 +286,19 @@ export function verifyYuketangVideoAtIndex(
   return verifyKnownYuketangVideo(courseId,videoId,index,access,true);
 }
 
-/** Playback events have only a title: never guess among duplicate names. */
+/** Prefer exact leaf_id match from worker logs; fall back to unique title only when leaf_id is absent. */
 export async function verifyYuketangPlayedVideo(
-  courseId:string,videoName:string,access:Access,force=false
+  courseId:string,videoName:string,access:Access,force=false,leafId?:string|null
 ):Promise<boolean>{
-  if(!courseId||!videoName||!access.desktop||!access.connected||access.scopeDirty)return false;
+  if(!courseId||(!videoName&&!leafId)||!access.desktop||!access.connected||access.scopeDirty)return false;
   const entry=entries.get(courseId);
   if(!entry)return false;
+  const trimmedLeafId=typeof leafId==="string"?leafId.trim():"";
+  if(trimmedLeafId){
+    const index=entry.snapshot.videos.findIndex(video=>video.id===trimmedLeafId);
+    if(index<0)return false;
+    return verifyKnownYuketangVideo(courseId,entry.snapshot.videos[index].id,index,access,force);
+  }
   const exact=videoName.normalize("NFKC").trim();
   const matches=entry.snapshot.videos.flatMap((video,index)=>
     video.name.normalize("NFKC").trim()===exact?[{video,index}]:[]);
@@ -274,7 +324,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
   const blocked=!desktop?"请使用学序 Windows 桌面版读取真实课堂进度。"
     :scopeDirty?"课堂范围尚未保存，请先保存课堂范围，再同步课程列表。"
     :!connected?"雨课堂会话未确认，请检查登录状态。":"";
-  const {videos,total,nextOffset,state,message,checkedAt,lastPlaybackAt,scanningCount,scanningTotal,resumeOffset}=
+  const {videos,total,state,message,checkedAt,lastPlaybackAt,scanningCount,scanningTotal,resumeOffset}=
     blocked?{...emptySnapshot(),state:"blocked" as LoadState,message:blocked}:cached;
   const [filter,setFilter]=useState<ProgressFilter>("all");
   const [expanded,setExpanded]=useState<Record<string,boolean>>({});
@@ -446,7 +496,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
                     播放位置已到末尾，但平台仍未确认完成，可点击“复核”。
                   </small>}
                 </>}
-                actions={video.server_completed!==true&&checkedAt!==null&&nextOffset===null&&
+                actions={video.server_completed!==true&&
                   <button type="button" className="secondary sf-ykt-single-recheck"
                     aria-label="只复核此节" title="只复核此节"
                     disabled={!desktop||!connected||scopeDirty||state==="loading"||checkingVideo!==null}

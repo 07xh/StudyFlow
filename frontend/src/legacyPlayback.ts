@@ -51,7 +51,7 @@ export type YuketangLiveProgress = {
   concurrent: boolean | null;
   worker_slots: Array<{slot:number;video_index:number|null;state:"waiting"|"preparing"|"watching"|"completed"|"skipped"|"failed"|"stopped"|"unknown"}>;
   video_tasks: Array<{
-    video_index: number; name: string|null;
+    video_index: number; name: string|null; leaf_id?: string|null;
     state: "preparing"|"watching"|"completed"|"skipped"|"failed"|"stopped"|"unknown";
     simulation_percent: number|null; simulation_position: number|null;
     simulation_duration: number|null; server_percent: number|null;

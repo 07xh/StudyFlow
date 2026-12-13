@@ -19,6 +19,19 @@ function taskDisplayTitle(task:UCampusVerifiedProgress["tasks"][number],index:nu
   return `${typeLabel} #${index+1}`;
 }
 
+type UCampusProgressCacheEntry={
+  current:UCampusVerifiedProgress;
+  previous:UCampusVerifiedProgress|null;
+};
+const ucampusProgressCache=new Map<string,UCampusProgressCacheEntry>();
+function ucampusCacheKey(courseId:string,unitId:string){
+  return courseId+"\0"+unitId;
+}
+/** Session-level in-memory snapshot cache; cleared on logout or account switch. */
+export function resetUCampusVerificationCache(){
+  ucampusProgressCache.clear();
+}
+
 /** Read-only U校园 server progress. No local heartbeat runner or event upload. */
 export function UCampusProgressVerifyPanel({course,desktop,headerActionSlot=null,diagnosticsSlot=null,onOpenDiagnostics}:{
   course:Course;desktop:boolean;headerActionSlot?:HTMLElement|null;diagnosticsSlot?:HTMLElement|null;onOpenDiagnostics?:()=>void;
@@ -62,7 +75,14 @@ export function UCampusProgressVerifyPanel({course,desktop,headerActionSlot=null
       .then(value=>{
         if(!active)return;
         if(!Array.isArray(value))throw Error("INVALID_IPC_RESPONSE");
-        setUnits(value);setUnitId(value[0]?.id??"");
+        setUnits(value);
+        const firstUnitId=value[0]?.id??"";
+        setUnitId(firstUnitId);
+        const cached=firstUnitId?ucampusProgressCache.get(ucampusCacheKey(courseId,firstUnitId)):undefined;
+        if(cached){
+          setServerProgress(cached.current);
+          setPreviousProgress(cached.previous);
+        }
       })
       .catch(error=>{if(active)setUnitsError(friendlyBridgeError(error));})
       .finally(()=>{if(active)setUnitsBusy(false);});
@@ -86,6 +106,7 @@ export function UCampusProgressVerifyPanel({course,desktop,headerActionSlot=null
       if(token!==verificationToken.current)return;
       if(result.course_id!==courseId||result.unit_id!==unitId||!Array.isArray(result.tasks))
         throw Error("INVALID_IPC_RESPONSE");
+      ucampusProgressCache.set(ucampusCacheKey(courseId,unitId),{current:result,previous:baseline});
       setPreviousProgress(baseline);
       setServerProgress(result);
     }catch(error){
@@ -136,12 +157,21 @@ export function UCampusProgressVerifyPanel({course,desktop,headerActionSlot=null
       .finally(()=>{monitorStatusInFlight.current=false;});
   }
 
+  const monitorAuthStopped=Boolean(monitor&&[
+    "UCAMPUS_CONTENT_AUTH_REJECTED",
+    "UCAMPUS_CONTENT_ACCESS_DENIED",
+    "UCAMPUS_SESSION_EXPIRED",
+    "UCAMPUS_SESSION_MISSING",
+    "account_changed",
+  ].includes(monitor.state));
+
   useEffect(()=>{
-    if(!desktop||!monitor?.enabled||typeof window==="undefined")return;
+    if(!desktop||!monitor?.enabled||monitorAuthStopped||typeof window==="undefined")return;
     let active=true;
     let inFlight=false;
     const timer=window.setInterval(()=>{
       if(!active||inFlight||monitorBusy||monitorStatusInFlight.current)return;
+      if(typeof document!=="undefined"&&document.hidden)return;
       inFlight=true;
       monitorStatusInFlight.current=true;
       const token=++monitorToken.current;
@@ -161,7 +191,7 @@ export function UCampusProgressVerifyPanel({course,desktop,headerActionSlot=null
       window.clearInterval(timer);
       monitorToken.current++;
     };
-  },[desktop,courseId,unitId,monitor?.enabled,monitorBusy]);
+  },[desktop,courseId,unitId,monitor?.enabled,monitorAuthStopped,monitorBusy]);
 
   async function diagnoseSocket(){
     if(!desktop||socketBusy)return;
@@ -250,7 +280,11 @@ export function UCampusProgressVerifyPanel({course,desktop,headerActionSlot=null
         <select aria-label="课程单元" value={unitId} disabled={!desktop||unitsBusy}
           onChange={e=>{
             verificationToken.current++;monitorToken.current++;
-            setUnitId(e.target.value);setServerProgress(null);setPreviousProgress(null);
+            const nextUnitId=e.target.value;
+            const cached=nextUnitId?ucampusProgressCache.get(ucampusCacheKey(courseId,nextUnitId)):undefined;
+            setUnitId(nextUnitId);
+            setServerProgress(cached?.current??null);
+            setPreviousProgress(cached?.previous??null);
             setServerError("");setServerBusy(false);setMonitorBusy(false);setMonitorError("");
           }}>
           <option value="">选择单元</option>

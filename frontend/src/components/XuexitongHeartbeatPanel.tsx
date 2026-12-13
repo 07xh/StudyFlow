@@ -98,7 +98,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;dark?:boolean;
   onRuntimePercent?:(courseId:string,percent:number|null)=>void;
   onLiveChapters?:(courseId:string,chapters:readonly XuexitongLiveChapter[])=>void;
-  onRunSettled?:(courseId:string)=>void;
+  onRunSettled?:(courseId:string,chapterIds?:readonly string[])=>void;
   compact?:boolean;
   headerActionSlot?:HTMLElement|null;
   headerStatusSlot?:HTMLElement|null;
@@ -326,7 +326,13 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     if(!currentStatus||statusError)return;
     const prev=settledRunRef.current;
     if(prev.courseId===course.course_id&&prev.running&&!running){
-      onRunSettled?.(course.course_id);
+      const settledChapterIds=[...new Set(
+        (currentStatus.tasks||[])
+          .filter(task=>task.course_key===course.course_id&&(!currentStatus.run_id||task.run_id===currentStatus.run_id))
+          .map(task=>task.chapter_id)
+          .filter((id):id is string=>typeof id==="string"&&id.length>0)
+      )];
+      onRunSettled?.(course.course_id,settledChapterIds);
     }
     settledRunRef.current={courseId:course.course_id,running};
   },[course.course_id,currentStatus,statusError,running,onRunSettled]);
