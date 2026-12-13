@@ -19,11 +19,11 @@
 
 雨课堂源：`07xh/yuketang-heartbeat@a81cf336d7f2d635d7500b5d6698e251e88c5a73`
 
-- `legacy/yuketang/main.py`：原来的完整菜单外业务逻辑：`YuketangHeartbeat`、心跳数据生成/发送、单/多视频、图文等（**未修改任何一行**）
+- `legacy/yuketang/main.py`：原来的完整菜单外业务逻辑：`YuketangHeartbeat`、心跳数据生成/发送、单/多视频、图文等（**已打防封补丁**：心跳事件攒 6 条批量提交、`fp` 会话内恒定、`waiting` 时播放头冻结、结尾只发 `videoend`、`n` 改为按真实播放域可注入、并发默认 1；本地 blob `e88fb146cefd84b71110d46b72ab7ae8e51aed20`，上游原 blob `1e64ab67376c43060e1dcdf4dfa9949b6bb27b8c`）
 - `legacy/yuketang/exe_entry.py`：原菜单入口与配置
 - `legacy/yuketang/requirements.txt`：原始依赖
 
-每个副本的 Git blob SHA 与原仓库一致；`tests/test_original_playback.py` 是持续门禁。
+除 `legacy/yuketang/main.py` 已按上表打补丁外，其余副本的 Git blob SHA 与原仓库一致；`tests/test_original_playback.py` 与 `tests/test_original_source_snapshot.py` 是持续门禁，校验的是 `docs/ORIGINAL_SOURCE_MANIFEST.json` 中登记的当前值。
 
 ## 运行路径
 
@@ -42,7 +42,7 @@
 
 UI 通过原 `exe_entry.py` 的 `read_cfg/save_cfg` 读写本机 `.env` 格式；启动时再由 Tauri Rust 对同一组已校验值设置子进程环境变量。凭据 `CLASSROOM_ID`、`SIGN`、`UNIVERSITY_ID`、`CSRF_TOKEN`、`SESSION_ID` 仍由学序凭据存储提供，不作为普通参数暴露。图文和 DEBUG 参数默认折叠；DEBUG 日志可能包含课程/视频标识。
 
-StudyFlow UI 已承接可确认的菜单操作：读取/保存参数、启动任务、查询状态、停止任务。**原 EXE 的完整字节码尚未恢复**，因此无法证明旧二进制中是否存在 `exe_entry.py` 以外的隐藏菜单或行为；不得把这一部分标为已恢复。原 `main.py` 和 `exe_entry.py` 保持原字节内容，源文件哈希由 `tests/test_original_playback.py` 保护。
+StudyFlow UI 已承接可确认的菜单操作：读取/保存参数、启动任务、查询状态、停止任务。**原 EXE 的完整字节码尚未恢复**，因此无法证明旧二进制中是否存在 `exe_entry.py` 以外的隐藏菜单或行为；不得把这一部分标为已恢复。除 `legacy/yuketang/main.py` 已按防封补丁修改外，其余原文件保持原字节内容；当前值由 `docs/ORIGINAL_SOURCE_MANIFEST.json` 登记，并由 `tests/test_original_playback.py` 与 `tests/test_original_source_snapshot.py` 校验。
 
 ## 发布与验证边界
 

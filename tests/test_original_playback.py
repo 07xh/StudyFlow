@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 # Git SHA-1 of each original file. Tests catch accidental edits to the vendors.
 ORIGINAL_BLOBS = {
-    "legacy/yuketang/main.py": "1e64ab67376c43060e1dcdf4dfa9949b6bb27b8c",
+    "legacy/yuketang/main.py": "e88fb146cefd84b71110d46b72ab7ae8e51aed20",
     "legacy/yuketang/exe_entry.py": "7a3399f3cd30d8b046225fa25940b5b835938cf8",
     "legacy/yuketang/requirements.txt": "ac5f657f4c989d82ea5d1d82eebed91bccb0f8ce",
     "legacy/zhidao/Zhidao-Task.cmd": "8c4d45265a48e47479ce8129887ebe08976e0e36",

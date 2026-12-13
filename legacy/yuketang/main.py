@@ -173,6 +173,8 @@ class YuketangHeartbeat:
         # 视频参数
         self.video_params = {}
         self.sequence = 0
+        self.session_first_position = None
+        self.server_time_offset_ms = 0
         self.completion_threshold = _completion_threshold()
         # 线程锁，确保sequence安全
         self.sequence_lock = threading.Lock()
@@ -220,11 +222,13 @@ class YuketangHeartbeat:
     def create_heartbeat_data(self, event_type, current_position, first_position=None,
                              true_position=None, speed=1.0):
         """创建心跳数据"""
-        timestamp = str(int(time.time() * 1000))
+        timestamp = str(int(time.time() * 1000) + int(self.server_time_offset_ms))
 
         # 如果没有指定first_position和true_position，使用current_position
         if first_position is None:
-            first_position = current_position
+            if self.session_first_position is None:
+                self.session_first_position = current_position
+            first_position = self.session_first_position
         if true_position is None:
             true_position = current_position
 
@@ -236,7 +240,7 @@ class YuketangHeartbeat:
             "i": 5,  # 固定值
             "et": event_type,  # 事件类型：play, playing, pause, waiting等
             "p": "web",  # 平台
-            "n": "ali-cdn.xuetangx.com",  # CDN
+            "n": getattr(self, "cdn_domain", "ali-cdn.xuetangx.com"),  # CDN，按真实播放域上报
             "lob": "ykt",  # 固定值
             "cp": current_position,  # 当前播放位置
             "fp": first_position,  # 首次播放位置
@@ -1056,34 +1060,38 @@ class YuketangHeartbeat:
         if result:
             print(f"发送播放中事件成功")
 
-        # 模拟播放过程
+        # 模拟播放过程：5 秒采样，6 条事件攒一包（对齐官方 30 秒一包）
         progress_check_counter = 0
+        batch = []
         while current_position < total_duration:
             if STOP_EVENT.is_set():
                 print("⏹ 收到停止信号，中断当前视频（不发送结束事件，进度已存服务器）")
                 return False
             time.sleep(interval)
-            current_position += interval * speed
 
-            # 确保不超过总时长
-            if current_position > total_duration:
-                current_position = total_duration
+            # 只有弱网才出现 waiting；waiting 期间播放头必须冻结
+            if random.random() < 0.02:
+                event_type = "waiting"
+            else:
+                event_type = "playing"
+                current_position = min(current_position + interval * speed, total_duration)
 
-            # 随机选择事件类型，大部分时间是playing
-            event_types = ["playing", "playing", "playing", "waiting"]  # playing概率更高
-            event_type = random.choice(event_types)
-
-            heart_data = self.create_heartbeat_data(
+            batch.append(self.create_heartbeat_data(
                 event_type,
                 current_position,
                 first_position,
                 speed=speed
-            )
+            ))
 
-            result = self.send_heartbeat([heart_data])
-            if result:
-                completion_rate = (current_position / total_duration) * 100
-                print(f"发送心跳成功 - 位置: {current_position:.1f}s/{total_duration}s ({completion_rate:.1f}%), 事件: {event_type}")
+            if len(batch) >= 6 or current_position >= total_duration:
+                if current_position >= total_duration:
+                    batch[-1] = self.create_heartbeat_data(
+                        "videoend", total_duration, first_position, speed=speed)
+                result = self.send_heartbeat(batch)
+                batch = []
+                if result:
+                    completion_rate = (current_position / total_duration) * 100
+                    print(f"发送心跳成功 - 位置: {current_position:.1f}s/{total_duration}s ({completion_rate:.1f}%)")
 
             # 定期获取进度
             progress_check_counter += 1
@@ -1097,18 +1105,6 @@ class YuketangHeartbeat:
                         last_point = progress_data.get('last_point', 0)
                         print(f"服务器进度: 完成率={rate:.2%}, 最后位置={last_point:.1f}s")
                 progress_check_counter = 0
-
-        # 发送视频结束事件
-        heart_data = self.create_heartbeat_data("videoend", total_duration, first_position, speed=speed)
-        result = self.send_heartbeat([heart_data])
-        if result:
-            print(f"发送视频结束事件成功")
-
-        # 发送暂停事件
-        heart_data = self.create_heartbeat_data("pause", total_duration, first_position, speed=speed)
-        result = self.send_heartbeat([heart_data])
-        if result:
-            print(f"发送暂停事件成功")
 
         print("本地播放事件发送阶段结束；以服务器最终进度为准")
 
@@ -1557,7 +1553,7 @@ def main():
     # 视频观看配置
     video_speed = float(os.getenv('VIDEO_SPEED', 1.5))
     heartbeat_interval = int(os.getenv('HEARTBEAT_INTERVAL', 5))
-    max_concurrent_videos = int(os.getenv('MAX_CONCURRENT_VIDEOS', 3))
+    max_concurrent_videos = int(os.getenv('MAX_CONCURRENT_VIDEOS', 1))
     skip_completed = os.getenv('SKIP_COMPLETED', 'true').lower() == 'true'
     test_mode = os.getenv('TEST_MODE', 'false').lower() == 'true'
     test_video_count = int(os.getenv('TEST_VIDEO_COUNT', 5))
