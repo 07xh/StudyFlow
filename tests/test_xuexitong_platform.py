@@ -509,6 +509,19 @@ def test_chapter_catalog_distinguishes_unknown_task_marker_from_explicit_incompl
     assert [row["completion_status"] for row in rows] == [False, True, None, None, None, None]
     assert rows[4]["locked"]
 
+    chaoxing_real_html = '<div class="chapter_unit"><ul>' + ''.join(
+        '<li><div id="cur{}"><a class="clicktitle">{}</a>{}</div></li>'.format(i, title, marker)
+        for i, title, marker in [
+            (11, "1.1 制图标准", '<span class="catalog_points_er">2</span>'),
+            (12, "1.2 投影法", '<input class="jobUnfinishCount" type="hidden" value="1">'),
+            (13, "1.3 视图", '<span title="还有3个任务点未完成">3</span>'),
+            (14, "1.4 已学完", '<span class="catalog_points_yi">已完成</span>'),
+            (15, "1.5 零未完成无标记", '<input class="jobUnfinishCount" type="hidden" value="0">'),
+        ]
+    ) + '</ul></div>'
+    real_rows = adapter.XuexitongAdapter().list_chapters("9:8:7", session=Session(chaoxing_real_html, ""))
+    assert [row["completion_status"] for row in real_rows] == [False, False, False, True, None]
+
 
 def test_chapter_catalog_carries_only_page_provided_unit_titles():
     html = (

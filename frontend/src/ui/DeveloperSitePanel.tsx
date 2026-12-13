@@ -3,7 +3,7 @@ import {invoke} from "@tauri-apps/api/core";
 import {ArrowLeft,ArrowUpRight,ExternalLink,Globe2} from "lucide-react";
 import "./developerSite.css";
 
-const AUTHOR_SITE_URL="https://0701000.xyz/";
+const AUTHOR_SITE_URL="https://0701000.xyz/projects/studyflow/";
 
 /** In-app introduction and a single external entry, not an embedded website. */
 export function DeveloperSitePanel({desktop,onBack}:{desktop:boolean;onBack?:()=>void}){

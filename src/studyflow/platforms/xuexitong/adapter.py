@@ -220,7 +220,27 @@ class XuexitongAdapter:
                         markers.update(str(el.get(key, "")).strip() for key in ("title", "aria-label"))
                 locked_marker = bool(markers & {"未解锁", "章节未解锁"})
                 marked_done = bool(markers & {"已完成", "任务点已完成", "章节已完成"})
-                marked_pending = bool(markers & {"未完成", "任务点未完成", "章节未完成", "待学习", "未学习"})
+                marked_pending = bool(markers & {"未完成", "任务点未完成", "章节未完成", "待学习", "未学习", "待完成"}) or any(
+                    any(token in marker for token in ("未完成", "待完成", "待学习", "未学习"))
+                    for marker in markers
+                )
+                if not marked_pending:
+                    # Chaoxing catalog renders remaining unfinished task counts via
+                    # input.jobUnfinishCount or orange count badges (catalog_points_er / orangeNew / orange).
+                    for el in item.find_all(True):
+                        if not outside_title(el):
+                            continue
+                        classes = set(el.get("class") or ())
+                        if el.name == "input" and ("jobUnfinishCount" in classes or el.get("name") == "jobUnfinishCount"):
+                            val = str(el.get("value", "")).strip()
+                            if val.isdigit() and int(val) > 0:
+                                marked_pending = True
+                                break
+                        if classes & {"catalog_points_er", "orangeNew", "orange", "catalog_sbar_unfinish"}:
+                            txt = el.get_text("", strip=True)
+                            if txt.isdigit() and int(txt) > 0:
+                                marked_pending = True
+                                break
                 completion_status = (
                     marked_done if not locked_marker and marked_done != marked_pending else None
                 )

@@ -890,7 +890,7 @@ fn studyflow_open_author_site() -> Result<(), String> {
     #[cfg(windows)]
     {
         Command::new("explorer.exe")
-            .arg("https://0701000.xyz/")
+            .arg("https://0701000.xyz/projects/studyflow/")
             .spawn()
             .map_err(|_| "AUTHOR_SITE_OPEN_FAILED".to_string())?;
         Ok(())

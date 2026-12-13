@@ -20,12 +20,12 @@ test("developer website has its own in-app introduction and one external entry",
   assert.match(panel, /href=\{AUTHOR_SITE_URL\}/);
   assert.match(panel, /rel="noopener noreferrer"/);
   assert.match(panel, /invoke\("studyflow_open_author_site"\)/);
-  assert.match(panel, /https:\/\/0701000\.xyz\//);
+  assert.match(panel, /https:\/\/0701000\.xyz\/projects\/studyflow\//);
   assert.doesNotMatch(account, /0701000\.xyz|studyflow_open_author_site|开发者网站/);
   assert.doesNotMatch(about, /https:\/\/0701000\.xyz\//);
   assert.match(about, /onOpenDeveloper/);
   assert.match(about, /产品概览/);
   assert.match(rust, /fn studyflow_open_author_site\(\) -> Result<\(\), String>/);
-  assert.match(rust, /\.arg\("https:\/\/0701000\.xyz\/"\)/);
+  assert.match(rust, /\.arg\("https:\/\/0701000\.xyz\/projects\/studyflow\/"\)/);
   assert.match(rust, /studyflow_open_releases, studyflow_open_author_site/);
 });
