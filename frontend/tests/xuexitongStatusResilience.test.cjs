@@ -10,7 +10,7 @@ const task=(runId,title)=>({
  task_id:'task-'+runId,run_id:runId,course_key:course.course_id,
  chapter_id:'42',chapter:'第一章',title,state:'running',playing_time:120,
  duration:600,speed:1,last_send_state:'reported',sent_count:2,
- server_confirmed:false,server_play_time:0,end_reason:'',confirmed:false,resumable:true
+ server_confirmed:false,confirmation_source:"none",server_play_time:0,end_reason:'',confirmed:false,resumable:true
 });
 const status=(runId,title)=>({
  ok:true,running:true,paused:false,run_id:runId,course_key:course.course_id,
@@ -159,5 +159,31 @@ test('unknown initial status keeps the runtime panel visible and blocks launch u
    'only a confirmed idle state may be ported out of the playback stage');
   assert.equal(headerStart().props.disabled,false,
    'launch becomes available after an authoritative idle response');
+ }finally{if(view)await act(async()=>{view.unmount();});}
+});
+
+test('legacy local success is not presented as server-confirmed progress',async()=>{
+ const localDone={...task('legacy','旧版本地完成'),state:'succeeded',confirmed:true,
+  server_confirmed:false,confirmation_source:'none'};
+ const localStatus={...status('legacy','旧版本地完成'),running:false,paused:false,
+  tasks:[localDone],queue_controls:{pause:false,resume:false,stop:false}};
+ const {XuexitongHeartbeatPanel}=load('components/XuexitongHeartbeatPanel.tsx',{
+  '../bridge':{
+   request:async({operation})=>{
+    if(operation==='xuexitong.settings.get')return settings;
+    if(operation==='xuexitong.heartbeat.status')return localStatus;
+    if(operation==='xuexitong.heartbeat.logs')return {ok:true,events:[]};
+    throw Error('unexpected IPC');
+   },
+   friendlyBridgeError:e=>String(e)
+  }
+ });
+ let view;
+ try{
+  await act(async()=>{view=create(React.createElement(XuexitongHeartbeatPanel,{course,desktop:true}));});
+  const output=JSON.stringify(view.toJSON());
+  assert.match(output,/本地完成（未核验）/);
+  assert.doesNotMatch(output,/服务端已确认/);
+  assert.match(output,/未确认完成/);
  }finally{if(view)await act(async()=>{view.unmount();});}
 });

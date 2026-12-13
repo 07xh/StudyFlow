@@ -35,6 +35,9 @@ const stateLabels:Record<string,string>={
   pending:"排队中",not_started:"未启动",running:"运行中",paused:"已暂停",succeeded:"服务端已确认",
   failed:"失败",stopped:"已停止",interrupted:"中断待续"
 };
+const taskStateLabel=(task:HeartbeatTaskView):string=>
+  task.state==="succeeded"&&!task.server_confirmed?"本地完成（未核验）":
+    stateLabels[task.state]||task.state;
 
 const formatDuration=(seconds:number):string=>{
   const safe=Math.max(0,Math.floor(Number.isFinite(seconds)?seconds:0));
@@ -401,7 +404,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         activeTask.duration>0&&Number.isFinite(activeTask.server_play_time)&&activeTask.server_play_time>0
           ?Math.max(0,Math.min(100,Math.round(activeTask.server_play_time/activeTask.duration*100)))
           :null;
-      const doneCount=tasks.filter(t=>t.server_confirmed||t.state==="succeeded").length;
+      const doneCount=tasks.filter(t=>t.server_confirmed).length;
       return <div className="sf-xxt-live-progress" style={{marginTop:10}}>
         <div style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:12,color:"var(--sf-ink-2)",marginBottom:6}}>
           <strong style={{color:"var(--sf-ink)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
@@ -453,7 +456,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
               :null;
           return <tr key={task.task_id}>
             <td><strong>{task.title||task.task_id}</strong><small className="sf-xxt-task-chapter">{task.chapter||"未知章节"}</small></td>
-            <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}>{stateLabels[task.state]||task.state}</span></td>
+            <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}>{taskStateLabel(task)}</span></td>
             <td>
               <div className="sf-xxt-local-time">
                 <span>本地计时（非平台进度） · 本机 {formatDuration(task.playing_time)} / {task.duration>0?formatDuration(task.duration):"未知"}</span>
