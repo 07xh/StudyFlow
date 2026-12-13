@@ -1937,18 +1937,24 @@ class AuditRemediationTests(unittest.TestCase):
             max_ticks=40, tick_seconds=1.0, status_provider=provider,
             verify_after_run=False,
         )
+        events: list[str] = []
         runner = HeartbeatTaskRunner(
             make_target(), make_sender(session, clock=clock), config,
             clock=clock, sleeper=clock.sleep,
+            on_event=lambda name, _payload: events.append(name),
         )
         snapshot = runner.start()
+        # Prove the second status read actually happened before checking reconciliation.
+        self.assertEqual(status_calls, 2)
+        self.assertEqual(runner._forbidden_retries, 1)
+        self.assertIn("heartbeat.recovered", events)
+        self.assertEqual(runner.target.duration, 300)
         self.assertEqual(snapshot.duration, 300)
         self.assertEqual(snapshot.playing_time, 120)
         self.assertEqual(snapshot.server_play_time, 120)
         self.assertEqual(snapshot.sent_count, 1)
         self.assertEqual(snapshot.attempts, 2)
         self.assertEqual(runner.target.dtoken, "refreshed-token")
-        self.assertEqual(status_calls, 2)
 
     def test_http_error_uses_exponential_backoff_and_caps_retries(self) -> None:
         session = FakeSession([FakeResponse(status=500, text="err") for _ in range(10)])
