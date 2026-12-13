@@ -344,7 +344,7 @@ function legacyStatus(platform){
        await refreshCatalog.click();
        await page.getByText('34/96 任务点',{exact:true}).waitFor();
        assert.equal(await all.locator('span').isVisible(),false,'Prototype tabs keep the counts accessible without visible badges');
-       for(const [label,count,title] of [['待学',1,'第一章'],['已完成',1,'第二章'],['未核验',1,'第四章']]){
+       for(const [label,count,title] of [['未完成',1,'第一章'],['已完成',1,'第二章'],['未核验',1,'第四章']]){
          await filters.getByRole('button',{name:label+' '+count,exact:true}).click();
          const rows=catalog.locator('.sf-record-chapter');
          assert.equal(await rows.count(),1);
@@ -355,7 +355,7 @@ function legacyStatus(platform){
          'Counts reflect the chapter search across all filters');
        await search.fill('');
        await catalog.getByRole('button',{name:'第一章 · 基础内容：查看任务点',exact:true}).count().then(n=>assert.equal(n,0));
-       await filters.getByRole('button',{name:'待学 1',exact:true}).click();
+       await filters.getByRole('button',{name:'未完成 1',exact:true}).click();
        await page.locator('.sf-course-header-run-slot').getByRole('button',{name:'启动本课',exact:true}).click();
        await page.getByText('正在读取任务',{exact:true}).waitFor();
        assert.equal(await page.locator('.sf-xxt-runtime details[open]').count(),0);
@@ -381,9 +381,9 @@ function legacyStatus(platform){
        assert.notEqual(await chapterRow.locator(':scope > button').evaluate(node=>getComputedStyle(node).backgroundColor),'rgba(0, 0, 0, 0)');
        await page.locator('.sf-course-context-meta').getByText('1 路运行中',{exact:true}).waitFor({timeout:2000});
        assert.match(await catalog.locator('.sf-record-chapter').first().innerText(),/正在运行/);
-       await filters.getByRole('button',{name:'待学 0',exact:true}).click();
+       await filters.getByRole('button',{name:'未完成 1',exact:true}).click();
        assert.equal(await catalog.locator('.sf-record-chapter').count(),1);
-       assert.equal(await ring.getAttribute('aria-valuenow'),'40','Running ring stays in the 待学 tab');
+       assert.equal(await ring.getAttribute('aria-valuenow'),'40','Running ring stays in the 未完成 tab');
        await filters.getByRole('button',{name:'未核验 1',exact:true}).click();
        assert.match(await catalog.locator('.sf-record-chapter').first().innerText(),/第四章/);
        await catalog.getByRole('button',{name:'查看运行章节',exact:true}).click();
