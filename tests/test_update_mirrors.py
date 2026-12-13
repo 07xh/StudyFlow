@@ -53,10 +53,18 @@ def test_public_proxies_only_accept_official_release_assets():
     with pytest.raises(ValueError):
         update_sources.proxy_url(GITHUB, "untrusted.example.org")
     assert update_sources.source_order("auto", True) == [
-        "edgeone.gh-proxy.org", "hk.gh-proxy.org", "gh-proxy.com", "gh-proxy.org", "ghfast.top", "github"
+        "gh-proxy.org", "ghfast.top", "github"
     ]
     assert update_sources.source_order("proxy", False) == [
-        "edgeone.gh-proxy.org", "hk.gh-proxy.org", "gh-proxy.com", "gh-proxy.org", "ghfast.top"
+        "gh-proxy.org", "ghfast.top"
+    ]
+    assert update_sources.source_order("gh-proxy.org", False) == ["gh-proxy.org"]
+    assert update_sources.source_order("ghfast.top", False) == ["ghfast.top"]
+    assert update_sources.source_order("gh-proxy.org", True) == [
+        "gh-proxy.org", "ghfast.top", "github"
+    ]
+    assert update_sources.source_order("ghfast.top", True) == [
+        "ghfast.top", "gh-proxy.org", "github"
     ]
     assert update_sources.source_order("github", False) == ["github"]
 
