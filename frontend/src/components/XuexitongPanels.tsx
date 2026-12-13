@@ -15,7 +15,6 @@ import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecor
 import {XuexitongQrPanel} from "./XuexitongQrPanel";
 
 type Chapter = XuexitongChapter;
-const COURSE_PROGRESS_INTERVAL_MS=60_000;
 type ChapterCatalog={chapters:Chapter[];progress:XuexitongCourseProgress|null};
 function XuexitongProgressRing({label,completed,size=32}:{label:string;completed:boolean|null;size?:number}){
   if(completed===true)return <span role="progressbar" aria-label={label+"学习通进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={100}>
@@ -243,27 +242,8 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
     return ()=>{live=false;onCourseProgress?.(course.course_id,null);};
   },[desktop,course.course_id,revision,onCourseProgress,readChapterCatalog]);
 
-  // The runtime UI continues to sample local state independently. Official
-  // course totals are read less often and do not reset the chapter UI.
-  const runningInCourse=liveChapters.some(task=>task.state==="running");
-  useEffect(()=>{
-    if(!desktop||!runningInCourse||typeof window==="undefined")return;
-    let live=true;
-    const id=course.course_id;
-    const timer=window.setInterval(()=>{
-      if(!live||(typeof document!=="undefined"&&document.visibilityState==="hidden")||
-        quietBlockedFor.current===id||catalogInFlight.current?.courseId===id)return;
-      void readChapterCatalog().then(({progress})=>{
-        if(live)onCourseProgress?.(id,progress);
-      }).catch(()=>{
-        if(!live)return;
-        quietBlockedFor.current=id;
-        onCourseProgress?.(id,null);
-      });
-    },COURSE_PROGRESS_INTERVAL_MS);
-    return ()=>{live=false;window.clearInterval(timer);};
-  },[desktop,runningInCourse,course.course_id,readChapterCatalog,onCourseProgress]);
-
+  // The local ring updates independently. Platform totals are only refreshed
+  // when opening the catalog, explicitly refreshing it, or settling a run.
   useEffect(()=>{
     if(refreshSignal===lastRefreshSignal.current)return;
     lastRefreshSignal.current=refreshSignal;
