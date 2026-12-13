@@ -2,11 +2,13 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {getLegacyStatus,stopLegacy,type LegacyTaskState,type LegacyTaskStatus,type ZhsQueueSnapshot,type YuketangLiveProgress} from './legacyPlayback';
 import {discardTaskRecovery,readTaskRecovery} from './taskRecovery';
+import {request} from './bridge';
 type LegacyPlatform = 'zhidao' | 'yuketang';
+type RuntimePlatform = LegacyPlatform | 'xuexitong';
 import type {Runner} from './activity';
 export type ObservedSlot={id:string;name:string;kind:"video"|"resource";state:"running"|"preparing"|"paused"|"queued"};
 export type ObservedSlots={items:ObservedSlot[];capacity:number|null};
-export type RuntimeTask={runner:Runner;platform:LegacyPlatform;state:LegacyTaskState;courseId:string|null;runId:string|null;exitCode:number|null;unavailable?:boolean;slots?:ObservedSlots;localVideoPct?:number|null};
+export type RuntimeTask={runner:Runner;platform:RuntimePlatform;state:LegacyTaskState;courseId:string|null;runId:string|null;exitCode:number|null;paused?:boolean;unavailable?:boolean;slots?:ObservedSlots;localVideoPct?:number|null};
 /** A course header can show one current video sample, never an estimate across lanes. */
 export function observedZhsVideoPercent(status:LegacyTaskStatus):number|null{
  if(status.platform!=="zhidao"||status.state!=="running"||!status.run_id||!status.course_id||status.zhs_stale)return null;
@@ -34,7 +36,7 @@ export function observeYuketangSlots(snapshot:YuketangLiveProgress):ObservedSlot
   return [{id:String(slot.slot)+":"+String(slot.video_index),name:video.name||"未命名视频",kind:"video" as const,state:slot.state==="watching"?"running" as const:"preparing" as const}];
  })};
 }
-export const runnerNames:Record<Runner,string>={official:'知到官方播放器',zhs:'知到 ZHS 原版',yuketang:'雨课堂批量任务'};
+export const runnerNames:Record<Runner,string>={official:'知到官方播放器',zhs:'知到 ZHS 原版',yuketang:'雨课堂批量任务',xuexitong:'学习通本地心跳'};
 // One slow platform must not block live status from the others.
 const runtimeRunners:Runner[]=['official','zhs','yuketang'];
 // Stable status snapshots should not rerender the entire App workspace every
@@ -134,11 +136,13 @@ export function useRuntimeTasks(desktop:boolean){
 }
 export async function stopRuntime(task:RuntimeTask){
  if(!task.runId)throw Error("任务标识尚未确认，请刷新后再操作。");
- if(task.runner==='official'){
+ if(task.runner==='xuexitong'){
+  await request<{ok:boolean}>({operation:'xuexitong.heartbeat.stop',run_id:task.runId});
+ }else if(task.runner==='official'){
   const status=await invoke<{state:LegacyTaskState;runId:string|null;courseKey:string|null}>('zhidao_player_status');
   if(status.state!=='running'||status.runId!==task.runId||status.courseKey!==task.courseId)throw Error('运行任务已变化，请刷新后再操作。');
   await invoke('zhidao_player_stop',{expectedRunId:task.runId});
- }else{
+ }else if(task.platform==='zhidao'||task.platform==='yuketang'){
   const status=await getLegacyStatus(task.platform);
   if(status.state!=='running'||status.run_id!==task.runId||status.course_id!==task.courseId)throw Error('运行任务已变化，请刷新后再操作。');
   await stopLegacy(task.platform,task.runId);

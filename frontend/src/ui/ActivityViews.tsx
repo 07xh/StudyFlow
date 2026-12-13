@@ -126,14 +126,40 @@ export function ExecutionRecordsView({activity,courses,filter:recordFilter,onFil
   </section>;
 }
 
+function exportSanitizedDiagnostics(activity:ActivityEntry[],courseCount:number){
+  if(typeof document==="undefined"||typeof Blob==="undefined"||typeof URL==="undefined")return;
+  const payload={
+    exported_at:new Date().toISOString(),
+    schema:"studyflow.diagnostics.redacted.v1",
+    course_count:courseCount,
+    events:activity.slice(0,100).map(item=>({
+      at:item.at,platform:item.platform,action:item.action,result:item.result,detail:item.detail,
+      ...(item.runner?{runner:item.runner}:{})
+    }))
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement("a");
+  link.href=url;
+  link.download=`studyflow-diagnostics-${new Date().toISOString().slice(0,10)}.json`;
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 export function OperationLogsView({activity,courses,filter:logFilter,onFilterChange,inspectCourse,onClear}:ActivityViewProps&{onClear:()=>void}){
   const visibleLogs=filterActivity(activity,logFilter);
   return <section className="sf-system-records">
     <div className="section-head"><h3>本机操作记录</h3>
-      <button className="secondary" type="button" disabled={activity.length===0}
-        onClick={onClear}>
-        清空记录
-      </button>
+      <div className="sf-overview-head-actions">
+        <button className="secondary" type="button" disabled={activity.length===0}
+          onClick={()=>exportSanitizedDiagnostics(activity,courses.length)}>
+          导出脱敏诊断
+        </button>
+        <button className="secondary" type="button" disabled={activity.length===0}
+          onClick={onClear}>
+          清空记录
+        </button>
+      </div>
     </div>
     <EventSummary events={activity} filter={logFilter} onChange={onFilterChange}/>
     <ActivityFilterBar events={activity} filter={logFilter} onChange={onFilterChange} visibleCount={visibleLogs.length}/>

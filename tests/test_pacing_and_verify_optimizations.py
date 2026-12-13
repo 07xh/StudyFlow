@@ -216,5 +216,34 @@ class TestUCampusMonitorAuthStop(unittest.TestCase):
                 self.assertEqual(calls, 2)
 
 
+class TestXuexitongChapterScopeFilter(unittest.TestCase):
+    def test_service_filters_targets_by_chapter_ids(self) -> None:
+        from studyflow.platforms.xuexitong.service import XuexitongHeartbeatService
+
+        t1 = _target(chapter_id="ch-1", job_id="j1", object_id="o1", duration=30)
+        t2 = _target(chapter_id="ch-2", job_id="j2", object_id="o2", duration=30)
+        session = _FakeSession([_FakeResponse(payload={"isPassed": True})])
+        with tempfile.TemporaryDirectory() as tmp:
+            svc = XuexitongHeartbeatService(
+                state_path=Path(tmp) / "state.json",
+                targets_provider=lambda _ck: [t1, t2],
+                session_factory=lambda: session,
+                clock=lambda: 1000.0,
+                sleeper=lambda _: None,
+            )
+            res = svc.handle("xuexitong.heartbeat.start", {
+                "course_key": "100:200:300",
+                "chapter_ids": ["ch-2"],
+                "instant_complete": True,
+                "max_ticks": 5,
+            })
+            self.assertTrue(res["ok"])
+            if svc._thread is not None:
+                svc._thread.join(timeout=5)
+            status = svc.handle("xuexitong.heartbeat.status", {"course_key": "100:200:300"})
+            chapter_ids = {task["chapter_id"] for task in status["tasks"]}
+            self.assertEqual(chapter_ids, {"ch-2"})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -285,6 +285,16 @@ class XuexitongHeartbeatService:
                 targets = [t for t in targets if getattr(t, "dtype", "Video") == selected]
                 if not targets:
                     raise ServiceError("XUEXITONG_NO_TARGET_FOR_DTYPE")
+            if "chapter_ids" in request and request["chapter_ids"] is not None:
+                raw_chapter_ids = request["chapter_ids"]
+                if not isinstance(raw_chapter_ids, list) or not all(
+                    isinstance(cid, str) and cid for cid in raw_chapter_ids
+                ):
+                    raise ServiceError("XUEXITONG_INVALID_PARAMETER")
+                allowed_chapters = set(raw_chapter_ids)
+                targets = [t for t in targets if t.chapter_id in allowed_chapters]
+                if not targets:
+                    raise ServiceError("XUEXITONG_NO_PENDING_VIDEO_TASKS")
             for target in targets:
                 try:
                     target.validate()

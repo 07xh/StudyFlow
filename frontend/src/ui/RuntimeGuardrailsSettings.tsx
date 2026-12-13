@@ -54,6 +54,20 @@ export function RuntimeGuardrailsSettings({desktop,consentAccepted,tasks,loading
       </div>
       <span className={"sf-guardrails-status"+(autoCourse&&autoVerify.enabled?" is-ok":"")}>{autoCourse?(autoVerify.enabled?"已开启":"已关闭"):"未选择"}</span>
     </div>
+    <div className="sf-settings-line">
+      <div className="sf-setting-identity">
+        <span className="sf-setting-icon is-teal"><ShieldCheck size={16} aria-hidden="true"/></span>
+        <div><strong>心跳节奏与熔断护栏</strong><p className="sf-muted">学习通随机心跳 25s 墙钟下限 · 3+ 并发 8s 错峰 · 403/429 零重试熔断</p></div>
+      </div>
+      <span className="sf-guardrails-status is-ok">已启用</span>
+    </div>
+    <div className="sf-settings-line">
+      <div className="sf-setting-identity">
+        <span className="sf-setting-icon is-blue"><Activity size={16} aria-hidden="true"/></span>
+        <div><strong>休眠唤醒与省流轮询</strong><p className="sf-muted">休眠唤醒先校准再续跑 · 后台隐藏窗口暂停空闲轮询 · 95%–99% 自动二次复查</p></div>
+      </div>
+      <span className="sf-guardrails-status is-ok">已启用</span>
+    </div>
     <div className="sf-settings-line sf-guardrails-final-row">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-blue"><ShieldCheck size={16} aria-hidden="true"/></span>

@@ -1,6 +1,7 @@
 import type {XuexitongCourseProgress,XuexitongLiveChapter} from "./xuexitongCatalog";
 import {cleanContext,courseEvents,storedActivity,type ActivityFilter,type ActivityEntry,type EventContext,type EventResult} from "./activity";
-import {useRuntimeTasks,observeYuketangSlots,type ObservedSlots} from "./runtimeTasks";
+import {useRuntimeTasks,observeYuketangSlots,stopRuntime,runnerNames,type ObservedSlots,type RuntimeTask} from "./runtimeTasks";
+import {useXuexitongRuntimeTask,togglePauseXuexitongRuntime} from "./xuexitongRuntime";
 import {TaskRecoveryPanel} from "./taskRecovery";
 import {getYuketangLiveProgress} from "./legacyPlayback";
 import {yuketangScopeIssues} from "./yuketangScopeValidation";
@@ -155,6 +156,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   },[]);
   const [xuexitongRefreshSignal,setXuexitongRefreshSignal]=useState(0);
   const [xuexitongSettledChapters,setXuexitongSettledChapters]=useState<readonly string[]>([]);
+  const [xuexitongSelection,setXuexitongSelection]=useState<{courseId:string;chapterIds:readonly string[]|null}|null>(null);
+  const handleXuexitongSelection=useCallback((courseId:string,chapterIds:readonly string[]|null)=>{
+    setXuexitongSelection(chapterIds===null?null:{courseId,chapterIds});
+  },[]);
   const triggerXuexitongRefresh=useCallback((_courseId:string,chapterIds?:readonly string[])=>{
     setXuexitongSettledChapters(chapterIds??[]);
     setXuexitongRefreshSignal(previous=>previous+1);
@@ -197,6 +202,14 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const desktop=isDesktop();
   const [consentAccepted,setConsentAccepted]=useState(!desktop);
   const runtime=useRuntimeTasks(desktop&&consentAccepted);
+  const xuexitongRuntime=useXuexitongRuntimeTask(desktop&&consentAccepted&&platforms.xuexitong.status==="connected")??{task:null,refresh:async()=>{}};
+  const allRuntimeTasks=useMemo(
+    ()=>xuexitongRuntime.task?[...runtime.tasks,xuexitongRuntime.task]:runtime.tasks,
+    [runtime.tasks,xuexitongRuntime.task]
+  );
+  const refreshAllRuntime=useCallback(async()=>{
+    await Promise.all([runtime.refresh(),xuexitongRuntime.refresh()]);
+  },[runtime.refresh,xuexitongRuntime.refresh]);
   // Restore only an explicitly enabled read-only U校园 progress check after
   // StudyFlow restarts. The backend persists a scoped checkpoint and rate-limits
   // GET requests; this never resumes fabricated playback or sends heartbeats.
@@ -334,6 +347,24 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       return next;
     });
   },[]);
+  const handleStopRuntimeTask=useCallback(async(task:RuntimeTask)=>{
+    try{
+      await stopRuntime(task);
+      recordEvent(platformNames[task.platform],"停止运行任务","success",runnerNames[task.runner]+" 已停止",{runner:task.runner,courseId:task.courseId??undefined,runId:task.runId??undefined});
+      await refreshAllRuntime();
+    }catch(error){
+      setNotice(friendlyBridgeError(error));
+    }
+  },[recordEvent,refreshAllRuntime]);
+  const handleTogglePauseRuntimeTask=useCallback(async(task:RuntimeTask)=>{
+    try{
+      await togglePauseXuexitongRuntime(task);
+      recordEvent("学习通",task.paused?"恢复运行任务":"暂停运行任务","success",runnerNames[task.runner]+(task.paused?" 已恢复":" 已暂停"),{runner:task.runner,courseId:task.courseId??undefined,runId:task.runId??undefined});
+      await refreshAllRuntime();
+    }catch(error){
+      setNotice(friendlyBridgeError(error));
+    }
+  },[recordEvent,refreshAllRuntime]);
 
   const zhidaoCourseRunning=runtime.tasks.some(task=>
     task.runner==="zhs"&&task.state==="running"&&!task.unavailable&&
@@ -843,6 +874,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen}
               headerActionSlot={headerRunSlot}
               compact headerStatusSlot={xuexitongHeaderStatus} diagnosticsSlot={xuexitongDiagnosticsSlot}
+              selectedChapterIds={xuexitongSelection?.courseId===course.course_id?xuexitongSelection.chapterIds:null}
               onLiveChapters={captureXuexitongLive}
               onRunSettled={triggerXuexitongRefresh}
               onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
@@ -870,6 +902,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         <XuexitongCourseDetailPanel key={"xuexitong-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
           liveChapters={xuexitongLive?.courseId===course.course_id?xuexitongLive.chapters:undefined}
           refreshSignal={xuexitongRefreshSignal} settledChapterIds={xuexitongSettledChapters}
+          onSelectionChange={handleXuexitongSelection}
           onCourseProgress={captureXuexitongCourseProgress}/>
       </>:<>
         <YuketangCourseDetailPanel key={"yuketang-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
@@ -945,7 +978,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const renderCourses=(platform:Platform)=> <PlatformCourseList platform={platform} state={platforms[platform]}
     checkingSession={busy==="status"} sessionCheckFailed={statusCheckFailed}
     query={courseQueries[platform]} feedback={syncFeedback[platform]} yuketangSummaries={yuketangSummaries}
-    runtimeTasks={runtime.tasks} runtimeLoading={runtime.loading}
+    runtimeTasks={allRuntimeTasks} runtimeLoading={runtime.loading}
     favoriteCourseIds={favoriteCourseIds} onToggleFavorite={toggleFavoriteCourse}
     selectedCourseId={activeSelectedCourse?.platform===platform?activeSelectedCourse.course_id:undefined}
     onQueryChange={value=>setCourseQueries(previous=>({...previous,[platform]:value}))}
@@ -954,21 +987,25 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     onLogout={()=>{setPlatformAccountIntent("logout");setPlatformLoginExpanded(previous=>({...previous,[platform]:true}));}}
     inspectCourse={inspectCourse}/>;
 
-  const renderTasks=()=> <RuntimeTaskList loading={runtime.loading} tasks={runtime.tasks} courses={courses} events={activity} desktop={desktop} onRefresh={runtime.refresh} onInspect={inspectCourse}
-    onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":"知到",action,result,detail,context)}/>;
+  const renderTasks=()=> <RuntimeTaskList loading={runtime.loading} tasks={allRuntimeTasks} courses={courses} events={activity} desktop={desktop} onRefresh={refreshAllRuntime} onInspect={inspectCourse}
+    onEvent={(action,result,detail,context)=>recordEvent(context?.runner==="yuketang"?"雨课堂":context?.runner==="xuexitong"?"学习通":"知到",action,result,detail,context)}/>;
   const openEngineTab=(tab:"tasks"|"records"|"logs")=>{
     setEngineTab(tab);setZhsCourseSettingsOpen(false);setYuketangCourseSettingsOpen(false);
     setSelectedCourse(null);setPage("engine");
   };
   const runtimeSnapshotComplete=desktop&&consentAccepted&&!runtime.loading&&runtime.tasks.length===3&&runtime.tasks.every(task=>!task.unavailable);
-  const activeRuntimeTasks=runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable);
+  const activeRuntimeTasks=allRuntimeTasks.filter(task=>task.state==="running"&&!task.unavailable);
   const currentYuketangSlots=desktop&&consentAccepted&&platforms.yuketang.status==="connected"&&!scopeDirty&&yuketangRunState==="running"&&yuketangObservedSlots?.runId===yuketangRunId?yuketangObservedSlots.slots:undefined;
   const activeZhsTasks=activeRuntimeTasks.filter(task=>task.runner==="zhs");
-  const unsupportedActiveTasks=activeRuntimeTasks.some(task=>task.runner!=="zhs"&&task.runner!=="yuketang");
+  const unsupportedActiveTasks=activeRuntimeTasks.some(task=>task.runner!=="zhs"&&task.runner!=="yuketang"&&task.runner!=="xuexitong");
   const yuketangSnapshotExpected=activeRuntimeTasks.some(task=>task.runner==="yuketang")||yuketangRunState==="running";
   const slotsFullyObserved=!unsupportedActiveTasks&&activeZhsTasks.every(task=>Boolean(task.slots))&&(!yuketangSnapshotExpected||Boolean(currentYuketangSlots));
   const slotSnapshots=[...activeZhsTasks.map(task=>task.slots),...(currentYuketangSlots?[currentYuketangSlots]:[])];
-  const xuexitongRunningCount=xuexitongLive?xuexitongLive.chapters.filter(item=>item.state==="running").length:0;
+  const xuexitongAppRunningCount=xuexitongRuntime.task?.slots?.items.filter(item=>item.state==="running").length??0;
+  const xuexitongRunningCount=Math.max(
+    xuexitongLive?xuexitongLive.chapters.filter(item=>item.state==="running").length:0,
+    xuexitongAppRunningCount
+  );
   const runningVideoCount=runtimeSnapshotComplete&&slotsFullyObserved
     ?slotSnapshots.reduce((count,slots)=>count+(slots?.items.filter(item=>item.kind==="video"&&item.state==="running").length??0),0)+xuexitongRunningCount
     :xuexitongRunningCount>0?xuexitongRunningCount:null;
@@ -997,7 +1034,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       desktop={desktop} activity={activity} notice={notice} onDismissNotice={()=>setNotice("")}
       compact={compactCards}
       runningTaskCount={desktop&&consentAccepted&&!runtime.loading&&runtime.tasks.length===3&&runtime.tasks.every(task=>!task.unavailable)
-        ?runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable).length:null}
+        ?runtime.tasks.filter(task=>task.state==="running"&&!task.unavailable).length+(xuexitongRuntime.task?1:0):null}
       currentPlatform={headerPlatform?platformNames[headerPlatform]:undefined}
       currentPlatformStatus={headerPlatform?platforms[headerPlatform].status:undefined}
       courseOptions={commandCourses.options}
@@ -1010,19 +1047,20 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         connected={{zhidao:platforms.zhidao.status==="connected",yuketang:platforms.yuketang.status==="connected"}}
         courses={courses} onRefresh={runtime.refresh}/>
       {page==="home"&&<>
-        <OverviewStats tasks={runtime.tasks} courses={courses} verifiedCourseCount={verifiedCourses.length}
+        <OverviewStats tasks={allRuntimeTasks} courses={courses} verifiedCourseCount={verifiedCourses.length}
           desktop={desktop&&consentAccepted} loading={runtime.loading}
           onOpenTasks={()=>openEngineTab("tasks")} onOpenCourses={()=>setPage("platforms")}
           onOpenResting={()=>document.getElementById("sf-resting-courses")?.scrollIntoView({behavior:"smooth",block:"start"})}/>
-        <RuntimeAttention tasks={runtime.tasks} courses={courses} desktop={desktop&&consentAccepted}
+        <RuntimeAttention tasks={allRuntimeTasks} courses={courses} desktop={desktop&&consentAccepted}
           loading={runtime.loading} inspectCourse={inspectCourse} onOpenTasks={()=>openEngineTab("tasks")}/>
-        <ActiveRuntimeOverview tasks={runtime.tasks} courses={courses} yuketangSummaries={yuketangSummaries}
+        <ActiveRuntimeOverview tasks={allRuntimeTasks} courses={courses} yuketangSummaries={yuketangSummaries}
           yuketangSlots={desktop&&consentAccepted&&platforms.yuketang.status==="connected"&&!scopeDirty&&yuketangRunState==="running"&&yuketangObservedSlots?.runId===yuketangRunId?yuketangObservedSlots.slots:undefined}
           desktop={desktop&&consentAccepted} loading={runtime.loading}
+          onStopTask={handleStopRuntimeTask} onTogglePauseTask={handleTogglePauseRuntimeTask}
           inspectCourse={inspectCourse} onOpenTasks={()=>openEngineTab("tasks")}/>
         {renderPlatforms(true)}
         <RecentCourses courses={courses} yuketangSummaries={yuketangSummaries}
-           runtimeTasks={desktop&&consentAccepted?runtime.tasks:undefined}
+           runtimeTasks={desktop&&consentAccepted?allRuntimeTasks:undefined}
           onOpenPlatforms={()=>setPage("platforms")} inspectCourse={inspectCourse}/>
       </>}
       {page==="engine"&&<section className="sf-engine-workspace" aria-label="运行与诊断工作区">
@@ -1032,7 +1070,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <button type="button" role="tab" aria-selected={engineTab==="records"} className={engineTab==="records"?"is-active":""} onClick={()=>setEngineTab("records")}>执行记录</button>
           <button type="button" role="tab" aria-selected={engineTab==="logs"} className={engineTab==="logs"?"is-active":""} onClick={()=>setEngineTab("logs")}>操作日志</button>
         </div>
-        {engineTab==="overview"&&<EngineOverview tasks={runtime.tasks} platforms={platforms}
+        {engineTab==="overview"&&<EngineOverview tasks={allRuntimeTasks} platforms={platforms}
           activity={activity} courses={courses} desktop={desktop} consentAccepted={consentAccepted}
           loading={runtime.loading} runningVideoCount={runningVideoCount}
           onOpenTasks={()=>openEngineTab("tasks")} onOpenLogs={()=>openEngineTab("logs")}
@@ -1056,7 +1094,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       {page==="settings"&&<SystemSettingsView activeTab={systemSettingsTab} onTabChange={setSystemSettingsTab}>
         {systemSettingsTab==="appearance"&&<AppearanceSettings mode={mode} onModeChange={setMode} compactCards={compactCards} onCompactChange={setCompactCards} sidebarCollapsed={sidebarState[0]} onSidebarChange={sidebarState[1]}/>}
         {systemSettingsTab==="guardrails"&&<RuntimeGuardrailsSettings desktop={desktop} consentAccepted={consentAccepted}
-          tasks={runtime.tasks} loading={runtime.loading} courses={courses} autoVerify={autoVerify}
+          tasks={allRuntimeTasks} loading={runtime.loading} courses={courses} autoVerify={autoVerify}
           onOpenTasks={()=>openEngineTab("tasks")} onOpenLogs={()=>openEngineTab("logs")}/>}
         {systemSettingsTab==="updates"&&<UpdatePanel desktop={desktop&&consentAccepted}
           visible={true} embedded onDownloaded={setNotice} onOpenChangelog={releaseChangelog.openHistory}/>}

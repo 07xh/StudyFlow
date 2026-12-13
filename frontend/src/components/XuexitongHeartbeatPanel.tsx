@@ -94,11 +94,12 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
-export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,onLiveChapters,onRunSettled,compact=false,headerActionSlot=null,headerStatusSlot=null,diagnosticsSlot=null}:{
+export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,onLiveChapters,onRunSettled,selectedChapterIds,compact=false,headerActionSlot=null,headerStatusSlot=null,diagnosticsSlot=null}:{
   course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;dark?:boolean;
   onRuntimePercent?:(courseId:string,percent:number|null)=>void;
   onLiveChapters?:(courseId:string,chapters:readonly XuexitongLiveChapter[])=>void;
   onRunSettled?:(courseId:string,chapterIds?:readonly string[])=>void;
+  selectedChapterIds?:readonly string[]|null;
   compact?:boolean;
   headerActionSlot?:HTMLElement|null;
   headerStatusSlot?:HTMLElement|null;
@@ -301,6 +302,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
           speed:launchSettings.playback_speed,jobs:launchSettings.concurrency,
           settings:launchSettings,instant_complete:instant,
           ...(mediaType!=="all"?{dtype:mediaType}:{}),
+          ...(selectedChapterIds&&selectedChapterIds.length>0?{chapter_ids:[...selectedChapterIds]}:{}),
         });
         if(!compact&&selectedCourse.current===actionCourse)setMessage("本地任务已启动，实际完成状态以平台核验为准。");
       }else{
@@ -409,7 +411,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
           disabled={busy||!desktop||!controls?.stop}
           onClick={()=>void control("stop")}><Square size={13} aria-hidden={true}/>停止本课</button>
       </>
-      :<button type="button" className="primary sf-header-run-btn" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}><Play size={14} aria-hidden={true}/>启动本课</button>,
+      :<button type="button" className="primary sf-header-run-btn" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)||(Array.isArray(selectedChapterIds)&&selectedChapterIds.length===0)} onClick={()=>void control("start")}><Play size={14} aria-hidden={true}/>{Array.isArray(selectedChapterIds)?`启动已选 (${selectedChapterIds.length})`:"启动本课"}</button>,
     headerActionSlot
   ):null;
 

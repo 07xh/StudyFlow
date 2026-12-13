@@ -1,7 +1,7 @@
 import type {Platform} from './types';
 import {platformNames} from './presentation';
 export type EventResult='success'|'warning'|'info';
-export type Runner='official'|'zhs'|'yuketang';
+export type Runner='official'|'zhs'|'yuketang'|'xuexitong';
 export type EventContext={courseId?:string;runId?:string;runner?:Runner;parameters?:Record<string,string|number|boolean>};
 export type ActivityEntry=EventContext&{id:string;at:string;platform:string;action:string;result:EventResult;detail:string};
 export type TaskRecorder=(action:string,result:EventResult,detail:string,context?:EventContext)=>void;
@@ -10,7 +10,7 @@ export function cleanContext(input:EventContext={}):EventContext{
  const context:EventContext={};
  if(typeof input.courseId==='string'&&input.courseId.length<=256)context.courseId=input.courseId;
  if(typeof input.runId==='string'&&input.runId.length<=256)context.runId=input.runId;
- if(input.runner==='official'||input.runner==='zhs'||input.runner==='yuketang')context.runner=input.runner;
+ if(input.runner==='official'||input.runner==='zhs'||input.runner==='yuketang'||input.runner==='xuexitong')context.runner=input.runner;
  if(input.parameters&&typeof input.parameters==='object'){
   context.parameters=Object.fromEntries(Object.entries(input.parameters).filter(([key,value])=>parameterNames.has(key)&&(typeof value==='boolean'||typeof value==='number'&&Number.isFinite(value)||typeof value==='string'&&value.length<=32)));
  }

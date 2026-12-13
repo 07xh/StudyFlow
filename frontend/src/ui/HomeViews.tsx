@@ -20,7 +20,13 @@ export function OverviewStats({tasks,courses,verifiedCourseCount,desktop,loading
   const runningCourseKeys=new Set(running.filter(task=>task.courseId)
     .map(task=>task.platform+":"+task.courseId));
   const attention=tasks.filter(task=>task.unavailable||(task.state==="exited"&&typeof task.exitCode==="number"&&task.exitCode!==0));
-  const runtimeComplete=desktop&&!loading&&tasks.length===3&&tasks.every(task=>!task.unavailable);
+  const runtimeComplete=desktop&&!loading&&tasks.length>=3&&tasks.every(task=>!task.unavailable);
+  const queueKnown=runtimeComplete&&running.every(task=>task.slots!==undefined);
+  const queuedOrPausedCount=queueKnown?running.reduce((sum,task)=>{
+    const slots=task.slots?.items??[];
+    const slotCount=slots.filter(slot=>slot.state==="queued"||slot.state==="paused").length;
+    return sum+(slotCount>0?slotCount:task.paused?1:0);
+  },0):null;
   const runningValue=running.length===0?"0":runningCourseKeys.size?String(runningCourseKeys.size):"—";
   const cards=[
     {id:"running",label:"运行中",value:runtimeComplete?runningValue:"—",unit:"课",
@@ -34,8 +40,9 @@ export function OverviewStats({tasks,courses,verifiedCourseCount,desktop,loading
         !runtimeComplete?"部分执行器状态不可读；异常数量不完整":
         attention.length?"运行状态不可读或进程异常退出":"未发现已接入执行器异常",
       action:onOpenTasks},
-    {id:"queue",label:"排队与暂停",value:"—",unit:"",
-      detail:"当前运行接口未提供完整队列状态",
+    {id:"queue",label:"排队与暂停",value:queuedOrPausedCount!==null?String(queuedOrPausedCount):"—",unit:queuedOrPausedCount!==null?"项":"",
+      detail:!desktop?"需要桌面端实时状态":queuedOrPausedCount===null?"当前运行接口未提供完整队列状态":
+        queuedOrPausedCount>0?`当前有 ${queuedOrPausedCount} 项排队或暂停任务`:"当前没有排队或暂停的任务",
       action:onOpenResting},
     {id:"courses",label:"全部课程",value:String(courses.length),unit:"门",
       detail:courses.length===0?"同步后自动显示核验状态":
@@ -98,10 +105,13 @@ export function RuntimeAttention({tasks,courses,desktop,loading,inspectCourse,on
 type ActiveRuntimeOverviewProps={
   tasks:RuntimeTask[];courses:Course[];yuketangSummaries:Record<string,YuketangVideoSummary>;yuketangSlots?:ObservedSlots;
   desktop:boolean;loading:boolean;inspectCourse:(course:Course)=>void;onOpenTasks:()=>void;
+  onStopTask?:(task:RuntimeTask)=>Promise<void>;
+  onTogglePauseTask?:(task:RuntimeTask)=>Promise<void>;
 };
-export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,yuketangSlots,desktop,loading,inspectCourse,onOpenTasks}:ActiveRuntimeOverviewProps){
+export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,yuketangSlots,desktop,loading,inspectCourse,onOpenTasks,onStopTask,onTogglePauseTask}:ActiveRuntimeOverviewProps){
   const [layout,setLayout]=useState<"cards"|"list">("cards");
   const [collapsed,setCollapsed]=useState<Record<string,boolean>>({});
+  const [busyKey,setBusyKey]=useState("");
   const active=desktop?tasks.filter(task=>task.state==="running"&&!task.unavailable):[];
   const grouped=new Map<string,RuntimeTask[]>();
   for(const task of active){
@@ -109,14 +119,14 @@ export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,yuketangS
     grouped.set(key,[...(grouped.get(key)??[]),task]);
   }
   const effectiveLayout=grouped.size>5?"list":layout;
-  const complete=desktop&&!loading&&tasks.length===3&&tasks.every(task=>!task.unavailable);
+  const complete=desktop&&!loading&&tasks.length>=3&&tasks.every(task=>!task.unavailable);
   const emptyMessage=!desktop
     ?"浏览器预览不模拟桌面执行器；请在 Windows 桌面版查看真实运行状态。"
     :loading
       ?"正在读取已接入执行器的真实状态…"
       :tasks.some(task=>task.unavailable)
         ?"有执行器状态暂时无法读取；不可读状态不会按空闲处理。"
-        :tasks.length!==3
+        :tasks.length<3
           ?"执行器状态尚未完整返回；暂不判断是否空闲。"
           :complete
             ?"当前没有正在运行的已接入任务"
@@ -158,7 +168,7 @@ export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,yuketangS
                   <strong title={title}>{title}</strong>
                 </div>
               </div>
-              <span className="sf-active-runtime-state">运行中</span>
+              <span className="sf-active-runtime-state">{task.paused?"已暂停":"运行中"}</span>
             </div>
             <div className="sf-active-runtime-progress">
               {percent!==null&&metric
@@ -187,6 +197,16 @@ export function ActiveRuntimeOverview({tasks,courses,yuketangSummaries,yuketangS
             </div>}
             <div className="sf-active-runtime-actions">
               {course&&<button type="button" className="sf-btn-ghost sf-active-runtime-action" onClick={()=>inspectCourse(course)}>查看课程</button>}
+              {task.runner==="xuexitong"&&onTogglePauseTask&&task.runId&&
+                <button type="button" className="sf-btn-ghost sf-active-runtime-action" disabled={busyKey===key}
+                  onClick={()=>{setBusyKey(key);void onTogglePauseTask(task).finally(()=>setBusyKey(""));}}>
+                  {task.paused?"恢复运行":"暂停"}
+                </button>}
+              {onStopTask&&task.runId&&
+                <button type="button" className="sf-btn-ghost sf-active-runtime-action" disabled={busyKey===key}
+                  onClick={()=>{setBusyKey(key);void onStopTask(task).finally(()=>setBusyKey(""));}}>
+                  停止
+                </button>}
               <button type="button" className="sf-btn-ghost sf-active-runtime-action" onClick={onOpenTasks}>查看任务</button>
             </div>
           </article>;

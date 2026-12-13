@@ -104,10 +104,11 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
   </div>;
 }
 
-export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapters=[],refreshSignal=0,settledChapterIds,onCourseProgress}:{
+export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapters=[],refreshSignal=0,settledChapterIds,onCourseProgress,onSelectionChange}:{
   course:Course;desktop:boolean;dark?:boolean;liveChapters?:readonly XuexitongLiveChapter[];refreshSignal?:number;
   settledChapterIds?:readonly string[];
   onCourseProgress?:(courseId:string,progress:XuexitongCourseProgress|null)=>void;
+  onSelectionChange?:(courseId:string,chapterIds:readonly string[]|null)=>void;
 }){
   const [drawer,setDrawer]=useState<ChapterDrawerItem|null>(null);
   const [chapters,setChapters]=useState<Chapter[]>([]);
@@ -125,6 +126,8 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
   const [chapterSearch,setChapterSearch]=useState("");
   const [chapterFilter,setChapterFilter]=useState<ChapterFilter>("all");
   const filterPinned=useRef(false);
+  const [customScope,setCustomScope]=useState(false);
+  const [selectedIds,setSelectedIds]=useState<string[]>([]);
   const [taskSearch,setTaskSearch]=useState("");
   const [taskFilter,setTaskFilter]=useState<TaskFilter>("all");
   const [taskCompletion,setTaskCompletion]=useState<CompletionFilter>("all");
@@ -157,7 +160,10 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
     setChapterSearch("");
     filterPinned.current=false;
     setChapterFilter("all");
-  },[course.course_id]);
+    setCustomScope(false);
+    setSelectedIds([]);
+    onSelectionChange?.(course.course_id,null);
+  },[course.course_id,onSelectionChange]);
 
   const progressByChapter=useMemo(()=>{
     const groups=new Map<string,XuexitongLiveChapter[]>();
@@ -375,10 +381,28 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
       search={chapterSearch} onSearch={setChapterSearch}
       chapters={[]} chapter="" onChapter={()=>{}} onExpandAll={()=>{}}
       showChapterSelect={false} showExpandAll={false}
-      extraActions={<button type="button" className="secondary sf-record-refresh" disabled={!desktop||loading}
-        onClick={()=>{setLoading(true);setExpanded(null);setTasks([]);setTaskError("");setChapterError("");taskCache.current.clear();setRevision(value=>value+1);}}>
-        {loading?"读取中…":"刷新章节"}
-      </button>}
+      extraActions={<>
+        {onSelectionChange&&<button type="button" className={"secondary"+(customScope?" is-active":"")}
+          disabled={!desktop||loading||chapters.length===0}
+          onClick={()=>{
+            const next=!customScope;
+            setCustomScope(next);
+            if(!next){
+              setSelectedIds([]);
+              onSelectionChange(course.course_id,null);
+            }else{
+              const pendingIds=chapters.filter(item=>!item.locked&&chapterCompletion(item)!==true).map(item=>item.id);
+              setSelectedIds(pendingIds);
+              onSelectionChange(course.course_id,pendingIds);
+            }
+          }}>
+          {customScope?`退出自选 (${selectedIds.length})`:"自选章节"}
+        </button>}
+        <button type="button" className="secondary sf-record-refresh" disabled={!desktop||loading}
+          onClick={()=>{setLoading(true);setExpanded(null);setTasks([]);setTaskError("");setChapterError("");taskCache.current.clear();setRevision(value=>value+1);}}>
+          {loading?"读取中…":"刷新章节"}
+        </button>
+      </>}
     />}
     footer={<details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">未完成包含平台明确标记未完成以及正在运行或暂停的章节；没有完成标记的章节归入未核验。未解锁章节在「全部」中保留。本机已达 100% 但平台尚未确认的章节会单独分组，不视为平台已完成。</p></details>}
     drawer={<ChapterDetailDrawer item={drawer?(()=>{
@@ -410,8 +434,19 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
         const completion=chapterCompletion(item);
         const chapterLive=hasPrimaryRow||completion===true&&!active.length?undefined:latest;
         const chapterLabel=item.locked?"未解锁":completion===true?"已完成":completion===false?"未完成":"待核验";
+        const isSelected=selectedIds.includes(item.id);
+        const toggleSelect=(checked:boolean)=>{
+          const next=checked?[...new Set([...selectedIds,item.id])]:selectedIds.filter(cid=>cid!==item.id);
+          setSelectedIds(next);
+          onSelectionChange?.(course.course_id,next);
+        };
         return <CourseChapterGroup key={item.id} title={item.title} runtimeState={runtimeState} subtitle={runtimeState&&latest&&latest.title!==item.title?latest.title:undefined}
-        leading={chapterLive?<XuexitongLocalRing live={chapterLive}/>:<XuexitongProgressRing label={item.title} completed={item.locked?null:completion}/>}
+        leading={customScope
+          ?<input type="checkbox" className="sf-xxt-scope-check" checked={isSelected} disabled={item.locked}
+              aria-label={"选择章节："+item.title}
+              onClick={event=>event.stopPropagation()}
+              onChange={event=>toggleSelect(event.target.checked)}/>
+          :chapterLive?<XuexitongLocalRing live={chapterLive}/>:<XuexitongProgressRing label={item.title} completed={item.locked?null:completion}/>}
         toggleLabel={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")+
           (chapterLive?"，"+chapterLive.title+" · "+ringSource(chapterLive)+(chapterLive.percent===null?"，总时长未知":chapterLive.percent+"%"):"")}
         meta={runtimeState?(runtimeState==="paused"?"已暂停":"正在运行")+(active.length>1?" · "+active.length+" 项任务"+(runtimeState==="running"?"运行中":"已暂停"):""):chapterLabel}
