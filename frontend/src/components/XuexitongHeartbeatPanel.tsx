@@ -94,7 +94,7 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
-export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,onLiveChapters,onRunSettled,compact=false,headerActionSlot=null,headerStatusSlot=null,diagnosticsSlot=null,onOpenDiagnostics}:{
+export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,onLiveChapters,onRunSettled,compact=false,headerActionSlot=null,headerStatusSlot=null,diagnosticsSlot=null}:{
   course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;dark?:boolean;
   onRuntimePercent?:(courseId:string,percent:number|null)=>void;
   onLiveChapters?:(courseId:string,chapters:readonly XuexitongLiveChapter[])=>void;
@@ -103,7 +103,6 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   headerActionSlot?:HTMLElement|null;
   headerStatusSlot?:HTMLElement|null;
   diagnosticsSlot?:HTMLElement|null;
-  onOpenDiagnostics?:()=>void;
 }){
   const [speed,setSpeed]=useState(1);
   const [jobs,setJobs]=useState(2);
@@ -388,7 +387,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     :tasks.length?`${tasks.length} 项记录`:"待命";
 
   const xxtIdlePorted=compact
-    ?!currentStatus?.preparing&&!running&&!waitingChapters&&!statusError&&!message
+    ?!currentStatus?.preparing&&!waitingChapters&&!statusError&&!message&&(!running||activeTasks.length>0&&activeTasks.every(task=>task.chapter_id))
     :Boolean(headerActionSlot)&&statusReady&&!running&&!statusError&&!message&&tasks.length===0;
   const headerCta=headerActionSlot?createPortal(
     running
@@ -599,8 +598,9 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     </p>}
     {compact&&statusReady&&running&&!currentStatus?.preparing&&!waitingChapters&&!activeTasks.length&&
       <p className="sf-course-runtime-message" role="status">{paused?"已暂停，暂无当前任务":"等待任务开始"}</p>}
-    {activeTasks.length>0&&<section className="sf-xxt-live-progress" aria-label="当前运行任务">
-      {activeTasks.map(task=>{
+    {(compact?activeTasks.filter(task=>!task.chapter_id):activeTasks).length>0&&
+      <section className="sf-xxt-live-progress" aria-label="当前运行任务">
+      {(compact?activeTasks.filter(task=>!task.chapter_id):activeTasks).map(task=>{
         const cached=timing.current?.tasks.get(task.task_id);
         const local=cached?.local??localPercent(task);
         const server=cached?.server??readbackPercent(task);
@@ -614,12 +614,11 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
               {task.chapter&&task.chapter!==task.title&&task.title&&<small>{task.chapter}</small>}
             </div>
           </div>
-          <div className="sf-xxt-live-tracks">
+          {!compact&&<div className="sf-xxt-live-tracks">
             <div className="sf-xxt-live-legend">
               <span className="sf-xxt-live-metric">本机任务进度 <strong>{local===null?"总时长未知":local+"%"}</strong></span>
               {server===null?<small>平台尚未返回时长</small>:
                 <span className="sf-xxt-live-metric is-platform">{serverLabel} <strong>{server}%</strong></span>}
-              {onOpenDiagnostics&&<button type="button" className="sf-pb-details-link" onClick={onOpenDiagnostics}>诊断</button>}
             </div>
             {(local!==null||!taskPaused||server!==null)&&<div className="sf-xxt-live-track">
               {(local!==null||!taskPaused)&&
@@ -628,7 +627,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
                 <progress className="sf-xxt-platform-track" aria-label={serverLabel} max={100} value={server}/>}
             </div>}
             {local===null&&taskPaused&&<small>本机记录 {formatDuration(task.playing_time)}</small>}
-          </div>
+          </div>}
         </div>;
       })}
     </section>}

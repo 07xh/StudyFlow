@@ -73,7 +73,7 @@ test("all chapter lists prioritize pending study while preserving order within e
   assert.deepEqual(mixed.map(c=>c.id),["12","13","11","14"],"sorting must not mutate server data");
 });
 
-test("running and unverified chapters are not counted as waiting to study",()=>{
+test("running chapters stay visible without being counted as waiting to study",()=>{
   const all=[
     {id:"unknown",title:"未知",locked:false,completed:false},
     {id:"pending",title:"待学",locked:false,completed:false,completion_status:false},
@@ -82,7 +82,7 @@ test("running and unverified chapters are not counted as waiting to study",()=>{
     {id:"locked",title:"未解锁",locked:true,completed:false,completion_status:null}
   ];
   const active=new Set(["live"]);
-  assert.deepEqual(filterXuexitongChapters(all,"","pending",active).map(c=>c.id),["pending"]);
+  assert.deepEqual(filterXuexitongChapters(all,"","pending",active).map(c=>c.id),["live","pending"]);
   assert.deepEqual(filterXuexitongChapters(all,"","unverified",active).map(c=>c.id),["unknown"]);
   assert.deepEqual(filterXuexitongChapters(all,"","all",active).map(c=>c.id),["live","pending","unknown","done","locked"]);
   assert.deepEqual(chapterOverview(all,active),{total:5,locked:1,completed:1,pending:1,unverified:1,active:1});
@@ -97,4 +97,15 @@ test("prototype order keeps active units first and complete units last",()=>{
   assert.deepEqual(groups.map(group=>group.title),["当前单元","后续单元",null,"已学单元"]);
   assert.deepEqual(groups[0].items.map(item=>item.id),["running","next"]);
   assert.equal(groups[3].allDone,true);
+});
+
+test("the prototype keeps active chapters visible in 待学 without counting them as idle pending",()=>{
+  const chapters=[
+    {id:"pending",title:"待学",locked:false,completed:false,completion_status:false},
+    {id:"unknown",title:"未核验",locked:false,completed:false,completion_status:null},
+    {id:"active",title:"运行中",locked:false,completed:false,completion_status:null}
+  ];
+  const active=new Set(["active"]);
+  assert.deepEqual(filterXuexitongChapters(chapters,"","pending",active).map(c=>c.id),["active","pending"]);
+  assert.equal(chapterOverview(chapters,active).pending,1);
 });

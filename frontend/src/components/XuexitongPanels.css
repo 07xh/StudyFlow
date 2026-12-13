@@ -23,7 +23,7 @@
 }
 .sf-shell .sf-xxt-state.completed{color:var(--sf-ok);background:var(--sf-ok-soft)}
 .sf-shell .sf-xxt-state.running{color:var(--sf-accent-text);background:var(--sf-accent-soft)}
-.sf-shell .sf-xxt-state.paused{color:var(--sf-warn);background:var(--sf-warn-soft)}
+.sf-shell .sf-xxt-state.paused{color:var(--sf-warn)}
 .sf-shell .sf-xxt-state.locked{color:var(--sf-warn);background:var(--sf-warn-soft)}
 .sf-shell .sf-xxt-state.unknown{color:var(--sf-ink-3);background:var(--sf-surface-2);border-color:var(--sf-border)}
 .sf-shell .sf-xxt-task-panel{
@@ -71,3 +71,8 @@
 .sf-shell .sf-xxt-done-unit>summary{cursor:pointer;padding:8px 0;color:var(--sf-ink-2);font-size:13px}
 .sf-shell .sf-xxt-done-unit>summary .sf-xxt-state{margin-inline-start:8px}
 .sf-shell .sf-xxt-done-unit[open]>.sf-xxt-unit{border-top:1px solid var(--sf-border);padding-bottom:3px}
+
+.sf-shell .sf-xxt-running-hint{margin:0}
+.sf-shell .sf-xxt-catalog .sf-record-chapter-subtitle{
+  display:block;color:var(--sf-ink-3);font-size:12px;white-space:normal;overflow-wrap:anywhere;
+}

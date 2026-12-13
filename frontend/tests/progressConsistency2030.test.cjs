@@ -87,7 +87,7 @@ test("Xuexitong concurrent tasks in the same chapter preserve live rings and pas
       view = create(React.createElement(XuexitongCourseDetailPanel, { course, desktop: true, liveChapters }));
     });
     // Collapsed chapter shows multi-task live state instead of losing the ring
-    assert.match(JSON.stringify(view.toJSON()), /正在运行 · 2 项|2 项任务运行中/);
+    assert.match(JSON.stringify(view.toJSON()), /2 项任务运行中/);
     const toggle = view.root.findAllByType("button").find((b) => String(b.props["aria-label"] || "").includes("查看任务点"));
     await act(async () => { toggle.props.onClick(); });
     // Both concurrent videos get their own live rings
@@ -104,10 +104,10 @@ test("Xuexitong concurrent tasks in the same chapter preserve live rings and pas
   }
 });
 
-test("App wires done tone for 100% courses and Xuexitong onRuntimePercent", () => {
+test("App wires done tone for 100% courses without promoting a local Xuexitong task to course-wide progress", () => {
   const app = readSrc("App.tsx");
   assert.match(app, /metric\.status==="verified"&&metric\.percent===100\s*\?\s*"done"/);
-  assert.match(app, /onRuntimePercent=\{captureXuexitongRuntimePct\}/);
+  assert.doesNotMatch(app, /onRuntimePercent=\{captureXuexitongRuntimePct\}/);
   assert.match(app, /formatPercent\(course\.progress_percent,"待核验"\)/);
 });
 

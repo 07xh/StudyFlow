@@ -82,19 +82,19 @@ export function CourseRecordToolbar({
 }
 
 type ChapterGroupProps={
-  title:string;meta?:ReactNode;metaClassName?:string;leading?:ReactNode;trailing?:ReactNode;toggleLabel?:string;
+  title:string;subtitle?:string;meta?:ReactNode;metaClassName?:string;leading?:ReactNode;trailing?:ReactNode;toggleLabel?:string;
   expanded:boolean;onToggle:()=>void;disabled?:boolean;completedGroup?:boolean;runtimeState?:"running"|"paused";children:ReactNode;
 };
 
 /** Same chapter accordion across providers, retaining provider-specific lesson rows. */
-export function CourseChapterGroup({title,meta,metaClassName,leading,trailing,toggleLabel,expanded,onToggle,disabled=false,completedGroup=false,runtimeState,children}:ChapterGroupProps){
+export function CourseChapterGroup({title,subtitle,meta,metaClassName,leading,trailing,toggleLabel,expanded,onToggle,disabled=false,completedGroup=false,runtimeState,children}:ChapterGroupProps){
   const detailId=useId();
   return <section data-runtime-state={runtimeState} className={"sf-ykt-chapter-group sf-record-chapter"+(completedGroup?" is-completed-group":"")}>
     <button type="button" className="sf-ykt-chapter-toggle" aria-label={toggleLabel??title} disabled={disabled}
       aria-expanded={expanded} aria-controls={detailId} onClick={onToggle}>
       <span className="sf-ykt-chapter-name">
         {leading??(completedGroup?<CheckCircle2 size={16}/>:expanded?<ChevronDown size={16}/>:<ChevronRight size={16}/>)}
-        <strong>{title}</strong>
+        <span className="sf-record-chapter-copy"><strong>{title}</strong>{subtitle&&<small className="sf-record-chapter-subtitle">{subtitle}</small>}</span>
       </span>
       {meta&&<span className={metaClassName??(completedGroup?"sf-record-completed-pill":"sf-ykt-chapter-stats")}>{meta}</span>}
       {trailing&&<span className="sf-record-chapter-trailing">{trailing}</span>}

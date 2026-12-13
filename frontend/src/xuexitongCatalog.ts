@@ -44,6 +44,11 @@ export function chapterOverview(chapters:readonly XuexitongChapter[],active:Read
   return counts;
 }
 
+export function matchesChapterFilter(chapter:XuexitongChapter,filter:ChapterFilter,active:ReadonlySet<string>):boolean {
+  const status=chapterStatus(chapter,active);
+  return filter==="all"||filter===status||(filter==="pending"&&status==="active");
+}
+
 const chapterRank:Record<ChapterStatus,number>={active:0,pending:1,unverified:2,completed:3,locked:4};
 export function matchesChapterSearch(chapter:XuexitongChapter,query:string):boolean {
   return [chapter.title,chapter.id,chapter.group??""].some(value=>includesSearch(value,query));
@@ -73,7 +78,7 @@ export function filterXuexitongChapters(
 ):XuexitongChapter[] {
   return chapters.filter(chapter=>
     matchesChapterSearch(chapter,query)&&
-    (status==="all"||chapterStatus(chapter,active)===status))
+    matchesChapterFilter(chapter,status,active))
     .sort((left,right)=>chapterRank[chapterStatus(left,active)]-chapterRank[chapterStatus(right,active)]);
 }
 

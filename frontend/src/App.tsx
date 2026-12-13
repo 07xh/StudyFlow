@@ -144,10 +144,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       return {courseId,chapters};
     });
   },[]);
-  const [xuexitongRuntimePct,setXuexitongRuntimePct]=useState<{courseId:string;percent:number}|null>(null);
-  const captureXuexitongRuntimePct=useCallback((courseId:string,percent:number|null)=>{
-    setXuexitongRuntimePct(previous=>percent!==null?{courseId,percent}:previous?.courseId===courseId?null:previous);
-  },[]);
   const [xuexitongRefreshSignal,setXuexitongRefreshSignal]=useState(0);
   const triggerXuexitongRefresh=useCallback((_courseId:string)=>{
     setXuexitongRefreshSignal(previous=>previous+1);
@@ -692,9 +688,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const metric=courseMetric(course,courseSummary);
     const zhsRun=course.platform==="zhidao"?runtime.tasks.find(task=>task.runner==="zhs"&&
       task.platform===course.platform&&task.courseId===course.course_id&&task.runId&&task.state==="running"&&!task.unavailable):undefined;
-    const xxtSentPct=course.platform==="xuexitong"&&xuexitongRuntimePct?.courseId===course.course_id
-      ?xuexitongRuntimePct.percent:null;
-    const sentPct=course.platform==="zhidao"?(zhsRun?.localVideoPct??null):xxtSentPct;
+    const sentPct=zhsRun?.localVideoPct??null;
     const completedUnits=courseSummary?.complete&&!course.stale?courseSummary.completed:undefined;
     const totalUnits=courseSummary?.complete&&!course.stale?courseSummary.total:undefined;
     const progressTone=course.platform==="ucampus"
@@ -757,7 +751,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       </div>
       {(course.platform!=="xuexitong"||metric.percent!==null)&&<div className="sf-course-progress-evidence" aria-label="当前课程进度">
         <DualTrackProgressBar confirmedPct={metric.percent} sentPct={sentPct} sentLabel="当前资源本机进度"
-          metricLabel={metric.label} lastSyncAt={metric.verifiedAt??undefined}
+          metricLabel={course.platform==="xuexitong"?"平台课程进度":metric.label} lastSyncAt={metric.verifiedAt??undefined}
           completedUnits={completedUnits} totalUnits={totalUnits} tone={progressTone}/>
         <p className="sf-course-progress-note">{metric.detail}</p>
       </div>}
@@ -789,8 +783,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen}
               headerActionSlot={headerRunSlot}
               compact headerStatusSlot={xuexitongHeaderStatus} diagnosticsSlot={xuexitongDiagnosticsSlot}
-              onOpenDiagnostics={()=>setCourseLogsOpen(true)}
-              onRuntimePercent={captureXuexitongRuntimePct} onLiveChapters={captureXuexitongLive}
+              onLiveChapters={captureXuexitongLive}
               onRunSettled={triggerXuexitongRefresh}
               onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
           </>:<>
