@@ -36,7 +36,15 @@ export function SettingsDialog({open,dark,title,onClose,children,kicker="设置"
   },[open,contentKey]);
   useEffect(()=>{
     if(!open)return;
-    return activateDialog(()=>closeButton.current,()=>panel.current);
+    const cleanupFocus=activateDialog(()=>closeButton.current,()=>panel.current);
+    const onWindowKeyDown=(event:globalThis.KeyboardEvent)=>{
+      if(event.key==="Escape"){event.preventDefault();event.stopPropagation();requestClose();}
+    };
+    if(typeof window!=="undefined")window.addEventListener("keydown",onWindowKeyDown);
+    return ()=>{
+      if(typeof window!=="undefined")window.removeEventListener("keydown",onWindowKeyDown);
+      cleanupFocus();
+    };
   },[open]);
   if(!open)return null;
   function handleKeys(event:KeyboardEvent<HTMLElement>){
