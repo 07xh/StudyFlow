@@ -41,7 +41,7 @@ test("Xuexitong read-only historical task display does not pretend a restored ru
     assert.ok(calls.includes("xuexitong.heartbeat.logs"));
     const buttons=view.root.findAllByType("button");
     for(const label of ["暂停","继续","停止"]){
-      assert.equal(buttons.find(b=>b.props.children===label)?.props.disabled,true,
+      assert.equal(buttons.find(b=>[b.props.children].flat().includes(label))?.props.disabled,true,
         "inactive old run must not allow "+label);
     }
   }finally{

@@ -131,3 +131,40 @@ test("runtime details auto-expand on start but preserve manual collapse across p
     else global.window=originalWindow;
   }
 });
+
+test("course workspace keeps diagnostics closed and emits only current live chapters",async()=>{
+  const originalWindow=global.window;
+  let refresh;
+  global.window={setInterval(callback){refresh=callback;return 1;},clearInterval(){}};
+  const next={...status,preparing:true,tasks:[]};
+  const {XuexitongHeartbeatPanel}=load("components/XuexitongHeartbeatPanel.tsx",{
+    "../bridge":{friendlyBridgeError:String,request:async ({operation})=>{
+      if(operation==="xuexitong.heartbeat.status")return {...next};
+      if(operation==="xuexitong.heartbeat.logs")return [];
+      if(operation==="xuexitong.settings.get")return {};
+      throw Error(operation);
+    }}
+  });
+  const events=[];
+  const onLiveChapters=(_courseId,chapters)=>events.push(chapters);
+  let view;
+  try{
+    await act(async()=>{view=create(React.createElement(XuexitongHeartbeatPanel,{course,desktop:true,compact:true,onLiveChapters}));});
+    const root=view.root;
+    assert.equal(root.findAllByProps({className:"sf-course-runtime-row"}).length,0);
+    assert.equal(root.findAllByProps({className:"sf-course-runtime-details"}).length,0);
+    assert.deepEqual(events.at(-1),[]);
+    next.preparing=false;
+    next.tasks=[{...status.tasks[0],task_id:course.course_id+":1:object:job1"},status.tasks[1], {...task("3","running",60,false),run_id:"old"},
+      {...task("4","running",60,false),course_key:"other"}];
+    await act(async()=>refresh());
+    assert.equal(root.findAllByProps({className:"sf-xxt-live-progress"}).length,0);
+    assert.deepEqual(events.at(-1),[{chapterId:"1",jobId:"job1",title:"任务1",percent:40,state:"running"}]);
+    next.running=false;
+    await act(async()=>refresh());
+    assert.deepEqual(events.at(-1),[]);
+  }finally{
+    if(view)await act(async()=>view.unmount());
+    global.window=originalWindow;
+  }
+});

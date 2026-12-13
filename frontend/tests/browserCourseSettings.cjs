@@ -75,7 +75,7 @@ function response(req){
     queue_controls:{pause:false,resume:false,stop:false}};
   case 'xuexitong.heartbeat.logs':return [];
   case 'xuexitong.chapters.list':return [{id:'chapter-1',title:'第一章 · 基础内容',completed:false,locked:false}];
-  case 'xuexitong.chapter.tasks':return [{id:'task-1',type:'video',title:'章节导学视频',chapter_id:'chapter-1',completed:false}];
+  case 'xuexitong.chapter.tasks':return [{id:'video:job-1',type:'video',title:'章节导学视频',chapter_id:'chapter-1',completed:false}];
   default:return {};
  }
 }
@@ -109,6 +109,8 @@ function legacyStatus(platform){
        debug:false,richtext_stay_seconds:3,richtext_skip_delay:1};
      const xxt={playback_speed:1,concurrency:2,skip_completed:true,verify_after_run:true};
      const monitor={enabled:false,course_id:'',unit_id:'',state:'idle',checked_at:'',total:0,passed:0,unknown:0};
+     let xxtRun="idle";
+     window.advanceXxtFixture=(withDuration=true)=>{xxtRun=withDuration?"running":"running-no-duration";};
      function data(req){
        const platform=testPlatforms.find(item=>item.key===req.platform);
        switch(req.operation){
@@ -156,13 +158,21 @@ function legacyStatus(platform){
          case 'videos.list':return [];
          case 'xuexitong.settings.get':return {...xxt};
          case 'xuexitong.settings.save':return {...req.settings};
-         case 'xuexitong.heartbeat.status':return {ok:true,running:false,paused:false,run_id:'',
-           course_key:req.course_id||'',config:{speed:1,jobs:2,instant_complete:false,randomize_interval:false},
-           task_count:0,tasks:[],heartbeats:{sent:0,server_confirmed:0},
-           queue_controls:{pause:false,resume:false,stop:false}};
+         case 'xuexitong.heartbeat.start':xxtRun="preparing";return {ok:true,run_id:"layout-fixture"};
+         case 'xuexitong.heartbeat.stop':xxtRun="idle";return {ok:true};
+         case 'xuexitong.heartbeat.status':{
+           const course_key=req.course_id||"";
+           const running=xxtRun!=="idle", preparing=xxtRun==="preparing", active=xxtRun==="running"||xxtRun==="running-no-duration";
+           const run_id=running?"layout-fixture":"";
+           return {ok:true,running,preparing,paused:false,run_id,course_key,
+             config:{speed:1,jobs:2,instant_complete:false,randomize_interval:false},
+             task_count:active?1:0,tasks:active?[{task_id:course_key+":chapter-1:object-1:job-1",chapter_id:"chapter-1",
+               title:"章节导学视频",course_key,run_id,state:"running",playing_time:240,duration:xxtRun==="running"?600:0,sent_count:1}]:[],
+             heartbeats:{sent:active?1:0,server_confirmed:0},queue_controls:{pause:active,resume:false,stop:running}};
+         }
          case 'xuexitong.heartbeat.logs':return [];
          case 'xuexitong.chapters.list':return [{id:'chapter-1',title:'第一章 · 基础内容',completed:false,locked:false}];
-         case 'xuexitong.chapter.tasks':return [{id:'task-1',type:'video',title:'章节导学视频',chapter_id:'chapter-1',completed:false}];
+         case 'xuexitong.chapter.tasks':return [{id:'video:job-1',type:'video',title:'章节导学视频',chapter_id:'chapter-1',completed:false}];
          default:return {};
        }
      }
@@ -309,9 +319,53 @@ function legacyStatus(platform){
      const chapterTitles={zhidao:'第一节 · 导学',yuketang:'导学视频',
        xuexitong:'章节导学视频',ucampus:'单元任务 · 只读样例'};
      if(provider.key==='xuexitong'){
+       await page.locator('.sf-course-header-run-slot').getByRole('button',{name:'启动本课',exact:true}).click();
+       await page.getByText('正在读取任务',{exact:true}).waitFor();
+       assert.equal(await page.locator('.sf-xxt-runtime details[open]').count(),0);
+       assert.equal(await page.locator('.sf-xxt-catalog [role="progressbar"]').count(),0);
+       await page.evaluate(()=>window.advanceXxtFixture(false));
+       const spinner=page.locator('.sf-xxt-catalog .sf-activity-ring-spinner');
+       await spinner.waitFor({timeout:8000});
+       assert.equal(await page.locator('.sf-xxt-catalog [role=progressbar][aria-valuenow]').count(),0);
+       assert.equal(await spinner.evaluate(el=>getComputedStyle(el).animationName),'none',
+         'Reduced motion shows the indeterminate ring without animation');
+       await page.emulateMedia({reducedMotion:'no-preference'});
+       assert.equal(await spinner.evaluate(el=>getComputedStyle(el).animationName),'sf-activity-ring-spin');
+       await page.emulateMedia({reducedMotion:'reduce'});
+       await page.evaluate(()=>window.advanceXxtFixture());
+       const ring=page.locator('.sf-xxt-catalog [role=progressbar][aria-label="章节导学视频 · 本机任务进度"]');
+       await ring.waitFor({timeout:8000});
+       assert.equal(await page.getByRole('button',{name:/本机任务进度40%/}).count(),1);
+       assert.equal(await ring.getAttribute('aria-valuenow'),'40');
+       assert.equal(await page.locator('.sf-xxt-live-progress').count(),0);
+       assert.equal(await page.locator('.sf-xxt-runtime .sf-course-runtime-row').count(),0);
+       assert.equal(await page.getByText('运行详情与任务记录',{exact:false}).count(),0);
+       await page.getByRole('button',{name:'日志与诊断',exact:true}).click();
+       const diagnostics=page.getByRole('region',{name:'学习通运行诊断'});
+       await diagnostics.getByRole('button',{name:'刷新运行状态',exact:true}).waitFor();
+       await diagnostics.getByRole('table',{name:'心跳任务状态',exact:true}).waitFor();
+       await page.keyboard.press('Escape');
+       await diagnostics.waitFor({state:'detached'});
+       await page.mouse.move(0,0);
+       await page.screenshot({animations:'disabled',path:path.join(output,'course-live-xuexitong-'+width+'.png')});
+       await page.locator('.sf-xxt-catalog').getByRole('button',{name:/第一章 · 基础内容：查看任务点/}).click();
+       const taskRing=page.locator('.sf-xxt-task-item').getByRole('progressbar',{name:'章节导学视频 · 本机任务进度'});
+       await taskRing.waitFor({timeout:8000});
+       assert.equal(await taskRing.getAttribute('aria-valuenow'),'40');
+       assert.equal(await ring.count(),1,'The chapter proxy is replaced by the precise task ring');
+       await page.locator('.sf-xxt-catalog').getByRole('button',{name:/第一章 · 基础内容：收起任务点/}).click();
+       await page.locator('.sf-course-header-run-slot').getByRole('button',{name:'停止本课',exact:true}).click();
+       await ring.waitFor({state:'detached'});
        await page.locator('.sf-xxt-catalog').getByRole('button',{name:'第一章 · 基础内容：查看任务点',exact:true}).click();
        const task=page.locator('.sf-xxt-catalog .sf-xxt-task-item .sf-chapter-detail-link').first();
-       await task.waitFor({state:'visible',timeout:10000});await task.click();
+       await task.waitFor({state:'visible',timeout:10000});
+       const row=page.locator('.sf-xxt-catalog .sf-xxt-task-item').first();
+       assert.equal(await row.locator('.sf-record-row-main .sf-activity-ring').count(),1,
+         'The lesson uses the same compact ring slot as Zhidao');
+       assert.equal(await row.getByRole('progressbar').count(),0,
+         'A page completion marker does not imply a percentage');
+       await page.screenshot({animations:'disabled',path:path.join(output,'course-layout-xuexitong-'+width+'.png')});
+       await task.click();
      }else if(provider.key==='ucampus'){
        await page.locator('.sf-xxt-catalog').getByRole('button',{name:'第一单元 · 基础知识：查看任务',exact:true}).click();
        const task=page.locator('.sf-xxt-catalog .sf-xxt-task-item .sf-chapter-detail-link').first();
@@ -321,7 +375,10 @@ function legacyStatus(platform){
          ?'.sf-zhidao-course-detail .sf-chapter-detail-link'
          :'.sf-ykt-course-chapters .sf-chapter-detail-link';
        const lesson=page.locator(selector).first();
-       await lesson.waitFor({state:'visible',timeout:10000});await lesson.click();
+       await lesson.waitFor({state:'visible',timeout:10000});
+       if(provider.key==='zhidao')
+         await page.screenshot({animations:'disabled',path:path.join(output,'course-layout-zhidao-'+width+'.png')});
+       await lesson.click();
      }
      const chapterDrawer=page.getByRole('dialog',{name:'章节详情'});
      await chapterDrawer.waitFor({state:'visible',timeout:10000});
@@ -335,6 +392,12 @@ function legacyStatus(platform){
      else
        assert.equal(await chapterDrawer.getByRole('button',{name:'复核本节',exact:true}).count(),0,
          'Zhidao exposes no unsupported per-knowledge-point recheck action');
+     if(provider.key==='xuexitong'){
+       await chapterDrawer.getByRole('button',{name:'重新读取任务点',exact:true}).click();
+       await chapterDrawer.getByText('已重新读取学习通页面。',{exact:true}).waitFor();
+       assert.equal(await chapterDrawer.evaluate(dialog=>dialog.contains(document.activeElement)),true,
+         'Rechecking must preserve focus within the drawer so Escape works');
+     }
      await page.screenshot({animations:'disabled',
        path:path.join(output,'course-chapter-'+provider.key+'-'+width+'.png')});
      await page.keyboard.press('Escape');

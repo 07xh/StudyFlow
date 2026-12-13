@@ -282,6 +282,7 @@ fn validate(request: &serde_json::Value) -> Result<(), String> {
             => Ok(()),
         "ping" | "platform.status" | "yuketang.clear" | "updates.settings.get" | "updates.latest" | "updates.sources" | "updates.download.progress"
         | "zhidao.qr.start" | "zhidao.qr.status" | "zhidao.qr.cancel"
+        | "xuexitong.qr.start" | "xuexitong.qr.status" | "xuexitong.qr.cancel" | "xuexitong.qr.accept"
         | "zhidao.progress.sync"
         | "zhidao.diagnose" | "zhidao.session.clear" | "zhidao.cache.clear"
         | "studyflow.consent.status" | "studyflow.consent.accept" | "yuketang.scope.get"
@@ -561,6 +562,7 @@ async fn bridge_request(app: tauri::AppHandle, request: serde_json::Value)
         .map_or(false, |op| op.starts_with("zhidao.qr.")
                         || op.starts_with("zhidao.mastery.")
                         || op.starts_with("xuexitong.heartbeat.")
+                        || op.starts_with("xuexitong.qr.")
                         || op.starts_with("ucampus.socket.")
                         || op.starts_with("ucampus.monitor.")
                         || matches!(op, "xuexitong.session.configure" | "xuexitong.session.clear"
@@ -1289,6 +1291,14 @@ mod ipc_validation_tests {
     #[test]
     fn allows_zhidao_qr_lifecycle_operations() {
         for operation in ["zhidao.qr.start", "zhidao.qr.status", "zhidao.qr.cancel"] {
+            let request = json!({"id":"qr-test","version":1,"operation":operation});
+            assert!(validate(&request).is_ok(), "QR operation was rejected: {operation}");
+        }
+    }
+
+    #[test]
+    fn allows_xuexitong_qr_lifecycle_operations() {
+        for operation in ["xuexitong.qr.start", "xuexitong.qr.status", "xuexitong.qr.cancel", "xuexitong.qr.accept"] {
             let request = json!({"id":"qr-test","version":1,"operation":operation});
             assert!(validate(&request).is_ok(), "QR operation was rejected: {operation}");
         }

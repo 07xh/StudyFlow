@@ -55,6 +55,7 @@ export type BridgeRequest =
   | {id: string; version: 1; operation: "xuexitong.session.clear"}
   | {id: string; version: 1; operation: "xuexitong.settings.get"}
   | {id: string; version: 1; operation: "xuexitong.settings.save"; settings: XuexitongSettings}
+  | {id: string; version: 1; operation: "xuexitong.qr.start" | "xuexitong.qr.status" | "xuexitong.qr.cancel" | "xuexitong.qr.accept"}
   | {id: string; version: 1; operation: "xuexitong.chapter.tasks"; course_id: string; chapter_id: string}
   | {id: string; version: 1; operation: "xuexitong.chapters.list"; course_id: string}
   | {id: string; version: 1; operation: "videos.list"; platform: "yuketang"; course_id?: string}

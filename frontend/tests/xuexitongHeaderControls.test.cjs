@@ -39,7 +39,7 @@ function setup(){
 }
 
 const button=(view,label)=>view.root.findAllByType("button")
-  .find(node=>node.props.children===label);
+  .find(node=>[node.props.children].flat().includes(label));
 
 test("ported course header exposes pause, resume and stop without changing runtime actions",async()=>{
   const {XuexitongHeartbeatPanel,calls}=setup();
@@ -52,6 +52,10 @@ test("ported course header exposes pause, resume and stop without changing runti
     });
     assert.ok(button(view,"暂停本课"),"running course exposes pause in the header");
     assert.ok(button(view,"停止本课"),"running course exposes stop in the header");
+    for(const label of ["暂停本课","停止本课"]){
+      const icon=button(view,label).findByType("svg");
+      assert.equal(icon.props["aria-hidden"],true);
+    }
     assert.equal(button(view,"继续本课"),undefined);
 
     await act(async()=>{

@@ -1,10 +1,11 @@
 ﻿// 统一课程工作台内已接线的本地任务面板；沿用现有自定义后端模块。
 // 通过 frontend/src/bridge.ts 的 IPC 访问 Tauri 长驻 Python Sidecar。
 // 本组件只显示本地任务与服务器返回值，不把本地申报计为平台已完成。
-import {useCallback,useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {createPortal} from "react-dom";
-import {RefreshCw} from "lucide-react";
+import {Pause,Play,RefreshCw,Square} from "lucide-react";
 import type {Course} from "../types";
+import {xuexitongRuntimeJobId,type XuexitongLiveChapter} from "../xuexitongCatalog";
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
 import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
 import {SettingsDialog} from "../ui/SettingsDialog";
@@ -54,10 +55,13 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
-export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,headerActionSlot=null}:{
+export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,onLiveChapters,compact=false,headerActionSlot=null,diagnosticsSlot=null}:{
   course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;dark?:boolean;
   onRuntimePercent?:(courseId:string,percent:number|null)=>void;
+  onLiveChapters?:(courseId:string,chapters:readonly XuexitongLiveChapter[])=>void;
+  compact?:boolean;
   headerActionSlot?:HTMLElement|null;
+  diagnosticsSlot?:HTMLElement|null;
 }){
   const [speed,setSpeed]=useState(1);
   const [jobs,setJobs]=useState(2);
@@ -186,6 +190,25 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     onRuntimePercent?.(course.course_id,reportedPercent);
   },[course.course_id,onRuntimePercent,reportedPercent]);
   useEffect(()=>()=>onRuntimePercent?.(course.course_id,null),[course.course_id,onRuntimePercent]);
+  const liveChapters=useMemo(()=>{
+    if(!desktop||statusError||!currentStatus?.ok||!currentStatus.running||currentStatus.preparing||!currentStatus.run_id)
+      return [];
+    const unique=new Map<string,XuexitongLiveChapter|null>();
+    for(const task of currentStatus.tasks){
+      if(task.course_key!==currentStatus.course_key||task.run_id!==currentStatus.run_id||
+        !task.chapter_id||(task.state!=="running"&&task.state!=="paused"))continue;
+      unique.set(task.chapter_id,unique.has(task.chapter_id)?null:{
+        chapterId:task.chapter_id,
+        jobId:xuexitongRuntimeJobId(task.task_id,task.course_key,task.chapter_id),
+        title:task.title||"当前任务",
+        percent:localPercent(task),
+        state:currentStatus.paused?"paused":task.state
+      });
+    }
+    return [...unique.values()].filter((item):item is XuexitongLiveChapter=>item!==null);
+  },[currentStatus,desktop,statusError]);
+  useEffect(()=>{onLiveChapters?.(course.course_id,liveChapters);},[course.course_id,liveChapters,onLiveChapters]);
+  useEffect(()=>()=>onLiveChapters?.(course.course_id,[]),[course.course_id,onLiveChapters]);
   const control=async(action:"start"|"pause"|"resume"|"stop")=>{
     if(busy||!desktop)return;
     if(action==="start"&&!statusReady){
@@ -223,7 +246,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
           settings:launchSettings,instant_complete:instant,
           ...(mediaType!=="all"?{dtype:mediaType}:{}),
         });
-        if(selectedCourse.current===actionCourse)setMessage("本地任务已启动，实际完成状态以平台核验为准。");
+        if(!compact&&selectedCourse.current===actionCourse)setMessage("本地任务已启动，实际完成状态以平台核验为准。");
       }else{
         const runId=currentStatus?.run_id;
         if(!runId)throw new Error("XUEXITONG_RUN_ID_REQUIRED");
@@ -244,7 +267,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const running=Boolean(currentStatus?.running);
   // Expand once on a new run; preserve manual collapse across polls and transient status failures.
   useEffect(()=>{
-    if(!currentStatus||statusError)return;
+    if(compact||!currentStatus||statusError)return;
     const runId=running?(currentStatus.run_id||""):"";
     const newRunStarted=running&&(
       !wasRunning.current||
@@ -254,7 +277,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     wasRunning.current=running;
     if(!running)lastExpandedRunId.current="";
     else if(runId)lastExpandedRunId.current=runId;
-  },[running,statusError,currentStatus?.run_id]);
+  },[compact,running,statusError,currentStatus?.run_id]);
   const paused=Boolean(currentStatus?.paused);
   const tasks=currentStatus?.tasks||[];
   const queue=currentStatus?.queue;
@@ -291,7 +314,9 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     queue?`运行 ${queue.active_chapters}/${queue.total_chapters} · 排队 ${queue.queued_chapters}`
     :tasks.length?`${tasks.length} 项记录`:"待命";
 
-  const xxtIdlePorted=Boolean(headerActionSlot)&&statusReady&&!running&&!statusError&&!message&&tasks.length===0;
+  const xxtIdlePorted=compact
+    ?!currentStatus?.preparing&&!statusError&&!message
+    :Boolean(headerActionSlot)&&statusReady&&!running&&!statusError&&!message&&tasks.length===0;
   const headerCta=headerActionSlot?createPortal(
     running
       ?<>
@@ -299,32 +324,101 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
           aria-label={paused?"继续本课":"暂停本课"}
           disabled={busy||!desktop||!(paused?controls?.resume:controls?.pause)}
           onClick={()=>void control(paused?"resume":"pause")}>
+          {paused?<Play size={14} aria-hidden={true}/>:<Pause size={14} aria-hidden={true}/>}
           {paused?"继续本课":"暂停本课"}
         </button>
         <button type="button" className="secondary sf-header-run-btn"
           disabled={busy||!desktop||!controls?.stop}
-          onClick={()=>void control("stop")}>停止本课</button>
+          onClick={()=>void control("stop")}><Square size={13} aria-hidden={true}/>停止本课</button>
       </>
-      :<button type="button" className="primary sf-header-run-btn sf-header-run-xxt" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动本课</button>,
+      :<button type="button" className="primary sf-header-run-btn" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}><Play size={14} aria-hidden={true}/>启动本课</button>,
     headerActionSlot
   ):null;
 
+  const diagnostics=(!compact||diagnosticsSlot)?(      <div className="sf-course-runtime-details-body">
+    <h4 className="sf-xxt-section-heading">运行概览</h4>
+    <dl className="sf-stat-grid">
+      <div><dt>运行状态</dt><dd>{statusError?"状态待核实":!currentStatus?"尚未读取":running?(paused?"已暂停":"运行中"):tasks.length?"历史记录（未运行）":"空闲"}</dd></div>
+      <div><dt>已响应请求</dt><dd>{currentStatus?.heartbeats.sent??0}</dd></div>
+      <div><dt>服务端确认</dt><dd>{currentStatus?.heartbeats.server_confirmed??0}</dd></div>
+      <div><dt>正在运行章节</dt><dd>{queue?`${queue.active_chapters} / ${queue.total_chapters}`:"—"}</dd></div>
+      <div><dt>排队章节</dt><dd>{queue?queue.queued_chapters:"—"}</dd></div>
+      <div><dt>排队任务</dt><dd>{queue?queue.pending_tasks:"—"}</dd></div>
+      <div><dt>任务数</dt><dd>{currentStatus?.task_count??0}</dd></div>
+      <div><dt>运行 ID</dt><dd>{currentStatus?.run_id||"—"}</dd></div>
+      <div><dt>当前配置</dt><dd>{running&&currentStatus?`${currentStatus.config.speed}x / ${currentStatus.config.jobs} 并发`:"—"}</dd></div>
+    </dl>
+
+    <div className="sf-xxt-section-heading">任务记录 <span>{tasks.length} 项</span></div>
+    {tasks.length===0?<div className="sf-xxt-empty" role="status">{currentStatus?.preparing?"正在读取任务，稍后显示章节与视频状态。":"暂无任务记录，开始后将在这里显示执行状态。"}</div>:
+    <div className="sf-xxt-table-scroll" role="region" aria-label="学习通任务状态表" tabIndex={0}>
+    <table className="sf-task-table" aria-label="心跳任务状态">
+      <thead><tr><th>任务与章节</th><th>运行状态</th><th>双轨进度（本机 / 平台）</th><th>学习通返回状态</th><th>最近一次请求</th></tr></thead>
+      <tbody>
+        {tasks.map(task=>{
+          const percent=localPercent(task);
+          const serverPercent=task.server_confirmed?100:
+            task.duration>0&&Number.isFinite(task.server_play_time)&&task.server_play_time>0
+              ?Math.max(0,Math.min(100,Math.round(task.server_play_time/task.duration*100)))
+              :null;
+          return <tr key={task.task_id}>
+            <td><strong>{task.title||task.task_id}</strong><small className="sf-xxt-task-chapter">{task.chapter||"未知章节"}</small></td>
+            <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}>{taskStateLabel(task)}</span></td>
+            <td>
+              <div className="sf-xxt-local-time">
+                <span>本地计时（非平台进度） · 本机 {formatDuration(task.playing_time)} / {task.duration>0?formatDuration(task.duration):"未知"}</span>
+              </div>
+              <DualTrackProgressBar sentPct={percent} confirmedPct={serverPercent}
+                metricLabel="学习通返回进度" tone={task.server_confirmed?"done":"default"}/>
+              <small className="sf-xxt-task-chapter">本地记录 · 已响应 {task.sent_count} 包 · 请求尝试 {(task.request_attempts??task.sent_count)} 次</small>
+            </td>
+            <td>
+              <strong>{task.server_confirmed?"已确认完成":task.last_send_state?"未确认完成":"待核验"}</strong>
+              <small className="sf-xxt-task-chapter">
+                {task.confirmation_source==="readback"?"只读回读确认":task.confirmation_source==="write_response"?"写入响应确认":task.server_play_time>0?`平台返回 ${formatDuration(task.server_play_time)}`:"未获取可确认的平台观看时长"}
+              </small>
+            </td>
+            <td>{sendLabels[task.last_send_state]||task.last_send_state}</td>
+          </tr>;
+        })}
+      </tbody>
+    </table>
+    </div>}
+
+    <details className="sf-xxt-log">
+      <summary>运行日志（最近 {logs.length} 条）{logsUnavailable?" · 日志暂不可用":""}</summary>
+      <ul className="sf-log-list">
+        {logs.map((entry,index)=><li key={`${entry.event}-${entry.at}-${index}`}>
+          {entry.event}{entry.end_reason?` · ${String(entry.end_reason)}`:""}
+          {entry.state?` · ${String(entry.state)}`:""}
+        </li>)}
+      </ul>
+    </details>
+      </div>):null;
   return <>
     {headerCta}
-    <section className="sf-course-runtime-control sf-xxt-runtime" data-ported={headerActionSlot?"true":undefined} data-idle-ported={xxtIdlePorted?"true":undefined} aria-label="学习通执行状态">
-    <div className="sf-course-runtime-row">
+    {compact&&diagnosticsSlot&&createPortal(
+      <section className="sf-course-runtime-control sf-xxt-runtime" data-compact="true" aria-label="学习通运行诊断">
+        <button type="button" className="secondary" disabled={busy} onClick={()=>void refresh()}>
+          <RefreshCw aria-hidden="true" size={14}/>刷新运行状态
+        </button>
+        {diagnostics}
+      </section>,diagnosticsSlot
+    )}
+    <section className="sf-course-runtime-control sf-xxt-runtime" data-compact={compact?"true":undefined} data-ported={headerActionSlot?"true":undefined} data-idle-ported={xxtIdlePorted?"true":undefined} aria-label="学习通执行状态">
+    {!compact&&<div className="sf-course-runtime-row">
       <div className="sf-course-runtime-state">
         <span className={"sf-course-runtime-dot"+(statusError?" is-error":running?(paused?" is-paused":" is-running"):"")} aria-hidden="true"/>
-        <div><strong>{statusLabel}</strong><small>{queueSummary}</small></div>
+        <div role={compact?"status":undefined}><strong>{statusLabel}</strong><small>{queueSummary}</small></div>
       </div>
       <div className="sf-course-runtime-actions">
-        <button type="button" className="primary" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动任务</button>
-        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.pause} onClick={()=>void control("pause")}>暂停</button>
-        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.resume} onClick={()=>void control("resume")}>继续</button>
-        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}>停止</button>
+        <button type="button" className="primary" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}><Play size={14} aria-hidden={true}/>启动任务</button>
+        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.pause} onClick={()=>void control("pause")}><Pause size={14} aria-hidden={true}/>暂停</button>
+        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.resume} onClick={()=>void control("resume")}><Play size={14} aria-hidden={true}/>继续</button>
+        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}><Square size={14} aria-hidden={true}/>停止</button>
         <button type="button" className="sf-runtime-icon-action" title="刷新运行状态" aria-label="刷新运行状态" disabled={busy} onClick={()=>void refresh()}><RefreshCw size={14}/></button>
       </div>
-    </div>
+    </div>}
     {onParametersClose?<SettingsDialog open={parametersOpen} dark={dark} drawer title="本课设置"
       kicker={"学习通 · "+course.title} onClose={onParametersClose}
       footer={<><span className="sf-course-settings-draft-note">当前修改用于下次启动</span><button type="button" className="primary" onClick={onParametersClose}>确定</button></>}>
@@ -404,8 +498,10 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     </section>}
     {message&&<p className="sf-course-runtime-message" role="status">{message}</p>}
     {statusError&&<p className="sf-course-runtime-message is-error" role="alert">后台状态待核实，已隐藏过期数据；请刷新后操作。{statusError}</p>}
-    {running&&currentStatus?.preparing&&<p className="sf-course-runtime-message" role="status">正在读取课程章节和视频任务，完成后会自动进入队列。此阶段可以停止任务。</p>}
-    {running&&!currentStatus?.preparing&&(()=>{
+    {running&&currentStatus?.preparing&&<p className="sf-course-runtime-message" role="status">
+      {compact?"正在读取任务":"正在读取课程章节和视频任务，完成后会自动进入队列。此阶段可以停止任务。"}
+    </p>}
+    {!compact&&running&&!currentStatus?.preparing&&(()=>{
       const activeTask=tasks.find(t=>t.state==="running")||tasks.find(t=>t.state==="paused")||tasks[0];
       if(!activeTask)return null;
       const liveSentPct=localPercent(activeTask);
@@ -414,14 +510,13 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
           ?Math.max(0,Math.min(100,Math.round(activeTask.server_play_time/activeTask.duration*100)))
           :null;
       const doneCount=tasks.filter(t=>t.server_confirmed).length;
-      return <div className="sf-xxt-live-progress" style={{marginTop:10}}>
-        <div style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:12,color:"var(--sf-ink-2)",marginBottom:6}}>
-          <strong style={{color:"var(--sf-ink)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+      return <div className="sf-xxt-live-progress" aria-label="当前任务进度">
+        <div className="sf-course-runtime-state sf-xxt-live-heading">
+          <div><strong title={activeTask.title||activeTask.task_id}>
             {activeTask.title||activeTask.task_id}
-          </strong>
-          <span style={{flex:"none",fontVariantNumeric:"tabular-nums"}}>
-            {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"} · 已响应 {activeTask.sent_count} 包 · 请求尝试 {(activeTask.request_attempts??activeTask.sent_count)} 次
-          </span>
+          </strong><small>
+            本机记录 {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"}
+          </small></div>
         </div>
         <DualTrackProgressBar
           sentPct={liveSentPct}
@@ -433,71 +528,12 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         />
       </div>;
     })()}
-    <details className="sf-course-runtime-details" open={runtimeDetailsOpen}
+    {!compact&&<details className="sf-course-runtime-details" open={runtimeDetailsOpen}
       onToggle={event=>setRuntimeDetailsOpen(event.currentTarget.open)}
       data-idle={!running&&tasks.length===0?"true":undefined}>
       <summary>运行详情与任务记录 <span>{tasks.length} 项</span></summary>
-      <div className="sf-course-runtime-details-body">
-    <h4 className="sf-xxt-section-heading">运行概览</h4>
-    <dl className="sf-stat-grid">
-      <div><dt>运行状态</dt><dd>{statusError?"状态待核实":!currentStatus?"尚未读取":running?(paused?"已暂停":"运行中"):tasks.length?"历史记录（未运行）":"空闲"}</dd></div>
-      <div><dt>已响应请求</dt><dd>{currentStatus?.heartbeats.sent??0}</dd></div>
-      <div><dt>服务端确认</dt><dd>{currentStatus?.heartbeats.server_confirmed??0}</dd></div>
-      <div><dt>正在运行章节</dt><dd>{queue?`${queue.active_chapters} / ${queue.total_chapters}`:"—"}</dd></div>
-      <div><dt>排队章节</dt><dd>{queue?queue.queued_chapters:"—"}</dd></div>
-      <div><dt>排队任务</dt><dd>{queue?queue.pending_tasks:"—"}</dd></div>
-      <div><dt>任务数</dt><dd>{currentStatus?.task_count??0}</dd></div>
-      <div><dt>运行 ID</dt><dd>{currentStatus?.run_id||"—"}</dd></div>
-      <div><dt>当前配置</dt><dd>{running&&currentStatus?`${currentStatus.config.speed}x / ${currentStatus.config.jobs} 并发`:"—"}</dd></div>
-    </dl>
-
-    <div className="sf-xxt-section-heading">任务记录 <span>{tasks.length} 项</span></div>
-    {tasks.length===0?<div className="sf-xxt-empty" role="status">{currentStatus?.preparing?"正在读取任务，稍后显示章节与视频状态。":"暂无任务记录，开始后将在这里显示执行状态。"}</div>:
-    <div className="sf-xxt-table-scroll" role="region" aria-label="学习通任务状态表" tabIndex={0}>
-    <table className="sf-task-table" aria-label="心跳任务状态">
-      <thead><tr><th>任务与章节</th><th>运行状态</th><th>双轨进度（本机 / 平台）</th><th>学习通返回状态</th><th>最近一次请求</th></tr></thead>
-      <tbody>
-        {tasks.map(task=>{
-          const percent=localPercent(task);
-          const serverPercent=task.server_confirmed?100:
-            task.duration>0&&Number.isFinite(task.server_play_time)&&task.server_play_time>0
-              ?Math.max(0,Math.min(100,Math.round(task.server_play_time/task.duration*100)))
-              :null;
-          return <tr key={task.task_id}>
-            <td><strong>{task.title||task.task_id}</strong><small className="sf-xxt-task-chapter">{task.chapter||"未知章节"}</small></td>
-            <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}>{taskStateLabel(task)}</span></td>
-            <td>
-              <div className="sf-xxt-local-time">
-                <span>本地计时（非平台进度） · 本机 {formatDuration(task.playing_time)} / {task.duration>0?formatDuration(task.duration):"未知"}</span>
-              </div>
-              <DualTrackProgressBar sentPct={percent} confirmedPct={serverPercent}
-                metricLabel="学习通返回进度" tone={task.server_confirmed?"done":"default"}/>
-              <small className="sf-xxt-task-chapter">本地记录 · 已响应 {task.sent_count} 包 · 请求尝试 {(task.request_attempts??task.sent_count)} 次</small>
-            </td>
-            <td>
-              <strong>{task.server_confirmed?"已确认完成":task.last_send_state?"未确认完成":"待核验"}</strong>
-              <small className="sf-xxt-task-chapter">
-                {task.confirmation_source==="readback"?"只读回读确认":task.confirmation_source==="write_response"?"写入响应确认":task.server_play_time>0?`平台返回 ${formatDuration(task.server_play_time)}`:"未获取可确认的平台观看时长"}
-              </small>
-            </td>
-            <td>{sendLabels[task.last_send_state]||task.last_send_state}</td>
-          </tr>;
-        })}
-      </tbody>
-    </table>
-    </div>}
-
-    <details className="sf-xxt-log">
-      <summary>运行日志（最近 {logs.length} 条）{logsUnavailable?" · 日志暂不可用":""}</summary>
-      <ul className="sf-log-list">
-        {logs.map((entry,index)=><li key={`${entry.event}-${entry.at}-${index}`}>
-          {entry.event}{entry.end_reason?` · ${String(entry.end_reason)}`:""}
-          {entry.state?` · ${String(entry.state)}`:""}
-        </li>)}
-      </ul>
-    </details>
-      </div>
-    </details>
+      {diagnostics}
+    </details>}
   </section>
   </>;
 }

@@ -15,7 +15,7 @@ test("Xuexitong course runtime uses the compact 2.0.30 control row and collapsed
   const component=fs.readFileSync(componentPath,"utf8");
   const componentCss=fs.readFileSync(componentCssPath,"utf8");
   const workspaceCss=fs.readFileSync(workspaceCssPath,"utf8");
-  assert.match(component,/import \{RefreshCw\} from "lucide-react"/);
+  assert.match(component,/import \{[^}]*RefreshCw[^}]*\} from "lucide-react"/);
   assert.match(component,/sf-course-runtime-control sf-xxt-runtime/);
   assert.match(component,/sf-course-runtime-row/);
   assert.match(component,/sf-course-runtime-details/);

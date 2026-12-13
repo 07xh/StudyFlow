@@ -54,3 +54,19 @@ export function filterXuexitongTasks(
       (completion==="pending"&&task.completed===false) ||
       (completion==="unknown"&&task.completed===null)));
 }
+
+export type XuexitongLiveChapter = {
+  chapterId:string;
+  jobId?:string;
+  title:string;
+  percent:number|null;
+  state:"running"|"paused";
+};
+
+/** The runtime identity is course:chapter:object:job. Never guess from a title alone. */
+export function xuexitongRuntimeJobId(taskId:string,courseId:string,chapterId:string):string|undefined{
+  const prefix=courseId+":"+chapterId+":";
+  if(!taskId.startsWith(prefix))return undefined;
+  const parts=taskId.slice(prefix.length).split(":");
+  return parts.length===2&&parts[0]&&parts[1]?parts[1]:undefined;
+}

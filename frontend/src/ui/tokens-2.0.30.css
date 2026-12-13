@@ -131,4 +131,7 @@
 
 .sf-activity-ring{display:inline-block;vertical-align:middle}
 .sf-activity-ring-track{transition:stroke 220ms var(--sf-ease),stroke-dashoffset 420ms var(--sf-ease)}
+.sf-activity-ring-spinner{transform-origin:20px 20px;animation:sf-activity-ring-spin 1.2s linear infinite}
+@keyframes sf-activity-ring-spin{to{transform:rotate(1turn)}}
+@media(prefers-reduced-motion:reduce){.sf-activity-ring-spinner{animation:none}}
 @media(prefers-reduced-motion:reduce){.sf-activity-ring-track{transition:none!important}}

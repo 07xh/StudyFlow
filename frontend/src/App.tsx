@@ -1,3 +1,4 @@
+import type {XuexitongLiveChapter} from "./xuexitongCatalog";
 import {cleanContext,courseEvents,storedActivity,type ActivityFilter,type ActivityEntry,type EventContext,type EventResult} from "./activity";
 import {useRuntimeTasks,observeYuketangSlots,type ObservedSlots} from "./runtimeTasks";
 import {TaskRecoveryPanel} from "./taskRecovery";
@@ -129,11 +130,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [busy,setBusy]=useState("");
   const [statusCheckFailed,setStatusCheckFailed]=useState(false);
   const [selectedCourse,setSelectedCourse]=useState<Course|null>(null);
-  const [xuexitongProgress,setXuexitongProgress]=useState<{courseId:string;percent:number}|null>(null);
-  const captureXuexitongProgress=useCallback((courseId:string,percent:number|null)=>{
-    setXuexitongProgress(previous=>percent===null
-      ?previous?.courseId===courseId?null:previous
-      :previous?.courseId===courseId&&previous.percent===percent?previous:{courseId,percent});
+  const [xuexitongLive,setXuexitongLive]=useState<{courseId:string;chapters:readonly XuexitongLiveChapter[]}|null>(null);
+  const captureXuexitongLive=useCallback((courseId:string,chapters:readonly XuexitongLiveChapter[])=>{
+    setXuexitongLive(previous=>chapters.length?{courseId,chapters}:previous?.courseId===courseId?null:previous);
   },[]);
   // One monitored course across the entire app, with explicit per-course off/on choices.
   // No session credentials or polling preferences are persisted on disk.
@@ -160,6 +159,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [yuketangCourseSettingsOpen,setYuketangCourseSettingsOpen]=useState(false);
   const [courseLogsOpen,setCourseLogsOpen]=useState(false);
   const [headerRunSlot,setHeaderRunSlot]=useState<HTMLSpanElement|null>(null);
+  const [xuexitongDiagnosticsSlot,setXuexitongDiagnosticsSlot]=useState<HTMLDivElement|null>(null);
   const [platformLoginExpanded,setPlatformLoginExpanded]=useState<Record<Platform,boolean>>(readPlatformLoginExpanded);
   const [yuketangScopeOpen,setYuketangScopeOpen]=useState(false);
   const [platformAccountIntent,setPlatformAccountIntent]=useState<"reauth"|"logout">("reauth");
@@ -672,8 +672,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const metric=courseMetric(course,courseSummary);
     const zhsRun=course.platform==="zhidao"?runtime.tasks.find(task=>task.runner==="zhs"&&
       task.platform===course.platform&&task.courseId===course.course_id&&task.runId&&task.state==="running"&&!task.unavailable):undefined;
-    const sentPct=zhsRun?.localVideoPct??(course.platform==="xuexitong"&&xuexitongProgress?.courseId===course.course_id
-      ?xuexitongProgress.percent:null);
+    const sentPct=zhsRun?.localVideoPct??null;
     const completedUnits=courseSummary?.complete&&!course.stale?courseSummary.completed:undefined;
     const totalUnits=courseSummary?.complete&&!course.stale?courseSummary.total:undefined;
     const progressTone=course.platform==="ucampus"?"readonly":metric.status==="cached"?"warn":"default";
@@ -755,7 +754,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           </>:course.platform==="xuexitong"?<>
             <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen}
               headerActionSlot={headerRunSlot}
-              onRuntimePercent={captureXuexitongProgress} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
+              compact diagnosticsSlot={xuexitongDiagnosticsSlot} onLiveChapters={captureXuexitongLive} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
           </>:<>
             <YuketangTaskArea courses={platforms.yuketang.courses} view="player" detailMode
               headerActionSlot={headerRunSlot}
@@ -775,7 +774,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       </>:course.platform==="ucampus"?<>
         <UCampusCourseDetailPanel key={"ucampus-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}/>
       </>:course.platform==="xuexitong"?<>
-        <XuexitongCourseDetailPanel key={"xuexitong-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}/>
+        <XuexitongCourseDetailPanel key={"xuexitong-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
+          liveChapters={xuexitongLive?.courseId===course.course_id?xuexitongLive.chapters:undefined}/>
       </>:<>
         <YuketangCourseDetailPanel key={"yuketang-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
             connected={platforms.yuketang.status==="connected"} scopeDirty={scopeDirty}/>
@@ -819,6 +819,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         footer={<button className="secondary" type="button" onClick={()=>{setCourseLogsOpen(false);openEngineTab("logs");}}>
           查看完整操作日志
         </button>}>
+        {course.platform==="xuexitong"&&<div ref={setXuexitongDiagnosticsSlot}/>}
         <ZhidaoActivityPanel embedded events={courseEvents(activity,course.platform,course.course_id)}/>
       </SettingsDialog>
     </PlatformCourseWorkspace>;
