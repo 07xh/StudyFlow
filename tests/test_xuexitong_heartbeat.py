@@ -1690,13 +1690,17 @@ class HeartbeatReliabilityTests(unittest.TestCase):
         clock = FakeClock(start=1000.0)
         session = FakeSession([FakeResponse(status=403, text="forbidden")])
         target = make_target(duration=120, initial_seconds=120, rt=0.0, other_info="plain-rt_1")
+        status_calls = 0
+
         def provider(t: VideoTarget) -> VideoStatus:
+            nonlocal status_calls
+            status_calls += 1
             return VideoStatus(
                 object_id=t.object_id, dtoken="fresh-dtoken",
-                duration=t.duration, play_time=120, passed=True,
+                duration=t.duration, play_time=120, passed=status_calls >= 2,
             )
 
-        config = RunConfig(status_provider=provider, verify_after_run=False)
+        config = RunConfig(instant_complete=True, status_provider=provider, verify_after_run=False)
         runner = HeartbeatTaskRunner(
             target, make_sender(session, clock=clock), config,
             clock=clock, sleeper=clock.sleep,
@@ -1706,6 +1710,7 @@ class HeartbeatReliabilityTests(unittest.TestCase):
         self.assertTrue(snapshot.server_confirmed)
         self.assertEqual(snapshot.confirmation_source, "readback")
         self.assertEqual(len(session.calls), 1)
+        self.assertEqual(status_calls, 2)
 
     def test_state_store_concurrent_rw_and_permission_error_retry(self) -> None:
         from unittest import mock
