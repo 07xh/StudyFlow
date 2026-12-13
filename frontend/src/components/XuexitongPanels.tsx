@@ -214,17 +214,15 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
     <div className="sf-xxt-chapters">
       {visibleChapters.map(item=><CourseChapterGroup key={item.id} title={item.title}
         toggleLabel={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")}
-        leading={<span role="img" aria-label="学习通未提供可确认的章节进度"><ActivityRing pct={null} size={34}/></span>}
         meta={item.locked?"未解锁":item.completed?"已标记完成":"待学习"}
         metaClassName={"sf-xxt-state "+(item.locked?"locked":item.completed?"completed":"pending")}
-        trailing={item.locked?undefined:expanded===item.id?"收起":"查看任务点"}
         expanded={expanded===item.id} disabled={!desktop||loading||item.locked}
         onToggle={()=>{
           const next=expanded===item.id?null:item.id;
           setTasks([]);setTaskError("");setTaskLoading(next!==null);setExpanded(next);
           setTaskSearch("");setTaskFilter("all");setTaskCompletion("all");
         }}>
-        <div className="sf-xxt-task-panel" data-chapter-queue aria-label={item.title+"的任务点"}>
+        <div className="sf-xxt-task-panel sf-xxt-lesson-panel" data-chapter-queue aria-label={item.title+"的任务点"}>
           <div className="sf-xxt-filters sf-xxt-task-filters" role="group" aria-label="任务点筛选">
             <label className="sf-xxt-search"><span>搜索任务</span>
               <input type="search" data-chapter-search value={taskSearch} placeholder="任务名称"
@@ -257,8 +255,9 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
               {tasks.length===0?"本章节未返回可识别的任务点。":"没有符合筛选条件的任务。"}
             </p>}
           <ul className="sf-xxt-task-list">
-            {!taskLoading&&!taskError&&visibleTasks.map(task=><CourseRecordRow as="li" key={task.id} rowClassName="sf-xxt-task-item"
-              leading={<span className="sf-xxt-task-type">{taskLabels[task.type]??"其他任务"}</span>}
+            {!taskLoading&&!taskError&&visibleTasks.map(task=><CourseRecordRow as="li" key={task.id} rowClassName="sf-xxt-task-item sf-record-item"
+              leading={<ActivityRing pct={null} size={36}/>}
+              meta={<small>{taskLabels[task.type]??"其他任务"} · 无可确认百分比</small>}
               title={task.title}
               status={<span className={"sf-xxt-state "+(task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
                 {task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}

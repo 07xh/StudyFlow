@@ -43,19 +43,26 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
     assert.ok(button("查看任务点"));
     await act(async()=>{button("查看任务点").props.onClick();});
     assert.equal(taskCalls,1);
-    assert.equal(view.root.findAllByProps({className:"sf-xxt-task-item"}).length,3);
+    const rows=view.root.findAllByType("li").filter(node=>node.props.className?.split(" ").includes("sf-xxt-task-item"));
+    assert.equal(rows.length,3);
+    for(const row of rows){
+      assert.ok(row.props.className.split(" ").includes("sf-record-item"),"uses the same row styling as Zhidao");
+      assert.equal(row.findAllByProps({className:"sf-activity-ring"}).length,1);
+      assert.equal(row.findAllByProps({role:"progressbar"}).length,0,"a completion flag is not a percentage");
+    }
+    assert.equal(view.root.findAllByType("li").filter(node=>node.props.className?.split(" ").includes("sf-xxt-task-item")).length,3);
     const typeSelect=view.root.findAllByType("select").find(node=>
       node.findAllByType("option").some(option=>option.props.value==="video")
     );
     assert.ok(typeSelect);
     await act(async()=>{typeSelect.props.onChange({target:{value:"document"}});});
-    assert.equal(view.root.findAllByProps({className:"sf-xxt-task-item"}).length,1);
+    assert.equal(view.root.findAllByType("li").filter(node=>node.props.className?.split(" ").includes("sf-xxt-task-item")).length,1);
     await act(async()=>{typeSelect.props.onChange({target:{value:"all"}});});
     const statusSelect=view.root.findAllByType("select").find(node=>
       node.findAllByType("option").some(option=>option.props.value==="unknown")
     );
     await act(async()=>{statusSelect.props.onChange({target:{value:"unknown"}});});
-    assert.equal(view.root.findAllByProps({className:"sf-xxt-task-item"}).length,1);
+    assert.equal(view.root.findAllByType("li").filter(node=>node.props.className?.split(" ").includes("sf-xxt-task-item")).length,1);
     assert.match(JSON.stringify(view.toJSON()),/待核验/);
     await act(async()=>{button("收起任务点").props.onClick();});
     await act(async()=>{button("查看任务点").props.onClick();});

@@ -3,7 +3,7 @@
 // 本组件只显示本地任务与服务器返回值，不把本地申报计为平台已完成。
 import {useCallback,useEffect,useRef,useState} from "react";
 import {createPortal} from "react-dom";
-import {RefreshCw} from "lucide-react";
+import {Pause,Play,RefreshCw,Square} from "lucide-react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
 import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
@@ -299,13 +299,14 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
           aria-label={paused?"继续本课":"暂停本课"}
           disabled={busy||!desktop||!(paused?controls?.resume:controls?.pause)}
           onClick={()=>void control(paused?"resume":"pause")}>
+          {paused?<Play size={14} aria-hidden={true}/>:<Pause size={14} aria-hidden={true}/>}
           {paused?"继续本课":"暂停本课"}
         </button>
         <button type="button" className="secondary sf-header-run-btn"
           disabled={busy||!desktop||!controls?.stop}
-          onClick={()=>void control("stop")}>停止本课</button>
+          onClick={()=>void control("stop")}><Square size={13} aria-hidden={true}/>停止本课</button>
       </>
-      :<button type="button" className="primary sf-header-run-btn sf-header-run-xxt" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动本课</button>,
+      :<button type="button" className="primary sf-header-run-btn" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}><Play size={14} aria-hidden={true}/>启动本课</button>,
     headerActionSlot
   ):null;
 
@@ -318,10 +319,10 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         <div><strong>{statusLabel}</strong><small>{queueSummary}</small></div>
       </div>
       <div className="sf-course-runtime-actions">
-        <button type="button" className="primary" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}>启动任务</button>
-        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.pause} onClick={()=>void control("pause")}>暂停</button>
-        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.resume} onClick={()=>void control("resume")}>继续</button>
-        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}>停止</button>
+        <button type="button" className="primary" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}><Play size={14} aria-hidden={true}/>启动任务</button>
+        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.pause} onClick={()=>void control("pause")}><Pause size={14} aria-hidden={true}/>暂停</button>
+        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.resume} onClick={()=>void control("resume")}><Play size={14} aria-hidden={true}/>继续</button>
+        <button type="button" className="secondary" disabled={busy||!desktop||!controls?.stop} onClick={()=>void control("stop")}><Square size={14} aria-hidden={true}/>停止</button>
         <button type="button" className="sf-runtime-icon-action" title="刷新运行状态" aria-label="刷新运行状态" disabled={busy} onClick={()=>void refresh()}><RefreshCw size={14}/></button>
       </div>
     </div>
@@ -414,14 +415,13 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
           ?Math.max(0,Math.min(100,Math.round(activeTask.server_play_time/activeTask.duration*100)))
           :null;
       const doneCount=tasks.filter(t=>t.server_confirmed).length;
-      return <div className="sf-xxt-live-progress" style={{marginTop:10}}>
-        <div style={{display:"flex",justifyContent:"space-between",gap:8,fontSize:12,color:"var(--sf-ink-2)",marginBottom:6}}>
-          <strong style={{color:"var(--sf-ink)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>
+      return <div className="sf-xxt-live-progress" aria-label="当前任务进度">
+        <div className="sf-course-runtime-state sf-xxt-live-heading">
+          <div><strong title={activeTask.title||activeTask.task_id}>
             {activeTask.title||activeTask.task_id}
-          </strong>
-          <span style={{flex:"none",fontVariantNumeric:"tabular-nums"}}>
-            {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"} · 已响应 {activeTask.sent_count} 包 · 请求尝试 {(activeTask.request_attempts??activeTask.sent_count)} 次
-          </span>
+          </strong><small>
+            本机记录 {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"}
+          </small></div>
         </div>
         <DualTrackProgressBar
           sentPct={liveSentPct}

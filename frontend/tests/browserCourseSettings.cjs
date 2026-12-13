@@ -311,7 +311,14 @@ function legacyStatus(platform){
      if(provider.key==='xuexitong'){
        await page.locator('.sf-xxt-catalog').getByRole('button',{name:'第一章 · 基础内容：查看任务点',exact:true}).click();
        const task=page.locator('.sf-xxt-catalog .sf-xxt-task-item .sf-chapter-detail-link').first();
-       await task.waitFor({state:'visible',timeout:10000});await task.click();
+       await task.waitFor({state:'visible',timeout:10000});
+       const row=page.locator('.sf-xxt-catalog .sf-xxt-task-item').first();
+       assert.equal(await row.locator('.sf-record-row-main .sf-activity-ring').count(),1,
+         'The lesson uses the same compact ring slot as Zhidao');
+       assert.equal(await row.getByRole('progressbar').count(),0,
+         'A page completion marker does not imply a percentage');
+       await page.screenshot({animations:'disabled',path:path.join(output,'course-layout-xuexitong-'+width+'.png')});
+       await task.click();
      }else if(provider.key==='ucampus'){
        await page.locator('.sf-xxt-catalog').getByRole('button',{name:'第一单元 · 基础知识：查看任务',exact:true}).click();
        const task=page.locator('.sf-xxt-catalog .sf-xxt-task-item .sf-chapter-detail-link').first();
@@ -321,7 +328,10 @@ function legacyStatus(platform){
          ?'.sf-zhidao-course-detail .sf-chapter-detail-link'
          :'.sf-ykt-course-chapters .sf-chapter-detail-link';
        const lesson=page.locator(selector).first();
-       await lesson.waitFor({state:'visible',timeout:10000});await lesson.click();
+       await lesson.waitFor({state:'visible',timeout:10000});
+       if(provider.key==='zhidao')
+         await page.screenshot({animations:'disabled',path:path.join(output,'course-layout-zhidao-'+width+'.png')});
+       await lesson.click();
      }
      const chapterDrawer=page.getByRole('dialog',{name:'章节详情'});
      await chapterDrawer.waitFor({state:'visible',timeout:10000});

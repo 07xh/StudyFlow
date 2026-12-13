@@ -234,11 +234,6 @@
 .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-top-actions .sf-header-run-btn.primary:active:not(:disabled){
   transform:scale(.965);
 }
-.sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-top-actions .sf-header-run-xxt::before{
-  content:"";display:inline-block;width:13px;height:13px;flex:none;background:currentColor;
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='6 3 20 12 6 21 6 3'/%3E%3C/svg%3E") center/contain no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='6 3 20 12 6 21 6 3'/%3E%3C/svg%3E") center/contain no-repeat;
-}
 .sf-desktop-2030 .main .sf-platform-workspace-2030 .sf-course-top-actions>.secondary{
   min-width:0;min-height:32px;flex:0 0 auto;justify-content:center;line-height:1.25;white-space:nowrap;
 }
@@ -448,8 +443,6 @@
 .sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-chapters .sf-ykt-chapter-toggle{
   min-height:44px;padding:7px 8px;border-radius:10px;color:var(--sf-ink);
 }
-.sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-chapters .sf-activity-ring{width:30px!important;height:30px!important}
-.sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-chapters .sf-activity-ring>svg{width:30px;height:30px}
 .sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-ykt-chapter-toggle:hover{
   background:var(--sf-surface-2);color:var(--sf-ink);
 }
@@ -484,14 +477,17 @@
 .sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-task-panel{
   padding:10px 12px;margin:4px 0 10px;border:1px solid var(--sf-border);border-radius:11px;background:var(--sf-surface-2);gap:9px;
 }
-.sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-task-item{
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-task-item:not(.sf-record-item){
   display:block;padding:9px 6px;border-bottom:1px solid var(--sf-border);
 }
-.sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-task-item .sf-chapter-detail-link{
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-task-item:not(.sf-record-item) .sf-chapter-detail-link{
   flex:1 1 180px;text-align:left;color:var(--sf-ink);font-size:14px;font-weight:550;
 }
-.sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-task-item .sf-chapter-detail-link:hover{
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-task-item:not(.sf-record-item) .sf-chapter-detail-link:hover{
   color:var(--sf-accent-text);
+}
+.sf-desktop-2030 .main .sf-platform-course-workspace .sf-unified-records .sf-xxt-lesson-panel{
+  padding:0;margin:4px 0 10px;border:0;background:transparent;gap:8px;
 }
 .sf-desktop-2030 .main .sf-platform-course-workspace .sf-record-toolbar-extra-actions{
   display:flex;align-items:center;gap:6px;flex:none;
@@ -766,12 +762,6 @@
 }
 .sf-desktop-2030 .main .sf-course-runtime-actions button.primary:hover:not(:disabled){background:var(--sf-accent-hover)}
 .sf-desktop-2030 .main .sf-course-runtime-actions button.primary:active:not(:disabled){transform:scale(.965)}
-.sf-desktop-2030 .main .sf-xxt-runtime .sf-course-runtime-actions button.primary::before{
-  content:"";display:inline-block;width:13px;height:13px;flex:none;
-  background:currentColor;
-  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='6 3 20 12 6 21 6 3'/%3E%3C/svg%3E") center/contain no-repeat;
-  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolygon points='6 3 20 12 6 21 6 3'/%3E%3C/svg%3E") center/contain no-repeat;
-}
 .sf-desktop-2030 .main .sf-course-runtime-actions button.secondary:disabled{display:none}
 .sf-desktop-2030 .main .sf-course-runtime-details[data-idle="true"]{display:none}
 .sf-desktop-2030 .main .sf-course-runtime-control[data-idle-ported="true"]{display:none}

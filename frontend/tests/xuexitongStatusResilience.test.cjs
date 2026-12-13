@@ -22,7 +22,7 @@ const status=(runId,title)=>({
  queue_controls:{pause:true,resume:false,stop:true}
 });
 const buttons=view=>view.root.findAllByType('button');
-const byLabel=(view,label)=>buttons(view).find(x=>x.props["aria-label"]===label||x.props.children===label);
+const byLabel=(view,label)=>buttons(view).find(x=>x.props["aria-label"]===label||[x.props.children].flat().includes(label));
 
 test('log API rejection cannot hide valid live task status',async()=>{
  const {XuexitongHeartbeatPanel}=load('components/XuexitongHeartbeatPanel.tsx',{
