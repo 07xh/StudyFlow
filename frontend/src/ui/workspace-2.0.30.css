@@ -740,9 +740,9 @@
   display:grid;gap:8px;min-width:0;padding:4px 2px 10px;
   border:0;border-bottom:1px solid var(--sf-border);border-radius:0;background:transparent;
 }
-.sf-desktop-2030 .main .sf-course-runtime-control:has(.sf-course-runtime-dot.is-running),
-.sf-desktop-2030 .main .sf-course-runtime-control:has(.sf-course-runtime-dot.is-paused),
-.sf-desktop-2030 .main .sf-course-runtime-control:has(.sf-course-runtime-details[open]){
+.sf-desktop-2030 .main .sf-course-runtime-control:not([data-compact="true"]):has(.sf-course-runtime-dot.is-running),
+.sf-desktop-2030 .main .sf-course-runtime-control:not([data-compact="true"]):has(.sf-course-runtime-dot.is-paused),
+.sf-desktop-2030 .main .sf-course-runtime-control:not([data-compact="true"]):has(.sf-course-runtime-details[open]){
   padding:10px 14px;border:1px solid var(--sf-border);border-radius:12px;background:var(--sf-surface-2);
 }
 .sf-desktop-2030 .main .sf-course-runtime-row{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}

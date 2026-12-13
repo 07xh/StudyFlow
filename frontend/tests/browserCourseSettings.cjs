@@ -109,6 +109,8 @@ function legacyStatus(platform){
        debug:false,richtext_stay_seconds:3,richtext_skip_delay:1};
      const xxt={playback_speed:1,concurrency:2,skip_completed:true,verify_after_run:true};
      const monitor={enabled:false,course_id:'',unit_id:'',state:'idle',checked_at:'',total:0,passed:0,unknown:0};
+     let xxtRun="idle";
+     window.advanceXxtFixture=()=>{xxtRun="running";};
      function data(req){
        const platform=testPlatforms.find(item=>item.key===req.platform);
        switch(req.operation){
@@ -156,10 +158,18 @@ function legacyStatus(platform){
          case 'videos.list':return [];
          case 'xuexitong.settings.get':return {...xxt};
          case 'xuexitong.settings.save':return {...req.settings};
-         case 'xuexitong.heartbeat.status':return {ok:true,running:false,paused:false,run_id:'',
-           course_key:req.course_id||'',config:{speed:1,jobs:2,instant_complete:false,randomize_interval:false},
-           task_count:0,tasks:[],heartbeats:{sent:0,server_confirmed:0},
-           queue_controls:{pause:false,resume:false,stop:false}};
+         case 'xuexitong.heartbeat.start':xxtRun="preparing";return {ok:true,run_id:"layout-fixture"};
+         case 'xuexitong.heartbeat.stop':xxtRun="idle";return {ok:true};
+         case 'xuexitong.heartbeat.status':{
+           const course_key=req.course_id||"";
+           const running=xxtRun!=="idle", preparing=xxtRun==="preparing", active=xxtRun==="running";
+           const run_id=running?"layout-fixture":"";
+           return {ok:true,running,preparing,paused:false,run_id,course_key,
+             config:{speed:1,jobs:2,instant_complete:false,randomize_interval:false},
+             task_count:active?1:0,tasks:active?[{task_id:"layout-task",chapter_id:"chapter-1",
+               title:"章节导学视频",course_key,run_id,state:"running",playing_time:240,duration:600,sent_count:1}]:[],
+             heartbeats:{sent:active?1:0,server_confirmed:0},queue_controls:{pause:active,resume:false,stop:running}};
+         }
          case 'xuexitong.heartbeat.logs':return [];
          case 'xuexitong.chapters.list':return [{id:'chapter-1',title:'第一章 · 基础内容',completed:false,locked:false}];
          case 'xuexitong.chapter.tasks':return [{id:'task-1',type:'video',title:'章节导学视频',chapter_id:'chapter-1',completed:false}];
@@ -309,6 +319,20 @@ function legacyStatus(platform){
      const chapterTitles={zhidao:'第一节 · 导学',yuketang:'导学视频',
        xuexitong:'章节导学视频',ucampus:'单元任务 · 只读样例'};
      if(provider.key==='xuexitong'){
+       await page.locator('.sf-course-header-run-slot').getByRole('button',{name:'启动本课',exact:true}).click();
+       await page.getByText('正在读取任务',{exact:true}).waitFor();
+       assert.equal(await page.locator('.sf-xxt-runtime details[open]').count(),0);
+       assert.equal(await page.locator('.sf-xxt-catalog [role="progressbar"]').count(),0);
+       await page.evaluate(()=>window.advanceXxtFixture());
+       const ring=page.locator('.sf-xxt-catalog [role=progressbar][aria-label="章节导学视频 · 本机任务进度"]');
+       await ring.waitFor({timeout:8000});
+       assert.equal(await page.getByRole('button',{name:/本机任务进度40%/}).count(),1);
+       assert.equal(await ring.getAttribute('aria-valuenow'),'40');
+       assert.equal(await page.locator('.sf-xxt-live-progress').count(),0);
+       await page.mouse.move(0,0);
+       await page.screenshot({animations:'disabled',path:path.join(output,'course-live-xuexitong-'+width+'.png')});
+       await page.locator('.sf-course-header-run-slot').getByRole('button',{name:'停止本课',exact:true}).click();
+       await ring.waitFor({state:'detached'});
        await page.locator('.sf-xxt-catalog').getByRole('button',{name:'第一章 · 基础内容：查看任务点',exact:true}).click();
        const task=page.locator('.sf-xxt-catalog .sf-xxt-task-item .sf-chapter-detail-link').first();
        await task.waitFor({state:'visible',timeout:10000});

@@ -4,16 +4,17 @@ interface ActivityRingProps {
   pct: number | null;
   verifying?: boolean;
   size?: number;
+  showCompletionCheck?: boolean;
 }
 
 const RING_RADIUS = 16;
 const RING_CIRC = 2 * Math.PI * RING_RADIUS;
 
 // Geometry and visual style reused from StudyFlow 2.0.30 UI Kit.
-export const ActivityRing: React.FC<ActivityRingProps> = ({ pct, verifying = false, size = 40 }) => {
+export const ActivityRing: React.FC<ActivityRingProps> = ({ pct, verifying = false, size = 40, showCompletionCheck = true }) => {
   const known = typeof pct === "number" && Number.isFinite(pct) && pct >= 0 && pct <= 100;
   const clamped = known ? Math.max(0, Math.min(100, pct)) : 0;
-  const done = known && clamped === 100 && !verifying;
+  const done = known && clamped === 100 && !verifying && showCompletionCheck;
   const offset = RING_CIRC * (1 - clamped / 100);
   const strokeColor = done ? "var(--sf-ok)" : verifying ? "var(--sf-warn)" : "var(--sf-accent)";
   const label = known ? (verifying ? "待核验 · " : "") + (clamped===100?"100":(Math.floor(clamped*10)/10).toFixed(1)) + "%" : "暂无进度";

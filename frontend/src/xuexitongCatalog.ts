@@ -54,3 +54,10 @@ export function filterXuexitongTasks(
       (completion==="pending"&&task.completed===false) ||
       (completion==="unknown"&&task.completed===null)));
 }
+
+export type XuexitongLiveChapter = {
+  chapterId:string;
+  title:string;
+  percent:number|null;
+  state:"running"|"paused";
+};

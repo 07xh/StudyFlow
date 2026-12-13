@@ -1,10 +1,11 @@
 ﻿// 统一课程工作台内已接线的本地任务面板；沿用现有自定义后端模块。
 // 通过 frontend/src/bridge.ts 的 IPC 访问 Tauri 长驻 Python Sidecar。
 // 本组件只显示本地任务与服务器返回值，不把本地申报计为平台已完成。
-import {useCallback,useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {Pause,Play,RefreshCw,Square} from "lucide-react";
 import type {Course} from "../types";
+import type {XuexitongLiveChapter} from "../xuexitongCatalog";
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
 import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
 import {SettingsDialog} from "../ui/SettingsDialog";
@@ -54,9 +55,11 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
-export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,headerActionSlot=null}:{
+export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,onLiveChapters,compact=false,headerActionSlot=null}:{
   course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;dark?:boolean;
   onRuntimePercent?:(courseId:string,percent:number|null)=>void;
+  onLiveChapters?:(courseId:string,chapters:readonly XuexitongLiveChapter[])=>void;
+  compact?:boolean;
   headerActionSlot?:HTMLElement|null;
 }){
   const [speed,setSpeed]=useState(1);
@@ -186,6 +189,24 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     onRuntimePercent?.(course.course_id,reportedPercent);
   },[course.course_id,onRuntimePercent,reportedPercent]);
   useEffect(()=>()=>onRuntimePercent?.(course.course_id,null),[course.course_id,onRuntimePercent]);
+  const liveChapters=useMemo(()=>{
+    if(!desktop||statusError||!currentStatus?.ok||!currentStatus.running||currentStatus.preparing||!currentStatus.run_id)
+      return [];
+    const unique=new Map<string,XuexitongLiveChapter|null>();
+    for(const task of currentStatus.tasks){
+      if(task.course_key!==currentStatus.course_key||task.run_id!==currentStatus.run_id||
+        !task.chapter_id||(task.state!=="running"&&task.state!=="paused"))continue;
+      unique.set(task.chapter_id,unique.has(task.chapter_id)?null:{
+        chapterId:task.chapter_id,
+        title:task.title||"当前任务",
+        percent:localPercent(task),
+        state:currentStatus.paused?"paused":task.state
+      });
+    }
+    return [...unique.values()].filter((item):item is XuexitongLiveChapter=>item!==null);
+  },[currentStatus,desktop,statusError]);
+  useEffect(()=>{onLiveChapters?.(course.course_id,liveChapters);},[course.course_id,liveChapters,onLiveChapters]);
+  useEffect(()=>()=>onLiveChapters?.(course.course_id,[]),[course.course_id,onLiveChapters]);
   const control=async(action:"start"|"pause"|"resume"|"stop")=>{
     if(busy||!desktop)return;
     if(action==="start"&&!statusReady){
@@ -244,7 +265,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const running=Boolean(currentStatus?.running);
   // Expand once on a new run; preserve manual collapse across polls and transient status failures.
   useEffect(()=>{
-    if(!currentStatus||statusError)return;
+    if(compact||!currentStatus||statusError)return;
     const runId=running?(currentStatus.run_id||""):"";
     const newRunStarted=running&&(
       !wasRunning.current||
@@ -254,7 +275,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     wasRunning.current=running;
     if(!running)lastExpandedRunId.current="";
     else if(runId)lastExpandedRunId.current=runId;
-  },[running,statusError,currentStatus?.run_id]);
+  },[compact,running,statusError,currentStatus?.run_id]);
   const paused=Boolean(currentStatus?.paused);
   const tasks=currentStatus?.tasks||[];
   const queue=currentStatus?.queue;
@@ -312,11 +333,11 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
 
   return <>
     {headerCta}
-    <section className="sf-course-runtime-control sf-xxt-runtime" data-ported={headerActionSlot?"true":undefined} data-idle-ported={xxtIdlePorted?"true":undefined} aria-label="学习通执行状态">
+    <section className="sf-course-runtime-control sf-xxt-runtime" data-compact={compact?"true":undefined} data-ported={headerActionSlot?"true":undefined} data-idle-ported={xxtIdlePorted?"true":undefined} aria-label="学习通执行状态">
     <div className="sf-course-runtime-row">
       <div className="sf-course-runtime-state">
         <span className={"sf-course-runtime-dot"+(statusError?" is-error":running?(paused?" is-paused":" is-running"):"")} aria-hidden="true"/>
-        <div><strong>{statusLabel}</strong><small>{queueSummary}</small></div>
+        <div role={compact?"status":undefined}><strong>{statusLabel}</strong><small>{queueSummary}</small></div>
       </div>
       <div className="sf-course-runtime-actions">
         <button type="button" className="primary" disabled={busy||!desktop||!statusReady||running||!validConfig||Boolean(statusError)} onClick={()=>void control("start")}><Play size={14} aria-hidden={true}/>启动任务</button>
@@ -405,8 +426,8 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     </section>}
     {message&&<p className="sf-course-runtime-message" role="status">{message}</p>}
     {statusError&&<p className="sf-course-runtime-message is-error" role="alert">后台状态待核实，已隐藏过期数据；请刷新后操作。{statusError}</p>}
-    {running&&currentStatus?.preparing&&<p className="sf-course-runtime-message" role="status">正在读取课程章节和视频任务，完成后会自动进入队列。此阶段可以停止任务。</p>}
-    {running&&!currentStatus?.preparing&&(()=>{
+    {!compact&&running&&currentStatus?.preparing&&<p className="sf-course-runtime-message" role="status">正在读取课程章节和视频任务，完成后会自动进入队列。此阶段可以停止任务。</p>}
+    {!compact&&running&&!currentStatus?.preparing&&(()=>{
       const activeTask=tasks.find(t=>t.state==="running")||tasks.find(t=>t.state==="paused")||tasks[0];
       if(!activeTask)return null;
       const liveSentPct=localPercent(activeTask);

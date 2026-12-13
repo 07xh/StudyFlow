@@ -1,3 +1,4 @@
+import type {XuexitongLiveChapter} from "../xuexitongCatalog";
 import {AuthSecretInput} from "../ui/AuthSecretInput";
 import {useEffect,useRef,useState} from "react";
 import type {Course} from "../types";
@@ -71,8 +72,8 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
   </div>;
 }
 
-export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
-  course:Course;desktop:boolean;dark?:boolean;
+export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapters=[]}:{
+  course:Course;desktop:boolean;dark?:boolean;liveChapters?:readonly XuexitongLiveChapter[];
 }){
   const [drawer,setDrawer]=useState<ChapterDrawerItem|null>(null);
   const [chapters,setChapters]=useState<Chapter[]>([]);
@@ -101,6 +102,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
     setChapterFilter("all");
   },[course.course_id]);
 
+  const activeByChapter=new Map(liveChapters.map(item=>[item.chapterId,item]));
   const overview=chapterOverview(chapters);
   const visibleChapters=filterXuexitongChapters(chapters,chapterSearch,chapterFilter);
   const visibleTasks=filterXuexitongTasks(tasks,taskSearch,taskFilter,taskCompletion);
@@ -212,10 +214,19 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
 
 
     <div className="sf-xxt-chapters">
-      {visibleChapters.map(item=><CourseChapterGroup key={item.id} title={item.title}
-        toggleLabel={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")}
-        meta={item.locked?"未解锁":item.completed?"已标记完成":"待学习"}
-        metaClassName={"sf-xxt-state "+(item.locked?"locked":item.completed?"completed":"pending")}
+      {visibleChapters.map(item=>{
+        const live=item.locked?undefined:activeByChapter.get(item.id);
+        const label=live?live.title+" · 本机任务进度":"";
+        return <CourseChapterGroup key={item.id} title={item.title}
+        leading={live&&<span role={live.percent===null?"img":"progressbar"} aria-label={label}
+          aria-valuemin={live.percent===null?undefined:0} aria-valuemax={live.percent===null?undefined:100}
+          aria-valuenow={live.percent??undefined}>
+          <span aria-hidden="true"><ActivityRing pct={live.percent} size={32} showCompletionCheck={false}/></span>
+        </span>}
+        toggleLabel={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")+
+          (live?"，"+label+(live.percent===null?"暂无百分比":live.percent+"%"):"")}
+        meta={live?<span title={live.title}>{live.state==="paused"?"已暂停":"运行中"} · 本机任务</span>:item.locked?"未解锁":item.completed?"已标记完成":"待学习"}
+        metaClassName={"sf-xxt-state "+(live?"pending":item.locked?"locked":item.completed?"completed":"pending")}
         expanded={expanded===item.id} disabled={!desktop||loading||item.locked}
         onToggle={()=>{
           const next=expanded===item.id?null:item.id;
@@ -274,7 +285,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false}:{
             />)}
           </ul>
         </div>
-      </CourseChapterGroup>)}
+      </CourseChapterGroup>;})}
     </div>
 
 

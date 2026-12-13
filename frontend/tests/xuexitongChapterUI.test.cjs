@@ -41,6 +41,13 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
       node.props["aria-label"]?.includes(label)
     );
     assert.ok(button("查看任务点"));
+    await act(async()=>{view.update(React.createElement(XuexitongCourseDetailPanel,{
+      course,desktop:true,liveChapters:[{chapterId:"42",title:"讲解视频",percent:40,state:"running"}]
+    }));});
+    const liveRing=view.root.findByProps({"aria-label":"讲解视频 · 本机任务进度"});
+    assert.equal(liveRing.props["aria-valuenow"],40);
+    assert.equal(chapterCalls,1);
+
     await act(async()=>{button("查看任务点").props.onClick();});
     assert.equal(taskCalls,1);
     const rows=view.root.findAllByType("li").filter(node=>node.props.className?.split(" ").includes("sf-xxt-task-item"));
