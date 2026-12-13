@@ -771,10 +771,6 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           completedUnits={completedUnits} totalUnits={totalUnits} tone={progressTone}/>
         <p className="sf-course-progress-note">{metric.detail}</p>
       </div>}
-      {course.platform==="yuketang"&&<div className="sf-course-scope-note" role="note">
-        <span>当前课堂范围可能包含其他课程。</span>
-        <details><summary>范围说明</summary><p>当前范围与「{course.title}」不一定相同。请在雨课堂平台页的「课堂范围与章节内容」中核对。</p></details>
-      </div>}
       <section className="sf-course-playback-stage" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
         <div className="sf-course-runtime-area">
           {course.platform==="zhidao"?<>
@@ -857,6 +853,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         onClose={()=>setYuketangCourseSettingsOpen(false)}
         footer={<><span className="sf-course-settings-draft-note">播放参数为平台默认配置；课堂阈值按当前课堂保存</span>
           <button type="button" className="secondary" onClick={()=>setYuketangCourseSettingsOpen(false)}>关闭</button></>}>
+        <div className="sf-course-scope-note" role="note">
+          <span>当前课堂范围可能包含其他课程。</span>
+          <details><summary>范围说明</summary><p>当前范围与「{course.title}」不一定相同。请在雨课堂平台页的「课堂范围与章节内容」中核对。</p></details>
+        </div>
         <YuketangTaskArea courses={platforms.yuketang.courses} view="settings" detailMode
           desktop={desktop} connected={platforms.yuketang.status==="connected"&&!scopeDirty}
           events={activity}
@@ -919,9 +919,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const yuketangSnapshotExpected=activeRuntimeTasks.some(task=>task.runner==="yuketang")||yuketangRunState==="running";
   const slotsFullyObserved=!unsupportedActiveTasks&&activeZhsTasks.every(task=>Boolean(task.slots))&&(!yuketangSnapshotExpected||Boolean(currentYuketangSlots));
   const slotSnapshots=[...activeZhsTasks.map(task=>task.slots),...(currentYuketangSlots?[currentYuketangSlots]:[])];
+  const xuexitongRunningCount=xuexitongLive?xuexitongLive.chapters.filter(item=>item.state==="running").length:0;
   const runningVideoCount=runtimeSnapshotComplete&&slotsFullyObserved
-    ?slotSnapshots.reduce((count,slots)=>count+(slots?.items.filter(item=>item.kind==="video"&&item.state==="running").length??0),0)
-    :null;
+    ?slotSnapshots.reduce((count,slots)=>count+(slots?.items.filter(item=>item.kind==="video"&&item.state==="running").length??0),0)+xuexitongRunningCount
+    :xuexitongRunningCount>0?xuexitongRunningCount:null;
 
   return <>
     <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenUpdates={()=>openSystemSettings("updates")} onOpenQuestionBank={()=>setPage("questionbank")}
