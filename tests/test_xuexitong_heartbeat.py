@@ -298,6 +298,51 @@ class TestResponseClassification(unittest.TestCase):
 
 
 class TestRunner(unittest.TestCase):
+    def test_readback_first_observation_is_baseline_not_progress(self) -> None:
+        from studyflow.platforms.xuexitong.pacing import VideoStatus
+
+        readbacks = iter([300, 300, 310, 295])
+        def read_status(_target):
+            return VideoStatus("object-001", "test-token", 600, next(readbacks), False)
+
+        clock = FakeClock()
+        session = FakeSession([])
+        runner = HeartbeatTaskRunner(make_target(), make_sender(session, clock=clock),
+                                     RunConfig(status_provider=read_status), clock=clock, sleeper=clock.sleep)
+        with unittest.mock.patch("studyflow.platforms.xuexitong.runner.time.time", return_value=42):
+            runner._calibrate_from_server()
+            self.assertEqual(runner.snapshot.server_play_time, 300)
+            self.assertEqual(runner.snapshot.progress_seen_at, 0)
+            runner._calibrate_from_server()
+            self.assertEqual(runner.snapshot.progress_seen_at, 0)
+            runner._calibrate_from_server()
+            self.assertEqual(runner.snapshot.progress_seen_at, 42)
+            runner._calibrate_from_server()
+            self.assertEqual(runner.snapshot.server_play_time, 295)
+            self.assertEqual(runner.snapshot.progress_seen_at, 42)
+        self.assertEqual(session.calls, [])
+
+    def test_first_confirmation_time_and_source_are_not_split_by_later_readback(self) -> None:
+        from studyflow.platforms.xuexitong.pacing import VideoStatus
+
+        def read_status(_target):
+            return VideoStatus("object-001", "test-token", 600, 600, True)
+
+        clock = FakeClock()
+        session = FakeSession([])
+        runner = HeartbeatTaskRunner(make_target(), make_sender(session, clock=clock),
+                                     RunConfig(status_provider=read_status, verify_after_run=True),
+                                     clock=clock, sleeper=clock.sleep)
+        # Seed the earlier observed confirmation; exercise only the subsequent read-only path.
+        runner._snapshot.server_confirmed = True
+        runner._snapshot.confirmed_at = 10
+        runner._snapshot.confirmation_source = "write_response"
+        with unittest.mock.patch("studyflow.platforms.xuexitong.runner.time.time", return_value=42):
+            self.assertTrue(runner._verify_at_end("user_stopped"))
+        self.assertEqual(runner.snapshot.confirmed_at, 10)
+        self.assertEqual(runner.snapshot.confirmation_source, "write_response")
+        self.assertEqual(session.calls, [])
+
     def test_instant_completion_confirmed(self) -> None:
         session = FakeSession([FakeResponse(payload={"isPassed": True})])
         clock = FakeClock()

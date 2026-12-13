@@ -278,6 +278,7 @@ class HeartbeatTaskRunner:
             state=TaskState.PENDING.value,
             updated_at=time.time(),
         )
+        self._previous_readback_position: int | None = None
         # UI-only estimate, never written to the resume state file.
         self._runtime_playing_time = float(self._snapshot.playing_time)
 
@@ -585,8 +586,7 @@ class HeartbeatTaskRunner:
         self._note_server_play_time(status.play_time)
         self._emit("heartbeat.calibrated", {"task_id": self.target.task_id, **status.public_dict()})
         if status.passed:
-            self._mark_server_confirmed()
-            self._snapshot.confirmation_source = "readback"
+            self._mark_server_confirmed("readback")
             if self.config.skip_completed or complete_if_passed:
                 self._finish(TaskState.SUCCEEDED, "server_already_passed")
                 return
@@ -601,16 +601,19 @@ class HeartbeatTaskRunner:
                 max(self._snapshot.playing_time, calibrated.initial_seconds),
             )
 
-    def _mark_server_confirmed(self) -> None:
-        """平台明确判过时才记确认时刻；只记一次，来源由 confirmation_source 单独保留。"""
+    def _mark_server_confirmed(self, source: str) -> None:
+        """首次明确确认的时刻及其来源成对记录，不被后续核验覆盖。"""
         self._snapshot.server_confirmed = True
         if not self._snapshot.confirmed_at:
             self._snapshot.confirmed_at = time.time()
+            self._snapshot.confirmation_source = source
 
     def _note_server_play_time(self, play_time: int) -> None:
         """只读回查到服务端位置；只有确实变大才算「看到进度变化」，其余不动。"""
-        if play_time > self._snapshot.server_play_time:
+        previous = self._previous_readback_position
+        if previous is not None and play_time > previous:
             self._snapshot.progress_seen_at = time.time()
+        self._previous_readback_position = play_time
         self._snapshot.server_play_time = play_time
 
     def _verify_at_end(self, reason: str) -> bool:
@@ -628,8 +631,7 @@ class HeartbeatTaskRunner:
             return False
         self._note_server_play_time(status.play_time)
         if status.passed:
-            self._mark_server_confirmed()
-            self._snapshot.confirmation_source = "readback"
+            self._mark_server_confirmed("readback")
         self._emit("heartbeat.verified", {"task_id": self.target.task_id, **status.public_dict()})
         return status.passed
 
@@ -644,14 +646,11 @@ class HeartbeatTaskRunner:
         self._snapshot.sent_count += int(result.sent)
         self._snapshot.attempts += result.attempts
         self._snapshot.last_send_state = result.state.value
-        self._snapshot.server_confirmed = self._snapshot.server_confirmed or result.server_confirmed
         # 收到 HTTP 200 只证明包被应答，不证明平台接受了进度。
         if result.sent and result.http_status == 200:
             self._snapshot.reported_at = time.time()
-        if self._snapshot.server_confirmed and not self._snapshot.confirmed_at:
-            self._snapshot.confirmed_at = time.time()
-        if result.server_confirmed and self._snapshot.confirmation_source != "readback":
-            self._snapshot.confirmation_source = "write_response"
+        if result.server_confirmed:
+            self._mark_server_confirmed("write_response")
         if apply_progress and result.state in (SendState.REPORTED, SendState.CONFIRMED):
             self._snapshot.playing_time = max(self._snapshot.playing_time, result.playing_time)
             self._runtime_playing_time = max(
@@ -692,8 +691,7 @@ class HeartbeatTaskRunner:
         # Only an independent readback may convert a rejected write into a
         # confirmed state. It must never cause another heartbeat request.
         if status.passed:
-            self._mark_server_confirmed()
-            self._snapshot.confirmation_source = "readback"
+            self._mark_server_confirmed("readback")
             return HeartbeatResult(
                 state=SendState.CONFIRMED, sent=result.sent, server_confirmed=True,
                 http_status=None, task_id=self.target.task_id,
