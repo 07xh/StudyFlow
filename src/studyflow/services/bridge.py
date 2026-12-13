@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from typing import Any
 
 from studyflow.platforms.zhidao import qr_runtime
+from studyflow.platforms.xuexitong.qr_login import runtime as xuexitong_qr
 from studyflow.platforms.zhidao.adapter import ZhidaoAdapter
 from studyflow.platforms.zhidao.cookie_import import import_cookie
 from studyflow.platforms.zhidao.legacy_runtime import (
@@ -50,6 +51,7 @@ from studyflow.platforms.zhidao.zhs_settings import save_settings as save_zhs_se
 
 # Best-effort cleanup when the persistent JSONL process reaches normal EOF.
 atexit.register(qr_runtime.cancel)
+atexit.register(xuexitong_qr.cancel)
 from studyflow.platforms.ucampus import credentials as ucampus_credentials
 from studyflow.platforms.ucampus import readonly_monitor as ucampus_monitor
 from studyflow.platforms.ucampus.adapter import UCampusAdapter, UCampusCatalogError
@@ -386,7 +388,19 @@ def dispatch(request: dict[str, Any]) -> dict[str, Any]:
             return {"id": request_id, "ok": False, "error": "COURSE_NOT_FOUND"}
         except Exception:
             return {"id": request_id, "ok": False, "error": "PLATFORM_NOT_READY"}
+    if operation in ("xuexitong.qr.start", "xuexitong.qr.status", "xuexitong.qr.cancel", "xuexitong.qr.accept"):
+        try:
+            if operation == "xuexitong.qr.accept":
+                data = xuexitong_qr.accept(xuexitong_heartbeat_bridge.reset_for_credentials_change)
+            else:
+                action = operation.rsplit(".", 1)[1]
+                data = {"start": xuexitong_qr.start, "status": xuexitong_qr.status,
+                        "cancel": xuexitong_qr.cancel}[action]()
+            return {"id": request_id, "ok": True, "data": data}
+        except Exception:
+            return {"id": request_id, "ok": False, "error": "XUEXITONG_QR_UNAVAILABLE"}
     if operation == "xuexitong.session.configure":
+        xuexitong_qr.cancel()
         if not xuexitong_heartbeat_bridge.reset_for_credentials_change():
             return {"id": request_id, "ok": False, "error": "XUEXITONG_TASK_STOP_TIMEOUT"}
         try:
@@ -397,6 +411,7 @@ def dispatch(request: dict[str, Any]) -> dict[str, Any]:
         except Exception:
             return {"id": request_id, "ok": False, "error": "XUEXITONG_CREDENTIAL_STORAGE_FAILED"}
     if operation == "xuexitong.session.clear":
+        xuexitong_qr.cancel()
         if not xuexitong_heartbeat_bridge.reset_for_credentials_change():
             return {"id": request_id, "ok": False, "error": "XUEXITONG_TASK_STOP_TIMEOUT"}
         try:

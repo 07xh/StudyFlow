@@ -11,6 +11,8 @@ import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDra
 import {ActivityRing} from "../ui/ActivityRing";
 import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecordRow} from "../ui/CourseRecordViews";
 
+import {XuexitongQrPanel} from "./XuexitongQrPanel";
+
 type Chapter = XuexitongChapter;
 function XuexitongProgressRing({label,completed,size=36}:{label:string;completed:boolean|null;size?:number}){
   if(completed===true)return <span role="progressbar" aria-label={label+"学习通进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={100}>
@@ -29,6 +31,7 @@ const taskLabels:Record<string,string>={
 export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
   desktop:boolean;onConnected:()=>void;mode?:"auth"|"reauth"|"logout";
 }){
+  const [method,setMethod]=useState<"qr"|"cookie">("qr");
   const [cookie,setCookie]=useState("");
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
@@ -54,7 +57,13 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
   };
   return <div className="sf-auth-form" aria-label="学习通账号与连接">
     {mode!=="logout"?<>
-      <div className="sf-auth-method-bar single">Cookie 会话登录</div>
+      <div className="sf-auth-method-bar" role="group" aria-label="学习通登录方式">
+        <button type="button" className={method==="qr"?"active":""} aria-pressed={method==="qr"} disabled={busy}
+          onClick={()=>{setMessage("");setMethod("qr");}}>学习通扫码</button>
+        <button type="button" className={method==="cookie"?"active":""} aria-pressed={method==="cookie"} disabled={busy}
+          onClick={()=>{setMessage("");setMethod("cookie");}}>Cookie 会话登录</button>
+      </div>
+      {method==="qr"?<XuexitongQrPanel desktop={desktop} onVerified={onConnected}/>:
       <form className="sf-auth-content" onSubmit={event=>{event.preventDefault();void save();}}>
         <div className="sf-auth-fields">
           <div className="sf-auth-field">
@@ -72,7 +81,7 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
           </button>
           {mode==="reauth"&&<button type="button" className="secondary" disabled={!desktop||busy} onClick={()=>void clear()}>退出并清除</button>}
         </div>
-      </form>
+      </form>}
     </>:<div className="sf-auth-actions">
       <button type="button" className="secondary" disabled={!desktop||busy} onClick={()=>void clear()}>退出并清除</button>
       {message&&<p role="status">{message}</p>}
