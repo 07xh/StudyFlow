@@ -44,7 +44,7 @@
 | `view` | `pc` | 客户端形态 |
 | `dtype` | `Video` / `Audio` | 任务类型 |
 | `enc` | **本地 MD5** | 见下 |
-| `rt` | `0.9` / `1` | 优先 `job.rt`，其次 `otherInfo` 推导，最后回退 |
+| `rt` | `0.9` / `1` | 只使用 `job.rt` 或 `otherInfo` 推导值；缺失时不猜测 |
 | `_t` | 毫秒时间戳 | 每次发包重算 |
 | `videoFaceCaptureEnc` / `attDuration` / `attDurationEnc` | 可选 | 由 adapter 透传 |
 
@@ -76,7 +76,7 @@ enc  = md5(raw.encode()).hexdigest()
 | --- | --- | --- | --- | --- |
 | `CONFIRMED` | 200 且 `isPassed == true` | true | **true** | 唯一允许置 `SUCCEEDED` |
 | `REPORTED` | 200 且 `isPassed == false` | true | false | 包已发出，继续推进播放时间 |
-| `FORBIDDEN` | 403 | true | false | 切换 rt / 会话恢复后重试，超限失败 |
+| `FORBIDDEN` | 403 | true | false | 只读核对现有状态；未确认完成则停止，不轮换 rt、不重发 |
 | `CAPTCHA` | 响应含「验证码」/「validate」 | true | false | 终止该任务，待人工处理 |
 | `SESSION_EXPIRED` | 返回登录页 | true | false | 终止，提示重新导入会话 |
 | `PROTOCOL_ERROR` | 200 但非 JSON / 缺 `isPassed` | true | false | 继续推进，记录诊断 |
@@ -99,9 +99,9 @@ enc  = md5(raw.encode()).hexdigest()
 | `tick_seconds` | `1.0`（`>0`） | 上游 `gc.THRESHOLD = 1` |
 | 上报限流 | `2.0s`（+ `0–2.0s` 抖动） | 上游 `video_log_limiter = RateLimiter(2)`，`random_max=2` |
 | 请求超时 | `(5.0, 12.0)` 秒 | 上游 adapter 的连接/读取超时 |
-| `max_forbidden_retries` | `2` | 上游 `max_forbidden_retry = 2` |
+| `max_forbidden_retries` | 固定 `0`（兼容字段） | 明确拒绝后不自动重试；非零配置直接拒绝 |
 | `max_network_retries` | `3` | 本项目新增，连接层独立重试 |
-| `rt` 回退序列 | `0.9` → `1` | 上游 `for rt in [0.9, 1]` |
+| `rt` | 任务元数据中的值 | 不猜测、不在 403 后轮换 |
 | 日志事件上限 | `500` 条 | 有界内存，避免长跑无限增长 |
 
 速度推进公式：`play_time = min(duration, play_time + (now - last_iter) * speed)`。
@@ -118,7 +118,7 @@ adapter.list_video_tasks(course_key)  真实课程 → 章节 → 视频任务�
         ↓
 VideoTarget.from_adapter_task()       + userid / fid
         ↓
-HeartbeatSender.send(packet)          本地 GET，2s 限流，rt 回退
+HeartbeatSender.send(packet)          本地 GET，2s 限流，rt 只取任务元数据
         ↓
 ChapterQueue / HeartbeatTaskRunner    章内顺序、章间并发、暂停/恢复/停止
         ↓
@@ -182,9 +182,9 @@ service.handle() → JSONL IPC          只输出公开错误码与状态
 | `lispringing/SuperStar` | `1f93cd18b6738e88dc4138545a99e87145c19350` | `api/base.py`：同源 `get_enc()` / `video_progress_log()`，仅用于算法一致性比对 | 仓库根目录**未见 LICENSE**。属同源派生，不作为主集成来源，须补做许可证核对 |
 | `07xh/StudyFlow` 开发分支 | `f91f1d68fa8acb1e9cc0c234179a0059a1335b5a` | `adapter.py` / `credentials.py` / `core` 契约，原样保留 | 项目自有 |
 
-差异结论：两个上游的心跳包构造与 `enc` 拼串**完全一致**；`chaoxing` 额外维护了
-验证码处理、403 会话恢复与 `_refresh_video_status()`，维护质量更好，定为主参考。
-本模块删去题库、通知、Captcha OCR、tqdm 终端进度条，保留限流与 rt 回退策略。
+差异结论：两个上游的心跳包构造与 `enc` 拼串**完全一致**；`chaoxing` 另有验证码处理与 403 会话恢复。
+本项目保留只读状态校准，但不复制 403 后轮换 rt 或重发的行为。
+本模块删去题库、通知、Captcha OCR、tqdm 终端进度条，保留限流与基于任务元数据的 rt 解析；明确 403 后不轮换 rt、不重发。
 
 GPL-3.0 属强 copyleft：本模块为衍生实现，公开分发时须随包提供许可证全文、
 标注来源与修改记录。登记见 `docs/LICENSE_PROVENANCE.addendum.md`。
@@ -204,7 +204,7 @@ python -m compileall -q src/studyflow/platforms/xuexitong tests/... — COMPILE_
 | `enc` 与上游公式字节一致 | 通过（含不同 playingTime 的对照） |
 | 完成态首包 `playingTime=duration` / `isdrag=4` | 通过 |
 | 任意观看时长包 `isdrag=3` | 通过 |
-| 参数齐全、可选人脸/时长字段、rt 解析与 0.9→1 回退 | 通过 |
+| 参数齐全、可选人脸/时长字段、rt 解析；403 后不轮换 rt、不重发 | 通过 |
 | 200+`isPassed=true` → `CONFIRMED`；`false` → `REPORTED` 且不置成功 | 通过 |
 | 403 / 验证码 / 会话失效 / 协议异常 / 网络异常 / HTTP 异常分类 | 通过 |
 | `speed=1.0→30s`、`speed=2.0→40s` 实际作用于 `playingTime` | 通过 |
@@ -254,7 +254,7 @@ python -m unittest discover -s tests -p "test_xuexitong*.py" -v
 | 上游 `Samueli924/chaoxing` | v2 落地 |
 | --- | --- |
 | `study_video()` 每次上报后重抽 `wait_time = random.uniform(30, 90)` 视频秒 | `pacing.PacingPolicy.next_interval()`，生产路径默认开启 |
-| 403 后 `_recover_after_forbidden()` → `/ananas/status` 刷新 dtoken/duration/playTime | `runner._recover_after_forbidden()` + `pacing.calibrate_target()`，再走 rt 回退重试 |
+| 403 后只读 `/ananas/status` 刷新 dtoken/duration/playTime | `runner._recover_after_forbidden()` 只校准快照；不轮换 rt、不重发被拒绝请求 |
 | `_job["playTime"] // 1000`（毫秒） | `pacing._as_seconds()` 按「超过时长即降级」自适应，修掉旧的 `duration*100` 阈值误判 |
 | 首包 `_isdrag=4` 申报完成、后续 `isdrag=3` | 保持；并隔离首包对本地渐进进度的影响 |
 | `attachments[].objectId/jobid/property/otherInfo/playTime` | `taskparse.normalize_card_fields()` 统一字段别名与大小写 |
