@@ -9,6 +9,7 @@ interface DualTrackProgressBarProps {
   metricLabel?: string;
   completedUnits?: number;
   totalUnits?: number;
+  unitLabel?: string;
   tone?: "default" | "done" | "warn" | "readonly";
 }
 
@@ -23,6 +24,7 @@ export const DualTrackProgressBar: React.FC<DualTrackProgressBarProps> = ({
   metricLabel = "服务器已确认",
   completedUnits,
   totalUnits,
+  unitLabel = "节",
   tone = "default"
 }) => {
   const confirmed = normalize(confirmedPct), sent = normalize(sentPct);
@@ -38,7 +40,7 @@ export const DualTrackProgressBar: React.FC<DualTrackProgressBarProps> = ({
           {syncLabel ? " · " + syncLabel : ""}
         </span>
         {typeof completedUnits === "number" && typeof totalUnits === "number" && (
-          <span style={{ color: "var(--sf-ink-3)" }}>{completedUnits}/{totalUnits} 节</span>
+          <span style={{ color: "var(--sf-ink-3)" }}>{completedUnits}/{totalUnits} {unitLabel}</span>
         )}
       </div>
       <div className="sf-track" role="img" aria-label={trackLabel} title={trackLabel}>

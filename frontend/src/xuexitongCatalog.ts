@@ -4,13 +4,25 @@
  */
 import type {XuexitongTaskItem} from "./bridge";
 
+export type XuexitongCourseProgress={completed:number;total:number};
+
+export function parseXuexitongCourseProgress(value:unknown):XuexitongCourseProgress|null {
+  if(!value||typeof value!=="object"||!("completed" in value)||!("total" in value))return null;
+  const {completed,total}=value;
+  if(typeof completed!=="number"||typeof total!=="number"||
+     !Number.isSafeInteger(completed)||!Number.isSafeInteger(total)||completed<0||total<=0||completed>total)return null;
+  return {completed,total};
+}
+
 export type XuexitongChapter = {
   id: string;
   title: string;
+  group?: string;
   completed: boolean;
+  completion_status?: boolean|null;
   locked: boolean;
 };
-export type ChapterFilter = "all" | "pending" | "completed" | "locked";
+export type ChapterFilter = "all" | "pending" | "completed" | "unverified";
 export type TaskFilter = "all" | "video" | "audio" | "document" |
   "workid" | "read" | "live" | "flash" | "other";
 export type CompletionFilter = "all" | "pending" | "completed" | "unknown";
@@ -19,26 +31,65 @@ function includesSearch(value:string, query:string):boolean {
   return value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
 }
 
-export function chapterOverview(chapters:readonly XuexitongChapter[]){
-  const total = chapters.length;
-  const locked = chapters.filter(chapter=>chapter.locked).length;
-  const completed = chapters.filter(chapter=>!chapter.locked&&chapter.completed).length;
-  return {total,locked,completed,pending:total-locked-completed};
+type ChapterStatus=Exclude<ChapterFilter,"all">|"locked"|"active";
+const noActiveChapters:ReadonlySet<string>=new Set();
+
+export function chapterCompletion(chapter:XuexitongChapter):boolean|null {
+  if(chapter.completion_status!==undefined)return chapter.completion_status;
+  // Older snapshots mapped "no status" to false. Only a positive
+  // completion marker is reliable in those snapshots.
+  return chapter.completed===true?true:null;
+}
+
+export function chapterStatus(chapter:XuexitongChapter,active:ReadonlySet<string>=noActiveChapters):ChapterStatus {
+  if(chapter.locked)return "locked";
+  if(active.has(chapter.id))return "active";
+  const completion=chapterCompletion(chapter);
+  return completion===true?"completed":completion===false?"pending":"unverified";
+}
+
+export function chapterOverview(chapters:readonly XuexitongChapter[],active:ReadonlySet<string>=noActiveChapters){
+  const counts={total:chapters.length,locked:0,completed:0,pending:0,unverified:0,active:0};
+  for(const chapter of chapters)counts[chapterStatus(chapter,active)]++;
+  return counts;
+}
+
+export function matchesChapterFilter(chapter:XuexitongChapter,filter:ChapterFilter,active:ReadonlySet<string>):boolean {
+  const status=chapterStatus(chapter,active);
+  return filter==="all"||filter===status||(filter==="pending"&&status==="active");
+}
+
+const chapterRank:Record<ChapterStatus,number>={active:0,pending:1,unverified:2,completed:3,locked:4};
+export function matchesChapterSearch(chapter:XuexitongChapter,query:string):boolean {
+  return [chapter.title,chapter.id,chapter.group??""].some(value=>includesSearch(value,query));
+}
+
+type ChapterGroup={key:string;title:string|null;items:XuexitongChapter[];allDone:boolean;hasActive:boolean};
+export function groupXuexitongChapters(chapters:readonly XuexitongChapter[],active:ReadonlySet<string>):ChapterGroup[]{
+  const groups=new Map<string,ChapterGroup>();
+  for(const chapter of chapters){
+    const title=chapter.group?.trim()||null;
+    const key=title===null?"ungrouped":"group:"+title;
+    let group=groups.get(key);
+    if(!group){group={key,title,items:[],allDone:true,hasActive:false};groups.set(key,group);}
+    const status=chapterStatus(chapter,active);
+    group.items.push(chapter);
+    group.allDone&&=status==="completed";
+    group.hasActive||=status==="active";
+  }
+  const tier=(group:ChapterGroup)=>group.hasActive?0:group.allDone?2:1;
+  return [...groups.values()].sort((a,b)=>tier(a)-tier(b)).map(group=>({
+    ...group,items:group.items.sort((a,b)=>chapterRank[chapterStatus(a,active)]-chapterRank[chapterStatus(b,active)])
+  }));
 }
 
 export function filterXuexitongChapters(
-  chapters:readonly XuexitongChapter[],query:string,status:ChapterFilter
+  chapters:readonly XuexitongChapter[],query:string,status:ChapterFilter,active:ReadonlySet<string>=noActiveChapters
 ):XuexitongChapter[] {
-  const matches=chapters.filter(chapter=>
-    (includesSearch(chapter.title,query)||includesSearch(chapter.id,query))&&
-    (status==="all" ||
-      (status==="locked"&&chapter.locked) ||
-      (status==="completed"&&!chapter.locked&&chapter.completed) ||
-      (status==="pending"&&!chapter.locked&&!chapter.completed)));
-  const rank=(chapter:XuexitongChapter)=>chapter.locked?2:chapter.completed?1:0;
-  return matches.map((chapter,index)=>({chapter,index}))
-    .sort((left,right)=>rank(left.chapter)-rank(right.chapter)||left.index-right.index)
-    .map(entry=>entry.chapter);
+  return chapters.filter(chapter=>
+    matchesChapterSearch(chapter,query)&&
+    matchesChapterFilter(chapter,status,active))
+    .sort((left,right)=>chapterRank[chapterStatus(left,active)]-chapterRank[chapterStatus(right,active)]);
 }
 
 export function filterXuexitongTasks(
@@ -60,7 +111,8 @@ export type XuexitongLiveChapter = {
   jobId?:string;
   title:string;
   percent:number|null;
-  state:"running"|"paused";
+  basis?:"readback"|"prior-readback";
+  state:"running"|"paused"|"recorded";
 };
 
 /** The runtime identity is course:chapter:object:job. Never guess from a title alone. */

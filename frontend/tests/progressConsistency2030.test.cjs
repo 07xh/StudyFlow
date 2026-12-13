@@ -104,10 +104,10 @@ test("Xuexitong concurrent tasks in the same chapter preserve live rings and pas
   }
 });
 
-test("App wires done tone for 100% courses and Xuexitong onRuntimePercent", () => {
+test("App wires done tone for 100% courses without promoting a local Xuexitong task to course-wide progress", () => {
   const app = readSrc("App.tsx");
   assert.match(app, /metric\.status==="verified"&&metric\.percent===100\s*\?\s*"done"/);
-  assert.match(app, /onRuntimePercent=\{captureXuexitongRuntimePct\}/);
+  assert.doesNotMatch(app, /onRuntimePercent=\{captureXuexitongRuntimePct\}/);
   assert.match(app, /formatPercent\(course\.progress_percent,"待核验"\)/);
 });
 

@@ -158,12 +158,38 @@ test("course workspace keeps diagnostics closed and emits only current live chap
     next.tasks=[{...status.tasks[0],task_id:course.course_id+":1:object:job1"},status.tasks[1], {...task("3","running",60,false),run_id:"old"},
       {...task("4","running",60,false),course_key:"other"}];
     await act(async()=>refresh());
-    assert.equal(root.findAllByProps({className:"sf-xxt-live-progress"}).length,1);
+    assert.equal(root.findAllByProps({className:"sf-xxt-live-progress"}).length,0,
+      "Compact course does not duplicate chapter rings with task bars");
     assert.deepEqual(events.at(-1),[{chapterId:"1",jobId:"job1",title:"任务1",percent:40,state:"running"}]);
-    next.running=false;
+    next.tasks[0]={...next.tasks[0],state:"paused",playing_time:120};
+    next.paused=true;
     await act(async()=>refresh());
-    assert.equal(root.findAllByProps({className:"sf-xxt-live-progress"}).length,0);
-    assert.deepEqual(events.at(-1),[]);
+    assert.equal(events.at(-1)[0].percent,40,"pausing cannot regress known local progress");
+    next.tasks[0]={...next.tasks[0],state:"running",playing_time:90,server_play_time:300};
+    next.paused=false;
+    await act(async()=>refresh());
+    assert.equal(events.at(-1)[0].percent,50,"server readback provides a valid display baseline");
+    assert.equal(events.at(-1)[0].basis,"readback");
+    next.tasks[0]={...next.tasks[0],playing_time:95,server_play_time:0};
+    await act(async()=>refresh());
+    assert.equal(events.at(-1)[0].percent,50,"a missing server sample must not erase the last readback");
+    next.running=false;
+    next.tasks[0]={...next.tasks[0],state:"stopped",playing_time:240,sent_count:0};
+    await act(async()=>refresh());
+    assert.deepEqual(events.at(-1),[{chapterId:"1",jobId:"job1",title:"任务1",percent:50,state:"recorded",basis:"readback"}],
+      "stopped local progress is still visible without any platform response");
+    next.run_id="";
+    await act(async()=>refresh());
+    assert.equal(events.at(-1)[0].percent,40,"same-course persisted history stays visible after restart");
+    next.running=true;
+    next.run_id="new-run";
+    next.tasks=[{...next.tasks[0],run_id:"new-run",state:"running",playing_time:0,server_play_time:0}];
+    await act(async()=>refresh());
+    assert.equal(events.at(-1)[0].percent,50);
+    assert.equal(events.at(-1)[0].basis,"prior-readback","a new run labels previous server evidence separately");
+    next.tasks[0]={...next.tasks[0],server_play_time:60};
+    await act(async()=>refresh());
+    assert.equal(events.at(-1)[0].percent,10,"a genuine new readback supersedes the prior snapshot");
   }finally{
     if(view)await act(async()=>view.unmount());
     global.window=originalWindow;

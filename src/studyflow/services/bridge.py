@@ -421,11 +421,14 @@ def dispatch(request: dict[str, Any]) -> dict[str, Any]:
             return {"id": request_id, "ok": False, "error": "XUEXITONG_CREDENTIAL_STORAGE_FAILED"}
     if operation == "xuexitong.chapters.list":
         course_key = request.get("course_id")
-        if not isinstance(course_key, str) or len(course_key) > 96:
+        include_progress = request.get("include_progress", False)
+        if not isinstance(course_key, str) or len(course_key) > 96 or type(include_progress) is not bool:
             return {"id": request_id, "ok": False, "error": "INVALID_REQUEST"}
         try:
-            return {"id": request_id, "ok": True,
-                    "data": ADAPTERS["xuexitong"].list_chapters(course_key)}
+            xuexitong = ADAPTERS["xuexitong"]
+            data = (xuexitong.read_course_catalog(course_key) if include_progress
+                    else xuexitong.list_chapters(course_key))
+            return {"id": request_id, "ok": True, "data": data}
         except ValueError:
             return {"id": request_id, "ok": False, "error": "INVALID_REQUEST"}
         except Exception:

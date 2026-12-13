@@ -491,3 +491,73 @@ def test_folder_sync_error_must_not_claim_complete_course_listing(monkeypatch):
     monkeypatch.setattr(adapter, "_session", FailingSession)
     with pytest.raises(RuntimeError, match="XUEXITONG_RESPONSE_UNAVAILABLE"):
         client.list_courses()
+
+
+def test_chapter_catalog_distinguishes_unknown_task_marker_from_explicit_incomplete():
+    chapter_html = '<div class="chapter_unit"><ul>' + ''.join(
+        '<li><div id="cur{}"><a class="clicktitle">{}</a>{}</div></li>'.format(i, title, marker)
+        for i, title, marker in [
+            (1, "第一节", '<span title="任务点未完成">1</span>'),
+            (2, "第二节", '<span aria-label="已完成"></span>'),
+            (3, "第三节", ''),
+            (4, "随堂测验：未完成的作品", ''),
+            (5, "第五节", '<span>未解锁</span>'),
+            (6, "冲突", '<span title="未完成">已完成</span>'),
+        ]
+    ) + '</ul></div>'
+    rows = adapter.XuexitongAdapter().list_chapters("9:8:7", session=Session(chapter_html, ""))
+    assert [row["completion_status"] for row in rows] == [False, True, None, None, None, None]
+    assert rows[4]["locked"]
+
+
+def test_chapter_catalog_carries_only_page_provided_unit_titles():
+    html = (
+        '<div class="chapter_unit"><h3>制图标准与规范</h3><ul>'
+        '<li><div id="cur42"><a class="clicktitle">绪论</a></div></li></ul></div>'
+        '<div class="chapter_unit"><ul><li><div id="cur43">'
+        '<a class="clicktitle">投影</a></div></li></ul></div>'
+    )
+    rows = adapter.XuexitongAdapter().list_chapters("9:8:7", session=Session(html, ""))
+    assert rows[0]["group"] == "制图标准与规范"
+    assert "group" not in rows[1]
+
+
+def test_course_task_point_totals_use_named_header_and_one_read():
+    html = (
+        '<article>已完成任务点: 90/99</article>'
+        '<div class="chapter_head clearfix"><h2 class="xs_head_name fl">'
+        '已完成任务点: <span>34</span>/96<div class="catalog_jindu"></div>'
+        '</h2></div>' + CHAPTER_HTML
+    )
+    session = Session(html, "")
+    result = adapter.XuexitongAdapter().read_course_catalog("9:8:7", session=session)
+    assert result["progress"] == {"completed": 34, "total": 96}
+    assert result["chapters"][0]["id"] == "42"
+    assert len(session.calls) == 1
+
+
+@pytest.mark.parametrize("sample, expected", [
+    ("已完成任务点: 0/96", {"completed": 0, "total": 96}),
+    ("已完成任务点: 96/34", None),
+    ("已完成任务点: 0/0", None),
+    ("未读到任务点: 34/96", None),
+    ("已完成任务点: 34/96 已完成任务点: 35/96", None),
+])
+def test_invalid_or_missing_official_summary_is_never_inferred(sample, expected):
+    html = '<div class="chapter_head"><h2 class="xs_head_name">'+sample+'</h2></div>'
+    assert adapter.XuexitongAdapter().read_course_catalog("9:8:7", session=Session(html, ""))["progress"] == expected
+
+
+def test_chapter_progress_envelope_is_opt_in_and_boolean_strict(monkeypatch):
+    import types
+
+    chapters = [{"id": "42", "title": "第一节", "completed": False, "locked": False}]
+    progress = {"completed": 34, "total": 96}
+    monkeypatch.setitem(bridge.ADAPTERS, "xuexitong", types.SimpleNamespace(
+        list_chapters=lambda _key: chapters,
+        read_course_catalog=lambda _key: {"chapters": chapters, "progress": progress},
+    ))
+    base = {"id": "catalog", "version": 1, "operation": "xuexitong.chapters.list", "course_id": "9:8:7"}
+    assert bridge.dispatch(base)["data"] == chapters
+    assert bridge.dispatch({**base, "include_progress": True})["data"]["progress"] == progress
+    assert bridge.dispatch({**base, "include_progress": "true"})["error"] == "INVALID_REQUEST"

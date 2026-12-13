@@ -178,6 +178,10 @@ class XuexitongAdapter:
         return courses
 
     def list_chapters(self, course_key: str, *, session: requests.Session | None = None) -> list[dict[str, Any]]:
+        return self.read_course_catalog(course_key, session=session, include_progress=False)["chapters"]
+
+    def read_course_catalog(self, course_key: str, *, session: requests.Session | None = None,
+                            include_progress: bool = True) -> dict[str, Any]:
         course_id, clazz_id, cpi = _course_ids(course_key)
         owned = session is None
         session = session or _session()
@@ -187,6 +191,15 @@ class XuexitongAdapter:
             soup = BeautifulSoup(html, "html.parser")
             result = []
             seen = set()
+            group_titles = {}
+            for unit in soup.select("div.chapter_unit"):
+                for heading in unit.select("h2, h3, h4, .chapter_title, .chapter-title"):
+                    if heading.find_parent("li") or heading.find_parent("div", class_="chapter_unit") is not unit:
+                        continue
+                    label = heading.get_text(" ", strip=True)
+                    if label:
+                        group_titles[id(unit)] = label[:180]
+                        break
             for item in soup.select("div.chapter_unit li"):
                 node = item.select_one("div[id^=cur]")
                 title_node = item.select_one("a.clicktitle")
@@ -195,11 +208,46 @@ class XuexitongAdapter:
                     continue
                 seen.add(chapter_id)
                 status = item.get_text(" ", strip=True)
+                # Catalog only: lack of a status marker does not mean unfinished.
+                # Ignore the chapter title; words in a title are not status evidence.
+                outside_title = lambda el: title_node is None or (
+                    el is not title_node and not any(parent is title_node for parent in el.parents)
+                )
+                markers = {str(node).strip() for node in item.strings
+                           if node.parent is not None and outside_title(node.parent)}
+                for el in item.find_all(True):
+                    if outside_title(el):
+                        markers.update(str(el.get(key, "")).strip() for key in ("title", "aria-label"))
+                locked_marker = bool(markers & {"未解锁", "章节未解锁"})
+                marked_done = bool(markers & {"已完成", "任务点已完成", "章节已完成"})
+                marked_pending = bool(markers & {"未完成", "任务点未完成", "章节未完成", "待学习", "未学习"})
+                completion_status = (
+                    marked_done if not locked_marker and marked_done != marked_pending else None
+                )
                 result.append({
                     "id": chapter_id, "title": (title_node.get_text(" ", strip=True) if title_node else f"章节 {len(result) + 1}")[:180],
                     "completed": "已完成" in status, "locked": "解锁" in status and "未解锁" in status,
+                    "completion_status": completion_status,
+                    **({"group": group} if (group := group_titles.get(id(
+                        item.find_parent("div", class_="chapter_unit")
+                    ))) else {}),
                 })
-            return result
+            progress = None
+            if include_progress:
+                # Read only the labeled counter in the official chapter header.
+                matches = [
+                    match
+                    for header in soup.select(".chapter_head .xs_head_name")
+                    for match in re.finditer(
+                        r"已完成任务点\s*[:：]\s*([0-9]{1,6})\s*[/／]\s*([0-9]{1,6})(?=\s|$)",
+                        header.get_text(" ", strip=True),
+                    )
+                ]
+                if len(matches) == 1:
+                    completed, total = map(int, matches[0].groups())
+                    if 0 <= completed <= total and total > 0:
+                        progress = {"completed": completed, "total": total}
+            return {"chapters": result, "progress": progress}
         finally:
             if owned:
                 session.close()

@@ -23,6 +23,7 @@
 }
 .sf-shell .sf-xxt-state.completed{color:var(--sf-ok);background:var(--sf-ok-soft)}
 .sf-shell .sf-xxt-state.running{color:var(--sf-accent-text);background:var(--sf-accent-soft)}
+.sf-shell .sf-xxt-state.paused{color:var(--sf-warn)}
 .sf-shell .sf-xxt-state.locked{color:var(--sf-warn);background:var(--sf-warn-soft)}
 .sf-shell .sf-xxt-state.unknown{color:var(--sf-ink-3);background:var(--sf-surface-2);border-color:var(--sf-border)}
 .sf-shell .sf-xxt-task-panel{
@@ -61,4 +62,17 @@
 .sf-shell :is(button,input,select,textarea):focus-visible{
   outline:2px solid var(--sf-accent);
   outline-offset:2px;
+}
+
+/* Chapter units follow the reference: quiet headings and a fold for fully completed units. */
+.sf-shell .sf-xxt-unit{display:grid;min-width:0;gap:2px}
+.sf-shell .sf-xxt-unit>h4{margin:0 0 3px;padding-inline:8px;color:var(--sf-ink-3);font-size:13px;font-weight:550}
+.sf-shell .sf-xxt-done-unit{border:1px solid var(--sf-border);border-radius:10px;background:var(--sf-surface-2);padding:0 8px}
+.sf-shell .sf-xxt-done-unit>summary{cursor:pointer;padding:8px 0;color:var(--sf-ink-2);font-size:13px}
+.sf-shell .sf-xxt-done-unit>summary .sf-xxt-state{margin-inline-start:8px}
+.sf-shell .sf-xxt-done-unit[open]>.sf-xxt-unit{border-top:1px solid var(--sf-border);padding-bottom:3px}
+
+.sf-shell .sf-xxt-running-hint{margin:0}
+.sf-shell .sf-xxt-catalog .sf-record-chapter-subtitle{
+  display:block;color:var(--sf-ink-3);font-size:12px;white-space:normal;overflow-wrap:anywhere;
 }

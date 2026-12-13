@@ -1,4 +1,4 @@
-import type {XuexitongLiveChapter} from "./xuexitongCatalog";
+import type {XuexitongCourseProgress,XuexitongLiveChapter} from "./xuexitongCatalog";
 import {cleanContext,courseEvents,storedActivity,type ActivityFilter,type ActivityEntry,type EventContext,type EventResult} from "./activity";
 import {useRuntimeTasks,observeYuketangSlots,type ObservedSlots} from "./runtimeTasks";
 import {TaskRecoveryPanel} from "./taskRecovery";
@@ -131,13 +131,27 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [busy,setBusy]=useState("");
   const [statusCheckFailed,setStatusCheckFailed]=useState(false);
   const [selectedCourse,setSelectedCourse]=useState<Course|null>(null);
+  const [xuexitongCourseProgress,setXuexitongCourseProgress]=useState<{courseId:string;record:XuexitongCourseProgress}|null>(null);
+  const captureXuexitongCourseProgress=useCallback((courseId:string,record:XuexitongCourseProgress|null)=>{
+    setXuexitongCourseProgress(previous=>{
+      if(!record)return previous?.courseId===courseId?null:previous;
+      if(previous?.courseId===courseId&&previous.record.completed===record.completed&&previous.record.total===record.total)
+        return previous;
+      return {courseId,record};
+    });
+  },[]);
   const [xuexitongLive,setXuexitongLive]=useState<{courseId:string;chapters:readonly XuexitongLiveChapter[]}|null>(null);
   const captureXuexitongLive=useCallback((courseId:string,chapters:readonly XuexitongLiveChapter[])=>{
-    setXuexitongLive(previous=>chapters.length?{courseId,chapters}:previous?.courseId===courseId?null:previous);
-  },[]);
-  const [xuexitongRuntimePct,setXuexitongRuntimePct]=useState<{courseId:string;percent:number}|null>(null);
-  const captureXuexitongRuntimePct=useCallback((courseId:string,percent:number|null)=>{
-    setXuexitongRuntimePct(previous=>percent!==null?{courseId,percent}:previous?.courseId===courseId?null:previous);
+    setXuexitongLive(previous=>{
+      if(!chapters.length)return previous?.courseId===courseId?null:previous;
+      if(previous?.courseId===courseId&&previous.chapters.length===chapters.length&&
+        chapters.every((next,index)=>{
+          const last=previous.chapters[index];
+          return next.chapterId===last.chapterId&&next.jobId===last.jobId&&next.title===last.title&&
+            next.percent===last.percent&&next.state===last.state&&next.basis===last.basis;
+        }))return previous;
+      return {courseId,chapters};
+    });
   },[]);
   const [xuexitongRefreshSignal,setXuexitongRefreshSignal]=useState(0);
   const triggerXuexitongRefresh=useCallback((_courseId:string)=>{
@@ -168,6 +182,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [yuketangCourseSettingsOpen,setYuketangCourseSettingsOpen]=useState(false);
   const [courseLogsOpen,setCourseLogsOpen]=useState(false);
   const [headerRunSlot,setHeaderRunSlot]=useState<HTMLSpanElement|null>(null);
+  const [xuexitongHeaderStatus,setXuexitongHeaderStatus]=useState<HTMLSpanElement|null>(null);
   const [xuexitongDiagnosticsSlot,setXuexitongDiagnosticsSlot]=useState<HTMLDivElement|null>(null);
   const [platformLoginExpanded,setPlatformLoginExpanded]=useState<Record<Platform,boolean>>(readPlatformLoginExpanded);
   const [yuketangScopeOpen,setYuketangScopeOpen]=useState(false);
@@ -682,9 +697,9 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const metric=courseMetric(course,courseSummary);
     const zhsRun=course.platform==="zhidao"?runtime.tasks.find(task=>task.runner==="zhs"&&
       task.platform===course.platform&&task.courseId===course.course_id&&task.runId&&task.state==="running"&&!task.unavailable):undefined;
-    const xxtSentPct=course.platform==="xuexitong"&&xuexitongRuntimePct?.courseId===course.course_id
-      ?xuexitongRuntimePct.percent:null;
-    const sentPct=course.platform==="zhidao"?(zhsRun?.localVideoPct??null):xxtSentPct;
+    const sentPct=zhsRun?.localVideoPct??null;
+    const xxtProgress=course.platform==="xuexitong"&&xuexitongCourseProgress?.courseId===course.course_id
+      ?xuexitongCourseProgress.record:null;
     const completedUnits=courseSummary?.complete&&!course.stale?courseSummary.completed:undefined;
     const totalUnits=courseSummary?.complete&&!course.stale?courseSummary.total:undefined;
     const progressTone=course.platform==="ucampus"
@@ -720,8 +735,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <div className="sf-course-title-block">
             <h2 title={course.title}>{course.title}</h2>
             <div className="sf-course-context-meta">
-              <span className={"sf-course-evidence-chip is-"+metric.status}>{metric.evidenceLabel}</span>
+              <span className={"sf-course-evidence-chip is-"+(xxtProgress?"verified":metric.status)}>
+                {xxtProgress?"平台已读取":metric.evidenceLabel}</span>
               <span>{course.course_type==="ai"?"智慧课程":course.course_type==="shared"?"共享课程":platformNames[course.platform]}</span>
+              {course.platform==="xuexitong"&&<span className="sf-xxt-header-status" ref={setXuexitongHeaderStatus}/>}
             </div>
           </div>
         </div>
@@ -744,15 +761,15 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <span className="sf-course-header-run-slot" ref={setHeaderRunSlot}/>
         </div>
       </div>
-      <div className="sf-course-progress-evidence" aria-label="当前课程进度">
+      {course.platform==="xuexitong"?xxtProgress&&<div className="sf-course-progress-evidence" aria-label="当前课程进度">
+        <DualTrackProgressBar confirmedPct={Math.floor(xxtProgress.completed*100/xxtProgress.total)} sentPct={null}
+          metricLabel="平台任务点进度" completedUnits={xxtProgress.completed} totalUnits={xxtProgress.total} unitLabel="任务点"
+          tone={xxtProgress.completed===xxtProgress.total?"done":"readonly"}/>
+      </div>:<div className="sf-course-progress-evidence" aria-label="当前课程进度">
         <DualTrackProgressBar confirmedPct={metric.percent} sentPct={sentPct} sentLabel="当前资源本机进度"
           metricLabel={metric.label} lastSyncAt={metric.verifiedAt??undefined}
           completedUnits={completedUnits} totalUnits={totalUnits} tone={progressTone}/>
         <p className="sf-course-progress-note">{metric.detail}</p>
-      </div>
-      {course.platform==="yuketang"&&<div className="sf-course-scope-note" role="note">
-        <span>当前课堂范围可能包含其他课程。</span>
-        <details><summary>范围说明</summary><p>当前范围与「{course.title}」不一定相同。请在雨课堂平台页的「课堂范围与章节内容」中核对。</p></details>
       </div>}
       <section className="sf-course-playback-stage" aria-label={catalogOnly?"任务模块状态":"播放控制"}>
         <div className="sf-course-runtime-area">
@@ -777,9 +794,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           </>:course.platform==="xuexitong"?<>
             <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen}
               headerActionSlot={headerRunSlot}
-              compact diagnosticsSlot={xuexitongDiagnosticsSlot}
-              onOpenDiagnostics={()=>setCourseLogsOpen(true)}
-              onRuntimePercent={captureXuexitongRuntimePct} onLiveChapters={captureXuexitongLive}
+              compact headerStatusSlot={xuexitongHeaderStatus} diagnosticsSlot={xuexitongDiagnosticsSlot}
+              onLiveChapters={captureXuexitongLive}
               onRunSettled={triggerXuexitongRefresh}
               onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
           </>:<>
@@ -805,7 +821,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       </>:course.platform==="xuexitong"?<>
         <XuexitongCourseDetailPanel key={"xuexitong-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
           liveChapters={xuexitongLive?.courseId===course.course_id?xuexitongLive.chapters:undefined}
-          refreshSignal={xuexitongRefreshSignal}/>
+          refreshSignal={xuexitongRefreshSignal} onCourseProgress={captureXuexitongCourseProgress}/>
       </>:<>
         <YuketangCourseDetailPanel key={"yuketang-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
             connected={platforms.yuketang.status==="connected"} scopeDirty={scopeDirty}/>
@@ -837,6 +853,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         onClose={()=>setYuketangCourseSettingsOpen(false)}
         footer={<><span className="sf-course-settings-draft-note">播放参数为平台默认配置；课堂阈值按当前课堂保存</span>
           <button type="button" className="secondary" onClick={()=>setYuketangCourseSettingsOpen(false)}>关闭</button></>}>
+        <div className="sf-course-scope-note" role="note">
+          <span>当前课堂范围可能包含其他课程。</span>
+          <details><summary>范围说明</summary><p>当前范围与「{course.title}」不一定相同。请在雨课堂平台页的「课堂范围与章节内容」中核对。</p></details>
+        </div>
         <YuketangTaskArea courses={platforms.yuketang.courses} view="settings" detailMode
           desktop={desktop} connected={platforms.yuketang.status==="connected"&&!scopeDirty}
           events={activity}
@@ -899,9 +919,10 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const yuketangSnapshotExpected=activeRuntimeTasks.some(task=>task.runner==="yuketang")||yuketangRunState==="running";
   const slotsFullyObserved=!unsupportedActiveTasks&&activeZhsTasks.every(task=>Boolean(task.slots))&&(!yuketangSnapshotExpected||Boolean(currentYuketangSlots));
   const slotSnapshots=[...activeZhsTasks.map(task=>task.slots),...(currentYuketangSlots?[currentYuketangSlots]:[])];
+  const xuexitongRunningCount=xuexitongLive?xuexitongLive.chapters.filter(item=>item.state==="running").length:0;
   const runningVideoCount=runtimeSnapshotComplete&&slotsFullyObserved
-    ?slotSnapshots.reduce((count,slots)=>count+(slots?.items.filter(item=>item.kind==="video"&&item.state==="running").length??0),0)
-    :null;
+    ?slotSnapshots.reduce((count,slots)=>count+(slots?.items.filter(item=>item.kind==="video"&&item.state==="running").length??0),0)+xuexitongRunningCount
+    :xuexitongRunningCount>0?xuexitongRunningCount:null;
 
   return <>
     <AppShell sidebarState={sidebarState} page={page} onOpenSettings={()=>openSystemSettings()} onOpenUpdates={()=>openSystemSettings("updates")} onOpenQuestionBank={()=>setPage("questionbank")}

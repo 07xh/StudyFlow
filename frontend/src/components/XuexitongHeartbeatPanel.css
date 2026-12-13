@@ -147,3 +147,32 @@
 .sf-shell .sf-xxt-runtime .sf-xxt-live-heading>div{min-width:0}
 .sf-shell .sf-xxt-runtime .sf-xxt-live-heading strong{overflow-wrap:anywhere}
 .sf-shell .sf-xxt-runtime .sf-xxt-live-heading small{font-variant-numeric:tabular-nums}
+
+.sf-shell .sf-xxt-runtime .sf-xxt-live-item{display:grid;gap:5px;min-width:0;padding:5px 0}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-item+.sf-xxt-live-item{border-top:1px solid var(--sf-border)}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-tracks{display:grid;gap:5px;padding-inline-start:15px;min-width:0}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-legend{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-metric{display:inline-flex;gap:4px;align-items:baseline;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-tracks :is(.sf-xxt-live-metric,small){font-size:12px;color:var(--sf-ink-2)}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-metric strong{color:var(--sf-accent-text)}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-metric.is-platform strong{color:var(--sf-ok)}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-track{display:flex;flex-direction:column;height:8px;overflow:hidden;border-radius:999px;background:var(--sf-track-bg)}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-track progress{display:block;width:100%;height:0;min-height:0;flex:1;appearance:none;border:0;background:transparent;accent-color:var(--sf-accent)}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-track progress::-webkit-progress-bar{background:transparent}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-track progress::-webkit-progress-value{border-radius:999px;background:var(--sf-accent)}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-track progress::-moz-progress-bar{border-radius:999px;background:var(--sf-accent)}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-track .sf-xxt-platform-track::-webkit-progress-value{background:var(--sf-ok)}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-track .sf-xxt-platform-track::-moz-progress-bar{background:var(--sf-ok)}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-track progress:indeterminate{background:repeating-linear-gradient(135deg,transparent 0 8px,var(--sf-accent-soft) 8px 16px)}
+.sf-shell .sf-xxt-header-status:empty{display:none}
+.sf-shell .sf-xxt-header-badge{display:inline-flex;white-space:nowrap;padding:2px 7px;border-radius:999px;background:var(--sf-accent-soft);color:var(--sf-accent-text);font-size:12px;font-variant-numeric:tabular-nums}
+.sf-shell .sf-xxt-header-badge.is-paused{background:var(--sf-warn-soft);color:var(--sf-warn)}
+
+/* The course drawer is narrow even on a wide desktop. */
+.sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-diagnostic-summary{margin:0;font-size:12px;color:var(--sf-ink-2)}
+.sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-compact-table th:first-child{width:auto}
+.sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-compact-table th:nth-child(2){width:6.2em}
+.sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-compact-table th:nth-child(3){width:7.8em}
+.sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-compact-table :is(th,td){padding:8px 6px}
+.sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-compact-table .sf-xxt-task-state{white-space:nowrap}
+.sf-shell .sf-xxt-compact-progress{display:grid;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}

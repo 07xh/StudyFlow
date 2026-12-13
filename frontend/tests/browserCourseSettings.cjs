@@ -109,7 +109,9 @@ function legacyStatus(platform){
        debug:false,richtext_stay_seconds:3,richtext_skip_delay:1};
      const xxt={playback_speed:1,concurrency:2,skip_completed:true,verify_after_run:true};
      const monitor={enabled:false,course_id:'',unit_id:'',state:'idle',checked_at:'',total:0,passed:0,unknown:0};
-     let xxtRun="idle";
+     let xxtRun="idle", xxtPlatformSeconds=null, xxtCourseProgress={completed:34,total:96};
+     window.showXxtCourseProgress=show=>{xxtCourseProgress=show?{completed:34,total:96}:null;};
+     window.setXxtPlatformSeconds=seconds=>{xxtPlatformSeconds=seconds;};
      window.advanceXxtFixture=(withDuration=true)=>{xxtRun=withDuration?"running":"running-no-duration";};
      function data(req){
        const platform=testPlatforms.find(item=>item.key===req.platform);
@@ -159,19 +161,27 @@ function legacyStatus(platform){
          case 'xuexitong.settings.get':return {...xxt};
          case 'xuexitong.settings.save':return {...req.settings};
          case 'xuexitong.heartbeat.start':xxtRun="preparing";return {ok:true,run_id:"layout-fixture"};
-         case 'xuexitong.heartbeat.stop':xxtRun="idle";return {ok:true};
+         case 'xuexitong.heartbeat.pause':xxtRun="paused";return {ok:true};
+         case 'xuexitong.heartbeat.resume':xxtRun="resumed";return {ok:true};
+         case 'xuexitong.heartbeat.stop':xxtRun="stopped";return {ok:true};
          case 'xuexitong.heartbeat.status':{
            const course_key=req.course_id||"";
-           const running=xxtRun!=="idle", preparing=xxtRun==="preparing", active=xxtRun==="running"||xxtRun==="running-no-duration";
-           const run_id=running?"layout-fixture":"";
-           return {ok:true,running,preparing,paused:false,run_id,course_key,
+           const stopped=xxtRun==="stopped", running=xxtRun!=="idle"&&!stopped,
+             preparing=xxtRun==="preparing", paused=xxtRun==="paused",
+             active=["running","running-no-duration","paused","resumed"].includes(xxtRun);
+           const run_id=running||stopped?"layout-fixture":"";
+           return {ok:true,running,preparing,paused,run_id,course_key,
              config:{speed:1,jobs:2,instant_complete:false,randomize_interval:false},
-             task_count:active?1:0,tasks:active?[{task_id:course_key+":chapter-1:object-1:job-1",chapter_id:"chapter-1",
-               title:"章节导学视频",course_key,run_id,state:"running",playing_time:240,duration:xxtRun==="running"?600:0,sent_count:1}]:[],
-             heartbeats:{sent:active?1:0,server_confirmed:0},queue_controls:{pause:active,resume:false,stop:running}};
+             task_count:active||stopped?1:0,tasks:active||stopped?[{task_id:course_key+":chapter-1:object-1:job-1",chapter_id:"chapter-1",
+               title:"章节导学视频",chapter:"第一章 · 基础内容",course_key,run_id,server_play_time:xxtPlatformSeconds,state:stopped?"stopped":paused?"paused":"running",playing_time:stopped?336:paused?120:xxtRun==="resumed"?90:240,duration:stopped?800:xxtRun==="running-no-duration"?0:600,sent_count:stopped?0:1}]:[],
+             heartbeats:{sent:active?1:0,server_confirmed:0},queue_controls:{pause:active&&!paused,resume:paused,stop:running}};
          }
          case 'xuexitong.heartbeat.logs':return [];
-         case 'xuexitong.chapters.list':return [{id:'chapter-1',title:'第一章 · 基础内容',completed:false,locked:false}];
+         case 'xuexitong.chapters.list':if(!req.include_progress)throw Error('course progress flag absent');return {progress:xxtCourseProgress,chapters:[
+           {id:'chapter-1',title:'第一章 · 基础内容',group:'制图标准与规范',completed:false,locked:false,completion_status:false},
+           {id:'chapter-2',title:'第二章 · 完成样例',group:'已学示例单元',completed:true,locked:false},
+           {id:'chapter-3',title:'第三章 · 未解锁样例',completed:false,locked:true},
+           {id:'chapter-4',title:'第四章 · 待核验样例',group:'投影基础知识',completed:false,locked:false,completion_status:null}]};
          case 'xuexitong.chapter.tasks':return [{id:'video:job-1',type:'video',title:'章节导学视频',chapter_id:'chapter-1',completed:false}];
          default:return {};
        }
@@ -319,14 +329,42 @@ function legacyStatus(platform){
      const chapterTitles={zhidao:'第一节 · 导学',yuketang:'导学视频',
        xuexitong:'章节导学视频',ucampus:'单元任务 · 只读样例'};
      if(provider.key==='xuexitong'){
+       const catalog=page.locator('.sf-xxt-catalog');
+       const filters=catalog.getByRole('group',{name:'筛选学习状态'});
+       const search=catalog.getByRole('searchbox',{name:'筛选章节与学习内容'});
+       const all=filters.getByRole('button',{name:'全部 4',exact:true});
+       await all.waitFor();
+       const refreshCatalog=catalog.getByRole('button',{name:'刷新章节',exact:true});
+       await page.evaluate(()=>window.showXxtCourseProgress(false));
+       await refreshCatalog.click();
+       await all.waitFor();
+       assert.equal(await page.locator('.sf-course-progress-evidence').count(),0,
+         'No official header means no horizontal bar; known chapter data is still usable');
+       await page.evaluate(()=>window.showXxtCourseProgress(true));
+       await refreshCatalog.click();
+       await page.getByText('34/96 任务点',{exact:true}).waitFor();
+       assert.equal(await all.locator('span').isVisible(),false,'Prototype tabs keep the counts accessible without visible badges');
+       for(const [label,count,title] of [['待学',1,'第一章'],['已完成',1,'第二章'],['未核验',1,'第四章']]){
+         await filters.getByRole('button',{name:label+' '+count,exact:true}).click();
+         const rows=catalog.locator('.sf-record-chapter');
+         assert.equal(await rows.count(),1);
+         assert.match(await rows.first().innerText(),new RegExp(title));
+       }
+       await search.fill('完成样例');
+       assert.equal(await filters.getByRole('button',{name:'全部 1',exact:true}).count(),1,
+         'Counts reflect the chapter search across all filters');
+       await search.fill('');
+       await catalog.getByRole('button',{name:'第一章 · 基础内容：查看任务点',exact:true}).count().then(n=>assert.equal(n,0));
+       await filters.getByRole('button',{name:'待学 1',exact:true}).click();
        await page.locator('.sf-course-header-run-slot').getByRole('button',{name:'启动本课',exact:true}).click();
        await page.getByText('正在读取任务',{exact:true}).waitFor();
        assert.equal(await page.locator('.sf-xxt-runtime details[open]').count(),0);
        assert.equal(await page.locator('.sf-xxt-catalog [role="progressbar"]').count(),0);
+       await all.click();
        await page.evaluate(()=>window.advanceXxtFixture(false));
        const spinner=page.locator('.sf-xxt-catalog .sf-activity-ring-spinner');
        await spinner.waitFor({timeout:8000});
-       assert.equal(await page.locator('.sf-xxt-catalog [role=progressbar][aria-valuenow]').count(),0);
+       assert.equal(await page.locator('.sf-xxt-catalog [data-runtime-state] [role=progressbar][aria-valuenow]').count(),0);
        assert.equal(await spinner.evaluate(el=>getComputedStyle(el).animationName),'none',
          'Reduced motion shows the indeterminate ring without animation');
        await page.emulateMedia({reducedMotion:'no-preference'});
@@ -337,7 +375,37 @@ function legacyStatus(platform){
        await ring.waitFor({timeout:8000});
        assert.equal(await page.getByRole('button',{name:/本机任务进度40%/}).count(),1);
        assert.equal(await ring.getAttribute('aria-valuenow'),'40');
-       assert.equal(await page.locator('.sf-xxt-live-progress').count(),0);
+       const chapterToggle=page.locator('.sf-xxt-catalog').getByRole('button',{name:/第一章 · 基础内容：查看任务点/});
+       const chapterRow=page.locator('.sf-xxt-catalog .sf-record-chapter').filter({hasText:'第一章 · 基础内容'});
+       assert.equal(await chapterRow.getAttribute('data-runtime-state'),'running');
+       assert.notEqual(await chapterRow.locator(':scope > button').evaluate(node=>getComputedStyle(node).backgroundColor),'rgba(0, 0, 0, 0)');
+       await page.locator('.sf-course-context-meta').getByText('1 路运行中',{exact:true}).waitFor({timeout:2000});
+       assert.match(await catalog.locator('.sf-record-chapter').first().innerText(),/正在运行/);
+       await filters.getByRole('button',{name:'待学 0',exact:true}).click();
+       assert.equal(await catalog.locator('.sf-record-chapter').count(),1);
+       assert.equal(await ring.getAttribute('aria-valuenow'),'40','Running ring stays in the 待学 tab');
+       await filters.getByRole('button',{name:'未核验 1',exact:true}).click();
+       assert.match(await catalog.locator('.sf-record-chapter').first().innerText(),/第四章/);
+       await catalog.getByRole('button',{name:'查看运行章节',exact:true}).click();
+       assert.equal(await ring.getAttribute('aria-valuenow'),'40');
+       const courseTrack=page.locator('.sf-course-progress-evidence .sf-track');
+       assert.equal(await page.locator('.sf-course-workspace .sf-track').count(),1,'Only the course-level horizontal track is drawn');
+       assert.match(await courseTrack.getAttribute('aria-label'),/平台任务点进度 35/);
+       assert.equal(await page.getByText('34/96 任务点',{exact:true}).count(),1);
+       assert.equal(await page.getByText('平台已读取',{exact:true}).count(),1);
+       await chapterToggle.click();
+       await chapterRow.locator(':scope > button').focus();
+       await chapterRow.locator(':scope > button').evaluate(node=>{window.originalXxtToggle=node;});
+       await page.evaluate(()=>window.setXxtPlatformSeconds(180));
+       await page.waitForTimeout(2300);
+       assert.match(await courseTrack.getAttribute('aria-label'),/平台任务点进度 35/,
+          'Reading single-task progress does not change the course-level progress track');
+       assert.equal(await page.evaluate(()=>document.activeElement===window.originalXxtToggle),true,
+         'A new progress snapshot must not steal chapter focus');
+       assert.equal(await page.evaluate(()=>window.originalXxtToggle.getAttribute('aria-expanded')),'true',
+         'A new progress snapshot must preserve the expanded chapter');
+       await page.locator('.sf-xxt-catalog').getByRole('button',{name:/第一章 · 基础内容：收起任务点/}).click();
+       await page.evaluate(()=>window.setXxtPlatformSeconds(null));
        assert.equal(await page.locator('.sf-xxt-runtime .sf-course-runtime-row').count(),0);
        assert.equal(await page.getByText('运行详情与任务记录',{exact:false}).count(),0);
        await page.getByRole('button',{name:'日志与诊断',exact:true}).click();
@@ -353,17 +421,35 @@ function legacyStatus(platform){
        await taskRing.waitFor({timeout:8000});
        assert.equal(await taskRing.getAttribute('aria-valuenow'),'40');
        assert.equal(await ring.count(),1,'The chapter proxy is replaced by the precise task ring');
+       const runControls=page.locator('.sf-course-header-run-slot');
+       await runControls.getByRole('button',{name:'暂停本课',exact:true}).click();
+       await runControls.getByRole('button',{name:'继续本课',exact:true}).waitFor();
+       assert.equal(await taskRing.getAttribute('aria-valuenow'),'40','Pausing must not move the video ring backward');
+       await chapterRow.and(catalog.locator('[data-runtime-state=paused]')).waitFor({timeout:8000});
+       await runControls.getByRole('button',{name:'继续本课',exact:true}).click();
+       await runControls.getByRole('button',{name:'暂停本课',exact:true}).waitFor();
+       assert.equal(await taskRing.getAttribute('aria-valuenow'),'40','Resuming keeps the last local reading for the same run');
        await page.locator('.sf-xxt-catalog').getByRole('button',{name:/第一章 · 基础内容：收起任务点/}).click();
        await page.locator('.sf-course-header-run-slot').getByRole('button',{name:'停止本课',exact:true}).click();
-       await ring.waitFor({state:'detached'});
-       await page.locator('.sf-xxt-catalog').getByRole('button',{name:'第一章 · 基础内容：查看任务点',exact:true}).click();
+       await page.locator('.sf-xxt-catalog [data-runtime-state]').waitFor({state:'hidden'});
+       await all.click();
+       await page.getByRole('button',{name:/本机任务进度42%/}).waitFor();
+       await page.getByRole('button',{name:'日志与诊断',exact:true}).click();
+       const stoppedDetails=page.getByRole('region',{name:'学习通运行诊断'});
+       await stoppedDetails.getByText('本机 42%',{exact:true}).waitFor();
+       assert.equal(await stoppedDetails.getByText('平台 —',{exact:true}).count(),1);
+       assert.equal(await stoppedDetails.getByRole('columnheader').count(),3);
+       await page.screenshot({animations:'disabled',path:path.join(output,'course-stopped-diagnostics-'+width+'.png')});
+       await page.keyboard.press('Escape');
+       await stoppedDetails.waitFor({state:'detached'});
+       await page.locator('.sf-xxt-catalog').getByRole('button',{name:/第一章 · 基础内容：查看任务点/}).click();
        const task=page.locator('.sf-xxt-catalog .sf-xxt-task-item .sf-chapter-detail-link').first();
        await task.waitFor({state:'visible',timeout:10000});
        const row=page.locator('.sf-xxt-catalog .sf-xxt-task-item').first();
        assert.equal(await row.locator('.sf-record-row-main .sf-activity-ring').count(),1,
          'The lesson uses the same compact ring slot as Zhidao');
-       assert.equal(await row.getByRole('progressbar').count(),0,
-         'A page completion marker does not imply a percentage');
+       assert.equal(await row.getByRole('progressbar',{name:'章节导学视频 · 本机任务进度'}).getAttribute('aria-valuenow'),'42',
+         'Previous local progress stays visible, without claiming server acknowledgement');
        await page.screenshot({animations:'disabled',path:path.join(output,'course-layout-xuexitong-'+width+'.png')});
        await task.click();
      }else if(provider.key==='ucampus'){
@@ -384,8 +470,9 @@ function legacyStatus(platform){
      await chapterDrawer.waitFor({state:'visible',timeout:10000});
      assert.equal(await chapterDrawer.getByRole('heading',{name:chapterTitles[provider.key],exact:true}).count(),1,
        provider.label+' opens the shared chapter detail drawer');
-     assert.equal(await chapterDrawer.locator('[aria-label="进度核验"]').count(),0,
-       'Missing percentages must not create an empty progress section');
+     const drawerEvidence=chapterDrawer.locator('[aria-label="进度核验"]');
+     assert.equal(await drawerEvidence.count(),provider.key==='xuexitong'?1:0,
+       'Only the fixture with a known single-video progress shows the progress section');
      const recheckLabels={yuketang:'复核本节',xuexitong:'重新读取任务点',ucampus:'重新读取本单元'};
      if(recheckLabels[provider.key])
        assert.equal(await chapterDrawer.getByRole('button',{name:recheckLabels[provider.key],exact:true}).count(),1);

@@ -10,7 +10,7 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
     if(message.operation==="xuexitong.chapters.list"){
       chapterCalls++;
       return [
-        {id:"42",title:"第一节 电路基础",completed:false,locked:false},
+        {id:"42",title:"第一节 电路基础",completed:false,locked:false,completion_status:false},
         {id:"43",title:"第二节 交流电",completed:true,locked:false}
       ];
     }

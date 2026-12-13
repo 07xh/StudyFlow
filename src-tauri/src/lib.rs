@@ -450,7 +450,9 @@ fn validate(request: &serde_json::Value) -> Result<(), String> {
                     !part.is_empty() && part.len() <= 24
                     && part.bytes().all(|c| c.is_ascii_digit()))
             }) && (operation == "xuexitong.chapters.list"
-                || request.get("chapter_id").and_then(|v| v.as_str()).is_some_and(|id|
+                && request.get("include_progress").map_or(true, |value| value.is_boolean())
+                || operation == "xuexitong.chapter.tasks"
+                && request.get("chapter_id").and_then(|v| v.as_str()).is_some_and(|id|
                     !id.is_empty() && id.len() <= 24
                     && id.bytes().all(|c| c.is_ascii_digit()))) => Ok(()),
         "xuexitong.heartbeat.start" if request.get("course_id").and_then(|v| v.as_str())
