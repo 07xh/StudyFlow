@@ -133,6 +133,9 @@ test("runtime details auto-expand on start but preserve manual collapse across p
 });
 
 test("course workspace keeps diagnostics closed and emits only current live chapters",async()=>{
+  const originalWindow=global.window;
+  let refresh;
+  global.window={setInterval(callback){refresh=callback;return 1;},clearInterval(){}};
   const next={...status,preparing:true,tasks:[]};
   const {XuexitongHeartbeatPanel}=load("components/XuexitongHeartbeatPanel.tsx",{
     "../bridge":{friendlyBridgeError:String,request:async ({operation})=>{
@@ -148,8 +151,8 @@ test("course workspace keeps diagnostics closed and emits only current live chap
   try{
     await act(async()=>{view=create(React.createElement(XuexitongHeartbeatPanel,{course,desktop:true,compact:true,onLiveChapters}));});
     const root=view.root;
-    const refresh=()=>root.findByProps({"aria-label":"刷新运行状态"}).props.onClick();
-    assert.equal(root.findByProps({className:"sf-course-runtime-details"}).props.open,false);
+    assert.equal(root.findAllByProps({className:"sf-course-runtime-row"}).length,0);
+    assert.equal(root.findAllByProps({className:"sf-course-runtime-details"}).length,0);
     assert.deepEqual(events.at(-1),[]);
     next.preparing=false;
     next.tasks=[...status.tasks, {...task("3","running",60,false),run_id:"old"},
@@ -162,5 +165,6 @@ test("course workspace keeps diagnostics closed and emits only current live chap
     assert.deepEqual(events.at(-1),[]);
   }finally{
     if(view)await act(async()=>view.unmount());
+    global.window=originalWindow;
   }
 });

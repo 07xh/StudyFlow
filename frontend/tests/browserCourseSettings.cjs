@@ -329,6 +329,14 @@ function legacyStatus(platform){
        assert.equal(await page.getByRole('button',{name:/本机任务进度40%/}).count(),1);
        assert.equal(await ring.getAttribute('aria-valuenow'),'40');
        assert.equal(await page.locator('.sf-xxt-live-progress').count(),0);
+       assert.equal(await page.locator('.sf-xxt-runtime .sf-course-runtime-row').count(),0);
+       assert.equal(await page.getByText('运行详情与任务记录',{exact:false}).count(),0);
+       await page.getByRole('button',{name:'日志与诊断',exact:true}).click();
+       const diagnostics=page.getByRole('region',{name:'学习通运行诊断'});
+       await diagnostics.getByRole('button',{name:'刷新运行状态',exact:true}).waitFor();
+       await diagnostics.getByRole('table',{name:'心跳任务状态',exact:true}).waitFor();
+       await page.keyboard.press('Escape');
+       await diagnostics.waitFor({state:'detached'});
        await page.mouse.move(0,0);
        await page.screenshot({animations:'disabled',path:path.join(output,'course-live-xuexitong-'+width+'.png')});
        await page.locator('.sf-course-header-run-slot').getByRole('button',{name:'停止本课',exact:true}).click();

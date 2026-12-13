@@ -159,6 +159,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [yuketangCourseSettingsOpen,setYuketangCourseSettingsOpen]=useState(false);
   const [courseLogsOpen,setCourseLogsOpen]=useState(false);
   const [headerRunSlot,setHeaderRunSlot]=useState<HTMLSpanElement|null>(null);
+  const [xuexitongDiagnosticsSlot,setXuexitongDiagnosticsSlot]=useState<HTMLDivElement|null>(null);
   const [platformLoginExpanded,setPlatformLoginExpanded]=useState<Record<Platform,boolean>>(readPlatformLoginExpanded);
   const [yuketangScopeOpen,setYuketangScopeOpen]=useState(false);
   const [platformAccountIntent,setPlatformAccountIntent]=useState<"reauth"|"logout">("reauth");
@@ -753,7 +754,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           </>:course.platform==="xuexitong"?<>
             <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen}
               headerActionSlot={headerRunSlot}
-              compact onLiveChapters={captureXuexitongLive} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
+              compact diagnosticsSlot={xuexitongDiagnosticsSlot} onLiveChapters={captureXuexitongLive} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
           </>:<>
             <YuketangTaskArea courses={platforms.yuketang.courses} view="player" detailMode
               headerActionSlot={headerRunSlot}
@@ -818,6 +819,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         footer={<button className="secondary" type="button" onClick={()=>{setCourseLogsOpen(false);openEngineTab("logs");}}>
           查看完整操作日志
         </button>}>
+        {course.platform==="xuexitong"&&<div ref={setXuexitongDiagnosticsSlot}/>}
         <ZhidaoActivityPanel embedded events={courseEvents(activity,course.platform,course.course_id)}/>
       </SettingsDialog>
     </PlatformCourseWorkspace>;
