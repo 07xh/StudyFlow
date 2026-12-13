@@ -53,6 +53,17 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
     const liveRing=view.root.findByProps({"aria-label":"讲解视频 · 本机任务进度"});
     assert.equal(liveRing.props["aria-valuenow"],40);
     assert.equal(chapterCalls,1);
+    const updateLive=async(percent,state)=>act(async()=>view.update(React.createElement(XuexitongCourseDetailPanel,{
+      course,desktop:true,liveChapters:[{chapterId:"42",jobId:"1",title:"讲解视频",percent,state}]
+    })));
+    await updateLive(null,"running");
+    const indicator=view.root.findByProps({"aria-label":"讲解视频 · 本机任务进度 · 总时长未知"});
+    assert.equal(indicator.props.role,"progressbar");
+    assert.equal(indicator.props["aria-valuenow"],undefined);
+    assert.equal(indicator.findAllByProps({className:"sf-activity-ring-spinner"}).length,1);
+    await updateLive(null,"paused");
+    assert.equal(view.root.findAllByProps({className:"sf-activity-ring-spinner"}).length,0);
+    await updateLive(40,"running");
 
     await act(async()=>{button("查看任务点").props.onClick();});
     assert.equal(taskCalls,1);

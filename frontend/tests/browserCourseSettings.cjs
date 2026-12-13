@@ -110,7 +110,7 @@ function legacyStatus(platform){
      const xxt={playback_speed:1,concurrency:2,skip_completed:true,verify_after_run:true};
      const monitor={enabled:false,course_id:'',unit_id:'',state:'idle',checked_at:'',total:0,passed:0,unknown:0};
      let xxtRun="idle";
-     window.advanceXxtFixture=()=>{xxtRun="running";};
+     window.advanceXxtFixture=(withDuration=true)=>{xxtRun=withDuration?"running":"running-no-duration";};
      function data(req){
        const platform=testPlatforms.find(item=>item.key===req.platform);
        switch(req.operation){
@@ -162,12 +162,12 @@ function legacyStatus(platform){
          case 'xuexitong.heartbeat.stop':xxtRun="idle";return {ok:true};
          case 'xuexitong.heartbeat.status':{
            const course_key=req.course_id||"";
-           const running=xxtRun!=="idle", preparing=xxtRun==="preparing", active=xxtRun==="running";
+           const running=xxtRun!=="idle", preparing=xxtRun==="preparing", active=xxtRun==="running"||xxtRun==="running-no-duration";
            const run_id=running?"layout-fixture":"";
            return {ok:true,running,preparing,paused:false,run_id,course_key,
              config:{speed:1,jobs:2,instant_complete:false,randomize_interval:false},
              task_count:active?1:0,tasks:active?[{task_id:course_key+":chapter-1:object-1:job-1",chapter_id:"chapter-1",
-               title:"章节导学视频",course_key,run_id,state:"running",playing_time:240,duration:600,sent_count:1}]:[],
+               title:"章节导学视频",course_key,run_id,state:"running",playing_time:240,duration:xxtRun==="running"?600:0,sent_count:1}]:[],
              heartbeats:{sent:active?1:0,server_confirmed:0},queue_controls:{pause:active,resume:false,stop:running}};
          }
          case 'xuexitong.heartbeat.logs':return [];
@@ -323,6 +323,15 @@ function legacyStatus(platform){
        await page.getByText('正在读取任务',{exact:true}).waitFor();
        assert.equal(await page.locator('.sf-xxt-runtime details[open]').count(),0);
        assert.equal(await page.locator('.sf-xxt-catalog [role="progressbar"]').count(),0);
+       await page.evaluate(()=>window.advanceXxtFixture(false));
+       const spinner=page.locator('.sf-xxt-catalog .sf-activity-ring-spinner');
+       await spinner.waitFor({timeout:8000});
+       assert.equal(await page.locator('.sf-xxt-catalog [role=progressbar][aria-valuenow]').count(),0);
+       assert.equal(await spinner.evaluate(el=>getComputedStyle(el).animationName),'none',
+         'Reduced motion shows the indeterminate ring without animation');
+       await page.emulateMedia({reducedMotion:'no-preference'});
+       assert.equal(await spinner.evaluate(el=>getComputedStyle(el).animationName),'sf-activity-ring-spin');
+       await page.emulateMedia({reducedMotion:'reduce'});
        await page.evaluate(()=>window.advanceXxtFixture());
        const ring=page.locator('.sf-xxt-catalog [role=progressbar][aria-label="章节导学视频 · 本机任务进度"]');
        await ring.waitFor({timeout:8000});

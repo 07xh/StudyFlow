@@ -24,10 +24,11 @@ function XuexitongProgressRing({label,completed,size=36}:{label:string;completed
 
 function XuexitongLocalRing({live}:{live:XuexitongLiveChapter}){
   const percent=live.percent;
-  return <span role={percent===null?"img":"progressbar"} aria-label={live.title+" · 本机任务进度"}
+  const spinning=percent===null&&live.state==="running";
+  return <span role={percent===null&&!spinning?"img":"progressbar"} aria-label={live.title+" · 本机任务进度"+(percent===null?" · 总时长未知":"")}
     aria-valuemin={percent===null?undefined:0} aria-valuemax={percent===null?undefined:100}
     aria-valuenow={percent??undefined}>
-    <span aria-hidden="true"><ActivityRing pct={percent} size={32} showCompletionCheck={false}/></span>
+    <span aria-hidden="true"><ActivityRing pct={percent} size={32} showCompletionCheck={false} indeterminate={spinning}/></span>
   </span>;
 }
 
@@ -253,7 +254,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
         return <CourseChapterGroup key={item.id} title={item.title}
         leading={chapterLive?<XuexitongLocalRing live={chapterLive}/>:<XuexitongProgressRing label={item.title} completed={item.locked?null:item.completed}/>}
         toggleLabel={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")+
-          (chapterLive?"，"+chapterLive.title+" · 本机任务进度"+(chapterLive.percent===null?"暂无百分比":chapterLive.percent+"%"):"")}
+          (chapterLive?"，"+chapterLive.title+" · 本机任务进度"+(chapterLive.percent===null?"，总时长未知":chapterLive.percent+"%"):"")}
         meta={live?<span title={live.title}>{live.state==="paused"?"已暂停":"运行中"} · 本机任务</span>:item.locked?"未解锁":item.completed?"已标记完成":"待学习"}
         metaClassName={"sf-xxt-state "+(live?"pending":item.locked?"locked":item.completed?"completed":"pending")}
         expanded={expanded===item.id} disabled={!desktop||loading||item.locked}
@@ -297,7 +298,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
           <ul className="sf-xxt-task-list">
             {!taskLoading&&!taskError&&visibleTasks.map(task=><CourseRecordRow as="li" key={task.id} rowClassName="sf-xxt-task-item sf-record-item"
               leading={live&&task.id===liveTask?.id?<XuexitongLocalRing live={live}/>:<XuexitongProgressRing label={task.title} completed={task.completed}/>}
-              meta={<small>{taskLabels[task.type]??"其他任务"}{live&&task.id===liveTask?.id?" · "+(live.state==="paused"?"已暂停":"运行中")+" · 本机任务进度":""}</small>}
+              meta={<small>{taskLabels[task.type]??"其他任务"}{live&&task.id===liveTask?.id?" · "+(live.state==="paused"?"已暂停":"运行中")+(live.percent===null?" · 总时长未知":" · 本机任务进度"):""}</small>}
               title={task.title}
               status={<span className={"sf-xxt-state "+(task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
                 {task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}
