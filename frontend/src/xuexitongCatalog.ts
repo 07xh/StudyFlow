@@ -60,7 +60,7 @@ export type XuexitongLiveChapter = {
   jobId?:string;
   title:string;
   percent:number|null;
-  state:"running"|"paused";
+  state:"running"|"paused"|"recorded";
 };
 
 /** The runtime identity is course:chapter:object:job. Never guess from a title alone. */

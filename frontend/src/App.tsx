@@ -726,12 +726,12 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           <span className="sf-course-header-run-slot" ref={setHeaderRunSlot}/>
         </div>
       </div>
-      <div className="sf-course-progress-evidence" aria-label="当前课程进度">
+      {(course.platform!=="xuexitong"||metric.percent!==null)&&<div className="sf-course-progress-evidence" aria-label="当前课程进度">
         <DualTrackProgressBar confirmedPct={metric.percent} sentPct={sentPct} sentLabel="当前资源本机进度"
           metricLabel={metric.label} lastSyncAt={metric.verifiedAt??undefined}
           completedUnits={completedUnits} totalUnits={totalUnits} tone={progressTone}/>
         <p className="sf-course-progress-note">{metric.detail}</p>
-      </div>
+      </div>}
       {course.platform==="yuketang"&&<div className="sf-course-scope-note" role="note">
         <span>当前课堂范围可能包含其他课程。</span>
         <details><summary>范围说明</summary><p>当前范围与「{course.title}」不一定相同。请在雨课堂平台页的「课堂范围与章节内容」中核对。</p></details>

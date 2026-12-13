@@ -159,15 +159,16 @@ function legacyStatus(platform){
          case 'xuexitong.settings.get':return {...xxt};
          case 'xuexitong.settings.save':return {...req.settings};
          case 'xuexitong.heartbeat.start':xxtRun="preparing";return {ok:true,run_id:"layout-fixture"};
-         case 'xuexitong.heartbeat.stop':xxtRun="idle";return {ok:true};
+         case 'xuexitong.heartbeat.stop':xxtRun="stopped";return {ok:true};
          case 'xuexitong.heartbeat.status':{
            const course_key=req.course_id||"";
-           const running=xxtRun!=="idle", preparing=xxtRun==="preparing", active=xxtRun==="running"||xxtRun==="running-no-duration";
-           const run_id=running?"layout-fixture":"";
+           const stopped=xxtRun==="stopped", running=xxtRun!=="idle"&&!stopped,
+             preparing=xxtRun==="preparing", active=xxtRun==="running"||xxtRun==="running-no-duration";
+           const run_id=running||stopped?"layout-fixture":"";
            return {ok:true,running,preparing,paused:false,run_id,course_key,
              config:{speed:1,jobs:2,instant_complete:false,randomize_interval:false},
-             task_count:active?1:0,tasks:active?[{task_id:course_key+":chapter-1:object-1:job-1",chapter_id:"chapter-1",
-               title:"章节导学视频",course_key,run_id,state:"running",playing_time:240,duration:xxtRun==="running"?600:0,sent_count:1}]:[],
+             task_count:active||stopped?1:0,tasks:active||stopped?[{task_id:course_key+":chapter-1:object-1:job-1",chapter_id:"chapter-1",
+               title:"章节导学视频",course_key,run_id,state:stopped?"stopped":"running",playing_time:stopped?339:240,duration:stopped?802:xxtRun==="running"?600:0,sent_count:stopped?0:1}]:[],
              heartbeats:{sent:active?1:0,server_confirmed:0},queue_controls:{pause:active,resume:false,stop:running}};
          }
          case 'xuexitong.heartbeat.logs':return [];
@@ -355,15 +356,23 @@ function legacyStatus(platform){
        assert.equal(await ring.count(),1,'The chapter proxy is replaced by the precise task ring');
        await page.locator('.sf-xxt-catalog').getByRole('button',{name:/第一章 · 基础内容：收起任务点/}).click();
        await page.locator('.sf-course-header-run-slot').getByRole('button',{name:'停止本课',exact:true}).click();
-       await ring.waitFor({state:'detached'});
-       await page.locator('.sf-xxt-catalog').getByRole('button',{name:'第一章 · 基础内容：查看任务点',exact:true}).click();
+       await page.getByRole('button',{name:/本机任务进度42%/}).waitFor();
+       await page.getByRole('button',{name:'日志与诊断',exact:true}).click();
+       const stoppedDetails=page.getByRole('region',{name:'学习通运行诊断'});
+       await stoppedDetails.getByText('本机 42%',{exact:true}).waitFor();
+       assert.equal(await stoppedDetails.getByText('平台 —',{exact:true}).count(),1);
+       assert.equal(await stoppedDetails.getByRole('columnheader').count(),3);
+       await page.screenshot({animations:'disabled',path:path.join(output,'course-stopped-diagnostics-'+width+'.png')});
+       await page.keyboard.press('Escape');
+       await stoppedDetails.waitFor({state:'detached'});
+       await page.locator('.sf-xxt-catalog').getByRole('button',{name:/第一章 · 基础内容：查看任务点/}).click();
        const task=page.locator('.sf-xxt-catalog .sf-xxt-task-item .sf-chapter-detail-link').first();
        await task.waitFor({state:'visible',timeout:10000});
        const row=page.locator('.sf-xxt-catalog .sf-xxt-task-item').first();
        assert.equal(await row.locator('.sf-record-row-main .sf-activity-ring').count(),1,
          'The lesson uses the same compact ring slot as Zhidao');
-       assert.equal(await row.getByRole('progressbar').count(),0,
-         'A page completion marker does not imply a percentage');
+       assert.equal(await row.getByRole('progressbar',{name:'章节导学视频 · 本机任务进度'}).getAttribute('aria-valuenow'),'42',
+         'Previous local progress stays visible, without claiming server acknowledgement');
        await page.screenshot({animations:'disabled',path:path.join(output,'course-layout-xuexitong-'+width+'.png')});
        await task.click();
      }else if(provider.key==='ucampus'){

@@ -191,21 +191,26 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   },[course.course_id,onRuntimePercent,reportedPercent]);
   useEffect(()=>()=>onRuntimePercent?.(course.course_id,null),[course.course_id,onRuntimePercent]);
   const liveChapters=useMemo(()=>{
-    if(!desktop||statusError||!currentStatus?.ok||!currentStatus.running||currentStatus.preparing||!currentStatus.run_id)
-      return [];
-    const unique=new Map<string,XuexitongLiveChapter|null>();
+    if(!desktop||statusError||!currentStatus?.ok||currentStatus.preparing)return [];
+    const byTask=new Map<string,XuexitongLiveChapter|null>();
     for(const task of currentStatus.tasks){
-      if(task.course_key!==currentStatus.course_key||task.run_id!==currentStatus.run_id||
-        !task.chapter_id||(task.state!=="running"&&task.state!=="paused"))continue;
-      unique.set(task.chapter_id,unique.has(task.chapter_id)?null:{
+      if(task.course_key!==currentStatus.course_key||!task.chapter_id||
+        (currentStatus.run_id&&task.run_id!==currentStatus.run_id))continue;
+      const live=Boolean(currentStatus.running&&currentStatus.run_id)&&
+        (task.state==="running"||task.state==="paused");
+      const percent=localPercent(task);
+      // A stopped/interrupted snapshot is a local record, never a live run or server evidence.
+      if(!live&&(!["stopped","interrupted","failed","succeeded"].includes(task.state)||
+        task.server_confirmed||percent===null||percent<=0))continue;
+      byTask.set(task.task_id,byTask.has(task.task_id)?null:{
         chapterId:task.chapter_id,
         jobId:xuexitongRuntimeJobId(task.task_id,task.course_key,task.chapter_id),
         title:task.title||"当前任务",
-        percent:localPercent(task),
-        state:currentStatus.paused?"paused":task.state
+        percent,
+        state:live?(currentStatus.paused||task.state==="paused"?"paused":"running"):"recorded"
       });
     }
-    return [...unique.values()].filter((item):item is XuexitongLiveChapter=>item!==null);
+    return [...byTask.values()].filter((item):item is XuexitongLiveChapter=>item!==null);
   },[currentStatus,desktop,statusError]);
   useEffect(()=>{onLiveChapters?.(course.course_id,liveChapters);},[course.course_id,liveChapters,onLiveChapters]);
   useEffect(()=>()=>onLiveChapters?.(course.course_id,[]),[course.course_id,onLiveChapters]);
@@ -282,6 +287,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const tasks=currentStatus?.tasks||[];
   const queue=currentStatus?.queue;
   const controls=currentStatus?.queue_controls;
+  const waitingChapters=running&&!paused&&!currentStatus?.preparing&&queue?.running_tasks===0?queue.queued_chapters:0;
   const parameterFields=(<div className="sf-settings-row sf-course-inline-fields">
       <label>速度
         <input type="number" min={0.25} max={2} step={0.25} value={speed}
@@ -315,7 +321,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     :tasks.length?`${tasks.length} 项记录`:"待命";
 
   const xxtIdlePorted=compact
-    ?!currentStatus?.preparing&&!statusError&&!message
+    ?!currentStatus?.preparing&&!waitingChapters&&!statusError&&!message
     :Boolean(headerActionSlot)&&statusReady&&!running&&!statusError&&!message&&tasks.length===0;
   const headerCta=headerActionSlot?createPortal(
     running
@@ -335,7 +341,10 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     headerActionSlot
   ):null;
 
-  const diagnostics=(!compact||diagnosticsSlot)?(      <div className="sf-course-runtime-details-body">
+  const diagnostics=(!compact||diagnosticsSlot)?(<div className="sf-course-runtime-details-body">
+    {compact?((running||statusError||tasks.length===0)&&<p className="sf-xxt-diagnostic-summary" role="status">
+      {statusLabel}{queue&&running?" · 运行 "+queue.active_chapters+" 章 · 排队 "+queue.queued_chapters+" 章":""}
+    </p>):<>
     <h4 className="sf-xxt-section-heading">运行概览</h4>
     <dl className="sf-stat-grid">
       <div><dt>运行状态</dt><dd>{statusError?"状态待核实":!currentStatus?"尚未读取":running?(paused?"已暂停":"运行中"):tasks.length?"历史记录（未运行）":"空闲"}</dd></div>
@@ -348,12 +357,14 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
       <div><dt>运行 ID</dt><dd>{currentStatus?.run_id||"—"}</dd></div>
       <div><dt>当前配置</dt><dd>{running&&currentStatus?`${currentStatus.config.speed}x / ${currentStatus.config.jobs} 并发`:"—"}</dd></div>
     </dl>
+    </>}
 
     <div className="sf-xxt-section-heading">任务记录 <span>{tasks.length} 项</span></div>
     {tasks.length===0?<div className="sf-xxt-empty" role="status">{currentStatus?.preparing?"正在读取任务，稍后显示章节与视频状态。":"暂无任务记录，开始后将在这里显示执行状态。"}</div>:
     <div className="sf-xxt-table-scroll" role="region" aria-label="学习通任务状态表" tabIndex={0}>
-    <table className="sf-task-table" aria-label="心跳任务状态">
-      <thead><tr><th>任务与章节</th><th>运行状态</th><th>双轨进度（本机 / 平台）</th><th>学习通返回状态</th><th>最近一次请求</th></tr></thead>
+    <table className={compact?"sf-task-table sf-xxt-compact-table":"sf-task-table"} aria-label="心跳任务状态">
+      <thead>{compact?<tr><th>任务</th><th>状态</th><th>进度</th></tr>:
+        <tr><th>任务与章节</th><th>运行状态</th><th>双轨进度（本机 / 平台）</th><th>学习通返回状态</th><th>最近一次请求</th></tr>}</thead>
       <tbody>
         {tasks.map(task=>{
           const percent=localPercent(task);
@@ -361,6 +372,18 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             task.duration>0&&Number.isFinite(task.server_play_time)&&task.server_play_time>0
               ?Math.max(0,Math.min(100,Math.round(task.server_play_time/task.duration*100)))
               :null;
+          if(compact)return <tr key={task.task_id}>
+            <td><strong>{task.title||task.task_id}</strong><small className="sf-xxt-task-chapter">{task.chapter||"未知章节"}</small></td>
+            <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}
+              title={[taskStateLabel(task),sendLabels[task.last_send_state]].filter(Boolean).join(" · ")}>
+              {task.state==="succeeded"&&!task.server_confirmed?"本机完成":taskStateLabel(task)}</span></td>
+            <td><div className="sf-xxt-compact-progress">
+              <span title={task.duration>0?formatDuration(task.playing_time)+" / "+formatDuration(task.duration):undefined}>
+                本机 {percent!==null?percent+"%":task.playing_time>0?formatDuration(task.playing_time):"—"}
+              </span>
+              <span>平台 {serverPercent===null?"—":serverPercent+"%"}</span>
+            </div></td>
+          </tr>;
           return <tr key={task.task_id}>
             <td><strong>{task.title||task.task_id}</strong><small className="sf-xxt-task-chapter">{task.chapter||"未知章节"}</small></td>
             <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}>{taskStateLabel(task)}</span></td>
@@ -385,7 +408,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     </table>
     </div>}
 
-    <details className="sf-xxt-log">
+    {(!compact||logs.length>0||logsUnavailable)&&<details className="sf-xxt-log">
       <summary>运行日志（最近 {logs.length} 条）{logsUnavailable?" · 日志暂不可用":""}</summary>
       <ul className="sf-log-list">
         {logs.map((entry,index)=><li key={`${entry.event}-${entry.at}-${index}`}>
@@ -393,7 +416,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
           {entry.state?` · ${String(entry.state)}`:""}
         </li>)}
       </ul>
-    </details>
+    </details>}
       </div>):null;
   return <>
     {headerCta}
@@ -498,6 +521,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     </section>}
     {message&&<p className="sf-course-runtime-message" role="status">{message}</p>}
     {statusError&&<p className="sf-course-runtime-message is-error" role="alert">后台状态待核实，已隐藏过期数据；请刷新后操作。{statusError}</p>}
+    {compact&&waitingChapters>0&&<p className="sf-course-runtime-message" role="status">排队 {waitingChapters} 章</p>}
     {running&&currentStatus?.preparing&&<p className="sf-course-runtime-message" role="status">
       {compact?"正在读取任务":"正在读取课程章节和视频任务，完成后会自动进入队列。此阶段可以停止任务。"}
     </p>}

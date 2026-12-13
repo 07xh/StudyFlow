@@ -161,3 +161,12 @@
 .sf-shell .sf-xxt-runtime .sf-xxt-live-heading>div{min-width:0}
 .sf-shell .sf-xxt-runtime .sf-xxt-live-heading strong{overflow-wrap:anywhere}
 .sf-shell .sf-xxt-runtime .sf-xxt-live-heading small{font-variant-numeric:tabular-nums}
+
+/* The course drawer is narrow even on a wide desktop. */
+.sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-diagnostic-summary{margin:0;font-size:12px;color:var(--sf-ink-2)}
+.sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-compact-table th:first-child{width:auto}
+.sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-compact-table th:nth-child(2){width:6.2em}
+.sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-compact-table th:nth-child(3){width:7.8em}
+.sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-compact-table :is(th,td){padding:8px 6px}
+.sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-compact-table .sf-xxt-task-state{white-space:nowrap}
+.sf-shell .sf-xxt-compact-progress{display:grid;gap:4px;white-space:nowrap;font-variant-numeric:tabular-nums}

@@ -161,8 +161,13 @@ test("course workspace keeps diagnostics closed and emits only current live chap
     assert.equal(root.findAllByProps({className:"sf-xxt-live-progress"}).length,0);
     assert.deepEqual(events.at(-1),[{chapterId:"1",jobId:"job1",title:"任务1",percent:40,state:"running"}]);
     next.running=false;
+    next.tasks[0]={...next.tasks[0],state:"stopped",sent_count:0};
     await act(async()=>refresh());
-    assert.deepEqual(events.at(-1),[]);
+    assert.deepEqual(events.at(-1),[{chapterId:"1",jobId:"job1",title:"任务1",percent:40,state:"recorded"}],
+      "stopped local progress is still visible without any platform response");
+    next.run_id="";
+    await act(async()=>refresh());
+    assert.equal(events.at(-1)[0].percent,40,"same-course persisted history stays visible after restart");
   }finally{
     if(view)await act(async()=>view.unmount());
     global.window=originalWindow;
