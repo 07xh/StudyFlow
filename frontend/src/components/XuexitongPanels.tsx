@@ -4,7 +4,7 @@ import {useEffect,useMemo,useRef,useState} from "react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongTaskItem} from "../bridge";
 import {
-  chapterOverview,filterXuexitongChapters,filterXuexitongTasks,
+  chapterCompletion,chapterOverview,chapterStatus,filterXuexitongChapters,filterXuexitongTasks,
   type XuexitongChapter,type ChapterFilter,type TaskFilter,type CompletionFilter
 } from "../xuexitongCatalog";
 import "./XuexitongPanels.css";
@@ -133,15 +133,22 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
     setChapterFilter("all");
   },[course.course_id]);
 
-  const progressByChapter=new Map<string,XuexitongLiveChapter[]>();
-  for(const progress of liveChapters){
-    const peers=progressByChapter.get(progress.chapterId)??[];
-    peers.push(progress);progressByChapter.set(progress.chapterId,peers);
-  }
-  const matchedChapters=useMemo(()=>filterXuexitongChapters(chapters,chapterSearch,"all"),[chapters,chapterSearch]);
-  const overview=useMemo(()=>chapterOverview(matchedChapters),[matchedChapters]);
+  const progressByChapter=useMemo(()=>{
+    const groups=new Map<string,XuexitongLiveChapter[]>();
+    for(const progress of liveChapters){
+      const peers=groups.get(progress.chapterId)??[];
+      peers.push(progress);groups.set(progress.chapterId,peers);
+    }
+    return groups;
+  },[liveChapters]);
+  const activeChapterIds=useMemo(()=>new Set(liveChapters
+    .filter(progress=>progress.state==="running"||progress.state==="paused")
+    .map(progress=>progress.chapterId)),[liveChapters]);
+  const matchedChapters=useMemo(()=>filterXuexitongChapters(chapters,chapterSearch,"all",activeChapterIds),[chapters,chapterSearch,activeChapterIds]);
+  const overview=useMemo(()=>chapterOverview(matchedChapters,activeChapterIds),[matchedChapters,activeChapterIds]);
   const visibleChapters=useMemo(()=>chapterFilter==="all"?matchedChapters:
-    filterXuexitongChapters(matchedChapters,"",chapterFilter),[chapterFilter,matchedChapters]);
+    matchedChapters.filter(chapter=>chapterStatus(chapter,activeChapterIds)===chapterFilter),
+    [chapterFilter,matchedChapters,activeChapterIds]);
   const visibleTasks=filterXuexitongTasks(tasks,taskSearch,taskFilter,taskCompletion);
   useEffect(()=>{recheckRevision.current++;setRecheckingTask(null);},[expanded]);
   useEffect(()=>()=>{recheckRevision.current++;},[]);
@@ -236,14 +243,15 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
       {chapterError&&<p role="alert">{chapterError}</p>}
     {!loading&&!chapterError&&message&&<p role="status" className="sf-muted">{message}</p>}
     {!loading&&chapters.length>0&&visibleChapters.length===0&&
-      <p className="sf-muted" role="status">没有符合当前筛选条件的章节。</p>}
+      <p className="sf-muted" role="status">没有符合当前筛选条件的章节。{activeChapterIds.size>0&&chapterFilter!=="all"?
+        "运行或暂停的任务仍显示在上方，可切到「全部」查看所在章节。":""}</p>}
     </>}
     toolbar={<CourseRecordToolbar
       filters={[
         {id:"pending",label:"待学",count:overview.pending},
         {id:"all",label:"全部",count:overview.total},
         {id:"completed",label:"已完成",count:overview.completed},
-        {id:"locked",label:"未解锁",count:overview.locked}
+        {id:"unverified",label:"待核验",count:overview.unverified}
       ]}
       activeFilter={chapterFilter} onFilter={value=>setChapterFilter(value as ChapterFilter)}
       search={chapterSearch} onSearch={setChapterSearch}
@@ -254,7 +262,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
         {loading?"读取中…":"刷新章节"}
       </button>}
     />}
-    footer={<details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">章节与任务状态来自学习通页面返回的标记，不等于官方课程总进度。</p></details>}
+    footer={<details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">待学仅包含平台明确标记未完成的章节；没有完成标记的章节归入待核验。未解锁章节在「全部」中保留。运行中的任务不计入待学。</p></details>}
     drawer={<ChapterDetailDrawer item={drawer} dark={dark}
       onClose={()=>{recheckRevision.current++;setRecheckingTask(null);setRecheckFeedback(null);setDrawer(null);}}
       onRecheck={id=>void recheckTask(id)} recheckBusy={recheckingTask===drawer?.id} recheckFeedback={recheckFeedback}/>}>
@@ -276,13 +284,15 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
           return sameJob.length===1?matches[0]:undefined;
         };
         const hasPrimaryRow=latest&&expanded===item.id&&!taskLoading&&!taskError&&visibleTasks.some(task=>forTask(task)===latest);
-        const chapterLive=hasPrimaryRow||item.completed&&!active.length?undefined:latest;
+        const completion=chapterCompletion(item);
+        const chapterLive=hasPrimaryRow||completion===true&&!active.length?undefined:latest;
+        const chapterLabel=item.locked?"未解锁":completion===true?"已完成":completion===false?"待学":"待核验";
         return <CourseChapterGroup key={item.id} title={item.title} runtimeState={runtimeState}
-        leading={chapterLive?<XuexitongLocalRing live={chapterLive}/>:<XuexitongProgressRing label={item.title} completed={item.locked?null:item.completed}/>}
+        leading={chapterLive?<XuexitongLocalRing live={chapterLive}/>:<XuexitongProgressRing label={item.title} completed={item.locked?null:completion}/>}
         toggleLabel={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")+
           (chapterLive?"，"+chapterLive.title+" · "+ringSource(chapterLive)+(chapterLive.percent===null?"，总时长未知":chapterLive.percent+"%"):"")}
-        meta={active.length?(runtimeState==="paused"?"已暂停":"运行中")+(chapterLive?.basis?" · "+ringSource(chapterLive):""):item.locked?"未解锁":item.completed?"已标记完成":chapterLive?(chapterLive.basis?ringSource(chapterLive):"本机记录"):"待学习"}
-        metaClassName={"sf-xxt-state "+(runtimeState??(item.locked?"locked":item.completed?"completed":"pending"))}
+        meta={runtimeState?(runtimeState==="paused"?"已暂停":"正在运行")+(active.length>1?" · "+active.length+" 项":""):chapterLabel}
+        metaClassName={"sf-xxt-state "+(runtimeState??chapterStatus(item))}
         expanded={expanded===item.id} disabled={!desktop||loading||item.locked}
         onToggle={()=>{
           const next=expanded===item.id?null:item.id;

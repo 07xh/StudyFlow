@@ -177,9 +177,10 @@ function legacyStatus(platform){
          }
          case 'xuexitong.heartbeat.logs':return [];
          case 'xuexitong.chapters.list':return [
-           {id:'chapter-1',title:'第一章 · 基础内容',completed:false,locked:false},
+           {id:'chapter-1',title:'第一章 · 基础内容',completed:false,locked:false,completion_status:false},
            {id:'chapter-2',title:'第二章 · 完成样例',completed:true,locked:false},
-           {id:'chapter-3',title:'第三章 · 未解锁样例',completed:false,locked:true}];
+           {id:'chapter-3',title:'第三章 · 未解锁样例',completed:false,locked:true},
+           {id:'chapter-4',title:'第四章 · 待核验样例',completed:false,locked:false,completion_status:null}];
          case 'xuexitong.chapter.tasks':return [{id:'video:job-1',type:'video',title:'章节导学视频',chapter_id:'chapter-1',completed:false}];
          default:return {};
        }
@@ -330,10 +331,10 @@ function legacyStatus(platform){
        const catalog=page.locator('.sf-xxt-catalog');
        const filters=catalog.getByRole('group',{name:'筛选学习状态'});
        const search=catalog.getByRole('searchbox',{name:'筛选章节与学习内容'});
-       const all=filters.getByRole('button',{name:'全部 3',exact:true});
+       const all=filters.getByRole('button',{name:'全部 4',exact:true});
        await all.waitFor();
        assert.equal(await all.locator('span').isVisible(),true,'Chapter tab counts must be visible');
-       for(const [label,count,title] of [['待学',1,'第一章'],['已完成',1,'第二章'],['未解锁',1,'第三章']]){
+       for(const [label,count,title] of [['待学',1,'第一章'],['已完成',1,'第二章'],['待核验',1,'第四章']]){
          await filters.getByRole('button',{name:label+' '+count,exact:true}).click();
          const rows=catalog.locator('.sf-record-chapter');
          assert.equal(await rows.count(),1);
@@ -349,10 +350,11 @@ function legacyStatus(platform){
        await page.getByText('正在读取任务',{exact:true}).waitFor();
        assert.equal(await page.locator('.sf-xxt-runtime details[open]').count(),0);
        assert.equal(await page.locator('.sf-xxt-catalog [role="progressbar"]').count(),0);
+       await all.click();
        await page.evaluate(()=>window.advanceXxtFixture(false));
        const spinner=page.locator('.sf-xxt-catalog .sf-activity-ring-spinner');
        await spinner.waitFor({timeout:8000});
-       assert.equal(await page.locator('.sf-xxt-catalog [role=progressbar][aria-valuenow]').count(),0);
+       assert.equal(await page.locator('.sf-xxt-catalog [data-runtime-state] [role=progressbar][aria-valuenow]').count(),0);
        assert.equal(await spinner.evaluate(el=>getComputedStyle(el).animationName),'none',
          'Reduced motion shows the indeterminate ring without animation');
        await page.emulateMedia({reducedMotion:'no-preference'});
@@ -369,6 +371,14 @@ function legacyStatus(platform){
        assert.notEqual(await chapterRow.locator(':scope > button').evaluate(node=>getComputedStyle(node).backgroundColor),'rgba(0, 0, 0, 0)');
        await page.locator('.sf-course-context-meta').getByText('1 路运行中',{exact:true}).waitFor({timeout:2000});
        const live = page.getByRole('region',{name:'当前运行任务'});
+       assert.match(await catalog.locator('.sf-record-chapter').first().innerText(),/正在运行/);
+       await filters.getByRole('button',{name:'待学 0',exact:true}).click();
+       assert.equal(await catalog.locator('.sf-record-chapter').count(),0);
+       assert.equal(await live.getByText('章节导学视频',{exact:true}).isVisible(),true);
+       await filters.getByRole('button',{name:'待核验 1',exact:true}).click();
+       assert.match(await catalog.locator('.sf-record-chapter').first().innerText(),/第四章/);
+       assert.equal(await live.getByText('章节导学视频',{exact:true}).isVisible(),true);
+       await all.click();
        await live.getByText('章节导学视频',{exact:true}).waitFor({timeout:2000});
        const localBar=live.getByRole('progressbar',{name:'本机任务进度',exact:true});
        assert.equal(await localBar.getAttribute('value'),'40');

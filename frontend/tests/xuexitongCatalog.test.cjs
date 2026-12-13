@@ -7,7 +7,7 @@ const {
 }=load("xuexitongCatalog.ts");
 
 const chapters=[
-  {id:"11",title:"第一章 电路基础",locked:false,completed:false},
+  {id:"11",title:"第一章 电路基础",locked:false,completed:false,completion_status:false},
   {id:"12",title:"第二章 电阻",locked:false,completed:true},
   {id:"13",title:"第三章 安全要求",locked:true,completed:false},
   {id:"14",title:"第四章 特殊章节",locked:true,completed:true}
@@ -22,10 +22,10 @@ const tasks=[
 
 test("chapter counts keep locked items distinct from completed markers",()=>{
   assert.deepEqual(chapterOverview(chapters),{
-    total:4,locked:2,completed:1,pending:1
+    total:4,locked:2,completed:1,pending:1,unverified:0,active:0
   });
   assert.deepEqual(chapterOverview([]),{
-    total:0,locked:0,completed:0,pending:0
+    total:0,locked:0,completed:0,pending:0,unverified:0,active:0
   });
 });
 
@@ -37,7 +37,7 @@ test("chapter search supports title and ID without changing server status",()=>{
     filterXuexitongChapters(chapters,"12","completed").map(c=>c.id),["12"]
   );
   assert.deepEqual(
-    filterXuexitongChapters(chapters,"","locked").map(c=>c.id),["13","14"]
+    filterXuexitongChapters(chapters,"","unverified").map(c=>c.id),[]
   );
   assert.deepEqual(
     filterXuexitongChapters(chapters,"","pending").map(c=>c.id),["11"]
@@ -71,4 +71,19 @@ test("all chapter lists prioritize pending study while preserving order within e
   const mixed=[chapters[1],chapters[2],chapters[0],chapters[3]];
   assert.deepEqual(filterXuexitongChapters(mixed,"","all").map(c=>c.id),["11","12","13","14"]);
   assert.deepEqual(mixed.map(c=>c.id),["12","13","11","14"],"sorting must not mutate server data");
+});
+
+test("running and unverified chapters are not counted as waiting to study",()=>{
+  const all=[
+    {id:"unknown",title:"未知",locked:false,completed:false},
+    {id:"pending",title:"待学",locked:false,completed:false,completion_status:false},
+    {id:"done",title:"完成",locked:false,completed:true,completion_status:true},
+    {id:"live",title:"运行",locked:false,completed:false,completion_status:false},
+    {id:"locked",title:"未解锁",locked:true,completed:false,completion_status:null}
+  ];
+  const active=new Set(["live"]);
+  assert.deepEqual(filterXuexitongChapters(all,"","pending",active).map(c=>c.id),["pending"]);
+  assert.deepEqual(filterXuexitongChapters(all,"","unverified",active).map(c=>c.id),["unknown"]);
+  assert.deepEqual(filterXuexitongChapters(all,"","all",active).map(c=>c.id),["live","pending","unknown","done","locked"]);
+  assert.deepEqual(chapterOverview(all,active),{total:5,locked:1,completed:1,pending:1,unverified:1,active:1});
 });

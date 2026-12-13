@@ -491,3 +491,20 @@ def test_folder_sync_error_must_not_claim_complete_course_listing(monkeypatch):
     monkeypatch.setattr(adapter, "_session", FailingSession)
     with pytest.raises(RuntimeError, match="XUEXITONG_RESPONSE_UNAVAILABLE"):
         client.list_courses()
+
+
+def test_chapter_catalog_distinguishes_unknown_task_marker_from_explicit_incomplete():
+    chapter_html = '<div class="chapter_unit"><ul>' + ''.join(
+        '<li><div id="cur{}"><a class="clicktitle">{}</a>{}</div></li>'.format(i, title, marker)
+        for i, title, marker in [
+            (1, "第一节", '<span title="任务点未完成">1</span>'),
+            (2, "第二节", '<span aria-label="已完成"></span>'),
+            (3, "第三节", ''),
+            (4, "随堂测验：未完成的作品", ''),
+            (5, "第五节", '<span>未解锁</span>'),
+            (6, "冲突", '<span title="未完成">已完成</span>'),
+        ]
+    ) + '</ul></div>'
+    rows = adapter.XuexitongAdapter().list_chapters("9:8:7", session=Session(chapter_html, ""))
+    assert [row["completion_status"] for row in rows] == [False, True, None, None, None, None]
+    assert rows[4]["locked"]

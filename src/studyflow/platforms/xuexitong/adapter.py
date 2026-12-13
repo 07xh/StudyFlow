@@ -195,9 +195,26 @@ class XuexitongAdapter:
                     continue
                 seen.add(chapter_id)
                 status = item.get_text(" ", strip=True)
+                # Catalog only: lack of a status marker does not mean unfinished.
+                # Ignore the chapter title; words in a title are not status evidence.
+                outside_title = lambda el: title_node is None or (
+                    el is not title_node and not any(parent is title_node for parent in el.parents)
+                )
+                markers = {str(node).strip() for node in item.strings
+                           if node.parent is not None and outside_title(node.parent)}
+                for el in item.find_all(True):
+                    if outside_title(el):
+                        markers.update(str(el.get(key, "")).strip() for key in ("title", "aria-label"))
+                locked_marker = bool(markers & {"未解锁", "章节未解锁"})
+                marked_done = bool(markers & {"已完成", "任务点已完成", "章节已完成"})
+                marked_pending = bool(markers & {"未完成", "任务点未完成", "章节未完成", "待学习", "未学习"})
+                completion_status = (
+                    marked_done if not locked_marker and marked_done != marked_pending else None
+                )
                 result.append({
                     "id": chapter_id, "title": (title_node.get_text(" ", strip=True) if title_node else f"章节 {len(result) + 1}")[:180],
                     "completed": "已完成" in status, "locked": "解锁" in status and "未解锁" in status,
+                    "completion_status": completion_status,
                 })
             return result
         finally:
