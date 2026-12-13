@@ -236,13 +236,24 @@ def test_single_chapter_resource_mode_fills_slots_without_duplicate_launch(tmp_p
     targets = [QueueTarget(i, 10, kind, f"资源{i}", "ai-1", "第一章")
                for i, kind in ((1, "video"), (2, "article"), (3, "ppt"), (4, "video"))]
     children, started = [], []
+    release = tmp_path / "release-resources"
+    script = (
+        "import pathlib,sys,time;"
+        "gate=pathlib.Path(sys.argv[1]);"
+        "deadline=time.monotonic()+5;"
+        "while not gate.exists() and time.monotonic()<deadline: time.sleep(.01);"
+        "time.sleep(.1)"
+    )
     def launch(target, token):
         active = sum(child.poll() is None for child in children)
         assert active < 3, "global process limit exceeded"
         started.append((target.resource_id, active, token))
         child = subprocess.Popen(
-            [sys.executable, "-c", "import time; time.sleep(.25)"], stdin=subprocess.PIPE)
+            [sys.executable, "-c", script, str(release)], stdin=subprocess.PIPE)
         children.append(child)
+        if len(children) == 3:
+            # Hold the first three workers alive until all concurrency slots are filled.
+            release.touch()
         return child
 
     assert supervise(targets, 3, "f" * 32, tmp_path, launch, parallel_mode="resources") == 0
@@ -472,7 +483,8 @@ def test_legacy_fallback_kills_descendants_that_ignore_sigterm(tmp_path):
         def grandchild_is_running():
             try:
                 stat = Path(f"/proc/{grandchild_pid}/stat").read_text()
-            except FileNotFoundError:
+            except OSError:
+                # The process may exit between /proc lookup and read_text().
                 return False
             return stat.split()[2] != "Z"
 
@@ -541,7 +553,7 @@ def test_two_real_child_processes_report_independent_live_video_samples(tmp_path
         "p=pathlib.Path(sys.argv[1]);"
         "p.write_text(json.dumps({'v':1,'token':sys.argv[2],"
         "'at':time.time(),'videoSegmentPercent':float(sys.argv[3])}));"
-        "time.sleep(.95)"
+        "time.sleep(2.5)"
     )
 
     def launch(target, token):

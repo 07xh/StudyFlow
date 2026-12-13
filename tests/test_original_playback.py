@@ -117,9 +117,10 @@ def test_zhs_invokes_exact_original_task_without_rewriting_sender(monkeypatch, t
 
     def no_process(argv, **kwargs):
         calls.append(argv)
-        return SimpleNamespace(returncode=0)
+        return object()
 
-    monkeypatch.setattr(legacy.subprocess, "run", no_process)
+    monkeypatch.setattr(legacy.subprocess, "Popen", no_process)
+    monkeypatch.setattr(legacy, "_wait_for_owned_fallback", lambda _child: 0)
     assert legacy.run_zhidao_original("a" * 64) == 0
     assert calls == [[str(cmd), "play-ai", "20", "30"]]
 

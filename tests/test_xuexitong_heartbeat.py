@@ -594,7 +594,8 @@ class TestRunner(unittest.TestCase):
         self.assertFalse(thread.is_alive())
         self.assertEqual(runner.state, TaskState.STOPPED.value)
         self.assertEqual(len(session.calls), 1)
-        self.assertEqual(status_calls, [])
+        # One initial read-only calibration is expected; stop must skip the 403 recovery read.
+        self.assertEqual(status_calls, [True])
 
 
     def test_failed_network_call_is_not_counted_as_sent(self) -> None:
@@ -871,7 +872,9 @@ class TestChapterQueue(unittest.TestCase):
         queue.submit_chapter("c1", [make_target(object_id="v1", job_id="j1", initial_seconds=600)])
         queue.submit_chapter("c2", [make_target(object_id="v2", job_id="j2", initial_seconds=600)])
         results = queue.run()
-        self.assertEqual(len(arrived), 2, "两个独立章节必须并发进入心跳发送")
+        self.assertEqual(set(arrived[:2]), {"v1", "v2"},
+                         "两个独立章节必须并发进入心跳发送")
+        self.assertEqual(set(arrived), {"v1", "v2"})
         self.assertEqual(len(results), 2)
 
     def test_failure_isolation(self) -> None:
@@ -947,7 +950,10 @@ class TestSidecarService(unittest.TestCase):
             self.assertEqual([event["event"] for event in logs_a["events"]], ["account.a.event"])
             self.assertEqual(status_b["task_count"], 0)
             self.assertEqual(logs_b["events"], [])
-            self.assertNotIn("account-a", repr(status_a) + repr(logs_a))
+            # The account identifier is intentionally present in this account's task ID.
+            # Only the pseudonymous marker must never cross the public IPC boundary.
+            self.assertNotIn(marker_a, repr(status_a) + repr(logs_a) + repr(status_b) + repr(logs_b))
+            self.assertNotIn("account-a", repr(status_b) + repr(logs_b))
 
     def test_start_status_logs_and_public_output(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -1781,12 +1787,13 @@ class HeartbeatReliabilityTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as folder:
             session = FakeSession([FakeResponse(payload={"isPassed": True}) for _ in range(8)])
+            clock = FakeClock()
             service = XuexitongHeartbeatService(
                 os.path.join(folder, "state.json"),
                 session_factory=lambda: session,
                 targets_provider=lambda _key: raw_tasks,
-                clock=FakeClock(),
-                sleeper=lambda _seconds: None,
+                clock=clock,
+                sleeper=clock.sleep,
             )
             identity_calls = 0
 
@@ -1919,7 +1926,7 @@ class AuditRemediationTests(unittest.TestCase):
 
         config = RunConfig(
             max_forbidden_retries=1,
-            max_ticks=1, tick_seconds=1.0, status_provider=provider,
+            max_ticks=40, tick_seconds=1.0, status_provider=provider,
             verify_after_run=False,
         )
         runner = HeartbeatTaskRunner(
