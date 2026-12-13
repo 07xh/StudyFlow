@@ -133,7 +133,12 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [selectedCourse,setSelectedCourse]=useState<Course|null>(null);
   const [xuexitongCourseProgress,setXuexitongCourseProgress]=useState<{courseId:string;record:XuexitongCourseProgress}|null>(null);
   const captureXuexitongCourseProgress=useCallback((courseId:string,record:XuexitongCourseProgress|null)=>{
-    setXuexitongCourseProgress(previous=>record?{courseId,record}:previous?.courseId===courseId?null:previous);
+    setXuexitongCourseProgress(previous=>{
+      if(!record)return previous?.courseId===courseId?null:previous;
+      if(previous?.courseId===courseId&&previous.record.completed===record.completed&&previous.record.total===record.total)
+        return previous;
+      return {courseId,record};
+    });
   },[]);
   const [xuexitongLive,setXuexitongLive]=useState<{courseId:string;chapters:readonly XuexitongLiveChapter[]}|null>(null);
   const captureXuexitongLive=useCallback((courseId:string,chapters:readonly XuexitongLiveChapter[])=>{
