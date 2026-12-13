@@ -166,7 +166,7 @@ export function UpdatePanel({desktop,visible,onDownloaded,onOpenChangelog,embedd
             onClick={()=>void save({...settings,mode:value})}>{label}</button>)}
       </div>
     </div>
-    <div className="sf-settings-line">
+    <div className="sf-settings-line sf-update-source-row">
       <div className="sf-setting-identity">
         <span className="sf-setting-icon is-teal"><Globe size={16} aria-hidden="true"/></span>
         <div><label htmlFor="update-source">安装包下载源</label><p className="sf-muted">多节点国内加速与 GitHub 官方源</p></div>
