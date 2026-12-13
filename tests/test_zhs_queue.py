@@ -619,6 +619,7 @@ def test_shared_child_failure_is_not_swallowed_by_original_course_loop(monkeypat
     class Child:
         stdin = None
         def poll(self): return 0
+        def wait(self, timeout=None): return self.poll()
     monkeypatch.setattr(zhs_queue,"discover_targets",lambda *args:([zhs_queue.QueueTarget(1,None,"video",None)],False))
     from studyflow.services import legacy_playback
     monkeypatch.setattr(legacy_playback,"_current_course_row",lambda _: {"courseType":"shared"})
@@ -1076,6 +1077,8 @@ def test_zero_resource_ai_point_uses_existing_worker_and_server_readback(tmp_pat
         stdin = None
         def poll(self):
             return 16  # Official readback unchanged; do NOT claim completion.
+        def wait(self, timeout=None):
+            return self.poll()
 
     def launch(target, _token):
         assert target.kind == "detail" and target.detail_evidence == "catalog_empty"
