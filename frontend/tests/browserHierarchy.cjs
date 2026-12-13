@@ -10,7 +10,7 @@ const server=http.createServer((req,res)=>{
 });
 (async()=>{
  fs.mkdirSync(output,{recursive:true});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
- const browser=await chromium.launch({headless:true});const failures=[];
+ const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});const failures=[];
  try{
   for(const width of [1280,960,720]){
    const height=width===1280?720:900;
@@ -204,7 +204,7 @@ const server=http.createServer((req,res)=>{
      assert.ok(dimensions.width<=449&&dimensions.fits,provider.key+' '+theme+' card bounds');
      assert.equal(await card.locator('.sf-auth-status,.sf-auth-preview-note').count(),0,
        provider.key+' '+theme+' has no unrelated login status copy');
-     if(provider.key==='zhidao')assert.ok(Math.abs(dimensions.qr-156)<2,provider.key+' '+theme+' QR area');
+     if(['zhidao','xuexitong'].includes(provider.key))assert.ok(Math.abs(dimensions.qr-156)<2,provider.key+' '+theme+' QR area');
      assert.ok(Math.abs(dimensions.method-38)<2,provider.key+' '+theme+' method bar');
      assert.ok(Math.abs(dimensions.primary-42)<2,provider.key+' '+theme+' primary action');
      for(const input of dimensions.input){
@@ -212,7 +212,7 @@ const server=http.createServer((req,res)=>{
        assert.equal(input.font,'14px',provider.key+' '+theme+' input font');
      }
      await page.screenshot({animations:'disabled',path:path.join(output,'auth-'+provider.key+'-'+theme+'-'+width+'.png'),fullPage:true});
-     const methods=provider.key==='zhidao'?['Cookie 导入']:provider.key==='ucampus'?['账号密码','手动导入']:[];
+     const methods=provider.key==='zhidao'?['Cookie 导入']:provider.key==='xuexitong'?['Cookie 会话登录']:provider.key==='ucampus'?['账号密码','手动导入']:[];
      for(const method of methods){
        await card.getByRole('button',{name:method,exact:true}).click();
        assert.equal(await card.getByRole('button',{name:method,exact:true}).getAttribute('aria-pressed'),'true');

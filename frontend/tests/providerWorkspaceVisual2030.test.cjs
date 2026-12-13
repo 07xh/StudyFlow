@@ -29,7 +29,7 @@ test("all four providers use a single inset chapter list with provider-specific 
   assert.match(css,/\.sf-unified-records \.sf-record-chapter:not\(\.is-completed-group\)/);
   assert.match(css,/\.sf-unified-records \.sf-record-chapter-rows/);
   assert.match(css,/\.sf-unified-records \.sf-xxt-task-panel/);
-  assert.match(css,/\.sf-unified-records \.sf-xxt-task-item \.sf-chapter-detail-link/);
+  assert.match(css,/\.sf-unified-records \.sf-xxt-task-item:not\(\.sf-record-item\) \.sf-chapter-detail-link/);
   assert.doesNotMatch(read("components/XuexitongPanels.css"),/var\(--(?:muted|line|panel|panel-raised|text|accent|accent-text|soft-accent|warning|warning-bg|success|success-bg)\b/);
 });
 

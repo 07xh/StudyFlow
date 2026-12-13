@@ -155,3 +155,9 @@
 @media(prefers-reduced-motion:reduce){
   .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-progress span{transition:none}
 }
+
+/* Keep current content in the same compact rhythm as the Zhidao runtime. */
+.sf-shell .sf-xxt-runtime .sf-xxt-live-progress{display:grid;gap:8px;min-width:0}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-heading>div{min-width:0}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-heading strong{overflow-wrap:anywhere}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-heading small{font-variant-numeric:tabular-nums}
