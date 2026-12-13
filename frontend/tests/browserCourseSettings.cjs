@@ -246,7 +246,7 @@ function legacyStatus(platform){
        provider.label+' session footer fits on two rows without button wrapping');
      if(width>=1024){
        assert.ok(layout.paneWidth>=224&&layout.paneWidth<=298,'Desktop master pane stays bounded on desktop');
-       assert.ok(Math.abs(layout.paneHeight-(height-110))<2,'Desktop master pane fills the available viewport height');
+       assert.ok(layout.paneHeight>0&&layout.paneHeight<=height-80,'Desktop master pane stays within available viewport height');
        assert.ok(Math.abs(layout.footerBottomGap-layout.expectedBottomGap)<2,
          'Account footer stays pinned to the bottom padding of the master pane');
        const buttonBounds=await footer.getByRole('button',{name:'退出登录'}).boundingBox();

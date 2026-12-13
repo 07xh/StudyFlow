@@ -32,7 +32,7 @@ export function PlatformAuthView({definition,state,checking,checkFailed,desktop,
   return <div className="sf-auth-stage">
     <section className="sf-t1 sf-auth-card" aria-labelledby="sf-auth-title" data-phase={phase}>
       <header className="sf-auth-heading">
-        <span className={"platform-logo sf-provider-"+definition.color+" sf-brand-"+definition.id} aria-hidden="true">{definition.mark}</span>
+        <span className={"platform-logo sf-brand-"+definition.id} aria-hidden="true">{definition.mark}</span>
         <div className="sf-auth-heading-copy">
           <div className="sf-auth-title-line">
             <h2 id="sf-auth-title">连接 {definition.name} 账号</h2>

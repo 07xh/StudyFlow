@@ -146,10 +146,10 @@ test("prototype switches retain native input and original 40 by 24 geometry",()=
 test("course parameter drawer has independent scroll and a fixed footer",()=>{
  const css=fs.readFileSync(path.join(root,"ui/settingsDialog.css"),"utf8");
  assert.match(css,/sf-course-settings-overlay\{[^}]*justify-content:flex-end/);
- assert.match(css,/sf-settings-modal\.sf-course-settings-drawer\{[^}]*width:min\(100%,460px\);height:100%/);
+ assert.match(css,/sf-settings-modal\.sf-course-settings-drawer\{[^}]*width:min\(100%,420px\);height:100%/);
  assert.match(css,/\.sf-course-settings-drawer \.sf-settings-modal-body\{flex:1 1 auto/);
- assert.match(css,/sf-course-settings-slide-in 200ms var\(--sf-spring\)/);
- assert.match(css,/backdrop-filter:blur\(4px\)/);
+ assert.match(css,/sf-drawer-enter 200ms var\(--sf-spring\)/);
+ assert.match(css,/sf-course-settings-overlay\{[^}]*backdrop-filter:none/);
  assert.match(css,/\.sf-course-settings-drawer \.sf-settings-modal-close\{width:32px;height:32px/);
  assert.match(css,/\.sf-course-setting-group\{[^}]*border-radius:11px/);
 });

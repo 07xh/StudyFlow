@@ -145,7 +145,7 @@
 }
 .sf-shell:not(.dark) .secondary{background:var(--sf-surface-control)}
 .sf-shell .secondary:hover:not(:disabled){color:var(--sf-ink);border-color:var(--sf-border-strong);background:var(--sf-surface-hover)}
-.sf-shell button:disabled{opacity:.46;cursor:not-allowed;transform:none!important;filter:none!important}
+.sf-shell button:disabled{opacity:.46;cursor:not-allowed;transform:none;filter:none}
 .sf-shell button:focus-visible,.sf-shell input:focus-visible,.sf-shell select:focus-visible{
   outline:var(--sf-focus-width) solid var(--accent);outline-offset:var(--sf-focus-offset);
 }
@@ -229,9 +229,7 @@
 .sf-shell .sf-ykt-live-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:9px}
 .sf-shell .sf-ykt-live-item{display:flex;flex-direction:column;gap:7px;min-width:0;padding:11px;border:1px solid var(--line);border-radius:11px;background:var(--sf-surface-2);box-shadow:var(--sf-specular)}
 .sf-shell .sf-ykt-live-item>span,.sf-shell .sf-ykt-live-item>small{font-size:11px;color:var(--muted)}
-.sf-shell .sf-ykt-live-item>strong{font-size:18px;color:var(--text);font-variant-numeric:tabular-nums}
-.sf-shell .sf-ykt-live-track{height:5px;overflow:hidden;border-radius:10px;background:var(--line)}
-.sf-shell .sf-ykt-live-track>span{display:block;height:100%;border-radius:inherit;background:var(--accent)}
+.sf-shell .sf-ykt-live-item>strong{font-size:18px;color:var(--sf-ink);font-variant-numeric:tabular-nums}
 .sf-shell .sf-ykt-live-note{display:block;margin-top:9px}
 @media(max-width:850px){.sf-shell .sf-ykt-live-grid{grid-template-columns:1fr}}
 .sf-shell .course-v2-detail{
@@ -259,8 +257,8 @@
 
 /* QR login is rendered outside the shell; provide its theme explicitly. */
 .qr-backdrop{
-  position:fixed;inset:0;z-index:10100;display:flex;align-items:center;justify-content:center;
-  padding:18px;background:var(--sf-backdrop);backdrop-filter:blur(6px);
+  position:fixed;inset:0;z-index:var(--sf-z-qr, 10100);display:flex;align-items:center;justify-content:center;
+  padding:18px;background:var(--sf-backdrop);
 }
 .qr-dialog{
   width:min(100%,440px);max-height:min(94vh,740px);overflow:auto;margin:0;
@@ -273,8 +271,7 @@
 }
 .qr-backdrop .qr-footer .secondary{color:var(--qr-fg);border-color:var(--qr-line)}
 .qr-backdrop[data-theme="dark"]{
-  background:rgba(7,12,14,.76);
-  backdrop-filter:blur(9px);
+  background:var(--sf-backdrop);
 }
 .qr-backdrop[data-theme="light"]{background:var(--sf-backdrop)}
 .qr-backdrop .qr-dialog{
@@ -433,13 +430,7 @@
 }
 .sf-shell .sf-live-state>strong{font-size:13px;font-weight:700;color:var(--text)}
 .sf-shell .sf-live-state>small{
-  font-size:11px;color:var(--muted);
-}
-.sf-shell .sf-verified-track{
-  height:6px;background:var(--line);overflow:hidden;border-radius:99px;
-}
-.sf-shell .sf-verified-track>span{
-  display:block;height:100%;border-radius:99px;background:var(--accent);
+  font-size:11px;color:var(--sf-ink-3);
 }
 @media(max-width:760px){
   .sf-shell .sf-live-progress-summary,.sf-shell .sf-live-progress-summary.sf-has-zhs{grid-template-columns:1fr}
@@ -510,8 +501,8 @@
 
 /* First-run third-party and privacy notice. */
 .sf-consent-overlay{
-  position:fixed;inset:0;z-index:2000;display:grid;place-items:center;
-  padding:22px;background:rgba(5,10,14,.72);backdrop-filter:blur(9px);
+  position:fixed;inset:0;z-index:var(--sf-z-modal, 10040);display:grid;place-items:center;
+  padding:22px;background:var(--sf-backdrop);
 }
 .sf-consent-dialog{
   width:min(760px,100%);max-height:min(86vh,840px);display:flex;flex-direction:column;
@@ -920,7 +911,7 @@
 
 /* Information ownership: identity, task actions, content and maintenance. */
 .sf-shell .sf-header-evidence{font-size:11px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-top:7px}
-.sf-shell .sf-connection-confirmed{color:var(--accent-text)!important}
+.sf-shell .sf-connection-confirmed{color:var(--sf-accent-text)}
 :where(.sf-shell .sf-muted){color:var(--sf-ink-2);font-size:12px;line-height:1.6}
 .sf-shell .sf-task-context{padding:10px 12px;border-left:3px solid var(--accent);background:var(--soft-accent);font-size:12px;line-height:1.6}
 .sf-shell .sf-task-context .text-button{margin-left:8px}
@@ -961,7 +952,7 @@
 .sf-shell .sf-ykt-video-evidence>div{display:grid;align-content:start;gap:4px;min-width:0}
 .sf-shell .sf-ykt-video-evidence small{font-size:10px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
 .sf-shell .sf-ykt-video-evidence strong{font-size:15px;font-variant-numeric:tabular-nums;line-height:1.3}
-.sf-shell .sf-ykt-video-evidence .sf-ykt-live-track{margin:0;min-width:0}
+.sf-shell .sf-ykt-video-evidence .sf-track{margin:0;min-width:0}
 .sf-shell .sf-ykt-video-details{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:11px 12px}
 .sf-shell .sf-ykt-video-details>summary{font-size:12px;font-weight:600;cursor:pointer;color:var(--text)}
 .sf-shell .sf-ykt-video-list{display:grid;gap:7px;max-height:445px;overflow-y:auto;overscroll-behavior:contain;margin-top:12px;padding-right:3px}
@@ -1258,15 +1249,19 @@
   font-size:12px;line-height:1.6;color:var(--sf-ink-2);
 }
 .sf-shell .sf-unified-records .sf-record-status{
-  display:inline-flex;align-items:center;max-width:100%;min-height:22px;
+  display:inline-flex;align-items:center;justify-content:center;max-width:100%;min-height:22px;
   padding:3px 8px;border:1px solid transparent;border-radius:999px;
-  color:var(--sf-ink-2);font-size:12px;font-weight:550;font-variant-numeric:tabular-nums;
+  color:var(--sf-ink-2);background:var(--sf-surface-2);font-size:12px;font-weight:550;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
 }
 .sf-shell .sf-unified-records .sf-record-status.is-completed{
   color:var(--sf-ok);background:var(--sf-ok-soft);border-color:transparent;
 }
+.sf-shell .sf-unified-records .sf-record-status.is-running{
+  color:var(--sf-accent-text);background:var(--sf-accent-soft);border-color:transparent;
+}
 .sf-shell .sf-unified-records .sf-record-status.is-unverified{
-  color:var(--sf-ink-2);background:var(--sf-surface-2);
+  color:var(--sf-ink-3);background:var(--sf-surface-2);border-color:var(--sf-border);
 }
 .sf-shell .sf-unified-records .sf-zd-detail-track{
   height:5px;overflow:hidden;margin-top:8px;border-radius:99px;background:var(--sf-track-bg);

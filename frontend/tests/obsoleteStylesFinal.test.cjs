@@ -33,7 +33,6 @@ test("shared controls and server-evidence styles stay available", () => {
   assert.match(style, /\.sf-ykt-single-recheck\b/);
   for (const live of [
     "sf-provider-blue",
-    "sf-verified-track",
     "sf-live-state",
   ]) {
     assert.match(foundation, new RegExp("\\." + live + "(?![\\w-])"), live);

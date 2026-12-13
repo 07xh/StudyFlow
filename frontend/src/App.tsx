@@ -41,6 +41,7 @@ import {AppShell,readSidebarCollapsed,type Page} from "./ui/AppShell";
 import {PlatformCourseWorkspace} from "./ui/PlatformCourseWorkspace";
 import {DualTrackProgressBar} from "./ui/DualTrackProgressBar";
 import {courseMetric,defaultPlatformCourse,platformNames,selectedSessionCourse,type YuketangVideoSummary} from "./presentation";
+import {formatPercent} from "./percent";
 import {PlatformCourseList} from "./ui/PlatformCourseList";
 import {PlatformAuthView} from "./ui/PlatformAuthView";
 import {platformInfo} from "./ui/registry";
@@ -143,6 +144,14 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
       return {courseId,chapters};
     });
   },[]);
+  const [xuexitongRuntimePct,setXuexitongRuntimePct]=useState<{courseId:string;percent:number}|null>(null);
+  const captureXuexitongRuntimePct=useCallback((courseId:string,percent:number|null)=>{
+    setXuexitongRuntimePct(previous=>percent!==null?{courseId,percent}:previous?.courseId===courseId?null:previous);
+  },[]);
+  const [xuexitongRefreshSignal,setXuexitongRefreshSignal]=useState(0);
+  const triggerXuexitongRefresh=useCallback((_courseId:string)=>{
+    setXuexitongRefreshSignal(previous=>previous+1);
+  },[]);
   // One monitored course across the entire app, with explicit per-course off/on choices.
   // No session credentials or polling preferences are persisted on disk.
   const [autoVerify,setAutoVerify]=useState<{
@@ -207,7 +216,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const yuketangRunId=yuketangRun?.runId??"";
   const yuketangRunState=yuketangRun?.state??"idle";
   const [yuketangObservedSlots,setYuketangObservedSlots]=useState<{runId:string;slots:ObservedSlots}|null>(null);
-  const yuketangCourseId=platforms.yuketang.courses.find(course=>!course.stale)?.course_id??"";
+  const yuketangCourseId=(selectedCourse?.platform==="yuketang"&&!selectedCourse.stale?selectedCourse.course_id:null)
+    ??platforms.yuketang.courses.find(course=>!course.stale)?.course_id??"";
   const playbackObservations=useRef({
     runId:"",seen:new Map<string,{at:number;signature:string;finalChecks:number}>()
   });
@@ -682,10 +692,18 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const metric=courseMetric(course,courseSummary);
     const zhsRun=course.platform==="zhidao"?runtime.tasks.find(task=>task.runner==="zhs"&&
       task.platform===course.platform&&task.courseId===course.course_id&&task.runId&&task.state==="running"&&!task.unavailable):undefined;
-    const sentPct=zhsRun?.localVideoPct??null;
+    const xxtSentPct=course.platform==="xuexitong"&&xuexitongRuntimePct?.courseId===course.course_id
+      ?xuexitongRuntimePct.percent:null;
+    const sentPct=course.platform==="zhidao"?(zhsRun?.localVideoPct??null):xxtSentPct;
     const completedUnits=courseSummary?.complete&&!course.stale?courseSummary.completed:undefined;
     const totalUnits=courseSummary?.complete&&!course.stale?courseSummary.total:undefined;
-    const progressTone=course.platform==="ucampus"?"readonly":metric.status==="cached"?"warn":"default";
+    const progressTone=course.platform==="ucampus"
+      ?"readonly"
+      :metric.status==="cached"
+        ?"warn"
+        :metric.status==="verified"&&metric.percent===100
+          ?"done"
+          :"default";
     return <PlatformCourseWorkspace course={course}>
       {showMastery&&zhidaoWorkspaceMode==="mastery"
         ?course.course_type==="ai"
@@ -752,6 +770,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           {course.platform==="zhidao"?<>
             <LegacyPlaybackPanel platform="zhidao" key={"zhs:"+course.course_id} dark={dark} courses={platforms.zhidao.courses} courseId={course.course_id} detailMode
                 headerActionSlot={headerRunSlot}
+                diagnosticsSlot={xuexitongDiagnosticsSlot}
+                onOpenDiagnostics={()=>setCourseLogsOpen(true)}
                 serverVerifySection={course.platform==="zhidao"&&<ZhidaoProgressPanel key={"server:"+course.course_id} courses={platforms.zhidao.courses} desktop={desktop} connected={platforms.zhidao.status==="connected"} onCoursesUpdated={updateCourses} courseId={course.course_id} courseTitle={course.title} detailMode
                   autoVerifyCourseId={autoVerify.courseId} autoVerifyEnabled={autoVerify.enabled} autoVerifyError={autoVerifyError}
                   onAutoVerifyChange={configureAutoVerify}
@@ -761,14 +781,23 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
                 onCourseVerified={updateVerifiedZhidaoCourse} desktop={desktop} connected={platforms.zhidao.status==="connected"} events={activity} onOpenTasks={()=>openEngineTab("tasks")}
                 onEvent={(action,result,detail,context)=>recordEvent("知到",action,result,detail,context)}/>
           </>:course.platform==="ucampus"?<>
-            <UCampusProgressVerifyPanel course={course} desktop={desktop}/>
+            <UCampusProgressVerifyPanel course={course} desktop={desktop}
+              headerActionSlot={headerRunSlot}
+              diagnosticsSlot={xuexitongDiagnosticsSlot}
+              onOpenDiagnostics={()=>setCourseLogsOpen(true)}/>
           </>:course.platform==="xuexitong"?<>
             <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen}
               headerActionSlot={headerRunSlot}
-              compact headerStatusSlot={xuexitongHeaderStatus} diagnosticsSlot={xuexitongDiagnosticsSlot} onLiveChapters={captureXuexitongLive} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
+              compact headerStatusSlot={xuexitongHeaderStatus} diagnosticsSlot={xuexitongDiagnosticsSlot}
+              onOpenDiagnostics={()=>setCourseLogsOpen(true)}
+              onRuntimePercent={captureXuexitongRuntimePct} onLiveChapters={captureXuexitongLive}
+              onRunSettled={triggerXuexitongRefresh}
+              onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
           </>:<>
             <YuketangTaskArea courses={platforms.yuketang.courses} view="player" detailMode
               headerActionSlot={headerRunSlot}
+              diagnosticsSlot={xuexitongDiagnosticsSlot}
+              onOpenDiagnostics={()=>setCourseLogsOpen(true)}
               desktop={desktop} connected={platforms.yuketang.status==="connected"&&!scopeDirty}
               events={activity}
               onEvent={(action,result,detail,context)=>recordEvent("雨课堂",action,result,detail,context)}/>
@@ -786,7 +815,8 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         <UCampusCourseDetailPanel key={"ucampus-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}/>
       </>:course.platform==="xuexitong"?<>
         <XuexitongCourseDetailPanel key={"xuexitong-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
-          liveChapters={xuexitongLive?.courseId===course.course_id?xuexitongLive.chapters:undefined}/>
+          liveChapters={xuexitongLive?.courseId===course.course_id?xuexitongLive.chapters:undefined}
+          refreshSignal={xuexitongRefreshSignal}/>
       </>:<>
         <YuketangCourseDetailPanel key={"yuketang-catalog:"+course.course_id} course={course} desktop={desktop} dark={dark}
             connected={platforms.yuketang.status==="connected"} scopeDirty={scopeDirty}/>
@@ -807,7 +837,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             </div>
             <div className="sf-course-setting-row">
               <div className="sf-course-setting-copy"><strong>服务器确认进度</strong><small>未核验或过期记录不显示为已确认</small></div>
-              <span className="sf-course-readonly-value">{!course.stale&&course.progress_evidence==="server_verified"&&typeof course.progress_percent==="number"&&Number.isFinite(course.progress_percent)?course.progress_percent+"%":"待核验"}</span>
+              <span className="sf-course-readonly-value">{!course.stale&&course.progress_evidence==="server_verified"?formatPercent(course.progress_percent,"待核验"):"待核验"}</span>
             </div>
           </section>
           <p className="sf-course-settings-draft-note">详细单元状态及核验结果可在课程工作台查看。</p>
@@ -817,7 +847,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         title="本课设置" kicker={"雨课堂 · "+course.title}
         onClose={()=>setYuketangCourseSettingsOpen(false)}
         footer={<><span className="sf-course-settings-draft-note">播放参数为平台默认配置；课堂阈值按当前课堂保存</span>
-          <button type="button" className="primary" onClick={()=>setYuketangCourseSettingsOpen(false)}>完成</button></>}>
+          <button type="button" className="secondary" onClick={()=>setYuketangCourseSettingsOpen(false)}>关闭</button></>}>
         <YuketangTaskArea courses={platforms.yuketang.courses} view="settings" detailMode
           desktop={desktop} connected={platforms.yuketang.status==="connected"&&!scopeDirty}
           events={activity}
@@ -830,7 +860,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
         footer={<button className="secondary" type="button" onClick={()=>{setCourseLogsOpen(false);openEngineTab("logs");}}>
           查看完整操作日志
         </button>}>
-        {course.platform==="xuexitong"&&<div ref={setXuexitongDiagnosticsSlot}/>}
+        <div ref={setXuexitongDiagnosticsSlot}/>
         <ZhidaoActivityPanel embedded events={courseEvents(activity,course.platform,course.course_id)}/>
       </SettingsDialog>
     </PlatformCourseWorkspace>;
@@ -844,6 +874,12 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
     const wide=typeof window.matchMedia==="function"&&window.matchMedia("(min-width: 1024px)").matches;
     const preferred=wide&&consentAccepted&&headerPlatform&&platformWorkspace&&!runtime.loading
       ?defaultPlatformCourse(headerPlatform,platformWorkspace,runtime.tasks):null;
+    if(preferred?.platform==="zhidao"){
+      setAutoVerify(previous=>previous.courseId===preferred.course_id?previous:{
+        ...previous,courseId:preferred.course_id,
+        enabled:previous.preferences[preferred.course_id]??true
+      });
+    }
     setSelectedCourse(preferred);
   },[activeSelectedCourse,selectedCourse,consentAccepted,headerPlatform,platformWorkspace,runtime.loading,runtime.tasks]);
   useEffect(()=>{setZhidaoWorkspaceMode("video");},[activeSelectedCourse?.platform,activeSelectedCourse?.course_id]);

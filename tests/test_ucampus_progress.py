@@ -225,3 +225,11 @@ def test_numeric_server_pass_keeps_previous_valid_behavior():
         "video1": {"tab_type": "video", "state": {"pass": 10 ** 400}},
     }}, "unit1")
     assert huge[0]["completed"] is True
+
+
+def test_digit_string_and_false_server_pass_values():
+    for value, expected in (("1", True), ("2", True), ("0", False), (False, False), ("-1", None), ("abc", None)):
+        tasks = parse_tasks({"leafs": {
+            "video1": {"tab_type": "video", "state": {"pass": value}},
+        }}, "unit1")
+        assert tasks[0]["completed"] is expected

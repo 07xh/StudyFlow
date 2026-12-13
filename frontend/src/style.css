@@ -14,7 +14,6 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .actions{display:flex;flex-wrap:wrap;gap:9px}.actions .secondary,.actions .primary{margin:0}
 
 /* The desktop shell and light/dark palette now live in ui/foundation.css. */
-button:focus-visible{outline:3px solid var(--sf-accent);outline-offset:2px}
 .course-v2-detail{
   border:1px solid var(--line);background:var(--panel);border-radius:18px
 }

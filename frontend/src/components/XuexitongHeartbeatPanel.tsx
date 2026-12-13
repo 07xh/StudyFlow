@@ -9,6 +9,7 @@ import {xuexitongRuntimeJobId,type XuexitongLiveChapter} from "../xuexitongCatal
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
 import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
 import {SettingsDialog} from "../ui/SettingsDialog";
+import {ratioPercent} from "../percent";
 import "./XuexitongHeartbeatPanel.css";
 
 export type HeartbeatTaskView={
@@ -45,9 +46,7 @@ const formatDuration=(seconds:number):string=>{
   return `${Math.floor(safe/60)}:${String(safe%60).padStart(2,"0")}`;
 };
 const localPercent=(task:HeartbeatTaskView):number|null=>
-  task.duration>0&&Number.isFinite(task.playing_time)&&Number.isFinite(task.duration)
-    ?Math.max(0,Math.min(100,Math.round(task.playing_time/task.duration*100)))
-    :null;
+  ratioPercent(task.playing_time,task.duration);
 
 // server_play_time comes from the platform status readback; an outbound request is not evidence.
 const readbackPercent=(task:HeartbeatTaskView):number|null=>
@@ -95,14 +94,16 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
-export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,onLiveChapters,compact=false,headerActionSlot=null,headerStatusSlot=null,diagnosticsSlot=null}:{
+export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,onLiveChapters,onRunSettled,compact=false,headerActionSlot=null,headerStatusSlot=null,diagnosticsSlot=null,onOpenDiagnostics}:{
   course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;dark?:boolean;
   onRuntimePercent?:(courseId:string,percent:number|null)=>void;
   onLiveChapters?:(courseId:string,chapters:readonly XuexitongLiveChapter[])=>void;
+  onRunSettled?:(courseId:string)=>void;
   compact?:boolean;
   headerActionSlot?:HTMLElement|null;
   headerStatusSlot?:HTMLElement|null;
   diagnosticsSlot?:HTMLElement|null;
+  onOpenDiagnostics?:()=>void;
 }){
   const [speed,setSpeed]=useState(1);
   const [jobs,setJobs]=useState(2);
@@ -230,7 +231,8 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const activeReports=desktop&&onRuntimePercent&&currentStatus?.ok&&currentStatus.running&&!currentStatus.paused&&currentStatus.run_id
     ?currentStatus.tasks.filter(task=>task.state==="running"&&task.course_key===course.course_id&&task.run_id===currentStatus.run_id)
     :[];
-  const reportedPercent=activeReports.length===1&&activeReports[0].sent_count>0?localPercent(activeReports[0]):null;
+  const reportedTask=activeReports.find(task=>task.sent_count>0&&localPercent(task)!==null);
+  const reportedPercent=reportedTask?localPercent(reportedTask):null;
   useEffect(()=>{
     onRuntimePercent?.(course.course_id,reportedPercent);
   },[course.course_id,onRuntimePercent,reportedPercent]);
@@ -320,6 +322,15 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   };
 
   const running=Boolean(currentStatus?.running);
+  const settledRunRef=useRef<{courseId:string;running:boolean}>({courseId:"",running:false});
+  useEffect(()=>{
+    if(!currentStatus||statusError)return;
+    const prev=settledRunRef.current;
+    if(prev.courseId===course.course_id&&prev.running&&!running){
+      onRunSettled?.(course.course_id);
+    }
+    settledRunRef.current={courseId:course.course_id,running};
+  },[course.course_id,currentStatus,statusError,running,onRunSettled]);
   // Expand once on a new run; preserve manual collapse across polls and transient status failures.
   useEffect(()=>{
     if(compact||!currentStatus||statusError)return;
@@ -608,6 +619,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
               <span className="sf-xxt-live-metric">本机任务进度 <strong>{local===null?"总时长未知":local+"%"}</strong></span>
               {server===null?<small>平台尚未返回时长</small>:
                 <span className="sf-xxt-live-metric is-platform">{serverLabel} <strong>{server}%</strong></span>}
+              {onOpenDiagnostics&&<button type="button" className="sf-pb-details-link" onClick={onOpenDiagnostics}>诊断</button>}
             </div>
             {(local!==null||!taskPaused||server!==null)&&<div className="sf-xxt-live-track">
               {(local!==null||!taskPaused)&&

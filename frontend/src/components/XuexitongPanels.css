@@ -1,28 +1,31 @@
 /* Learning-platform chapter/task view. Uses the existing StudyFlow shell tokens. */
 .sf-shell .sf-xxt-catalog{display:grid;gap:13px;min-width:0}
-.sf-shell .sf-xxt-filters{display:flex;flex-wrap:wrap;align-items:end;gap:8px;min-width:0}
+.sf-shell .sf-xxt-filters{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
 .sf-shell .sf-xxt-search,.sf-shell .sf-xxt-select{
-  display:grid;gap:4px;min-width:0;color:var(--sf-ink-2);font-size:11px;line-height:1.4
+  display:flex;align-items:center;min-width:0;color:var(--sf-ink-2);font-size:12px;line-height:1.4
 }
-.sf-shell .sf-xxt-search{flex:1 1 190px}
-.sf-shell .sf-xxt-select{flex:0 1 158px}
+.sf-shell .sf-xxt-search{flex:1 1 160px;max-width:260px}
+.sf-shell .sf-xxt-select{flex:0 0 auto}
 .sf-shell .sf-xxt-filters input,.sf-shell .sf-xxt-filters select{
-  width:100%;min-width:0;min-height:30px;padding:5px 11px;border:1px solid var(--sf-border);
-  border-radius:999px;background:var(--sf-surface-control);color:var(--sf-ink);font-size:12px
+  width:100%;min-width:0;min-height:30px;height:30px;padding:0 11px;border:1px solid var(--sf-border-strong);
+  border-radius:999px;background:var(--sf-surface-control);box-shadow:var(--sf-specular);color:var(--sf-ink);font-size:12px
 }
+.sf-shell .sf-xxt-filters select{width:auto;padding:0 24px 0 10px;color:var(--sf-ink-2)}
 .sf-shell .sf-xxt-filters input:focus-visible,.sf-shell .sf-xxt-filters select:focus-visible{
   outline:var(--sf-focus-width) solid var(--sf-accent);outline-offset:var(--sf-focus-offset)
 }
 .sf-shell .sf-xxt-chapters{display:grid;gap:8px;min-width:0}
 .sf-shell .sf-xxt-state{
-  display:inline-flex;align-items:center;justify-content:center;flex:none;
-  padding:3px 8px;border-radius:999px;font-size:12px;white-space:nowrap;
-  color:var(--sf-ink-2);background:var(--sf-surface-control)
+  display:inline-flex;align-items:center;justify-content:center;flex:none;min-height:22px;
+  padding:3px 8px;border:1px solid transparent;border-radius:999px;font-size:12px;font-weight:550;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+  color:var(--sf-ink-2);background:var(--sf-surface-2)
 }
 .sf-shell .sf-xxt-state.completed{color:var(--sf-ok);background:var(--sf-ok-soft)}
-.sf-shell .sf-xxt-state.running{color:var(--sf-accent-text)}
-.sf-shell .sf-xxt-state.paused{color:var(--sf-warn)}
+.sf-shell .sf-xxt-state.running{color:var(--sf-accent-text);background:var(--sf-accent-soft)}
+.sf-shell .sf-xxt-state.paused{color:var(--sf-warn);background:var(--sf-warn-soft)}
 .sf-shell .sf-xxt-state.locked{color:var(--sf-warn);background:var(--sf-warn-soft)}
+.sf-shell .sf-xxt-state.unknown{color:var(--sf-ink-3);background:var(--sf-surface-2);border-color:var(--sf-border)}
 .sf-shell .sf-xxt-task-panel{
   padding:12px;border-top:1px solid var(--sf-border);
   background:var(--sf-surface-1);display:grid;gap:10px;min-width:0

@@ -1,4 +1,5 @@
 import React from "react";
+import { formatPercent, normalizePercent } from "../percent";
 
 interface DualTrackProgressBarProps {
   confirmedPct: number | null;
@@ -11,9 +12,8 @@ interface DualTrackProgressBarProps {
   tone?: "default" | "done" | "warn" | "readonly";
 }
 
-const normalize = (value: number | null) =>
-  typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
-const percent = (value: number | null) => value === null ? "—" : value === 100 ? "100%" : (Math.floor(value * 10) / 10).toFixed(1) + "%";
+const normalize = normalizePercent;
+const percent = (value: number | null) => formatPercent(value);
 
 export const DualTrackProgressBar: React.FC<DualTrackProgressBarProps> = ({
   confirmedPct,

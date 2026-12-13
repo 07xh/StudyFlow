@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { activateDialog, trapDialogTab } from "./modalInteraction";
+import { formatPercent, normalizePercent } from "../percent";
 
 export interface ChapterDrawerItem {
   id: string;
@@ -47,25 +48,18 @@ function dateLabel(value?:string){
   return Number.isFinite(timestamp)?new Date(timestamp).toLocaleString():value;
 }
 
-function normalizePercent(value:number|null|undefined):number|null{
-  return typeof value==="number"&&Number.isFinite(value)&&value>=0&&value<=100?value:null;
-}
-function percentLabel(value:number|null):string{
-  if(value===null)return "—";
-  return value===100?"100%":(Math.floor(value*10)/10).toFixed(1)+"%";
-}
 const DrawerProgressRow:React.FC<{label:string;value:number|null|undefined;confirmed?:boolean}>=({label,value,confirmed=false})=>{
   const percent=normalizePercent(value);
   return <div className="sf-drawer-progress-row">
     <div className="sf-drawer-progress-heading">
-      <span>{label}</span><strong>{percentLabel(percent)}</strong>
+      <span>{label}</span><strong>{formatPercent(percent)}</strong>
     </div>
     <div className="sf-track" role={percent===null?"img":"progressbar"}
-      aria-label={label+" "+percentLabel(percent)}
+      aria-label={label+" "+formatPercent(percent)}
       aria-valuemin={percent===null?undefined:0}
       aria-valuemax={percent===null?undefined:100}
       aria-valuenow={percent===null?undefined:percent}>
-      {percent!==null&&<span className={"sf-track-confirmed"+(confirmed?" is-done":"")} style={{width:percent+"%"}}/>}
+      {percent!==null&&<span className={"sf-track-confirmed"+(confirmed&&percent===100?" is-done":"")} style={{width:percent+"%"}}/>}
     </div>
   </div>;
 };

@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from "react";
 import {Square,RefreshCw} from "lucide-react";
 import {stopZhsVideo,legacyError,legacyExitMessage,zhsDiagnosticMessage,type LegacyTaskStatus} from "../legacyPlayback";
 import {friendlyBridgeError,request,type ZhsKnowledgeDetail} from "../bridge";
+import {formatPercent} from "../percent";
 
 const labels:Record<string,string>={queued:"排队中",running:"运行中",exited:"本轮结束 · 待核验",
   failed:"执行失败",unconfirmed:"服务器未确认",stopped:"已停止",informational:"只有详情 · 暂无可执行资源",unknown:"状态待核实"};
@@ -127,14 +128,14 @@ export function ZhsQueuePanel({status,unavailable=false,onRefresh}:{
         {detailBusy?"读取中…":"读取知识点详情与服务器资源状态"}
       </button>}
       {task.kind!=="detail"&&<div className="sf-zhs-now-progress-row"><small>本地片段位置</small>
-        <strong>{percent!=null?percent.toFixed(1)+"%":"—"}</strong></div>}
+        <strong>{formatPercent(percent)}</strong></div>}
       {task.state==="running"&&task.kind==="video"&&<div
-        className={"sf-verified-track sf-zhs-progress-track"+(percent==null?" is-unverified":"")}
+        className={"sf-track sf-zhs-progress-track"+(percent==null?" is-unverified":"")}
         role="progressbar"
         aria-label={(task.name??"此视频")+"本地片段位置"}
         aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent??undefined}
-        aria-valuetext={percent==null?"等待当前资源的有效进度采样":percent.toFixed(1)+"%"}>
-        <span style={{width:percent!=null?percent+"%":"0%"}}/>
+        aria-valuetext={percent==null?"等待当前资源的有效进度采样":formatPercent(percent)}>
+        <span className="sf-track-sent" style={{width:percent!=null?percent+"%":"0%"}}/>
       </div>}
       <small className="sf-muted">{task.state==="informational"?(
           task.detail_evidence==="catalog_empty"
@@ -182,9 +183,9 @@ export function ZhsQueuePanel({status,unavailable=false,onRefresh}:{
     {!playing.length&&status.state==="running"&&<div className="sf-task-context" role="status">
       <span>{waiting.length?("正在分配下一项"+(waiting[0]?.chapter_name?" · "+waiting[0].chapter_name:"")+
         "，等待实际资源启动"):"正在等待任务最终状态"}</span>
-      <div className="sf-verified-track sf-zhs-progress-track is-indeterminate" role="progressbar"
+      <div className="sf-track sf-zhs-progress-track is-indeterminate" role="progressbar"
         aria-label="章节任务切换中" aria-valuemin={0} aria-valuemax={100}
-        aria-valuetext="暂无下一资源的有效播放进度"><span style={{width:"0%"}}/></div>
+        aria-valuetext="暂无下一资源的有效播放进度"/>
     </div>}
     {waiting.length>0&&<details className="sf-ykt-video-details"><summary>等待队列 · {waiting.length} 项</summary>
       {grouped(waiting.slice(0,100))}

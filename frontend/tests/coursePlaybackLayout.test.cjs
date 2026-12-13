@@ -20,7 +20,7 @@ test("course detail renders compact provider execution controls and preserves ch
   assert.doesNotMatch(part,/<CollapsibleSection/);
   assert.equal((part.match(/<LegacyPlaybackPanel/g)||[]).length,1);
   assert.equal((part.match(/<XuexitongHeartbeatPanel/g)||[]).length,1);
-  assert.match(part,/<UCampusProgressVerifyPanel course=\{course\} desktop=\{desktop\}\/>/);
+  assert.match(part,/<UCampusProgressVerifyPanel course=\{course\} desktop=\{desktop\}/);
   assert.match(part,/view="player"[^>]*detailMode/);
   for(const component of ["ZhidaoCourseDetailPanel","YuketangCourseDetailPanel","XuexitongCourseDetailPanel","UCampusCourseDetailPanel"])
     assert.match(part,new RegExp("<"+component+"\\b"),component+" should render in the course workspace");

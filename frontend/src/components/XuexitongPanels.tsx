@@ -15,12 +15,12 @@ import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecor
 import {XuexitongQrPanel} from "./XuexitongQrPanel";
 
 type Chapter = XuexitongChapter;
-function XuexitongProgressRing({label,completed,size=36}:{label:string;completed:boolean|null;size?:number}){
+function XuexitongProgressRing({label,completed,size=32}:{label:string;completed:boolean|null;size?:number}){
   if(completed===true)return <span role="progressbar" aria-label={label+"学习通进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={100}>
     <ActivityRing pct={100} size={size}/>
   </span>;
   return <span role="img" aria-label={label+(completed===false?"未完成，暂无可确认的百分比进度":"暂无可确认进度")}>
-    <ActivityRing pct={null} size={size}/>
+    <ActivityRing pct={null} state={completed===false?"incomplete":"unknown"} size={size}/>
   </span>;
 }
 
@@ -102,8 +102,8 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
   </div>;
 }
 
-export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapters=[]}:{
-  course:Course;desktop:boolean;dark?:boolean;liveChapters?:readonly XuexitongLiveChapter[];
+export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapters=[],refreshSignal=0}:{
+  course:Course;desktop:boolean;dark?:boolean;liveChapters?:readonly XuexitongLiveChapter[];refreshSignal?:number;
 }){
   const [drawer,setDrawer]=useState<ChapterDrawerItem|null>(null);
   const [chapters,setChapters]=useState<Chapter[]>([]);
@@ -124,6 +124,13 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
   const [taskFilter,setTaskFilter]=useState<TaskFilter>("all");
   const [taskCompletion,setTaskCompletion]=useState<CompletionFilter>("all");
   const taskCache=useRef(new Map<string,{items:XuexitongTaskItem[];readAt:number}>());
+  const lastRefreshSignal=useRef(refreshSignal);
+  useEffect(()=>{
+    if(refreshSignal===lastRefreshSignal.current)return;
+    lastRefreshSignal.current=refreshSignal;
+    taskCache.current.clear();
+    setRevision(previous=>previous+1);
+  },[refreshSignal]);
   useEffect(()=>{
     recheckRevision.current++;
     setRecheckingTask(null);
@@ -264,7 +271,16 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
       </button>}
     />}
     footer={<details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">待学仅包含平台明确标记未完成的章节；没有完成标记的章节归入待核验。未解锁章节在「全部」中保留。运行中的任务不计入待学。</p></details>}
-    drawer={<ChapterDetailDrawer item={drawer} dark={dark}
+    drawer={<ChapterDetailDrawer item={drawer?(()=>{
+      const chapterLives=expanded?progressByChapter.get(expanded)??[]:[];
+      const currentTask=tasks.find(t=>t.id===drawer.id);
+      const taskLive=currentTask&&(currentTask.type==="video"||currentTask.type==="audio")
+        ?chapterLives.find(live=>Boolean(live.jobId)&&currentTask.id===currentTask.type+":"+live.jobId&&currentTask.title===live.title&&live.state!=="recorded")
+        :undefined;
+      return taskLive
+        ?{...drawer,pct:taskLive.percent,status:taskLive.state==="paused"?"paused":"running"}
+        :drawer;
+    })():null} dark={dark}
       onClose={()=>{recheckRevision.current++;setRecheckingTask(null);setRecheckFeedback(null);setDrawer(null);}}
       onRecheck={id=>void recheckTask(id)} recheckBusy={recheckingTask===drawer?.id} recheckFeedback={recheckFeedback}/>}>
 
@@ -303,12 +319,12 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
         }}>
         <div className="sf-xxt-task-panel sf-xxt-lesson-panel" data-chapter-queue aria-label={item.title+"的任务点"}>
           <div className="sf-xxt-filters sf-xxt-task-filters" role="group" aria-label="任务点筛选">
-            <label className="sf-xxt-search"><span>搜索任务</span>
-              <input type="search" data-chapter-search value={taskSearch} placeholder="任务名称"
+            <label className="sf-xxt-search"><span className="sf-visually-hidden">搜索任务</span>
+              <input type="search" data-chapter-search value={taskSearch} placeholder="搜索任务名称…"
                 onChange={event=>setTaskSearch(event.target.value)}/>
             </label>
-            <label className="sf-xxt-select"><span>任务类型</span>
-              <select value={taskFilter} onChange={event=>setTaskFilter(event.target.value as TaskFilter)}>
+            <label className="sf-xxt-select"><span className="sf-visually-hidden">任务类型</span>
+              <select aria-label="任务类型" value={taskFilter} onChange={event=>setTaskFilter(event.target.value as TaskFilter)}>
                 <option value="all">全部类型</option><option value="video">视频</option>
                 <option value="audio">音频</option><option value="document">文档</option>
                 <option value="read">阅读</option><option value="workid">测验</option>
@@ -316,8 +332,8 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
                 <option value="other">其他</option>
               </select>
             </label>
-            <label className="sf-xxt-select"><span>任务状态</span>
-              <select value={taskCompletion} onChange={event=>setTaskCompletion(event.target.value as CompletionFilter)}>
+            <label className="sf-xxt-select"><span className="sf-visually-hidden">任务状态</span>
+              <select aria-label="任务状态" value={taskCompletion} onChange={event=>setTaskCompletion(event.target.value as CompletionFilter)}>
                 <option value="all">全部状态</option><option value="pending">未完成</option>
                 <option value="completed">已标记完成</option><option value="unknown">待核验</option>
               </select>
@@ -336,17 +352,19 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
           <ul className="sf-xxt-task-list">
             {!taskLoading&&!taskError&&visibleTasks.map(task=>{
               const live=forTask(task);
+              const taskLive=live&&live.state!=="recorded"?live:undefined;
               return <CourseRecordRow as="li" key={task.id} rowClassName="sf-xxt-task-item sf-record-item"
               leading={live?<XuexitongLocalRing live={live}/>:<XuexitongProgressRing label={task.title} completed={task.completed}/>}
               meta={<small>{taskLabels[task.type]??"其他任务"}{live?" · "+(live.state==="recorded"?(live.basis?ringSource(live):"本机记录"):live.state==="paused"?"已暂停":"运行中")+(live.percent===null?" · 总时长未知":live.basis&&live.state!=="recorded"?" · "+ringSource(live):""):""}</small>}
               title={task.title}
-              status={<span className={"sf-xxt-state "+(task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
-                {task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}
+              status={<span className={"sf-xxt-state "+(taskLive?"running":task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
+                {taskLive?(taskLive.state==="paused"?"已暂停":"运行中"):task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}
               </span>}
               onOpen={()=>setDrawer({
                 id:task.id,courseTitle:course.title,platformLabel:"学习通",group:item.title,title:task.title,
-                kind:taskLabels[task.type]??"其他任务",duration:"未知",scopeLabel:"当前课程 · 当前章节任务",pct:null,confirmedPct:null,
-                status:task.completed===true?"done":task.completed===false?"queued":"unknown",
+                kind:taskLabels[task.type]??"其他任务",duration:"未知",scopeLabel:"当前课程 · 当前章节任务",
+                pct:taskLive?.percent??null,confirmedPct:null,
+                status:taskLive?(taskLive.state==="paused"?"paused":"running"):task.completed===true?"done":task.completed===false?"queued":"unknown",
                 verified:typeof task.completed==="boolean",
                 verificationLabel:typeof task.completed==="boolean"?"页面状态已读取":"待核验",
                 recheckLabel:"重新读取任务点",

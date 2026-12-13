@@ -2,6 +2,7 @@ import {memo} from "react";
 import {Star} from "lucide-react";
 import type {Course} from "../types";
 import {courseMetric,type YuketangVideoSummary} from "../presentation";
+import {formatPercent} from "../percent";
 
 export const CourseCard=memo(function CourseCard({course,onInspect,yuketangSummary,selected=false,running=false,favorite=false,onToggleFavorite}:{
   course:Course;onInspect:(item:Course)=>void;yuketangSummary?:YuketangVideoSummary;
@@ -11,7 +12,7 @@ export const CourseCard=memo(function CourseCard({course,onInspect,yuketangSumma
   const verified=progress.percent!==null;
   const progressWidth=progress.percent===null?null:Math.max(0, Math.min(100, progress.percent));
   const tone=running?"running":course.stale?"stale":verified&&progress.percent===100?"done":verified?"verified":"unknown";
-  const percentLabel=progress.percent===null?null:(progress.percent===100?"100%":(Math.floor(progress.percent*10)/10).toFixed(1)+"%");
+  const percentLabel=progress.percent===null?null:formatPercent(progress.percent);
   const courseTypeLabel=course.course_type==="ai"?"智慧课程":course.course_type==="shared"?"共享课程":null;
   const statusLabel=running?"正在运行":verified?progress.label:progress.evidenceLabel;
   return <div className={"sf-row sf-master-course-row"+(selected?" is-selected":"")+(running?" is-running":"")}>

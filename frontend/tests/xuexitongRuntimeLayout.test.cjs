@@ -76,7 +76,7 @@ test("Xuexitong empty course avoids a blank table and live tasks retain columns"
 test("UCampus read-only verifier keeps its separate read-only execution surface",()=>{
   const component=fs.readFileSync(path.join(root,"frontend/src/components/UCampusProgressVerifyPanel.tsx"),"utf8");
   assert.match(component,/sf-platform-settings-view sf-xxt-runtime sf-execution-panel/);
-  assert.match(component,/sf-execution-header/);
+  assert.match(component,/sf-ucampus-verify-bar/);
   assert.match(component,/只读模式/);
   assert.match(component,/核验服务器进度/);
   assert.doesNotMatch(component,/heartbeat\.start|sf-actions/);
