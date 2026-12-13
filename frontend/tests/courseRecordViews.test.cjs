@@ -117,8 +117,8 @@ test("completed chapter groups receive the prototype completion badge and check 
 test("course detail filters follow the 2.0.30 tab order and labels",()=>{
   const zhidao=fs.readFileSync(path.join(__dirname,"../src/components/ZhidaoCourseDetailPanel.tsx"),"utf8");
   const yuketang=fs.readFileSync(path.join(__dirname,"../src/components/YuketangCourseDetailPanel.tsx"),"utf8");
-  assert.match(zhidao,/\{id:"incomplete",label:"待学",count:counts\.incomplete\},\s*\{id:"all",label:"全部",count:counts\.all\}/);
-  assert.match(yuketang,/\{id:"pending",label:"待学",count:pending\},\s*\{id:"all",label:"全部",count:videos\.length\}/);
+  assert.match(zhidao,/\{id:"incomplete",label:"未完成",count:counts\.incomplete\},\s*\{id:"all",label:"全部",count:counts\.all\}/);
+  assert.match(yuketang,/\{id:"pending",label:"未完成",count:pending\},\s*\{id:"all",label:"全部",count:videos\.length\}/);
 });
 
 test("course switches remount shared toolbar rather than leaking open search",()=>{

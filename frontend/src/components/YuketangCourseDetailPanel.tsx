@@ -378,7 +378,7 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
   const pending=verified.length-completed;
   const unknown=videos.length-verified.length;
   const filters:{id:ProgressFilter;label:string;count:number}[]=[
-    {id:"pending",label:"待学",count:pending},
+    {id:"pending",label:"未完成",count:pending},
     {id:"all",label:"全部",count:videos.length},
     {id:"done",label:"已完成",count:completed},
     {id:"unknown",label:"未核验",count:unknown},

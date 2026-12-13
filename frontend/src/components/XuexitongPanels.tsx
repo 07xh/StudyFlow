@@ -173,12 +173,22 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
   const activeChapterIds=useMemo(()=>new Set(liveChapters
     .filter(progress=>progress.state==="running"||progress.state==="paused")
     .map(progress=>progress.chapterId)),[liveChapters]);
+  const localCompleteChapterIds=useMemo(()=>{
+    const ids=new Set<string>();
+    for(const [chapterId,records] of progressByChapter){
+      if(activeChapterIds.has(chapterId)||!records.length)continue;
+      if(records.every(record=>record.state==="recorded"&&record.percent===100)){
+        ids.add(chapterId);
+      }
+    }
+    return ids;
+  },[progressByChapter,activeChapterIds]);
   const matchedChapters=useMemo(()=>chapters.filter(chapter=>matchesChapterSearch(chapter,chapterSearch)),[chapters,chapterSearch]);
   const overview=useMemo(()=>chapterOverview(matchedChapters,activeChapterIds),[matchedChapters,activeChapterIds]);
   const visibleChapters=useMemo(()=>chapterFilter==="all"?matchedChapters:
     matchedChapters.filter(chapter=>matchesChapterFilter(chapter,chapterFilter,activeChapterIds)),
     [chapterFilter,matchedChapters,activeChapterIds]);
-  const visibleGroups=useMemo(()=>groupXuexitongChapters(visibleChapters,activeChapterIds),[visibleChapters,activeChapterIds]);
+  const visibleGroups=useMemo(()=>groupXuexitongChapters(visibleChapters,activeChapterIds,localCompleteChapterIds),[visibleChapters,activeChapterIds,localCompleteChapterIds]);
   const visibleTasks=filterXuexitongTasks(tasks,taskSearch,taskFilter,taskCompletion);
   useEffect(()=>{recheckRevision.current++;setRecheckingTask(null);},[expanded]);
   useEffect(()=>()=>{recheckRevision.current++;},[]);
@@ -348,7 +358,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
     </>}
     toolbar={<CourseRecordToolbar
       filters={[
-        {id:"pending",label:"待学",count:overview.pending},
+        {id:"pending",label:"未完成",count:overview.pending+overview.active},
         {id:"all",label:"全部",count:overview.total},
         {id:"completed",label:"已完成",count:overview.completed},
         {id:"unverified",label:"未核验",count:overview.unverified}
@@ -362,7 +372,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
         {loading?"读取中…":"刷新章节"}
       </button>}
     />}
-    footer={<details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">待学仅包含平台明确标记未完成的章节；没有完成标记的章节归入待核验。未解锁章节在「全部」中保留。正在运行或暂停的任务会在待学中置顶，但不计入待学数量。</p></details>}
+    footer={<details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">未完成包含平台明确标记未完成以及正在运行或暂停的章节；没有完成标记的章节归入未核验。未解锁章节在「全部」中保留。本机已达 100% 但平台尚未确认的章节会单独分组，不视为平台已完成。</p></details>}
     drawer={<ChapterDetailDrawer item={drawer?(()=>{
       const chapterLives=expanded?progressByChapter.get(expanded)??[]:[];
       const currentTask=tasks.find(t=>t.id===drawer.id);
@@ -391,7 +401,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
         const hasPrimaryRow=latest&&expanded===item.id&&!taskLoading&&!taskError&&visibleTasks.some(task=>findLiveTask(task,records)===latest);
         const completion=chapterCompletion(item);
         const chapterLive=hasPrimaryRow||completion===true&&!active.length?undefined:latest;
-        const chapterLabel=item.locked?"未解锁":completion===true?"已完成":completion===false?"待学":"待核验";
+        const chapterLabel=item.locked?"未解锁":completion===true?"已完成":completion===false?"未完成":"待核验";
         return <CourseChapterGroup key={item.id} title={item.title} runtimeState={runtimeState} subtitle={runtimeState&&latest&&latest.title!==item.title?latest.title:undefined}
         leading={chapterLive?<XuexitongLocalRing live={chapterLive}/>:<XuexitongProgressRing label={item.title} completed={item.locked?null:completion}/>}
         toggleLabel={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")+
@@ -461,9 +471,21 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
         </div>
       </CourseChapterGroup>;});
         if(!group.title)return <div className="sf-xxt-unit" key={group.key}>{rows}</div>;
-        if(chapterFilter==="all"&&!chapterSearch.trim()&&group.allDone&&!group.items.some(item=>item.id===expanded)){
-          return <details className="sf-xxt-done-unit" key={group.key}>
-            <summary><span>{group.title}</span><span className="sf-xxt-state completed">已完成 {group.items.length} 节</span></summary>
+        const containsExpanded=group.items.some(item=>item.id===expanded);
+        const shouldCollapse=!chapterSearch.trim()&&!containsExpanded&&(
+          group.localComplete||
+          (chapterFilter==="all"&&group.allDone)||
+          (activeChapterIds.size>0&&!group.hasActive)
+        );
+        if(shouldCollapse){
+          const badgeClass=group.allDone?"completed":group.localComplete?"unknown":"pending";
+          const badgeText=group.allDone
+            ?`已完成 ${group.items.length} 节`
+            :group.localComplete
+              ?`本机 100% · ${group.items.length} 节`
+              :`共 ${group.items.length} 节`;
+          return <details className={"sf-xxt-done-unit"+(group.localComplete?" sf-xxt-local-done-unit":"")} key={group.key}>
+            <summary><span>{group.title}</span><span className={"sf-xxt-state "+badgeClass}>{badgeText}</span></summary>
             <div className="sf-xxt-unit">{rows}</div>
           </details>;
         }

@@ -143,3 +143,50 @@ test("UCampusProgressVerifyPanel caches snapshots in session memory and clears o
   assert.doesNotMatch(JSON.stringify(view.toJSON()), /已通过 1\/2/);
   act(() => view.unmount());
 });
+
+test("Xuexitong catalog separates local-100% chapters into their own group and auto-collapses idle units when running", async () => {
+  const catalog = load("xuexitongCatalog.ts");
+  const chapters = [
+    { id: "c1", title: "1.1 正在学", group: "第一单元", completed: false, completion_status: false, locked: false },
+    { id: "c2", title: "2.1 本地满百", group: "第二单元", completed: false, completion_status: false, locked: false },
+    { id: "c3", title: "3.1 未开始", group: "第三单元", completed: false, completion_status: false, locked: false },
+    { id: "c4", title: "4.1 已完成", group: "第四单元", completed: true, completion_status: true, locked: false },
+  ];
+  const groups = catalog.groupXuexitongChapters(chapters, new Set(["c1"]), new Set(["c2"]));
+  assert.deepEqual(
+    groups.map((g) => g.title),
+    ["第一单元", "第三单元", "本机已达 100%（待平台核验）", "第四单元"]
+  );
+  assert.equal(groups[2].localComplete, true);
+  assert.deepEqual(groups[2].items.map((item) => item.id), ["c2"]);
+
+  const panels = load("components/XuexitongPanels.tsx", {
+    "bridge.ts": {
+      request: async (req) => {
+        if (req.operation === "xuexitong.chapters.list") {
+          return { chapters, progress: { completed: 1, total: 4 } };
+        }
+        return [];
+      },
+      friendlyBridgeError: () => "读取失败",
+    },
+  });
+  const course = { platform: "xuexitong", course_id: "xxt-1", title: "学习通测试课", progress_percent: null, verified_at: null, progress_evidence: "unverified", stale: false };
+  const liveChapters = [
+    { chapterId: "c1", jobId: "j1", title: "1.1 正在学", percent: 45, state: "running" },
+    { chapterId: "c2", jobId: "j2", title: "2.1 本地满百", percent: 100, state: "recorded" },
+  ];
+  let view;
+  await act(async () => {
+    view = create(React.createElement(panels.XuexitongCourseDetailPanel, { course, desktop: true, liveChapters }));
+  });
+  const tabs = view.root.findAllByType("button").filter((b) => String(b.props.className || "").includes("sf-text-tab"));
+  assert.ok(tabs.some((b) => String(b.props["aria-label"] || "") === "未完成 3"), "未完成 count includes running + unfinished chapters");
+  const collapsedSummaries = view.root.findAllByType("details")
+    .filter((d) => String(d.props.className || "").includes("sf-xxt-done-unit"))
+    .map((d) => d.findByType("summary").findAllByType("span").map((s) => String(s.props.children)).join(" "));
+  assert.ok(collapsedSummaries.some((s) => s.includes("第三单元")), "idle non-running unit auto-collapses when another unit is running");
+  assert.ok(collapsedSummaries.some((s) => s.includes("本机已达 100%（待平台核验）")), "local-100% group renders separately and auto-collapses");
+  assert.ok(!collapsedSummaries.some((s) => s.includes("第一单元")), "active running unit stays expanded");
+  act(() => view.unmount());
+});

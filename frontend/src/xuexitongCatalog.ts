@@ -64,21 +64,41 @@ export function matchesChapterSearch(chapter:XuexitongChapter,query:string):bool
   return [chapter.title,chapter.id,chapter.group??""].some(value=>includesSearch(value,query));
 }
 
-type ChapterGroup={key:string;title:string|null;items:XuexitongChapter[];allDone:boolean;hasActive:boolean};
-export function groupXuexitongChapters(chapters:readonly XuexitongChapter[],active:ReadonlySet<string>):ChapterGroup[]{
+type ChapterGroup={key:string;title:string|null;items:XuexitongChapter[];allDone:boolean;hasActive:boolean;localComplete?:boolean};
+export function groupXuexitongChapters(
+  chapters:readonly XuexitongChapter[],
+  active:ReadonlySet<string>,
+  localComplete:ReadonlySet<string>=noActiveChapters
+):ChapterGroup[]{
   const groups=new Map<string,ChapterGroup>();
+  const localDoneItems:XuexitongChapter[]=[];
   for(const chapter of chapters){
+    const status=chapterStatus(chapter,active);
+    if(status!=="completed"&&status!=="active"&&status!=="locked"&&localComplete.has(chapter.id)){
+      localDoneItems.push(chapter);
+      continue;
+    }
     const title=chapter.group?.trim()||null;
     const key=title===null?"ungrouped":"group:"+title;
     let group=groups.get(key);
     if(!group){group={key,title,items:[],allDone:true,hasActive:false};groups.set(key,group);}
-    const status=chapterStatus(chapter,active);
     group.items.push(chapter);
     group.allDone&&=status==="completed";
     group.hasActive||=status==="active";
   }
-  const tier=(group:ChapterGroup)=>group.hasActive?0:group.allDone?2:1;
-  return [...groups.values()].sort((a,b)=>tier(a)-tier(b)).map(group=>({
+  const tier=(group:ChapterGroup)=>group.hasActive?0:group.localComplete?2:group.allDone?3:1;
+  const allGroups=[...groups.values()];
+  if(localDoneItems.length>0){
+    allGroups.push({
+      key:"local-complete",
+      title:"本机已达 100%（待平台核验）",
+      items:localDoneItems,
+      allDone:false,
+      hasActive:false,
+      localComplete:true,
+    });
+  }
+  return allGroups.sort((a,b)=>tier(a)-tier(b)).map(group=>({
     ...group,items:group.items.sort((a,b)=>chapterRank[chapterStatus(a,active)]-chapterRank[chapterStatus(b,active)])
   }));
 }
