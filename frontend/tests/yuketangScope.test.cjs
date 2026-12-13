@@ -19,7 +19,6 @@ test('classroom scope saves in its own section without resending credentials or 
   'runtimeTasks.ts':{useRuntimeTasks:()=>({tasks:[],loading:false,refresh:async()=>{}})},
   'ui/useAppearance.ts':{useAppearance:()=>({dark:false,mode:'light',setMode:()=>{},toggleTheme:()=>{}})},
   'ui/AppShell.tsx':{AppShell:props=>{shell=props;return props.children;}},
-  'ui/CollapsibleSection.tsx':{CollapsibleSection:props=>props.children},
   'components/StudyFlowConsentGate.tsx':{StudyFlowConsentGate:props=>{React.useEffect(()=>props.onAccepted(),[]);return null;}},
   'components/UpdatePanel.tsx':{UpdatePanel:Null},
   'components/ZhidaoPlayerMonitor.tsx':{ZhidaoPlayerMonitor:Null},
