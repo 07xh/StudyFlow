@@ -155,3 +155,24 @@ def test_official_previous_release_is_verified_before_real_windows_upgrade():
     for subdirectory in ("zhidao", "question-bank", "legacy-logs", "updates"):
         assert f"'{subdirectory}'" in smoke
     assert smoke.count("Assert-AdditionalDataPreserved") >= 5
+
+
+
+def test_frozen_sidecar_rejects_every_retired_ucampus_fabricated_operation():
+    script = (ROOT / "scripts/build-sidecar.ps1").read_text(encoding="utf-8")
+    operations = (
+        "ucampus.fabricated.capabilities",
+        "ucampus.fabricated.start",
+        "ucampus.fabricated.status",
+        "ucampus.fabricated.history",
+        "ucampus.fabricated.pause",
+        "ucampus.fabricated.resume",
+        "ucampus.fabricated.stop",
+    )
+    assert "$retiredUCampusOperations = @(" in script
+    assert "foreach ($operation in $retiredUCampusOperations)" in script
+    assert "$response = Invoke-JsonlProbe $request" in script
+    assert "$response.error -cne 'UNSUPPORTED_OPERATION'" in script
+    assert "course-v2:packaging-probe" in script
+    for operation in operations:
+        assert f"'{operation}'" in script

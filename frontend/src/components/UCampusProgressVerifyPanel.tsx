@@ -20,6 +20,7 @@ export function UCampusProgressVerifyPanel({course,desktop}:{course:Course;deskt
   const [socketError,setSocketError]=useState("");
   const verificationToken=useRef(0);
   const monitorToken=useRef(0);
+  const monitorStatusInFlight=useRef(false);
   const monitorScope=useRef("");
   monitorScope.current=JSON.stringify([courseId,unitId]);
   const [monitor,setMonitor]=useState<UCampusMonitorStatus|null>(null);
@@ -102,6 +103,8 @@ export function UCampusProgressVerifyPanel({course,desktop}:{course:Course;deskt
   }
 
   function refreshMonitorStatus(){
+    if(monitorStatusInFlight.current)return;
+    monitorStatusInFlight.current=true;
     const token=++monitorToken.current;
     const scope=monitorScope.current;
     setMonitorError("");
@@ -112,8 +115,36 @@ export function UCampusProgressVerifyPanel({course,desktop}:{course:Course;deskt
       .catch(error=>{
         if(token===monitorToken.current&&scope===monitorScope.current)
           setMonitorError(friendlyBridgeError(error));
-      });
+      })
+      .finally(()=>{monitorStatusInFlight.current=false;});
   }
+
+  useEffect(()=>{
+    if(!desktop||!monitor?.enabled||typeof window==="undefined")return;
+    let active=true;
+    let inFlight=false;
+    const timer=window.setInterval(()=>{
+      if(!active||inFlight||monitorBusy||monitorStatusInFlight.current)return;
+      inFlight=true;
+      monitorStatusInFlight.current=true;
+      const token=++monitorToken.current;
+      const scope=monitorScope.current;
+      void request<UCampusMonitorStatus>({operation:"ucampus.monitor.status"})
+        .then(value=>{
+          if(active&&token===monitorToken.current&&scope===monitorScope.current)setMonitor(value);
+        })
+        .catch(error=>{
+          if(active&&token===monitorToken.current&&scope===monitorScope.current)
+            setMonitorError(friendlyBridgeError(error));
+        })
+        .finally(()=>{inFlight=false;monitorStatusInFlight.current=false;});
+    },15_000);
+    return()=>{
+      active=false;
+      window.clearInterval(timer);
+      monitorToken.current++;
+    };
+  },[desktop,courseId,unitId,monitor?.enabled,monitorBusy]);
 
   async function diagnoseSocket(){
     if(!desktop||socketBusy)return;
