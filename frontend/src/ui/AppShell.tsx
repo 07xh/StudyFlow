@@ -45,6 +45,8 @@ const platformStyle:Partial<Record<Page,{glyph:string;bg:string;fg:string}>>={
   "platform-ucampus":{glyph:"U",bg:"var(--sf-brand-ucampus)",fg:"#FFFFFF"}
 };
 
+const emptyCommands:CommandEntry[]=[];
+
 interface Props {
   onOpenQuestionBank?:()=>void;
   onOpenUpdates?:()=>void;
@@ -91,7 +93,7 @@ export function AppShell({
     runningTaskCount===0?"当前无运行任务":"正在运行 "+runningTaskCount+" 项";
   const liveTaskAriaLabel=runningTaskCount===null?"运行状态待核验，返回学习总览":
     runningTaskCount===0?"当前无运行任务，返回学习总览":"正在运行 "+runningTaskCount+" 项，打开学习任务列表";
-  const commands:CommandEntry[]=[
+  const commands:CommandEntry[]=commandOpen?[
     ...workspaceNavigation.concat(platformNavigation).map(item=>({id:item.id,category:"功能页面" as const,title:titles[item.id],description:"打开 "+item.label,onRun:()=>onNavigate(item.id)})),
     {id:"engine",category:"功能页面" as const,title:"运行与诊断",description:"查看状态概览、运行任务、执行记录和操作日志",onRun:()=>onNavigate("engine")},
     ...(onOpenQuestionBank?[{id:"questionbank",category:"功能页面" as const,title:"题库中心",description:"打开已有题库管理界面",onRun:onOpenQuestionBank}]:[]),
@@ -100,7 +102,7 @@ export function AppShell({
     ...(desktop&&!refreshBusy?[{id:"connection-check",category:"批量操作" as const,
       title:"全平台连接检测",description:"重新检测已接入平台的登录会话",onRun:onRefresh}]:[]),
     {id:"theme",category:"界面偏好",title:dark?"切换浅色主题":"切换深色主题",description:"改变应用外观",onRun:onThemeToggle}
-  ];
+  ]:emptyCommands;
 
   useEffect(()=>{
     try{window.localStorage.setItem("studyflow.nav.sidebar-collapsed",String(sidebarCollapsed));}

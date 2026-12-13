@@ -1,5 +1,5 @@
 import {Activity,AlertTriangle,BookOpen,ChevronDown,ChevronRight,LogIn,RefreshCw,LayoutGrid,List} from "lucide-react";
-import {useId,useState} from "react";
+import {useId,useMemo,useState} from "react";
 import {ActivityRing} from "./ActivityRing";
 import "./overview-2.0.30.css";
 import type {Course,Platform,PlatformState} from "../types";
@@ -219,20 +219,27 @@ type RecentCoursesProps={
   onOpenPlatforms:()=>void;
   inspectCourse:(course:Course)=>void;
 };
-export function RecentCourses({courses,filter="all",runtimeTasks=[],yuketangSummaries,onOpenPlatforms,inspectCourse}:RecentCoursesProps){
+const emptyRuntimeTasks:RuntimeTask[]=[];
+export function RecentCourses({courses,filter="all",runtimeTasks=emptyRuntimeTasks,yuketangSummaries,onOpenPlatforms,inspectCourse}:RecentCoursesProps){
   const [layout,setLayout]=useState<"cards"|"list">("list");
   const [expanded,setExpanded]=useState(false);
   const [archiveOpen,setArchiveOpen]=useState(false);
   const archiveId=useId();
-  const runningKeys=new Set(runtimeTasks.filter(task=>task.state==="running"&&!task.unavailable&&task.courseId)
-    .map(task=>task.platform+":"+task.courseId));
-  const visible=courses.filter(course=>!runningKeys.has(courseKey(course))).map(course=>({
-    course,data:courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined)
-  })).filter(({data:{percent}})=>filter==="all"||
-    (filter==="unverified"?percent===null:filter==="learning"?percent!==null&&percent>0&&percent<100:percent===100));
-  const isArchived=({course,data}:typeof visible[number])=>data.percent===100||course.platform==="ucampus";
-  const archive=filter==="all"?visible.filter(isArchived):[];
-  const pending=filter==="all"?visible.filter(item=>!isArchived(item)):visible;
+  const {visible,pending,archive}=useMemo(()=>{
+    const runningKeys=new Set(runtimeTasks.filter(task=>task.state==="running"&&!task.unavailable&&task.courseId)
+      .map(task=>task.platform+":"+task.courseId));
+    const visible=courses.filter(course=>!runningKeys.has(courseKey(course))).map(course=>({
+      course,data:courseMetric(course,course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined)
+    })).filter(({data:{percent}})=>filter==="all"||
+      (filter==="unverified"?percent===null:filter==="learning"?percent!==null&&percent>0&&percent<100:percent===100));
+    if(filter!=="all")return {visible,pending:visible,archive:[]};
+    const pending:typeof visible=[];
+    const archive:typeof visible=[];
+    for(const item of visible){
+      (item.data.percent===100||item.course.platform==="ucampus"?archive:pending).push(item);
+    }
+    return {visible,pending,archive};
+  },[courses,filter,runtimeTasks,yuketangSummaries]);
 
   function renderRows(items:typeof visible){
     return <div className={"sf-overview-list "+(layout==="cards"?"sf-overview-card-grid":"sf-t1 sf-inset-list")}>

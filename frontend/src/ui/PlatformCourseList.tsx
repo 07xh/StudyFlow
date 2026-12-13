@@ -1,3 +1,4 @@
+import {useMemo} from "react";
 import {BookOpen,RefreshCw,Search} from "lucide-react";
 import type {Course,Platform,PlatformState} from "../types";
 import type {RuntimeTask} from "../runtimeTasks";
@@ -34,9 +35,12 @@ export function PlatformCourseList({
 }:Props){
   const platformCourses=state.courses;
   const search=query.trim().toLocaleLowerCase();
-  const visible=platformCourses.filter(course=>
-    course.title.toLocaleLowerCase().includes(search)||
-    course.course_id.toLocaleLowerCase().includes(search));
+  const searchableCourses=useMemo(()=>platformCourses.map(course=>({
+    course,title:course.title.toLocaleLowerCase(),id:course.course_id.toLocaleLowerCase()
+  })),[platformCourses]);
+  const visible=useMemo(()=>search?searchableCourses.filter(item=>item.title.includes(search)||
+    item.id.includes(search)).map(item=>item.course):platformCourses,[platformCourses,searchableCourses,search]);
+  const favoriteIds=useMemo(()=>new Set(favoriteCourseIds),[favoriteCourseIds]);
   const monitoredRunnerCount=platform==="zhidao"?2:platform==="yuketang"?1:0;
   const platformRuntimeTasks=runtimeTasks.filter(task=>task.platform===platform);
   const runtimeKnown=monitoredRunnerCount>0&&!runtimeLoading&&
@@ -44,8 +48,13 @@ export function PlatformCourseList({
   const runningCourseIds=new Set(platformRuntimeTasks
     .filter(task=>task.state==="running"&&!task.unavailable&&task.courseId)
     .map(task=>task.courseId as string));
-  const running=visible.filter(course=>runningCourseIds.has(course.course_id));
-  const remaining=visible.filter(course=>!runningCourseIds.has(course.course_id));
+  const running:Course[]=[];
+  const remaining:Course[]=runningCourseIds.size?[]:visible;
+  if(runningCourseIds.size){
+    for(const course of visible){
+      (runningCourseIds.has(course.course_id)?running:remaining).push(course);
+    }
+  }
   const showRuntimeGroups=running.length>0&&remaining.length>0;
   const runtimeNote=monitoredRunnerCount>0&&!runtimeKnown&&running.length===0
     ?runtimeLoading
@@ -86,7 +95,7 @@ export function PlatformCourseList({
           <div className="sf-master-course-list">{group.courses.map(course=>
             <CourseCard selected={selectedCourseId===course.course_id} running={runningCourseIds.has(course.course_id)}
               course={course} yuketangSummary={course.platform==="yuketang"?yuketangSummaries[course.course_id]:undefined}
-              favorite={favoriteCourseIds.includes(course.platform+":"+course.course_id)}
+              favorite={favoriteIds.has(course.platform+":"+course.course_id)}
               onToggleFavorite={onToggleFavorite} onInspect={inspectCourse} key={course.platform+":"+course.course_id}/>)}</div>
         </section>)}
       </div>
