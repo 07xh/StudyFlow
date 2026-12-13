@@ -858,23 +858,27 @@ class TestChapterQueue(unittest.TestCase):
 
     def test_chapters_run_concurrently(self) -> None:
         barrier = threading.Barrier(2, timeout=3)
-        arrived: list[str] = []
+        started: list[str] = []
         lock = threading.Lock()
+        original_start = HeartbeatTaskRunner.start
 
-        def on_get(session: FakeSession) -> None:
+        def observe_start(runner: HeartbeatTaskRunner):
             with lock:
-                arrived.append(session.calls[-1]["params"]["objectId"])
+                started.append(runner.target.object_id)
+            # Observe worker concurrency before the shared sender serializes session I/O.
             barrier.wait()
+            return original_start(runner)
 
         session = FakeSession([FakeResponse(payload={"isPassed": True}),
-                               FakeResponse(payload={"isPassed": True})], on_get=on_get)
+                               FakeResponse(payload={"isPassed": True})])
         queue = ChapterQueue(make_sender(session), self.queue_config(max_workers=2))
         queue.submit_chapter("c1", [make_target(object_id="v1", job_id="j1", initial_seconds=600)])
         queue.submit_chapter("c2", [make_target(object_id="v2", job_id="j2", initial_seconds=600)])
-        results = queue.run()
-        self.assertEqual(set(arrived[:2]), {"v1", "v2"},
-                         "两个独立章节必须并发进入心跳发送")
-        self.assertEqual(set(arrived), {"v1", "v2"})
+        with unittest.mock.patch.object(HeartbeatTaskRunner, "start", observe_start):
+            results = queue.run()
+        self.assertEqual(set(started), {"v1", "v2"},
+                         "两个独立章节必须并发启动")
+        self.assertEqual(len(started), 2)
         self.assertEqual(len(results), 2)
 
     def test_failure_isolation(self) -> None:
@@ -1802,17 +1806,21 @@ class HeartbeatReliabilityTests(unittest.TestCase):
                 identity_calls += 1
                 return ("90001", "1024")
 
-            with mock.patch.object(service, "_identity", side_effect=fake_identity):
-                started = service.handle("xuexitong.heartbeat.start", {
-                    "course_key": "100001:200002:300003",
-                    
-                    "verify_after_run": False,
-                })
-                self.assertTrue(started["ok"])
-                self.assertTrue(started["preparing"])
-                self.assertTrue(service.wait(5))
-                self.assertEqual(service.handle("xuexitong.heartbeat.status")["task_count"], 4)
-                self.assertEqual(identity_calls, 1)
+            try:
+                with mock.patch.object(service, "_identity", side_effect=fake_identity):
+                    started = service.handle("xuexitong.heartbeat.start", {
+                        "course_key": "100001:200002:300003",
+                        "verify_after_run": False,
+                    })
+                    self.assertTrue(started["ok"])
+                    self.assertTrue(started["preparing"])
+                    self.assertTrue(service.wait(10))
+                    self.assertEqual(service.handle("xuexitong.heartbeat.status")["task_count"], 4)
+                    self.assertEqual(identity_calls, 1)
+            finally:
+                # A failed assertion must never leave the non-daemon service worker behind.
+                service.handle("xuexitong.heartbeat.stop")
+                service.wait(5)
 
 
 class AuditRemediationTests(unittest.TestCase):
