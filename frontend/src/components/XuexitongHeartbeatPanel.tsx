@@ -5,7 +5,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {createPortal} from "react-dom";
 import {Pause,Play,RefreshCw,Square} from "lucide-react";
 import type {Course} from "../types";
-import type {XuexitongLiveChapter} from "../xuexitongCatalog";
+import {xuexitongRuntimeJobId,type XuexitongLiveChapter} from "../xuexitongCatalog";
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
 import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
 import {SettingsDialog} from "../ui/SettingsDialog";
@@ -199,6 +199,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         !task.chapter_id||(task.state!=="running"&&task.state!=="paused"))continue;
       unique.set(task.chapter_id,unique.has(task.chapter_id)?null:{
         chapterId:task.chapter_id,
+        jobId:xuexitongRuntimeJobId(task.task_id,task.course_key,task.chapter_id),
         title:task.title||"当前任务",
         percent:localPercent(task),
         state:currentStatus.paused?"paused":task.state

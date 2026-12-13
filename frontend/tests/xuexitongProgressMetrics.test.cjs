@@ -155,11 +155,11 @@ test("course workspace keeps diagnostics closed and emits only current live chap
     assert.equal(root.findAllByProps({className:"sf-course-runtime-details"}).length,0);
     assert.deepEqual(events.at(-1),[]);
     next.preparing=false;
-    next.tasks=[...status.tasks, {...task("3","running",60,false),run_id:"old"},
+    next.tasks=[{...status.tasks[0],task_id:course.course_id+":1:object:job1"},status.tasks[1], {...task("3","running",60,false),run_id:"old"},
       {...task("4","running",60,false),course_key:"other"}];
     await act(async()=>refresh());
     assert.equal(root.findAllByProps({className:"sf-xxt-live-progress"}).length,0);
-    assert.deepEqual(events.at(-1),[{chapterId:"1",title:"任务1",percent:40,state:"running"}]);
+    assert.deepEqual(events.at(-1),[{chapterId:"1",jobId:"job1",title:"任务1",percent:40,state:"running"}]);
     next.running=false;
     await act(async()=>refresh());
     assert.deepEqual(events.at(-1),[]);

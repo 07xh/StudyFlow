@@ -75,7 +75,7 @@ function response(req){
     queue_controls:{pause:false,resume:false,stop:false}};
   case 'xuexitong.heartbeat.logs':return [];
   case 'xuexitong.chapters.list':return [{id:'chapter-1',title:'第一章 · 基础内容',completed:false,locked:false}];
-  case 'xuexitong.chapter.tasks':return [{id:'task-1',type:'video',title:'章节导学视频',chapter_id:'chapter-1',completed:false}];
+  case 'xuexitong.chapter.tasks':return [{id:'video:job-1',type:'video',title:'章节导学视频',chapter_id:'chapter-1',completed:false}];
   default:return {};
  }
 }
@@ -166,13 +166,13 @@ function legacyStatus(platform){
            const run_id=running?"layout-fixture":"";
            return {ok:true,running,preparing,paused:false,run_id,course_key,
              config:{speed:1,jobs:2,instant_complete:false,randomize_interval:false},
-             task_count:active?1:0,tasks:active?[{task_id:"layout-task",chapter_id:"chapter-1",
+             task_count:active?1:0,tasks:active?[{task_id:course_key+":chapter-1:object-1:job-1",chapter_id:"chapter-1",
                title:"章节导学视频",course_key,run_id,state:"running",playing_time:240,duration:600,sent_count:1}]:[],
              heartbeats:{sent:active?1:0,server_confirmed:0},queue_controls:{pause:active,resume:false,stop:running}};
          }
          case 'xuexitong.heartbeat.logs':return [];
          case 'xuexitong.chapters.list':return [{id:'chapter-1',title:'第一章 · 基础内容',completed:false,locked:false}];
-         case 'xuexitong.chapter.tasks':return [{id:'task-1',type:'video',title:'章节导学视频',chapter_id:'chapter-1',completed:false}];
+         case 'xuexitong.chapter.tasks':return [{id:'video:job-1',type:'video',title:'章节导学视频',chapter_id:'chapter-1',completed:false}];
          default:return {};
        }
      }
@@ -339,6 +339,12 @@ function legacyStatus(platform){
        await diagnostics.waitFor({state:'detached'});
        await page.mouse.move(0,0);
        await page.screenshot({animations:'disabled',path:path.join(output,'course-live-xuexitong-'+width+'.png')});
+       await page.locator('.sf-xxt-catalog').getByRole('button',{name:/第一章 · 基础内容：查看任务点/}).click();
+       const taskRing=page.locator('.sf-xxt-task-item').getByRole('progressbar',{name:'章节导学视频 · 本机任务进度'});
+       await taskRing.waitFor({timeout:8000});
+       assert.equal(await taskRing.getAttribute('aria-valuenow'),'40');
+       assert.equal(await ring.count(),1,'The chapter proxy is replaced by the precise task ring');
+       await page.locator('.sf-xxt-catalog').getByRole('button',{name:/第一章 · 基础内容：收起任务点/}).click();
        await page.locator('.sf-course-header-run-slot').getByRole('button',{name:'停止本课',exact:true}).click();
        await ring.waitFor({state:'detached'});
        await page.locator('.sf-xxt-catalog').getByRole('button',{name:'第一章 · 基础内容：查看任务点',exact:true}).click();

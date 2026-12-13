@@ -5,7 +5,7 @@ const {act,create}=require("react-test-renderer");
 const load=require("./helpers/load.cjs");
 
 test("third platform chapter UI reuses read-only IPC, filters and avoids redundant reads",async()=>{
-  let chapterCalls=0,taskCalls=0;
+  let chapterCalls=0,taskCalls=0,omitTaskPoints=false;
   const request=async message=>{
     if(message.operation==="xuexitong.chapters.list"){
       chapterCalls++;
@@ -17,6 +17,7 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
     if(message.operation==="xuexitong.chapter.tasks"){
       assert.equal(message.chapter_id,"42");
       taskCalls++;
+      if(omitTaskPoints)return [];
       return [
         {id:"video:1",type:"video",chapter_id:"42",title:"讲解视频",completed:false},
         {id:"document:2",type:"document",chapter_id:"42",title:"实验讲义",completed:true},
@@ -47,7 +48,7 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
     );
     assert.ok(button("查看任务点"));
     await act(async()=>{view.update(React.createElement(XuexitongCourseDetailPanel,{
-      course,desktop:true,liveChapters:[{chapterId:"42",title:"讲解视频",percent:40,state:"running"}]
+      course,desktop:true,liveChapters:[{chapterId:"42",jobId:"1",title:"讲解视频",percent:40,state:"running"}]
     }));});
     const liveRing=view.root.findByProps({"aria-label":"讲解视频 · 本机任务进度"});
     assert.equal(liveRing.props["aria-valuenow"],40);
@@ -57,10 +58,13 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
     assert.equal(taskCalls,1);
     const rows=view.root.findAllByType("li").filter(node=>node.props.className?.split(" ").includes("sf-xxt-task-item"));
     assert.equal(rows.length,3);
+    const activeRow=rows.find(row=>row.findAllByProps({className:"sf-chapter-detail-link"}).some(link=>link.children.includes("讲解视频")));
+    assert.equal(activeRow.findByProps({"aria-label":"讲解视频 · 本机任务进度"}).props["aria-valuenow"],40,
+      "the numeric ring belongs to the running video, not the whole chapter");
     for(const row of rows){
       assert.ok(row.props.className.split(" ").includes("sf-record-item"),"uses the same row styling as Zhidao");
       assert.equal(row.findAllByProps({className:"sf-activity-ring"}).length,1);
-      const confirmed=row.findAllByProps({role:"progressbar"});
+      const confirmed=row.findAll(node=>node.type==="span"&&node.props.role==="progressbar"&&node.props["aria-label"]?.endsWith("学习通进度"));
       assert.equal(confirmed.length,row.findAllByProps({"aria-label":"实验讲义学习通进度"}).length>0?1:0);
     }
     assert.equal(view.root.findAll(node=>node.props.role==="progressbar"&&node.props["aria-label"]?.endsWith("学习通进度")).length,2,
@@ -84,10 +88,14 @@ test("third platform chapter UI reuses read-only IPC, filters and avoids redunda
     const refresh=view.root.findAllByType("button").find(node=>
       node.props.children==="刷新章节"
     );
+    omitTaskPoints=true;
     await act(async()=>{refresh.props.onClick();});
     assert.equal(chapterCalls,2);
     await act(async()=>{button("查看任务点").props.onClick();});
     assert.equal(taskCalls,2,"explicit refresh invalidates previous task metadata");
+    assert.match(JSON.stringify(view.toJSON()),/本章节未返回可识别的任务点/);
+    assert.equal(view.root.findByProps({"aria-label":"讲解视频 · 本机任务进度"}).props["aria-valuenow"],40,
+      "a real local sample remains on the chapter when no task point is returned");
   }finally{
     if(view)await act(async()=>{view.unmount();});
   }
