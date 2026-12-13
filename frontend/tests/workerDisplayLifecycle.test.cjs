@@ -16,7 +16,10 @@ async function renderStatus(state,progress){
  new Function('module','exports','require',code)(mod,mod.exports,name=>{
   if(name==='../legacyPlayback')return legacy;
   if(name==='../ui/DualTrackProgressBar')return {DualTrackProgressBar:()=>null};
+  if(name==='../ui/PlaybackStatusBar')return {PlaybackStatusBar:()=>null};
+  if(name==='../percent')return require('./helpers/load.cjs')('percent.ts');
   if(name==='../statusSnapshot')return require('./helpers/load.cjs')('statusSnapshot.ts');
+  if(name==='../percent')return require('./helpers/load.cjs')('percent.ts');
   if(name==='../taskRecovery')return {rememberTaskRecovery:()=>true,discardTaskRecovery:()=>{}};
   if(name==='./RunParameters')return require('./helpers/load.cjs')('components/RunParameters.tsx');
    if(name==='./ZhsTaskSettingsPanel')return {ZhsTaskSettingsPanel:()=>null};

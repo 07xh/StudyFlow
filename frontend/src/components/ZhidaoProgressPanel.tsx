@@ -2,6 +2,7 @@ import {useCallback,useEffect,useRef,useState} from "react";
 import {RefreshCw,ShieldCheck} from "lucide-react";
 import {friendlyBridgeError,request,type ZhidaoProgressSnapshot} from "../bridge";
 import {presentCourse,courseMetric} from "../presentation";
+import {formatPercent} from "../percent";
 import type {Course} from "../types";
 import type {TaskRecorder} from "../activity";
 import {Switch} from "../ui/Switch";
@@ -147,9 +148,11 @@ export function ZhidaoProgressPanel({courses,desktop,connected,onCoursesUpdated,
       <div className="sf-zd-progress-value">
         <span>{detailMode?"服务器核验状态":label}</span>
         <strong>{detailMode?(view?.status==="verified"?"已核验":view?.status==="cached"?"历史缓存":"待核验"):
-          view?.percent===null||view?.percent===undefined?"—":view.percent.toFixed(1)+"%"}</strong>
-        {!detailMode&&typeof view?.percent==="number"&&<progress className="sf-zd-verification-progress"
-          value={view.percent} max={100} aria-label={label}/>}
+          formatPercent(view?.percent)}</strong>
+        {!detailMode&&typeof view?.percent==="number"&&<div className="sf-track sf-zd-verification-progress"
+          role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={view.percent}>
+          <span className={"sf-track-confirmed"+(view.percent===100?" is-done":"")} style={{width:view.percent+"%"}}/>
+        </div>}
         <small>{view?.label??"等待课程同步"}</small>
         <small>最近核验：{timestamp}</small>
       </div>

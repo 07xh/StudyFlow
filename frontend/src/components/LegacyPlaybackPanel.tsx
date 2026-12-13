@@ -10,6 +10,8 @@ import {Play, Square, RefreshCw, Activity} from "lucide-react";
 import type {ActivityEntry,TaskRecorder} from "../activity";
 import type {Course} from "../types";
 import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
+import {PlaybackStatusBar} from "../ui/PlaybackStatusBar";
+import {formatPercent} from "../percent";
 import {request,friendlyBridgeError,type ZhidaoProgressSnapshot} from "../bridge";
 import {
   getLegacyStatus, getYuketangLiveProgress, legacyError, legacyExitMessage, zhsDiagnosticMessage, originalYktDefaults, readYuketangCourseThreshold, startLegacy, stopLegacy,
@@ -21,19 +23,19 @@ type YktVideoTask = YuketangLiveProgress["video_tasks"][number];
 function YktVideoEvidence({video}:{video?:YktVideoTask}) {
   const local = video?.simulation_percent;
   const remote = video?.server_percent;
-  const localLabel=local!=null ? local.toFixed(1)+"%" : "—";
-  const remoteLabel=remote!=null ? remote.toFixed(1)+"%" : "—";
+  const localLabel=formatPercent(local);
+  const remoteLabel=formatPercent(remote);
   return <div className="sf-ykt-video-evidence">
     <div><small>本地事件</small><strong>{localLabel}</strong>
-      {local!=null&&<div className="sf-ykt-live-track" role="progressbar" aria-label="此视频本地事件位置"
-        aria-valuemin={0} aria-valuemax={100} aria-valuenow={local}><span style={{width:local+"%"}}/></div>}
+      {local!=null&&<div className="sf-track" role="progressbar" aria-label="此视频本地事件位置"
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={local}><div className="sf-track-sent" style={{width:local+"%"}}/></div>}
       <small>{video?.simulation_position!=null&&video.simulation_duration!=null
         ?video.simulation_position.toFixed(1)+" / "+video.simulation_duration.toFixed(1)+" 秒"
         :video?.simulation_duration!=null?"视频时长 "+video.simulation_duration.toFixed(1)+" 秒":"尚无可归属的位置"}</small>
     </div>
     <div><small>服务器返回</small><strong>{remoteLabel}</strong>
-      {remote!=null&&<div className="sf-ykt-live-track" role="progressbar" aria-label="此视频日志记录的服务器进度"
-        aria-valuemin={0} aria-valuemax={100} aria-valuenow={remote}><span style={{width:remote+"%"}}/></div>}
+      {remote!=null&&<div className="sf-track" role="progressbar" aria-label="此视频日志记录的服务器进度"
+        aria-valuemin={0} aria-valuemax={100} aria-valuenow={remote}><div className={"sf-track-confirmed"+(remote===100?" is-done":"")} style={{width:remote+"%"}}/></div>}
       <small>{remote==null?"尚未获得可归属的响应":
         (video?.server_source==="final"?"最终查询":video?.server_source==="periodic"?"定期查询":"开始前查询")+
         (video?.server_position!=null?" · "+video.server_position.toFixed(1)+" 秒":"")}</small>
@@ -47,7 +49,7 @@ const labels: Record<LegacyTaskStatus["state"], string> = {
 };
 
 export function LegacyPlaybackPanel({
-  platform, courses, desktop, connected, dark=true, onEvent, onCourseVerified, yuketangOptions, settingsReady=true, courseId, detailMode=false, events=[], onOpenTasks, courseSettingsOpen, onCourseSettingsClose, headerActionSlot=null, serverVerifySection
+  platform, courses, desktop, connected, dark=true, onEvent, onCourseVerified, yuketangOptions, settingsReady=true, courseId, detailMode=false, events=[], onOpenTasks, courseSettingsOpen, onCourseSettingsClose, headerActionSlot=null, diagnosticsSlot=null, onOpenDiagnostics, serverVerifySection
 }: {
   platform: "zhidao" | "yuketang"; courses: Course[]; desktop: boolean; connected: boolean; dark?:boolean;
   onEvent?:TaskRecorder;
@@ -61,6 +63,8 @@ export function LegacyPlaybackPanel({
   courseSettingsOpen?:boolean;
   onCourseSettingsClose?:()=>void;
   headerActionSlot?:HTMLElement|null;
+  diagnosticsSlot?:HTMLElement|null;
+  onOpenDiagnostics?:()=>void;
   serverVerifySection?:ReactNode;
 }) {
   const [status, setStatus] = useState<LegacyTaskStatus | null>(null);
@@ -349,6 +353,13 @@ export function LegacyPlaybackPanel({
     const resourceTitle=zhsContent?.resource_name??(status?.state==="running"&&ownsStatus
       ?"等待识别当前内容":status?.state==="exited"?"本次已结束":"待命");
     const zhsRunning=Boolean(status?.state==="running"&&ownsStatus);
+    const zhsQueue=ownsStatus?status?.zhs_queue:undefined;
+    const zhsRunningTasks=zhsQueue?.tasks.filter(t=>t.state==="running")??[];
+    const queuePct=zhsRunningTasks.find(t=>!t.stale&&t.kind==="video"&&typeof t.percent==="number")?.percent??null;
+    const livePct=zhsSegment??queuePct;
+    const zhsBadge=zhsRunning&&zhsQueue&&zhsQueue.concurrency>1
+      ?`${zhsRunningTasks.length}/${zhsQueue.concurrency} 路并发`
+      :undefined;
     const zhsIdlePorted=Boolean(headerActionSlot)&&status?.state==="idle"&&!zhsRunning&&!statusReadFailed&&!message&&!startUnavailableReason&&verificationState==="idle"&&!(status?.run_id&&ownsStatus);
     const headerCta=headerActionSlot?createPortal(
       zhsRunning
@@ -358,15 +369,27 @@ export function LegacyPlaybackPanel({
             onClick={()=>void start()}><Play size={14}/>启动本课</button>,
       headerActionSlot
     ):null;
+    const zhsDiagnosticsNode=(status?.run_id&&ownsStatus)?<div className="sf-course-runtime-details-body">
+      {status.zhs_queue&&<ZhsQueuePanel status={status} unavailable={statusReadFailed} onRefresh={updateStatus}/>}
+      <RunParameters parameters={events.find(event=>
+        event.runner==="zhs"&&event.runId===status.run_id&&event.parameters)?.parameters}/>
+    </div>:null;
     return <>
       {headerCta}
+      {diagnosticsSlot&&zhsDiagnosticsNode&&createPortal(zhsDiagnosticsNode,diagnosticsSlot)}
       <section className="sf-course-runtime-control sf-zhs-runtime-control" data-ported={headerActionSlot?"true":undefined} data-idle-ported={zhsIdlePorted?"true":undefined} aria-label="知到 ZHS 执行状态">
-      <div className="sf-course-runtime-row">
-        <div className="sf-course-runtime-state">
-          <span className={"sf-course-runtime-dot"+(statusReadFailed?" is-error":status?.state==="running"?" is-running":"")} aria-hidden="true"/>
-          <div><strong>{compactStatus}</strong><small>{resourceTitle}{zhsSegment!=null?" · "+zhsSegment.toFixed(1)+"%":""}</small></div>
-        </div>
-        <div className="sf-course-runtime-actions">
+      <PlaybackStatusBar
+        status={statusReadFailed?"error":zhsRunning?"running":"idle"}
+        statusLabel={compactStatus}
+        title={resourceTitle}
+        badge={zhsBadge}
+        sentPct={livePct}
+        indeterminate={zhsRunning&&livePct===null}
+        showTrack={!status?.zhs_stale&&(zhsRunning||livePct!==null)}
+        metricText={livePct!==null?formatPercent(livePct):undefined}
+        onOpenDetails={onOpenDiagnostics}
+        ariaLabel="知到实时播放状态"
+        actions={<div className="sf-course-runtime-actions">
           <button className="primary" type="button" disabled={startUnavailableReason!==null}
             aria-describedby={startUnavailableReason?startHintId:undefined} title={startUnavailableReason??undefined}
             onClick={()=>void start()}><Play size={14}/>启动 ZHS</button>
@@ -374,8 +397,8 @@ export function LegacyPlaybackPanel({
             onClick={()=>void stop()}><Square size={14}/>停止</button>
           <button className="sf-runtime-icon-action" type="button" disabled={!desktop||busy}
             title="查询运行状态" aria-label="查询运行状态" onClick={()=>void updateStatus()}><RefreshCw size={14}/></button>
-        </div>
-      </div>
+        </div>}
+      />
       {startUnavailableReason&&<p id={startHintId} className="sf-course-runtime-message" role="status">暂不能启动：{startUnavailableReason}</p>}
       {statusReadFailed&&<p className="sf-course-runtime-message is-error" role="alert">当前运行状态读取失败；过期采样不会作为实时进度显示。</p>}
       {status?.zhs_stale&&ownsStatus&&status.state==="running"&&<p className="sf-course-runtime-message" role="status">
@@ -396,7 +419,7 @@ export function LegacyPlaybackPanel({
         settingsOpen={courseSettingsOpen} onSettingsClose={onCourseSettingsClose} hideTrigger
         serverVerifySection={serverVerifySection}
         onReady={setZhsOptions} onEvent={onEvent}/>
-      {status?.run_id&&ownsStatus&&<RunParameters parameters={events.find(event=>
+      {!diagnosticsSlot&&!onOpenDiagnostics&&status?.run_id&&ownsStatus&&<RunParameters parameters={events.find(event=>
         event.runner==="zhs"&&event.runId===status.run_id&&event.parameters)?.parameters}/>}
       </section>
     </>;
@@ -407,6 +430,8 @@ export function LegacyPlaybackPanel({
     const activeSummary=yktProgress?.available
       ?`批量 ${yktProgress.processed} / ${yktProgress.total??"—"} · 成功 ${yktProgress.success} · 跳过 ${yktProgress.skipped}`
       :status?.state==="running"?"批量执行器运行中":"待命";
+    const activeVideo=videoTasks.find(v=>v.state==="watching"||v.state==="preparing");
+    const activeSlotsCount=workerSlots.filter(s=>s.state==="watching"||s.state==="preparing").length;
     const hasLiveDetails=Boolean(status?.run_id&&status.state!=="idle")||Boolean(yktProgress?.available)||videoTasks.length>0;
     const yktRunning=status?.state==="running";
     const yktIdlePorted=Boolean(headerActionSlot)&&status?.state==="idle"&&!yktRunning&&!statusReadFailed&&!message&&!startUnavailableReason&&!hasLiveDetails;
@@ -418,15 +443,78 @@ export function LegacyPlaybackPanel({
             onClick={()=>void start()}><Play size={14}/>启动批量任务</button>,
       headerActionSlot
     ):null;
+    const yktDiagnosticsNode=<div className="sf-course-runtime-details-body">
+      <div className="sf-ykt-live sf-detail-live" aria-label="雨课堂原版实时进度">
+        <div className="sf-ykt-live-grid">
+          <div className="sf-ykt-live-item sf-ykt-live-dual-item">
+            <span>本机与服务器进度对照</span>
+            <DualTrackProgressBar sentPct={yktProgress?.simulation_percent??null}
+              confirmedPct={yktProgress?.server_percent??null} metricLabel="服务器返回进度"/>
+          </div>
+          <div className="sf-ykt-live-item">
+            <span>批量任务</span>
+            <strong>{yktProgress?.available ? yktProgress.processed+" / "+(yktProgress.total??"—") : "—"}</strong>
+            <small>{yktProgress?.available ?
+              "成功 "+yktProgress.success+" · 跳过 "+yktProgress.skipped+
+              " · 失败 "+yktProgress.failed+" · 停止 "+yktProgress.stopped : "等待原版任务统计"}</small>
+          </div>
+        </div>
+        <div className="sf-ykt-worker-grid" aria-label="并发任务独立状态">
+          {status?.run_id&&status.state!=="idle"?workerSlots.map(slot=>{
+            const video=slot.video_index!=null?videoByIndex.get(slot.video_index):undefined;
+            return <article className="sf-ykt-worker" key={slot.slot}>
+              <div className="sf-ykt-worker-heading">
+                <strong>{yktProgress?.concurrent===false?"视频任务":"并发槽位 "+slot.slot}</strong>
+                <span>{workerStateLabels[slot.state]??"状态待核实"}</span>
+              </div>
+              <small>{slot.video_index==null?(slot.state==="waiting"?"尚未分配视频":"视频归属待核实"):"视频任务 #"+slot.video_index}</small>
+              {video?.name&&<strong className="sf-ykt-video-name" title={video.name}>{video.name}</strong>}
+              <YktVideoEvidence video={video}/>
+            </article>;
+          }):<p className="sf-muted">启动批量任务后显示实际并发状态。</p>}
+        </div>
+        {videoTasks.length>0&&<div className="sf-ykt-video-section">
+          <h4 className="sf-xxt-section-heading">逐视频详情 <span>{videoTasks.length} 项</span></h4>
+          <div className="sf-ykt-video-list">
+            {videoTasks.map(video=>{
+              const state=status?.state==="stopped"&&["watching","preparing"].includes(video.state)
+                ?"stopped":status?.state==="exited"&&["watching","preparing"].includes(video.state)
+                ?"unknown":video.state;
+              return <article className="sf-ykt-video-row" key={video.video_index}>
+                <div className="sf-ykt-worker-heading">
+                  <strong>#{video.video_index} · {video.name||"视频名称尚未采集"}</strong>
+                  <span>{workerStateLabels[state]??"状态待核实"}</span>
+                </div>
+                <YktVideoEvidence video={video}/>
+              </article>;
+            })}
+          </div>
+        </div>}
+      </div>
+      {status?.run_id&&ownsStatus&&<RunParameters parameters={events.find(event=>event.runner==="yuketang"&&event.runId===status.run_id&&event.parameters)?.parameters}/>}
+    </div>;
+    const yktMetric=yktProgress?.server_percent!=null
+      ?formatPercent(yktProgress.server_percent)
+      :yktProgress?.simulation_percent!=null
+        ?formatPercent(yktProgress.simulation_percent)
+        :yktProgress?.available?`${yktProgress.processed}/${yktProgress.total??"—"}`:undefined;
     return <>
       {yktHeaderCta}
+      {diagnosticsSlot&&createPortal(yktDiagnosticsNode,diagnosticsSlot)}
       <section className="sf-course-runtime-control sf-ykt-runtime-control" data-ported={headerActionSlot?"true":undefined} data-idle-ported={yktIdlePorted?"true":undefined} aria-label="雨课堂批量任务执行">
-      <div className="sf-course-runtime-row">
-        <div className="sf-course-runtime-state">
-          <span className={"sf-course-runtime-dot"+(statusReadFailed?" is-error":status?.state==="running"?" is-running":"")} aria-hidden="true"/>
-          <div><strong>{compactStatus}</strong><small>{activeSummary}</small></div>
-        </div>
-        <div className="sf-course-runtime-actions">
+      <PlaybackStatusBar
+        status={statusReadFailed?"error":yktRunning?"running":"idle"}
+        statusLabel={compactStatus}
+        title={activeVideo?.name||activeSummary}
+        badge={yktRunning?(activeSlotsCount>0?`${activeSlotsCount} 路并发`:yktProgress?.available?`${yktProgress.processed}/${yktProgress.total??"—"}`:undefined):(yktProgress?.available?`${yktProgress.processed}/${yktProgress.total??"—"}`:undefined)}
+        sentPct={yktProgress?.simulation_percent??null}
+        confirmedPct={yktProgress?.server_percent??null}
+        indeterminate={yktRunning&&yktProgress?.simulation_percent==null&&yktProgress?.server_percent==null}
+        showTrack={hasLiveDetails||yktRunning}
+        metricText={yktMetric}
+        onOpenDetails={onOpenDiagnostics}
+        ariaLabel="雨课堂实时播放状态"
+        actions={<div className="sf-course-runtime-actions">
           <button className="primary" type="button" disabled={startUnavailableReason!==null}
             aria-describedby={startUnavailableReason?startHintId:undefined} title={startUnavailableReason??undefined}
             onClick={()=>void start()}><Play size={14}/>启动平台批量任务</button>
@@ -434,70 +522,15 @@ export function LegacyPlaybackPanel({
             onClick={()=>void stop()}><Square size={14}/>停止</button>
           <button className="sf-runtime-icon-action" type="button" disabled={!desktop||busy}
             title="查询运行状态" aria-label="查询运行状态" onClick={()=>void updateStatus()}><RefreshCw size={14}/></button>
-        </div>
-      </div>
+        </div>}
+      />
       {startUnavailableReason&&<p id={startHintId} className="sf-course-runtime-message" role="status">暂不能启动：{startUnavailableReason}</p>}
       {statusReadFailed&&<p className="sf-course-runtime-message is-error" role="alert">当前运行状态读取失败；过期采样不会作为实时进度显示。</p>}
       {status?.state==="exited"&&ownsStatus&&!statusReadFailed&&<p className="sf-course-runtime-message" role="status">
         {legacyExitMessage(status)}（退出码：{status.exit_code ?? "未知"}）
       </p>}
       {message&&<p className="sf-course-runtime-message" role="status">{message}</p>}
-      <details className="sf-course-runtime-details" data-idle={!hasLiveDetails?"true":undefined} open={hasLiveDetails||undefined}>
-        <summary>并发槽位与执行详情 <span>{yktProgress?.available?`${yktProgress.processed}/${yktProgress.total??"—"}`:"空闲"}</span></summary>
-        <div className="sf-course-runtime-details-body">
-          <div className="sf-ykt-live sf-detail-live" aria-label="雨课堂原版实时进度">
-            <div className="sf-ykt-worker-grid" aria-label="并发任务独立状态">
-              {status?.run_id&&status.state!=="idle"?workerSlots.map(slot=>{
-                const video=slot.video_index!=null?videoByIndex.get(slot.video_index):undefined;
-                return <article className="sf-ykt-worker" key={slot.slot}>
-                  <div className="sf-ykt-worker-heading">
-                    <strong>{yktProgress?.concurrent===false?"视频任务":"并发槽位 "+slot.slot}</strong>
-                    <span>{workerStateLabels[slot.state]??"状态待核实"}</span>
-                  </div>
-                  <small>{slot.video_index==null?(slot.state==="waiting"?"尚未分配视频":"视频归属待核实"):"视频任务 #"+slot.video_index}</small>
-                  {video?.name&&<strong className="sf-ykt-video-name" title={video.name}>{video.name}</strong>}
-                  <YktVideoEvidence video={video}/>
-                </article>;
-              }):<p className="sf-muted">启动批量任务后显示实际并发状态。</p>}
-            </div>
-            {videoTasks.length>0&&<details className="sf-ykt-video-details">
-              <summary>逐视频详情 · {videoTasks.length} 项</summary>
-              <div className="sf-ykt-video-list">
-                {videoTasks.map(video=>{
-                  const state=status?.state==="stopped"&&["watching","preparing"].includes(video.state)
-                    ?"stopped":status?.state==="exited"&&["watching","preparing"].includes(video.state)
-                    ?"unknown":video.state;
-                  return <article className="sf-ykt-video-row" key={video.video_index}>
-                    <div className="sf-ykt-worker-heading">
-                      <strong>#{video.video_index} · {video.name||"视频名称尚未采集"}</strong>
-                      <span>{workerStateLabels[state]??"状态待核实"}</span>
-                    </div>
-                    <YktVideoEvidence video={video}/>
-                  </article>;
-                })}
-              </div>
-            </details>}
-            <details className="sf-ykt-diagnostics">
-              <summary>运行诊断 · 最近一次响应</summary>
-              <div className="sf-ykt-live-grid">
-                <div className="sf-ykt-live-item sf-ykt-live-dual-item">
-                  <span>本机与服务器进度对照</span>
-                  <DualTrackProgressBar sentPct={yktProgress?.simulation_percent??null}
-                    confirmedPct={yktProgress?.server_percent??null} metricLabel="服务器返回进度"/>
-                </div>
-                <div className="sf-ykt-live-item">
-                  <span>批量任务</span>
-                  <strong>{yktProgress?.available ? yktProgress.processed+" / "+(yktProgress.total??"—") : "—"}</strong>
-                  <small>{yktProgress?.available ?
-                    "成功 "+yktProgress.success+" · 跳过 "+yktProgress.skipped+
-                    " · 失败 "+yktProgress.failed+" · 停止 "+yktProgress.stopped : "等待原版任务统计"}</small>
-                </div>
-              </div>
-            </details>
-          </div>
-          {status?.run_id&&ownsStatus&&<RunParameters parameters={events.find(event=>event.runner==="yuketang"&&event.runId===status.run_id&&event.parameters)?.parameters}/>}
-        </div>
-      </details>
+      {!diagnosticsSlot&&!onOpenDiagnostics&&hasLiveDetails&&yktDiagnosticsNode}
       </section>
     </>;
   }
@@ -552,15 +585,15 @@ export function LegacyPlaybackPanel({
         </div>
         <div className="sf-zhs-now-progress-row">
           <span>{zhsKind==="ppt"||zhsKind==="article"?"当前内容处理状态":"本次视频播放位置"}</span>
-          <strong>{zhsSegment!=null?zhsSegment.toFixed(1)+"%":
+          <strong>{zhsSegment!=null?formatPercent(zhsSegment):
             status?.state==="running"&&ownsStatus?"待同步":"—"}</strong>
         </div>
-        <div className={"sf-verified-track sf-zhs-progress-track"+(zhsSegment==null&&status?.state==="running"&&ownsStatus&&!statusReadFailed?" is-indeterminate":"")}
+        <div className={"sf-track sf-zhs-progress-track"+(zhsSegment==null&&status?.state==="running"&&ownsStatus&&!statusReadFailed?" is-indeterminate":zhsSegment==null?" is-unverified":"")}
           role="progressbar" aria-label={zhsKind==="article"||zhsKind==="ppt"?"当前内容处理进度":"当前视频片段位置"} aria-valuemin={0} aria-valuemax={100}
           aria-valuenow={zhsSegment??undefined}
-          aria-valuetext={zhsSegment!=null?zhsSegment.toFixed(1)+"%":
+          aria-valuetext={zhsSegment!=null?formatPercent(zhsSegment):
             "当前尚无可确认的播放百分比"}>
-          <span style={{width:zhsSegment!=null?zhsSegment+"%":"0%"}}/>
+          {zhsSegment!=null&&<div className="sf-track-sent" style={{width:zhsSegment+"%"}}/>}
         </div>
         <small className="sf-zhs-now-footnote">
           {zhsSegment!=null?"本地片段位置 · 非课程总进度":

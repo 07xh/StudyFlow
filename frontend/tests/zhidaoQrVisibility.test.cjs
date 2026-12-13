@@ -4,7 +4,7 @@ const source=file=>fs.readFileSync(path.join(__dirname,"..","src",file),"utf8");
 const zIndex=(css,selector)=>{
   const block=css.split(selector+"{")[1];
   assert.ok(block,selector+" rule must exist");
-  const match=/z-index:\s*(\d+)/.exec(block.split("}")[0]);
+  const match=/z-index:\s*(?:var\([^,]+,\s*)?(\d+)/.exec(block.split("}")[0]);
   assert.ok(match,selector+" must have an explicit layer");
   return Number(match[1]);
 };

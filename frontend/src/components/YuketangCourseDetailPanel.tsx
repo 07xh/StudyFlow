@@ -7,6 +7,7 @@ import type {YuketangVideoSummary} from "../presentation";
 import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecordRow,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
 import {ChapterDetailDrawer} from "../ui/ChapterDetailDrawer";
 import {ActivityRing} from "../ui/ActivityRing";
+import {formatPercent} from "../percent";
 
 type Props={course:Course;desktop:boolean;connected:boolean;scopeDirty:boolean;dark?:boolean};
 type LoadState="idle"|"loading"|"ready"|"blocked"|"error";
@@ -15,9 +16,7 @@ const PAGE_SIZE=8;
 
 /** Display precision must never round a non-complete server record up to 100%. */
 function verifiedPercentLabel(value:number){
-  if(value>0&&value<0.1)return "<0.1%";
-  if(value<100)return (Math.floor(value*10)/10).toFixed(1)+"%";
-  return "100%";
+  return formatPercent(value);
 }
 
 function duration(value:number|null){
@@ -424,8 +423,8 @@ export function YuketangCourseDetailPanel({course,desktop,connected,scopeDirty,d
               expanded={isExpanded} onToggle={()=>setExpanded(previous=>({...previous,[chapter]:!isExpanded}))}>
               {items.map(video=><CourseRecordRow key={video.id} rowClassName="sf-zd-detail-item sf-record-item"
                 leading={video.progress_percent!==null
-                  ?<span role="progressbar" aria-label={video.name+"服务器进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={video.progress_percent}><ActivityRing pct={video.progress_percent} size={36}/></span>
-                  :<span role="img" aria-label={video.name+"暂无服务器进度"}><ActivityRing pct={null} size={36}/></span>}
+                  ?<span role="progressbar" aria-label={video.name+"服务器进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={video.progress_percent}><ActivityRing pct={video.progress_percent} completed={video.server_completed===true} size={32}/></span>
+                  :<span role="img" aria-label={video.name+"暂无服务器进度"}><ActivityRing pct={null} size={32}/></span>}
                 title={video.name}
                 status={<span className={"sf-record-status is-"+(video.progress_percent===null?"unverified":
                   video.server_completed?"completed":"incomplete")}>

@@ -246,3 +246,16 @@ def test_atomic_write_retries_on_windows_permission_error(store, monkeypatch):
     assert result["enabled"] is True
     assert result["state"] == "pending"
     assert attempts["count"] == 4
+
+
+@pytest.mark.parametrize("code", ["UCAMPUS_CONTENT_AUTH_REJECTED", "UCAMPUS_CONTENT_ACCESS_DENIED"])
+def test_content_auth_and_access_denied_codes_are_preserved(store, code):
+    monitor.configure("course-v2:eng+course+1", "U1", True)
+
+    class RejectedReader:
+        def list_tasks(self, course_id, unit_id):
+            raise UCampusProgressError(code)
+
+    result = monitor.tick(clock=lambda: 2_000_000, reader_factory=RejectedReader)
+    assert result["state"] == code
+    assert monitor.status()["state"] == code

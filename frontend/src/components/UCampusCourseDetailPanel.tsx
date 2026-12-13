@@ -139,7 +139,9 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
     <div className="sf-xxt-chapters">
       {visibleUnits.map(({unit,title})=><CourseChapterGroup key={unit.id} title={title}
         toggleLabel={title+"："+(expanded===unit.id?"收起任务":"查看任务")}
-        leading={<span role="img" aria-label={unit.completed===null?"U 校园未返回单元完成状态":"U 校园单元状态来自服务器返回"}><ActivityRing pct={null} size={34}/></span>}
+        leading={<span role="img" aria-label={unit.completed===true?title+"已通过":unit.completed===false?title+"未通过":"U 校园未返回单元完成状态"}>
+          <ActivityRing pct={null} completed={unit.completed===true} state={unit.completed===false?"incomplete":"unknown"} size={32}/>
+        </span>}
         meta={unit.completed===true?"已通过":unit.completed===false?"未通过":"单元状态待核验"}
         metaClassName={"sf-xxt-state "+(unit.completed===true?"completed":unit.completed===false?"pending":"unknown")}
         trailing={expanded===unit.id?"收起":"查看任务"}
@@ -147,12 +149,12 @@ export function UCampusCourseDetailPanel({course,desktop,dark=false}:{course:Cou
         onToggle={()=>{const next=expanded===unit.id?null:unit.id;setTasks([]);setTaskError("");setTaskBusy(next!==null);setFilter("all");setSearch("");setExpanded(next);}}>
         <div className="sf-xxt-task-panel" data-chapter-queue>
           <div className="sf-xxt-filters sf-xxt-task-filters">
-            <label className="sf-xxt-search"><span>搜索任务</span>
-              <input type="search" data-chapter-search value={search} onChange={e=>setSearch(e.target.value)} placeholder="名称、ID 或类型"/>
+            <label className="sf-xxt-search"><span className="sf-visually-hidden">搜索任务</span>
+              <input type="search" data-chapter-search value={search} onChange={e=>setSearch(e.target.value)} placeholder="搜索名称、ID 或类型…"/>
             </label>
-            <label className="sf-xxt-select"><span>服务器状态</span>
-              <select value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}>
-                <option value="all">全部</option>
+            <label className="sf-xxt-select"><span className="sf-visually-hidden">服务器状态</span>
+              <select aria-label="服务器状态" value={filter} onChange={e=>setFilter(e.target.value as typeof filter)}>
+                <option value="all">全部状态</option>
                 <option value="pending">未通过</option>
                 <option value="completed">已通过</option>
                 <option value="unknown">待核验</option>

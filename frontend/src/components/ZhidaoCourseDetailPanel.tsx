@@ -5,6 +5,7 @@ import type {Course} from "../types";
 import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecordRow,prioritizeIncompleteGroups,shouldExpandChapterGroup} from "../ui/CourseRecordViews";
 import {ChapterDetailDrawer} from "../ui/ChapterDetailDrawer";
 import {ActivityRing} from "../ui/ActivityRing";
+import {formatPercent} from "../percent";
 
 type Props={course:Course;desktop:boolean;onCoursesUpdated?:(courses:Course[])=>void;
   /** App-scoped monitor already refreshes this course; do not duplicate a slow server read. */
@@ -223,12 +224,12 @@ export function ZhidaoCourseDetailPanel({course,desktop,onCoursesUpdated,autoVer
             const confirmedPercent=currentDetail?.verified&&!currentDetail.stale?percent:null;
             return <CourseRecordRow key={index} rowClassName="sf-zd-detail-item sf-record-item"
               leading={confirmedPercent!==null
-                ?<span role="progressbar" aria-label={item.name+"服务器进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={confirmedPercent}><ActivityRing pct={confirmedPercent} size={36}/></span>
-                :<span role="img" aria-label={item.name+"暂无可确认进度"}><ActivityRing pct={null} size={36}/></span>}
+                ?<span role="progressbar" aria-label={item.name+"服务器进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={confirmedPercent}><ActivityRing pct={confirmedPercent} completed={status==="completed"} size={32}/></span>
+                :<span role="img" aria-label={item.name+"暂无可确认进度"}><ActivityRing pct={null} completed={status==="completed"} state={status==="incomplete"?"incomplete":"unknown"} size={32}/></span>}
               title={item.name}
               status={<span className={"sf-record-status is-"+status}>
                 {kind==="ai"?(status==="completed"&&percent===null?"已达满进度":
-                  percent===null?"未核验":percent+"%")
+                  percent===null?"未核验":formatPercent(percent,"未核验"))
                   :status==="completed"?"已完成":status==="incomplete"?"未完成":"未核验"}
               </span>}
               meta={<small>{kind==="ai"

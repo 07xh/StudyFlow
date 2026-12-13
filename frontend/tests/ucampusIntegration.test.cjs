@@ -35,7 +35,7 @@ test("U校园 read-only progress panel replaces local practice UI",()=>{
   const rust=fs.readFileSync(path.join(__dirname,"..","..","src-tauri","src","lib.rs"),"utf8");
   const productionRust=rust.split("#[cfg(test)")[0];
   const retiredPanel=path.join(__dirname,"..","src","components","UCampusFabricatedPanel.tsx");
-  assert.ok(app.includes("<UCampusProgressVerifyPanel course={course} desktop={desktop}/>"));
+  assert.match(app,/<UCampusProgressVerifyPanel course=\{course\} desktop=\{desktop\}/);
   assert.doesNotMatch(app,/UCampusFabricatedPanel/);
   assert.doesNotMatch(app,/UCampusHeartbeatPanel/);
   assert.match(panel,/aria-label="U校园服务器只读核验"/);

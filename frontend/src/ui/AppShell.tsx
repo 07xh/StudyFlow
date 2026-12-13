@@ -286,7 +286,6 @@ export function AppShell({
     </header>
 
     <main className="main" id="main-content">
-      <div className="sf-page-heading sf-sr-only"><h1>{headerTitle??titles[page]}</h1></div>
       {!isPlatformPage&&<NoticeBanner message={notice} onDismiss={onDismissNotice}/>}
       <PageSurface page={page}>{children}</PageSurface>
     </main>

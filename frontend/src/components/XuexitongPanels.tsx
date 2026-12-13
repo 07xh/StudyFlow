@@ -11,16 +11,17 @@ import "./XuexitongPanels.css";
 import {ChapterDetailDrawer,type ChapterDrawerItem} from "../ui/ChapterDetailDrawer";
 import {ActivityRing} from "../ui/ActivityRing";
 import {CourseChapterGroup,CourseRecordToolbar,CourseRecordWorkspace,CourseRecordRow} from "../ui/CourseRecordViews";
+import {formatPercent} from "../percent";
 
 import {XuexitongQrPanel} from "./XuexitongQrPanel";
 
 type Chapter = XuexitongChapter;
-function XuexitongProgressRing({label,completed,size=36}:{label:string;completed:boolean|null;size?:number}){
+function XuexitongProgressRing({label,completed,size=32}:{label:string;completed:boolean|null;size?:number}){
   if(completed===true)return <span role="progressbar" aria-label={label+"学习通进度"} aria-valuemin={0} aria-valuemax={100} aria-valuenow={100}>
     <ActivityRing pct={100} size={size}/>
   </span>;
   return <span role="img" aria-label={label+(completed===false?"未完成，暂无可确认的百分比进度":"暂无可确认进度")}>
-    <ActivityRing pct={null} size={size}/>
+    <ActivityRing pct={null} state={completed===false?"incomplete":"unknown"} size={size}/>
   </span>;
 }
 
@@ -100,8 +101,8 @@ export function XuexitongLoginPanel({desktop,onConnected,mode="reauth"}:{
   </div>;
 }
 
-export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapters=[]}:{
-  course:Course;desktop:boolean;dark?:boolean;liveChapters?:readonly XuexitongLiveChapter[];
+export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapters=[],refreshSignal=0}:{
+  course:Course;desktop:boolean;dark?:boolean;liveChapters?:readonly XuexitongLiveChapter[];refreshSignal?:number;
 }){
   const [drawer,setDrawer]=useState<ChapterDrawerItem|null>(null);
   const [chapters,setChapters]=useState<Chapter[]>([]);
@@ -122,6 +123,13 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
   const [taskFilter,setTaskFilter]=useState<TaskFilter>("all");
   const [taskCompletion,setTaskCompletion]=useState<CompletionFilter>("all");
   const taskCache=useRef(new Map<string,{items:XuexitongTaskItem[];readAt:number}>());
+  const lastRefreshSignal=useRef(refreshSignal);
+  useEffect(()=>{
+    if(refreshSignal===lastRefreshSignal.current)return;
+    lastRefreshSignal.current=refreshSignal;
+    taskCache.current.clear();
+    setRevision(previous=>previous+1);
+  },[refreshSignal]);
   useEffect(()=>{
     recheckRevision.current++;
     setRecheckingTask(null);
@@ -131,7 +139,17 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
     setChapterFilter("all");
   },[course.course_id]);
 
-  const activeByChapter=new Map(liveChapters.map(item=>[item.chapterId,item]));
+  const activeByChapter=new Map<string,XuexitongLiveChapter[]>();
+  for(const item of liveChapters){
+    const list=activeByChapter.get(item.chapterId);
+    if(list)list.push(item);
+    else activeByChapter.set(item.chapterId,[item]);
+  }
+  const matchTaskLive=(task:XuexitongTaskItem,chapterLives:readonly XuexitongLiveChapter[])=>{
+    if(task.type!=="video"&&task.type!=="audio")return undefined;
+    const matched=chapterLives.filter(live=>Boolean(live.jobId)&&task.id===task.type+":"+live.jobId&&task.title===live.title);
+    return matched.length===1?matched[0]:undefined;
+  };
   const overview=chapterOverview(chapters);
   const visibleChapters=filterXuexitongChapters(chapters,chapterSearch,chapterFilter);
   const visibleTasks=filterXuexitongTasks(tasks,taskSearch,taskFilter,taskCompletion);
@@ -247,25 +265,37 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
       </button>}
     />}
     footer={<details className="sf-technical-note"><summary>数据口径</summary><p className="sf-muted sf-xxt-evidence-note">章节与任务状态来自学习通页面返回的标记，不等于官方课程总进度。</p></details>}
-    drawer={<ChapterDetailDrawer item={drawer} dark={dark}
+    drawer={<ChapterDetailDrawer item={drawer?(()=>{
+      const chapterLives=expanded?activeByChapter.get(expanded)??[]:[];
+      const currentTask=tasks.find(t=>t.id===drawer.id);
+      const taskLive=currentTask?matchTaskLive(currentTask,chapterLives):undefined;
+      return taskLive
+        ?{...drawer,pct:taskLive.percent,status:taskLive.state==="paused"?"paused":"running"}
+        :drawer;
+    })():null} dark={dark}
       onClose={()=>{recheckRevision.current++;setRecheckingTask(null);setRecheckFeedback(null);setDrawer(null);}}
       onRecheck={id=>void recheckTask(id)} recheckBusy={recheckingTask===drawer?.id} recheckFeedback={recheckFeedback}/>}>
 
 
     <div className="sf-xxt-chapters">
       {visibleChapters.map(item=>{
-        const live=item.locked?undefined:activeByChapter.get(item.id);
-        const matches=live?.jobId&&expanded===item.id&&!taskLoading&&!taskError
-          ?tasks.filter(task=>task.chapter_id===item.id&&(task.type==="video"||task.type==="audio")&&
-            task.id===task.type+":"+live.jobId&&task.title===live.title):[];
-        const liveTask=matches.length===1&&visibleTasks.some(task=>task.id===matches[0].id)?matches[0]:undefined;
-        const chapterLive=liveTask?undefined:live;
+        const chapterLives=item.locked?[]:activeByChapter.get(item.id)??[];
+        const matchedTaskIds=new Set<string>();
+        if(expanded===item.id&&!taskLoading&&!taskError&&chapterLives.length>0){
+          for(const task of visibleTasks){
+            if(matchTaskLive(task,chapterLives))matchedTaskIds.add(task.id);
+          }
+        }
+        const primaryLive=chapterLives.find(entry=>entry.state==="running")??chapterLives[0];
+        const allLivesMatchedToRows=chapterLives.length>0&&matchedTaskIds.size>=chapterLives.length;
+        const chapterLive=allLivesMatchedToRows?undefined:primaryLive;
+        const multiLiveSummary=chapterLives.length>1?`${chapterLives.length} 项任务运行中`:null;
         return <CourseChapterGroup key={item.id} title={item.title}
         leading={chapterLive?<XuexitongLocalRing live={chapterLive}/>:<XuexitongProgressRing label={item.title} completed={item.locked?null:item.completed}/>}
         toggleLabel={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")+
-          (chapterLive?"，"+chapterLive.title+" · 本机任务进度"+(chapterLive.percent===null?"，总时长未知":chapterLive.percent+"%"):"")}
-        meta={live?<span title={live.title}>{live.state==="paused"?"已暂停":"运行中"} · 本机任务</span>:item.locked?"未解锁":item.completed?"已标记完成":"待学习"}
-        metaClassName={"sf-xxt-state "+(live?"pending":item.locked?"locked":item.completed?"completed":"pending")}
+          (chapterLive?"，"+chapterLive.title+" · 本机任务进度"+(chapterLive.percent===null?"，总时长未知":formatPercent(chapterLive.percent)):"")}
+        meta={primaryLive?<span title={primaryLive.title}>{multiLiveSummary??((primaryLive.state==="paused"?"已暂停":"运行中")+" · 本机任务")}</span>:item.locked?"未解锁":item.completed?"已标记完成":"待学习"}
+        metaClassName={"sf-xxt-state "+(primaryLive?"running":item.locked?"locked":item.completed?"completed":"pending")}
         expanded={expanded===item.id} disabled={!desktop||loading||item.locked}
         onToggle={()=>{
           const next=expanded===item.id?null:item.id;
@@ -274,12 +304,12 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
         }}>
         <div className="sf-xxt-task-panel sf-xxt-lesson-panel" data-chapter-queue aria-label={item.title+"的任务点"}>
           <div className="sf-xxt-filters sf-xxt-task-filters" role="group" aria-label="任务点筛选">
-            <label className="sf-xxt-search"><span>搜索任务</span>
-              <input type="search" data-chapter-search value={taskSearch} placeholder="任务名称"
+            <label className="sf-xxt-search"><span className="sf-visually-hidden">搜索任务</span>
+              <input type="search" data-chapter-search value={taskSearch} placeholder="搜索任务名称…"
                 onChange={event=>setTaskSearch(event.target.value)}/>
             </label>
-            <label className="sf-xxt-select"><span>任务类型</span>
-              <select value={taskFilter} onChange={event=>setTaskFilter(event.target.value as TaskFilter)}>
+            <label className="sf-xxt-select"><span className="sf-visually-hidden">任务类型</span>
+              <select aria-label="任务类型" value={taskFilter} onChange={event=>setTaskFilter(event.target.value as TaskFilter)}>
                 <option value="all">全部类型</option><option value="video">视频</option>
                 <option value="audio">音频</option><option value="document">文档</option>
                 <option value="read">阅读</option><option value="workid">测验</option>
@@ -287,8 +317,8 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
                 <option value="other">其他</option>
               </select>
             </label>
-            <label className="sf-xxt-select"><span>任务状态</span>
-              <select value={taskCompletion} onChange={event=>setTaskCompletion(event.target.value as CompletionFilter)}>
+            <label className="sf-xxt-select"><span className="sf-visually-hidden">任务状态</span>
+              <select aria-label="任务状态" value={taskCompletion} onChange={event=>setTaskCompletion(event.target.value as CompletionFilter)}>
                 <option value="all">全部状态</option><option value="pending">未完成</option>
                 <option value="completed">已标记完成</option><option value="unknown">待核验</option>
               </select>
@@ -305,23 +335,26 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
               {tasks.length===0?"本章节未返回可识别的任务点。":"没有符合筛选条件的任务。"}
             </p>}
           <ul className="sf-xxt-task-list">
-            {!taskLoading&&!taskError&&visibleTasks.map(task=><CourseRecordRow as="li" key={task.id} rowClassName="sf-xxt-task-item sf-record-item"
-              leading={live&&task.id===liveTask?.id?<XuexitongLocalRing live={live}/>:<XuexitongProgressRing label={task.title} completed={task.completed}/>}
-              meta={<small>{taskLabels[task.type]??"其他任务"}{live&&task.id===liveTask?.id?" · "+(live.state==="paused"?"已暂停":"运行中")+(live.percent===null?" · 总时长未知":" · 本机任务进度"):""}</small>}
+            {!taskLoading&&!taskError&&visibleTasks.map(task=>{
+              const taskLive=matchTaskLive(task,chapterLives);
+              return <CourseRecordRow as="li" key={task.id} rowClassName="sf-xxt-task-item sf-record-item"
+              leading={taskLive?<XuexitongLocalRing live={taskLive}/>:<XuexitongProgressRing label={task.title} completed={task.completed}/>}
+              meta={<small>{taskLabels[task.type]??"其他任务"}{taskLive?" · "+(taskLive.state==="paused"?"已暂停":"运行中")+(taskLive.percent===null?" · 总时长未知":" · 本机任务进度"):""}</small>}
               title={task.title}
-              status={<span className={"sf-xxt-state "+(task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
-                {task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}
+              status={<span className={"sf-xxt-state "+(taskLive?"running":task.completed===true?"completed":task.completed===false?"pending":"unknown")}>
+                {taskLive?(taskLive.state==="paused"?"已暂停":"运行中"):task.completed===true?"已标记完成":task.completed===false?"未完成":"待核验"}
               </span>}
               onOpen={()=>setDrawer({
                 id:task.id,courseTitle:course.title,platformLabel:"学习通",group:item.title,title:task.title,
-                kind:taskLabels[task.type]??"其他任务",duration:"未知",scopeLabel:"当前课程 · 当前章节任务",pct:null,confirmedPct:null,
-                status:task.completed===true?"done":task.completed===false?"queued":"unknown",
+                kind:taskLabels[task.type]??"其他任务",duration:"未知",scopeLabel:"当前课程 · 当前章节任务",
+                pct:taskLive?.percent??null,confirmedPct:null,
+                status:taskLive?(taskLive.state==="paused"?"paused":"running"):task.completed===true?"done":task.completed===false?"queued":"unknown",
                 verified:typeof task.completed==="boolean",
                 verificationLabel:typeof task.completed==="boolean"?"页面状态已读取":"待核验",
                 recheckLabel:"重新读取任务点",
                 evidenceLabel:task.completed===true?"学习通页面标记已完成":task.completed===false?"学习通页面标记未完成":"当前页面未提供完成标记"
               })}
-            />)}
+            />;})}
           </ul>
         </div>
       </CourseChapterGroup>;})}

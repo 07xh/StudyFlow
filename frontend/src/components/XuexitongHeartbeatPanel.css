@@ -99,16 +99,6 @@
   display:flex;justify-content:space-between;gap:6px;margin-bottom:7px;
   color:var(--sf-ink-2);font-size:12px;font-variant-numeric:tabular-nums;
 }
-.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-progress{
-  height:6px;overflow:hidden;border-radius:999px;background:var(--sf-track-bg);
-}
-.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-progress span{
-  display:block;height:100%;border-radius:inherit;background:var(--sf-accent);
-  transition:width 220ms var(--sf-ease);
-}
-.sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-progress-unknown{
-  display:block;color:var(--sf-ink-3);font-size:12px;
-}
 .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-list{
   display:grid;gap:0;list-style:none;margin:0;padding:0;min-width:0;
   border-top:1px solid var(--sf-border);
@@ -152,10 +142,6 @@
   .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-item>small{grid-column:2;justify-self:start}
   .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-task-item .sf-xxt-state{grid-column:2;justify-self:start}
 }
-@media(prefers-reduced-motion:reduce){
-  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-xxt-progress span{transition:none}
-}
-
 /* Keep current content in the same compact rhythm as the Zhidao runtime. */
 .sf-shell .sf-xxt-runtime .sf-xxt-live-progress{display:grid;gap:8px;min-width:0}
 .sf-shell .sf-xxt-runtime .sf-xxt-live-heading>div{min-width:0}

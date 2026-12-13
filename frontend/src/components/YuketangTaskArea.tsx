@@ -18,8 +18,10 @@ type Props={
   events?:ActivityEntry[];
   view?:"player"|"settings";
   headerActionSlot?:HTMLElement|null;
+  diagnosticsSlot?:HTMLElement|null;
+  onOpenDiagnostics?:()=>void;
 };
-export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=false,events=[],view="player",headerActionSlot=null}:Props){
+export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=false,events=[],view="player",headerActionSlot=null,diagnosticsSlot=null,onOpenDiagnostics}:Props){
   const [options,setOptions]=useState<OriginalYktOptions>({...originalYktDefaults});
   const [loaded,setLoaded]=useState(false);
   const [busy,setBusy]=useState<"load"|"save"|null>(null);
@@ -103,7 +105,9 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
   // The selected-course workspace owns execution and its parameter drawer owns configuration.
   if(view==="player")return <LegacyPlaybackPanel platform="yuketang" courses={courses} desktop={desktop}
     connected={connected} yuketangOptions={options} settingsReady={loaded}
-    detailMode={detailMode} headerActionSlot={headerActionSlot} onEvent={onEvent} events={events}/>;
+    detailMode={detailMode} headerActionSlot={headerActionSlot}
+    diagnosticsSlot={diagnosticsSlot} onOpenDiagnostics={onOpenDiagnostics}
+    onEvent={onEvent} events={events}/>;
   const numberRow=(id:string,label:string,description:string,min:number,max:number,step:number,value:number,onChange:(value:number)=>void)=>
     <div className="sf-course-setting-row" key={id}>
       <div className="sf-course-setting-copy">
@@ -190,7 +194,7 @@ export function YuketangTaskArea({courses,desktop,connected,onEvent,detailMode=f
               type="number" min={1} max={32} step={1} value={options.max_concurrent_videos}
               disabled={!desktop||busy!==null||!loaded}
               onChange={event=>update("max_concurrent_videos",Number(event.target.value))}/>
-            <span className="text-[12px] sf-ink-3">路</span>
+            <span className="sf-course-setting-unit">路</span>
           </div>
         </div>
       </div>

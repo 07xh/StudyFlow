@@ -8,7 +8,9 @@ import type {Course} from "../types";
 import {xuexitongRuntimeJobId,type XuexitongLiveChapter} from "../xuexitongCatalog";
 import {friendlyBridgeError,request,type XuexitongSettings} from "../bridge";
 import {DualTrackProgressBar} from "../ui/DualTrackProgressBar";
+import {PlaybackStatusBar} from "../ui/PlaybackStatusBar";
 import {SettingsDialog} from "../ui/SettingsDialog";
+import {formatPercent,ratioPercent} from "../percent";
 import "./XuexitongHeartbeatPanel.css";
 
 export type HeartbeatTaskView={
@@ -45,9 +47,7 @@ const formatDuration=(seconds:number):string=>{
   return `${Math.floor(safe/60)}:${String(safe%60).padStart(2,"0")}`;
 };
 const localPercent=(task:HeartbeatTaskView):number|null=>
-  task.duration>0&&Number.isFinite(task.playing_time)&&Number.isFinite(task.duration)
-    ?Math.max(0,Math.min(100,Math.round(task.playing_time/task.duration*100)))
-    :null;
+  ratioPercent(task.playing_time,task.duration);
 
 const sendLabels:Record<string,string>={
   confirmed:"服务端确认",reported:"已发出未确认",forbidden:"风控拒绝(403)",
@@ -55,13 +55,15 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
-export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,onLiveChapters,compact=false,headerActionSlot=null,diagnosticsSlot=null}:{
+export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,onLiveChapters,onRunSettled,compact=false,headerActionSlot=null,diagnosticsSlot=null,onOpenDiagnostics}:{
   course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;dark?:boolean;
   onRuntimePercent?:(courseId:string,percent:number|null)=>void;
   onLiveChapters?:(courseId:string,chapters:readonly XuexitongLiveChapter[])=>void;
+  onRunSettled?:(courseId:string)=>void;
   compact?:boolean;
   headerActionSlot?:HTMLElement|null;
   diagnosticsSlot?:HTMLElement|null;
+  onOpenDiagnostics?:()=>void;
 }){
   const [speed,setSpeed]=useState(1);
   const [jobs,setJobs]=useState(2);
@@ -185,7 +187,8 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const activeReports=desktop&&onRuntimePercent&&currentStatus?.ok&&currentStatus.running&&!currentStatus.paused&&currentStatus.run_id
     ?currentStatus.tasks.filter(task=>task.state==="running"&&task.course_key===course.course_id&&task.run_id===currentStatus.run_id)
     :[];
-  const reportedPercent=activeReports.length===1&&activeReports[0].sent_count>0?localPercent(activeReports[0]):null;
+  const reportedTask=activeReports.find(task=>task.sent_count>0&&localPercent(task)!==null);
+  const reportedPercent=reportedTask?localPercent(reportedTask):null;
   useEffect(()=>{
     onRuntimePercent?.(course.course_id,reportedPercent);
   },[course.course_id,onRuntimePercent,reportedPercent]);
@@ -193,11 +196,11 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const liveChapters=useMemo(()=>{
     if(!desktop||statusError||!currentStatus?.ok||!currentStatus.running||currentStatus.preparing||!currentStatus.run_id)
       return [];
-    const unique=new Map<string,XuexitongLiveChapter|null>();
+    const active:XuexitongLiveChapter[]=[];
     for(const task of currentStatus.tasks){
       if(task.course_key!==currentStatus.course_key||task.run_id!==currentStatus.run_id||
         !task.chapter_id||(task.state!=="running"&&task.state!=="paused"))continue;
-      unique.set(task.chapter_id,unique.has(task.chapter_id)?null:{
+      active.push({
         chapterId:task.chapter_id,
         jobId:xuexitongRuntimeJobId(task.task_id,task.course_key,task.chapter_id),
         title:task.title||"当前任务",
@@ -205,7 +208,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         state:currentStatus.paused?"paused":task.state
       });
     }
-    return [...unique.values()].filter((item):item is XuexitongLiveChapter=>item!==null);
+    return active;
   },[currentStatus,desktop,statusError]);
   useEffect(()=>{onLiveChapters?.(course.course_id,liveChapters);},[course.course_id,liveChapters,onLiveChapters]);
   useEffect(()=>()=>onLiveChapters?.(course.course_id,[]),[course.course_id,onLiveChapters]);
@@ -265,6 +268,15 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   };
 
   const running=Boolean(currentStatus?.running);
+  const settledRunRef=useRef<{courseId:string;running:boolean}>({courseId:"",running:false});
+  useEffect(()=>{
+    if(!currentStatus||statusError)return;
+    const prev=settledRunRef.current;
+    if(prev.courseId===course.course_id&&prev.running&&!running){
+      onRunSettled?.(course.course_id);
+    }
+    settledRunRef.current={courseId:course.course_id,running};
+  },[course.course_id,currentStatus,statusError,running,onRunSettled]);
   // Expand once on a new run; preserve manual collapse across polls and transient status failures.
   useEffect(()=>{
     if(compact||!currentStatus||statusError)return;
@@ -315,7 +327,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     :tasks.length?`${tasks.length} 项记录`:"待命";
 
   const xxtIdlePorted=compact
-    ?!currentStatus?.preparing&&!statusError&&!message
+    ?!running&&!currentStatus?.preparing&&!statusError&&!message
     :Boolean(headerActionSlot)&&statusReady&&!running&&!statusError&&!message&&tasks.length===0;
   const headerCta=headerActionSlot?createPortal(
     running
@@ -358,9 +370,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
         {tasks.map(task=>{
           const percent=localPercent(task);
           const serverPercent=task.server_confirmed?100:
-            task.duration>0&&Number.isFinite(task.server_play_time)&&task.server_play_time>0
-              ?Math.max(0,Math.min(100,Math.round(task.server_play_time/task.duration*100)))
-              :null;
+            task.server_play_time>0?ratioPercent(task.server_play_time,task.duration):null;
           return <tr key={task.task_id}>
             <td><strong>{task.title||task.task_id}</strong><small className="sf-xxt-task-chapter">{task.chapter||"未知章节"}</small></td>
             <td><span className={`sf-xxt-task-state sf-xxt-task-state--${task.state}`}>{taskStateLabel(task)}</span></td>
@@ -501,15 +511,32 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     {running&&currentStatus?.preparing&&<p className="sf-course-runtime-message" role="status">
       {compact?"正在读取任务":"正在读取课程章节和视频任务，完成后会自动进入队列。此阶段可以停止任务。"}
     </p>}
-    {!compact&&running&&!currentStatus?.preparing&&(()=>{
+    {running&&!currentStatus?.preparing&&(()=>{
       const activeTask=tasks.find(t=>t.state==="running")||tasks.find(t=>t.state==="paused")||tasks[0];
-      if(!activeTask)return null;
-      const liveSentPct=localPercent(activeTask);
-      const liveServerPct=activeTask.server_confirmed?100:
-        activeTask.duration>0&&Number.isFinite(activeTask.server_play_time)&&activeTask.server_play_time>0
-          ?Math.max(0,Math.min(100,Math.round(activeTask.server_play_time/activeTask.duration*100)))
-          :null;
+      const runningCount=tasks.filter(t=>t.state==="running").length;
       const doneCount=tasks.filter(t=>t.server_confirmed).length;
+      const liveSentPct=activeTask?localPercent(activeTask):null;
+      const liveServerPct=activeTask
+        ?(activeTask.server_confirmed?100:activeTask.server_play_time>0?ratioPercent(activeTask.server_play_time,activeTask.duration):null)
+        :null;
+      if(compact){
+        const speedLabel=currentStatus?.config?.speed?`${currentStatus.config.speed}×`:"";
+        const pctLabel=liveSentPct!==null?formatPercent(liveSentPct):liveServerPct!==null?formatPercent(liveServerPct):"推进中";
+        return <PlaybackStatusBar
+          className="sf-xxt-live-progress"
+          status={paused?"paused":"running"}
+          statusLabel={paused?"已暂停":"学习中"}
+          title={activeTask?(activeTask.title||activeTask.task_id):"正在推进课程任务"}
+          badge={runningCount>1?`${runningCount} 路并发`:tasks.length>0?`${doneCount}/${tasks.length} 项`:undefined}
+          sentPct={liveSentPct}
+          confirmedPct={liveServerPct}
+          indeterminate={!paused&&liveSentPct===null&&liveServerPct===null}
+          metricText={speedLabel?`${speedLabel} · ${pctLabel}`:pctLabel}
+          onOpenDetails={onOpenDiagnostics}
+          ariaLabel="当前任务进度"
+        />;
+      }
+      if(!activeTask)return null;
       return <div className="sf-xxt-live-progress" aria-label="当前任务进度">
         <div className="sf-course-runtime-state sf-xxt-live-heading">
           <div><strong title={activeTask.title||activeTask.task_id}>

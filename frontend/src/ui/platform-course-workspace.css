@@ -51,10 +51,6 @@
 }
 .sf-shell .sf-platform-course-workspace :is(.sf-record-chapter,.sf-xxt-chapter){
   min-width:0;
-  overflow:hidden;
-  border:1px solid var(--sf-border);
-  border-radius:12px;
-  background:var(--sf-surface-2);
 }
 .sf-shell .sf-platform-course-workspace .sf-xxt-task-panel{
   border-top:1px solid var(--sf-border);
@@ -63,8 +59,8 @@
 .sf-shell .sf-platform-course-workspace :is(.sf-record-toolbar,.sf-xxt-filters){
   min-width:0;
 }
-.sf-shell .sf-platform-course-workspace :is(.sf-record-search-field input,.sf-record-chapter-select select,.sf-xxt-filters input,.sf-xxt-filters select){
-  min-height:32px;
+.sf-shell .sf-platform-course-workspace :is(.sf-record-search-field input,.sf-record-chapter-select select){
+  min-height:30px;
   border:1px solid var(--sf-border);
   border-radius:10px;
   background-color:var(--sf-surface-control);
