@@ -1,6 +1,6 @@
 import type {XuexitongLiveChapter} from "../xuexitongCatalog";
 import {AuthSecretInput} from "../ui/AuthSecretInput";
-import {useEffect,useRef,useState} from "react";
+import {useEffect,useMemo,useRef,useState} from "react";
 import type {Course} from "../types";
 import {friendlyBridgeError,request,type XuexitongTaskItem} from "../bridge";
 import {
@@ -138,8 +138,10 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
     const peers=progressByChapter.get(progress.chapterId)??[];
     peers.push(progress);progressByChapter.set(progress.chapterId,peers);
   }
-  const overview=chapterOverview(chapters);
-  const visibleChapters=filterXuexitongChapters(chapters,chapterSearch,chapterFilter);
+  const matchedChapters=useMemo(()=>filterXuexitongChapters(chapters,chapterSearch,"all"),[chapters,chapterSearch]);
+  const overview=useMemo(()=>chapterOverview(matchedChapters),[matchedChapters]);
+  const visibleChapters=useMemo(()=>chapterFilter==="all"?matchedChapters:
+    filterXuexitongChapters(matchedChapters,"",chapterFilter),[chapterFilter,matchedChapters]);
   const visibleTasks=filterXuexitongTasks(tasks,taskSearch,taskFilter,taskCompletion);
   useEffect(()=>{recheckRevision.current++;setRecheckingTask(null);},[expanded]);
   useEffect(()=>()=>{recheckRevision.current++;},[]);
@@ -228,7 +230,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
   return <CourseRecordWorkspace label="学习通章节与任务点"
     className="sf-xxt-catalog sf-unified-records"
     summary={<p className="sf-record-verification-meta" role="status">
-      {loading?"正在读取章节…":chapterError?"章节读取失败":!desktop?"请在 Windows 桌面版读取":`显示 ${visibleChapters.length} / ${overview.total} 个章节`}
+      {loading?"正在读取章节…":chapterError?"章节读取失败":!desktop?"请在 Windows 桌面版读取":`显示 ${visibleChapters.length} / ${chapters.length} 个章节`}
     </p>}
     status={Boolean(chapterError||(!loading&&!chapterError&&message)||(!loading&&chapters.length>0&&visibleChapters.length===0))&&<>
       {chapterError&&<p role="alert">{chapterError}</p>}
@@ -262,6 +264,7 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
       {visibleChapters.map(item=>{
         const records=item.locked?[]:progressByChapter.get(item.id)??[];
         const active=records.filter(progress=>progress.state!=="recorded");
+        const runtimeState=active.length?(active.every(progress=>progress.state==="paused")?"paused":"running"):undefined;
         const primary=active.length?active:records;
         const latest=primary.length===1?primary[0]:undefined;
         const forTask=(task:XuexitongTaskItem)=>{
@@ -274,12 +277,12 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
         };
         const hasPrimaryRow=latest&&expanded===item.id&&!taskLoading&&!taskError&&visibleTasks.some(task=>forTask(task)===latest);
         const chapterLive=hasPrimaryRow||item.completed&&!active.length?undefined:latest;
-        return <CourseChapterGroup key={item.id} title={item.title}
+        return <CourseChapterGroup key={item.id} title={item.title} runtimeState={runtimeState}
         leading={chapterLive?<XuexitongLocalRing live={chapterLive}/>:<XuexitongProgressRing label={item.title} completed={item.locked?null:item.completed}/>}
         toggleLabel={item.title+"："+(expanded===item.id?"收起任务点":"查看任务点")+
           (chapterLive?"，"+chapterLive.title+" · "+ringSource(chapterLive)+(chapterLive.percent===null?"，总时长未知":chapterLive.percent+"%"):"")}
-        meta={active.length?(active.every(progress=>progress.state==="paused")?"已暂停":"运行中")+(chapterLive?.basis?" · "+ringSource(chapterLive):""):item.locked?"未解锁":item.completed?"已标记完成":chapterLive?(chapterLive.basis?ringSource(chapterLive):"本机记录"):"待学习"}
-        metaClassName={"sf-xxt-state "+(active.length?"pending":item.locked?"locked":item.completed?"completed":"pending")}
+        meta={active.length?(runtimeState==="paused"?"已暂停":"运行中")+(chapterLive?.basis?" · "+ringSource(chapterLive):""):item.locked?"未解锁":item.completed?"已标记完成":chapterLive?(chapterLive.basis?ringSource(chapterLive):"本机记录"):"待学习"}
+        metaClassName={"sf-xxt-state "+(runtimeState??(item.locked?"locked":item.completed?"completed":"pending"))}
         expanded={expanded===item.id} disabled={!desktop||loading||item.locked}
         onToggle={()=>{
           const next=expanded===item.id?null:item.id;

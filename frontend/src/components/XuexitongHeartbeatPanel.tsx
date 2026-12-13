@@ -95,12 +95,13 @@ const sendLabels:Record<string,string>={
   http_error:"HTTP 错误",network_error:"网络异常",invalid_target:"参数无效","":"尚未发送"
 };
 
-export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,onLiveChapters,compact=false,headerActionSlot=null,diagnosticsSlot=null}:{
+export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onParametersClose,dark=false,onRuntimePercent,onLiveChapters,compact=false,headerActionSlot=null,headerStatusSlot=null,diagnosticsSlot=null}:{
   course:Course;desktop:boolean;parametersOpen?:boolean;onParametersClose?:()=>void;dark?:boolean;
   onRuntimePercent?:(courseId:string,percent:number|null)=>void;
   onLiveChapters?:(courseId:string,chapters:readonly XuexitongLiveChapter[])=>void;
   compact?:boolean;
   headerActionSlot?:HTMLElement|null;
+  headerStatusSlot?:HTMLElement|null;
   diagnosticsSlot?:HTMLElement|null;
 }){
   const [speed,setSpeed]=useState(1);
@@ -473,6 +474,13 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
       </div>):null;
   return <>
     {headerCta}
+    {headerStatusSlot&&statusReady&&running&&createPortal(
+      <span role="status" className={"sf-xxt-header-badge"+(paused?" is-paused":"")}>
+        {currentStatus?.preparing?"正在读取":paused?"已暂停":
+          activeTasks.some(task=>task.state==="running")?activeTasks.filter(task=>task.state==="running").length+" 路运行中":
+          waitingChapters?"排队 "+waitingChapters+" 章":"等待开始"}
+      </span>,headerStatusSlot
+    )}
     {compact&&diagnosticsSlot&&createPortal(
       <section className="sf-course-runtime-control sf-xxt-runtime" data-compact="true" aria-label="学习通运行诊断">
         <button type="button" className="secondary" disabled={busy} onClick={()=>void refresh()}>
@@ -596,19 +604,18 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
             </div>
           </div>
           <div className="sf-xxt-live-tracks">
-            <div>
-              <div className="sf-xxt-live-metric"><span>本机任务进度</span>
-                <strong>{local===null?"总时长未知":local+"%"}</strong></div>
-              {local===null&&taskPaused
-                ?<small>本机记录 {formatDuration(task.playing_time)}</small>
-                :<progress aria-label="本机任务进度" max={100} value={local??undefined}/>}
+            <div className="sf-xxt-live-legend">
+              <span className="sf-xxt-live-metric">本机任务进度 <strong>{local===null?"总时长未知":local+"%"}</strong></span>
+              {server===null?<small>平台尚未返回时长</small>:
+                <span className="sf-xxt-live-metric is-platform">{serverLabel} <strong>{server}%</strong></span>}
             </div>
-            <div>
-              {server===null?<small>平台尚未返回时长</small>:<>
-                <div className="sf-xxt-live-metric"><span>{serverLabel}</span><strong>{server}%</strong></div>
-                <progress className="sf-xxt-platform-track" aria-label={serverLabel} max={100} value={server}/>
-              </>}
-            </div>
+            {(local!==null||!taskPaused||server!==null)&&<div className="sf-xxt-live-track">
+              {(local!==null||!taskPaused)&&
+                <progress aria-label="本机任务进度" max={100} value={local??undefined}/>}
+              {server!==null&&
+                <progress className="sf-xxt-platform-track" aria-label={serverLabel} max={100} value={server}/>}
+            </div>}
+            {local===null&&taskPaused&&<small>本机记录 {formatDuration(task.playing_time)}</small>}
           </div>
         </div>;
       })}

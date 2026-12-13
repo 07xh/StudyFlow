@@ -20,6 +20,8 @@
   color:var(--sf-ink-2);background:var(--sf-surface-control)
 }
 .sf-shell .sf-xxt-state.completed{color:var(--sf-ok);background:var(--sf-ok-soft)}
+.sf-shell .sf-xxt-state.running{color:var(--sf-accent-text)}
+.sf-shell .sf-xxt-state.paused{color:var(--sf-warn)}
 .sf-shell .sf-xxt-state.locked{color:var(--sf-warn);background:var(--sf-warn-soft)}
 .sf-shell .sf-xxt-task-panel{
   padding:12px;border-top:1px solid var(--sf-border);

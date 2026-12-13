@@ -132,7 +132,16 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [selectedCourse,setSelectedCourse]=useState<Course|null>(null);
   const [xuexitongLive,setXuexitongLive]=useState<{courseId:string;chapters:readonly XuexitongLiveChapter[]}|null>(null);
   const captureXuexitongLive=useCallback((courseId:string,chapters:readonly XuexitongLiveChapter[])=>{
-    setXuexitongLive(previous=>chapters.length?{courseId,chapters}:previous?.courseId===courseId?null:previous);
+    setXuexitongLive(previous=>{
+      if(!chapters.length)return previous?.courseId===courseId?null:previous;
+      if(previous?.courseId===courseId&&previous.chapters.length===chapters.length&&
+        chapters.every((next,index)=>{
+          const last=previous.chapters[index];
+          return next.chapterId===last.chapterId&&next.jobId===last.jobId&&next.title===last.title&&
+            next.percent===last.percent&&next.state===last.state&&next.basis===last.basis;
+        }))return previous;
+      return {courseId,chapters};
+    });
   },[]);
   // One monitored course across the entire app, with explicit per-course off/on choices.
   // No session credentials or polling preferences are persisted on disk.
@@ -159,6 +168,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
   const [yuketangCourseSettingsOpen,setYuketangCourseSettingsOpen]=useState(false);
   const [courseLogsOpen,setCourseLogsOpen]=useState(false);
   const [headerRunSlot,setHeaderRunSlot]=useState<HTMLSpanElement|null>(null);
+  const [xuexitongHeaderStatus,setXuexitongHeaderStatus]=useState<HTMLSpanElement|null>(null);
   const [xuexitongDiagnosticsSlot,setXuexitongDiagnosticsSlot]=useState<HTMLDivElement|null>(null);
   const [platformLoginExpanded,setPlatformLoginExpanded]=useState<Record<Platform,boolean>>(readPlatformLoginExpanded);
   const [yuketangScopeOpen,setYuketangScopeOpen]=useState(false);
@@ -704,6 +714,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
             <div className="sf-course-context-meta">
               <span className={"sf-course-evidence-chip is-"+metric.status}>{metric.evidenceLabel}</span>
               <span>{course.course_type==="ai"?"智慧课程":course.course_type==="shared"?"共享课程":platformNames[course.platform]}</span>
+              {course.platform==="xuexitong"&&<span className="sf-xxt-header-status" ref={setXuexitongHeaderStatus}/>}
             </div>
           </div>
         </div>
@@ -754,7 +765,7 @@ export default function App({onStartupReady}: {onStartupReady?:()=>void}={}){
           </>:course.platform==="xuexitong"?<>
             <XuexitongHeartbeatPanel course={course} desktop={desktop} parametersOpen={zhsCourseSettingsOpen}
               headerActionSlot={headerRunSlot}
-              compact diagnosticsSlot={xuexitongDiagnosticsSlot} onLiveChapters={captureXuexitongLive} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
+              compact headerStatusSlot={xuexitongHeaderStatus} diagnosticsSlot={xuexitongDiagnosticsSlot} onLiveChapters={captureXuexitongLive} onParametersClose={()=>setZhsCourseSettingsOpen(false)} dark={dark}/>
           </>:<>
             <YuketangTaskArea courses={platforms.yuketang.courses} view="player" detailMode
               headerActionSlot={headerRunSlot}
