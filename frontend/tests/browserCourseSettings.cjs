@@ -109,7 +109,8 @@ function legacyStatus(platform){
        debug:false,richtext_stay_seconds:3,richtext_skip_delay:1};
      const xxt={playback_speed:1,concurrency:2,skip_completed:true,verify_after_run:true};
      const monitor={enabled:false,course_id:'',unit_id:'',state:'idle',checked_at:'',total:0,passed:0,unknown:0};
-     let xxtRun="idle";
+     let xxtRun="idle", xxtPlatformSeconds=null;
+     window.setXxtPlatformSeconds=seconds=>{xxtPlatformSeconds=seconds;};
      window.advanceXxtFixture=(withDuration=true)=>{xxtRun=withDuration?"running":"running-no-duration";};
      function data(req){
        const platform=testPlatforms.find(item=>item.key===req.platform);
@@ -171,7 +172,7 @@ function legacyStatus(platform){
            return {ok:true,running,preparing,paused,run_id,course_key,
              config:{speed:1,jobs:2,instant_complete:false,randomize_interval:false},
              task_count:active||stopped?1:0,tasks:active||stopped?[{task_id:course_key+":chapter-1:object-1:job-1",chapter_id:"chapter-1",
-               title:"章节导学视频",course_key,run_id,state:stopped?"stopped":paused?"paused":"running",playing_time:stopped?339:paused?120:xxtRun==="resumed"?90:240,duration:stopped?802:xxtRun==="running-no-duration"?0:600,sent_count:stopped?0:1}]:[],
+               title:"章节导学视频",chapter:"第一章 · 基础内容",course_key,run_id,server_play_time:xxtPlatformSeconds,state:stopped?"stopped":paused?"paused":"running",playing_time:stopped?339:paused?120:xxtRun==="resumed"?90:240,duration:stopped?802:xxtRun==="running-no-duration"?0:600,sent_count:stopped?0:1}]:[],
              heartbeats:{sent:active?1:0,server_confirmed:0},queue_controls:{pause:active&&!paused,resume:paused,stop:running}};
          }
          case 'xuexitong.heartbeat.logs':return [];
@@ -341,7 +342,20 @@ function legacyStatus(platform){
        await ring.waitFor({timeout:8000});
        assert.equal(await page.getByRole('button',{name:/本机任务进度40%/}).count(),1);
        assert.equal(await ring.getAttribute('aria-valuenow'),'40');
-       assert.equal(await page.locator('.sf-xxt-live-progress').count(),0);
+       const live = page.getByRole('region',{name:'当前运行任务'});
+       await live.getByText('章节导学视频',{exact:true}).waitFor({timeout:2000});
+       const localBar=live.getByRole('progressbar',{name:'本机任务进度',exact:true});
+       assert.equal(await localBar.getAttribute('value'),'40');
+       assert.equal(await live.getByText('平台尚未返回时长',{exact:true}).count(),1);
+       assert.equal(await live.getByRole('progressbar',{name:'平台记录',exact:true}).count(),0);
+       await page.evaluate(()=>window.setXxtPlatformSeconds(120));
+       const platformBar=live.getByRole('progressbar',{name:'平台记录',exact:true});
+       await platformBar.waitFor({timeout:8000});
+       assert.equal(await platformBar.getAttribute('value'),'20');
+       await page.evaluate(()=>window.setXxtPlatformSeconds(180));
+       await page.waitForFunction(()=>document.querySelector('[aria-label="平台记录"][value="30"]'));
+       assert.equal(await localBar.getAttribute('value'),'40','A platform update does not replace the local track');
+       await page.evaluate(()=>window.setXxtPlatformSeconds(null));
        assert.equal(await page.locator('.sf-xxt-runtime .sf-course-runtime-row').count(),0);
        assert.equal(await page.getByText('运行详情与任务记录',{exact:false}).count(),0);
        await page.getByRole('button',{name:'日志与诊断',exact:true}).click();
@@ -361,12 +375,15 @@ function legacyStatus(platform){
        await runControls.getByRole('button',{name:'暂停本课',exact:true}).click();
        await runControls.getByRole('button',{name:'继续本课',exact:true}).waitFor();
        assert.equal(await taskRing.getAttribute('aria-valuenow'),'40','Pausing must not move the video ring backward');
+       assert.equal(await localBar.getAttribute('value'),'40');
+       assert.equal(await live.getByText('已暂停',{exact:true}).count(),1);
        await runControls.getByRole('button',{name:'继续本课',exact:true}).click();
        await runControls.getByRole('button',{name:'暂停本课',exact:true}).waitFor();
        assert.equal(await taskRing.getAttribute('aria-valuenow'),'40','Resuming keeps the last local reading for the same run');
        await page.locator('.sf-xxt-catalog').getByRole('button',{name:/第一章 · 基础内容：收起任务点/}).click();
        await page.locator('.sf-course-header-run-slot').getByRole('button',{name:'停止本课',exact:true}).click();
        await page.getByRole('button',{name:/本机任务进度42%/}).waitFor();
+       await live.waitFor({state:'hidden'});
        await page.getByRole('button',{name:'日志与诊断',exact:true}).click();
        const stoppedDetails=page.getByRole('region',{name:'学习通运行诊断'});
        await stoppedDetails.getByText('本机 42%',{exact:true}).waitFor();

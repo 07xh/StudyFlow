@@ -162,6 +162,17 @@
 .sf-shell .sf-xxt-runtime .sf-xxt-live-heading strong{overflow-wrap:anywhere}
 .sf-shell .sf-xxt-runtime .sf-xxt-live-heading small{font-variant-numeric:tabular-nums}
 
+.sf-shell .sf-xxt-runtime .sf-xxt-live-item{display:grid;gap:5px;min-width:0;padding:5px 0}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-item+.sf-xxt-live-item{border-top:1px solid var(--sf-border)}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-tracks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 16px;padding-inline-start:15px}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-metric{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-tracks :is(.sf-xxt-live-metric,small){font-size:12px;color:var(--sf-ink-2)}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-tracks progress{display:block;width:100%;height:7px;margin-top:4px;accent-color:var(--sf-accent)}
+.sf-shell .sf-xxt-runtime .sf-xxt-live-tracks .sf-xxt-platform-track{accent-color:var(--sf-ok)}
+@media(max-width:800px){
+  .sf-shell .sf-xxt-runtime .sf-xxt-live-tracks{grid-template-columns:minmax(0,1fr)}
+}
+
 /* The course drawer is narrow even on a wide desktop. */
 .sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-diagnostic-summary{margin:0;font-size:12px;color:var(--sf-ink-2)}
 .sf-shell .sf-course-runtime-control.sf-xxt-runtime .sf-xxt-compact-table th:first-child{width:auto}

@@ -158,7 +158,11 @@ test("course workspace keeps diagnostics closed and emits only current live chap
     next.tasks=[{...status.tasks[0],task_id:course.course_id+":1:object:job1"},status.tasks[1], {...task("3","running",60,false),run_id:"old"},
       {...task("4","running",60,false),course_key:"other"}];
     await act(async()=>refresh());
-    assert.equal(root.findAllByProps({className:"sf-xxt-live-progress"}).length,0);
+    const visibleTasks=root.findAllByProps({className:"sf-xxt-live-item"});
+    assert.equal(visibleTasks.length,1,"Only the current run and course appear, not queued or stale tasks");
+    assert.deepEqual(visibleTasks[0].findAllByType("strong")[0].children,["任务1"]);
+    assert.equal(root.findByProps({"aria-label":"本机任务进度",max:100}).props.value,40);
+    assert.equal(root.findAllByProps({"aria-label":"平台记录",max:100}).length,0);
     assert.deepEqual(events.at(-1),[{chapterId:"1",jobId:"job1",title:"任务1",percent:40,state:"running"}]);
     next.tasks[0]={...next.tasks[0],state:"paused",playing_time:120};
     next.paused=true;
@@ -169,6 +173,7 @@ test("course workspace keeps diagnostics closed and emits only current live chap
     await act(async()=>refresh());
     assert.equal(events.at(-1)[0].percent,50,"server readback provides a valid display baseline");
     assert.equal(events.at(-1)[0].basis,"readback");
+    assert.equal(root.findByProps({"aria-label":"平台记录",max:100}).props.value,50);
     next.tasks[0]={...next.tasks[0],playing_time:95,server_play_time:0};
     await act(async()=>refresh());
     assert.equal(events.at(-1)[0].percent,50,"a missing server sample must not erase the last readback");
@@ -186,6 +191,7 @@ test("course workspace keeps diagnostics closed and emits only current live chap
     await act(async()=>refresh());
     assert.equal(events.at(-1)[0].percent,50);
     assert.equal(events.at(-1)[0].basis,"prior-readback","a new run labels previous server evidence separately");
+    assert.equal(root.findByProps({"aria-label":"上次平台记录",max:100}).props.value,50);
     next.tasks[0]={...next.tasks[0],server_play_time:60};
     await act(async()=>refresh());
     assert.equal(events.at(-1)[0].percent,10,"a genuine new readback supersedes the prior snapshot");

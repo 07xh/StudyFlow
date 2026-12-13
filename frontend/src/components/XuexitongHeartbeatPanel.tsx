@@ -337,6 +337,12 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
   const queue=currentStatus?.queue;
   const controls=currentStatus?.queue_controls;
   const waitingChapters=running&&!paused&&!currentStatus?.preparing&&queue?.running_tasks===0?queue.queued_chapters:0;
+  // The chapter list may be filtered or scrolled. Show scoped active tasks
+  // above it, never a pending/stopped task or a title from a different run.
+  const activeTasks=statusReady&&running&&!currentStatus?.preparing&&currentStatus?.run_id
+    ?[...new Map(tasks.filter(task=>task.course_key===course.course_id&&task.run_id===currentStatus.run_id&&
+      (task.state==="running"||task.state==="paused")).map(task=>[task.task_id,task])).values()]
+    :[];
   const parameterFields=(<div className="sf-settings-row sf-course-inline-fields">
       <label>速度
         <input type="number" min={0.25} max={2} step={0.25} value={speed}
@@ -370,7 +376,7 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     :tasks.length?`${tasks.length} 项记录`:"待命";
 
   const xxtIdlePorted=compact
-    ?!currentStatus?.preparing&&!waitingChapters&&!statusError&&!message
+    ?!currentStatus?.preparing&&!running&&!waitingChapters&&!statusError&&!message
     :Boolean(headerActionSlot)&&statusReady&&!running&&!statusError&&!message&&tasks.length===0;
   const headerCta=headerActionSlot?createPortal(
     running
@@ -572,33 +578,41 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
     {running&&currentStatus?.preparing&&<p className="sf-course-runtime-message" role="status">
       {compact?"正在读取任务":"正在读取课程章节和视频任务，完成后会自动进入队列。此阶段可以停止任务。"}
     </p>}
-    {!compact&&running&&!currentStatus?.preparing&&(()=>{
-      const activeTask=tasks.find(t=>t.state==="running")||tasks.find(t=>t.state==="paused")||tasks[0];
-      if(!activeTask)return null;
-      const liveSentPct=localPercent(activeTask);
-      const liveServerPct=activeTask.server_confirmed?100:
-        activeTask.duration>0&&Number.isFinite(activeTask.server_play_time)&&activeTask.server_play_time>0
-          ?Math.max(0,Math.min(100,Math.round(activeTask.server_play_time/activeTask.duration*100)))
-          :null;
-      const doneCount=tasks.filter(t=>t.server_confirmed).length;
-      return <div className="sf-xxt-live-progress" aria-label="当前任务进度">
-        <div className="sf-course-runtime-state sf-xxt-live-heading">
-          <div><strong title={activeTask.title||activeTask.task_id}>
-            {activeTask.title||activeTask.task_id}
-          </strong><small>
-            本机记录 {formatDuration(activeTask.playing_time)} / {activeTask.duration>0?formatDuration(activeTask.duration):"未知"}
-          </small></div>
-        </div>
-        <DualTrackProgressBar
-          sentPct={liveSentPct}
-          confirmedPct={liveServerPct}
-          metricLabel="学习通返回进度"
-          completedUnits={doneCount}
-          totalUnits={tasks.length}
-          tone={activeTask.server_confirmed?"done":"default"}
-        />
-      </div>;
-    })()}
+    {compact&&statusReady&&running&&!currentStatus?.preparing&&!waitingChapters&&!activeTasks.length&&
+      <p className="sf-course-runtime-message" role="status">{paused?"已暂停，暂无当前任务":"等待任务开始"}</p>}
+    {activeTasks.length>0&&<section className="sf-xxt-live-progress" aria-label="当前运行任务">
+      {activeTasks.map(task=>{
+        const cached=timing.current?.tasks.get(task.task_id);
+        const local=cached?.local??localPercent(task);
+        const server=cached?.server??readbackPercent(task);
+        const serverLabel=cached?.priorRun?"上次平台记录":"平台记录";
+        const taskPaused=paused||task.state==="paused";
+        return <div className="sf-xxt-live-item" key={task.task_id}>
+          <div className="sf-course-runtime-state sf-xxt-live-heading">
+            <span className={"sf-course-runtime-dot "+(taskPaused?"is-paused":"is-running")} aria-hidden="true"/>
+            <div><small>{taskPaused?"已暂停":"正在运行"}</small>
+              <strong>{task.title||task.chapter||"任务名称待返回"}</strong>
+              {task.chapter&&task.chapter!==task.title&&task.title&&<small>{task.chapter}</small>}
+            </div>
+          </div>
+          <div className="sf-xxt-live-tracks">
+            <div>
+              <div className="sf-xxt-live-metric"><span>本机任务进度</span>
+                <strong>{local===null?"总时长未知":local+"%"}</strong></div>
+              {local===null&&taskPaused
+                ?<small>本机记录 {formatDuration(task.playing_time)}</small>
+                :<progress aria-label="本机任务进度" max={100} value={local??undefined}/>}
+            </div>
+            <div>
+              {server===null?<small>平台尚未返回时长</small>:<>
+                <div className="sf-xxt-live-metric"><span>{serverLabel}</span><strong>{server}%</strong></div>
+                <progress className="sf-xxt-platform-track" aria-label={serverLabel} max={100} value={server}/>
+              </>}
+            </div>
+          </div>
+        </div>;
+      })}
+    </section>}
     {!compact&&<details className="sf-course-runtime-details" open={runtimeDetailsOpen}
       onToggle={event=>setRuntimeDetailsOpen(event.currentTarget.open)}
       data-idle={!running&&tasks.length===0?"true":undefined}>
