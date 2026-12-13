@@ -582,10 +582,10 @@ class HeartbeatTaskRunner:
         self._last_iter = self._clock()
         if status is None:
             return
-        self._snapshot.server_play_time = status.play_time
+        self._note_server_play_time(status.play_time)
         self._emit("heartbeat.calibrated", {"task_id": self.target.task_id, **status.public_dict()})
         if status.passed:
-            self._snapshot.server_confirmed = True
+            self._mark_server_confirmed()
             self._snapshot.confirmation_source = "readback"
             if self.config.skip_completed or complete_if_passed:
                 self._finish(TaskState.SUCCEEDED, "server_already_passed")
@@ -601,6 +601,18 @@ class HeartbeatTaskRunner:
                 max(self._snapshot.playing_time, calibrated.initial_seconds),
             )
 
+    def _mark_server_confirmed(self) -> None:
+        """平台明确判过时才记确认时刻；只记一次，来源由 confirmation_source 单独保留。"""
+        self._snapshot.server_confirmed = True
+        if not self._snapshot.confirmed_at:
+            self._snapshot.confirmed_at = time.time()
+
+    def _note_server_play_time(self, play_time: int) -> None:
+        """只读回查到服务端位置；只有确实变大才算「看到进度变化」，其余不动。"""
+        if play_time > self._snapshot.server_play_time:
+            self._snapshot.progress_seen_at = time.time()
+        self._snapshot.server_play_time = play_time
+
     def _verify_at_end(self, reason: str) -> bool:
         """结束时用只读 status 接口核对服务端记录；返回是否已被服务端判定通过。
 
@@ -614,9 +626,9 @@ class HeartbeatTaskRunner:
         status = self._read_server_status("heartbeat.verification_unavailable")
         if status is None:
             return False
-        self._snapshot.server_play_time = status.play_time
+        self._note_server_play_time(status.play_time)
         if status.passed:
-            self._snapshot.server_confirmed = True
+            self._mark_server_confirmed()
             self._snapshot.confirmation_source = "readback"
         self._emit("heartbeat.verified", {"task_id": self.target.task_id, **status.public_dict()})
         return status.passed
@@ -633,6 +645,11 @@ class HeartbeatTaskRunner:
         self._snapshot.attempts += result.attempts
         self._snapshot.last_send_state = result.state.value
         self._snapshot.server_confirmed = self._snapshot.server_confirmed or result.server_confirmed
+        # 收到 HTTP 200 只证明包被应答，不证明平台接受了进度。
+        if result.sent and result.http_status == 200:
+            self._snapshot.reported_at = time.time()
+        if self._snapshot.server_confirmed and not self._snapshot.confirmed_at:
+            self._snapshot.confirmed_at = time.time()
         if result.server_confirmed and self._snapshot.confirmation_source != "readback":
             self._snapshot.confirmation_source = "write_response"
         if apply_progress and result.state in (SendState.REPORTED, SendState.CONFIRMED):
@@ -659,7 +676,7 @@ class HeartbeatTaskRunner:
         calibrated = calibrate_target(self.target, status)
         self.target = calibrated
         self._snapshot.duration = calibrated.duration
-        self._snapshot.server_play_time = status.play_time
+        self._note_server_play_time(status.play_time)
         reconciled = min(
             calibrated.duration,
             max(self._snapshot.playing_time, calibrated.initial_seconds, status.play_time),
@@ -675,7 +692,7 @@ class HeartbeatTaskRunner:
         # Only an independent readback may convert a rejected write into a
         # confirmed state. It must never cause another heartbeat request.
         if status.passed:
-            self._snapshot.server_confirmed = True
+            self._mark_server_confirmed()
             self._snapshot.confirmation_source = "readback"
             return HeartbeatResult(
                 state=SendState.CONFIRMED, sent=result.sent, server_confirmed=True,
@@ -766,6 +783,9 @@ class HeartbeatTaskRunner:
             "end_reason": reason,
             "server_confirmed": self._snapshot.server_confirmed,
             "server_play_time": self._snapshot.server_play_time,
+            "reported_at": self._snapshot.reported_at,
+            "progress_seen_at": self._snapshot.progress_seen_at,
+            "confirmed_at": self._snapshot.confirmed_at,
             "playing_time": self._snapshot.playing_time,
             "duration": self._snapshot.duration,
         })

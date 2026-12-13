@@ -1,4 +1,4 @@
-﻿// 统一课程工作台内已接线的本地任务面板；沿用现有自定义后端模块。
+// 统一课程工作台内已接线的本地任务面板；沿用现有自定义后端模块。
 // 通过 frontend/src/bridge.ts 的 IPC 访问 Tauri 长驻 Python Sidecar。
 // 本组件只显示本地任务与服务器返回值，不把本地申报计为平台已完成。
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
@@ -17,7 +17,8 @@ export type HeartbeatTaskView={
   state:string;playing_time:number;duration:number;speed:number;
   last_send_state:string;sent_count:number;request_attempts?:number;server_confirmed:boolean;
   confirmation_source:"write_response"|"readback"|"none";
-  server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
+  server_play_time:number;reported_at:number;progress_seen_at:number;confirmed_at:number;
+  end_reason:string;confirmed:boolean;resumable:boolean;
 };
 
 export type HeartbeatStatus={
@@ -44,6 +45,12 @@ const taskStateLabel=(task:HeartbeatTaskView):string=>
 const formatDuration=(seconds:number):string=>{
   const safe=Math.max(0,Math.floor(Number.isFinite(seconds)?seconds:0));
   return `${Math.floor(safe/60)}:${String(safe%60).padStart(2,"0")}`;
+};
+// 三个时刻分别代表：收到 200、只读回查看到位置变大、平台明确判过。互不替代。
+const formatClock=(ts:number):string=>{
+  if(!Number.isFinite(ts)||ts<=0)return "—";
+  const d=new Date(ts*1000);
+  return `${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}:${String(d.getSeconds()).padStart(2,"0")}`;
 };
 const localPercent=(task:HeartbeatTaskView):number|null=>
   ratioPercent(task.playing_time,task.duration);
@@ -468,9 +475,13 @@ export function XuexitongHeartbeatPanel({course,desktop,parametersOpen=true,onPa
               <small className="sf-xxt-task-chapter">本地记录 · 已响应 {task.sent_count} 包 · 请求尝试 {(task.request_attempts??task.sent_count)} 次</small>
             </td>
             <td>
-              <strong>{task.server_confirmed?"已确认完成":task.last_send_state?"未确认完成":"待核验"}</strong>
+              <strong>{task.confirmed_at>0||task.server_confirmed?"平台已判通过":task.progress_seen_at>0?"平台位置已变化 · 待核验":task.reported_at>0?"已上报 · 待核验":"待核验"}</strong>
               <small className="sf-xxt-task-chapter">
-                {task.confirmation_source==="readback"?"只读回读确认":task.confirmation_source==="write_response"?"写入响应确认":task.server_play_time>0?`平台返回 ${formatDuration(task.server_play_time)}`:"未获取可确认的平台观看时长"}
+                {"本机："+(task.reported_at>0?`已上报 ${formatClock(task.reported_at)}`:task.sent_count>0?"已发请求，未收到 200":"未上报")}
+                {" · "}
+                {task.server_play_time>0?`平台位置 ${formatDuration(task.server_play_time)}${task.progress_seen_at>0?`（${formatClock(task.progress_seen_at)} 见到变化）`:""}`:"平台未回传位置"}
+                {" · "}
+                {task.confirmed_at>0?`平台确认 ${formatClock(task.confirmed_at)}`:task.server_confirmed?"平台已判过（旧记录，无确认时刻）":"平台未判过"}
               </small>
             </td>
             <td>{sendLabels[task.last_send_state]||task.last_send_state}</td>

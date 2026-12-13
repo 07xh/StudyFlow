@@ -106,7 +106,8 @@ export type HeartbeatTaskView={
   state:string;playing_time:number;duration:number;speed:number;
   last_send_state:string;sent_count:number;request_attempts:number;server_confirmed:boolean;
    confirmation_source:"write_response"|"readback"|"none";
-  server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
+  server_play_time:number;reported_at:number;progress_seen_at:number;confirmed_at:number;
+  end_reason:string;confirmed:boolean;resumable:boolean;
 };
 export type HeartbeatStatus={
   ok:boolean;running:boolean;paused:boolean;preparing?:boolean;preparation_error?:string;

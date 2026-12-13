@@ -10,6 +10,7 @@ const task=(id,state,seconds,confirmed)=>({
   chapter:"第"+id+"章",title:"任务"+id,state,playing_time:seconds,duration:600,
   speed:1,last_send_state:state==="running"?"reported":"",sent_count:1,
   server_confirmed:confirmed,server_play_time:confirmed?600:0,
+  reported_at:1,progress_seen_at:confirmed?2:0,confirmed_at:confirmed?3:0,
   end_reason:"",confirmed,resumable:false
 });
 const status={
@@ -46,8 +47,8 @@ test("runtime shows real active and queued counts without equating local time to
     assert.match(json,/双轨进度（本机 \/ 平台）/);
     assert.match(json,/学习通返回进度/);
     assert.match(json,/学习通返回状态/);
-    assert.match(json,/未确认完成/);
-    assert.match(json,/已确认完成/);
+    assert.match(json,/已上报 · 待核验/);
+    assert.match(json,/平台已判通过/);
     assert.match(json,/排队中/);
     const liveBox=view.root.findByProps({className:"sf-xxt-live-progress"});
     assert.ok(liveBox,"live progress bar should render above collapsed details while running");

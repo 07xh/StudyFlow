@@ -184,6 +184,6 @@ test('legacy local success is not presented as server-confirmed progress',async(
   const output=JSON.stringify(view.toJSON());
   assert.match(output,/本地完成（未核验）/);
   assert.doesNotMatch(output,/服务端已确认/);
-  assert.match(output,/未确认完成/);
+  assert.match(output,/待核验/);
  }finally{if(view)await act(async()=>{view.unmount();});}
 });

@@ -18,7 +18,7 @@ _SNAPSHOT_FIELDS = frozenset({
     "task_id", "run_id", "account_marker", "course_key", "chapter_id", "chapter", "title", "object_id",
     "job_id", "duration", "playing_time", "speed", "state", "last_send_state",
     "sent_count", "confirmed", "server_confirmed", "confirmation_source", "server_play_time", "end_reason",
-    "attempts", "updated_at",
+    "attempts", "updated_at", "reported_at", "progress_seen_at", "confirmed_at",
 })
 
 STATE_VERSION = 3
@@ -52,6 +52,9 @@ class TaskSnapshot:
     end_reason: str = ""
     attempts: int = 0
     updated_at: float = 0.0
+    reported_at: float = 0.0
+    progress_seen_at: float = 0.0
+    confirmed_at: float = 0.0
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)
@@ -90,15 +93,17 @@ class TaskSnapshot:
         confirmation_source = values.get("confirmation_source", "none")
         if confirmation_source not in ("none", "write_response", "readback"):
             raise ValueError("INVALID_XUEXITONG_CONFIRMATION_SOURCE")
-        updated_at = values.get("updated_at", 0.0)
-        if isinstance(updated_at, bool) or not isinstance(updated_at, (int, float)):
-            raise ValueError("INVALID_XUEXITONG_STATE_TIMESTAMP")
-        try:
-            updated_at_value = float(updated_at)
-        except (OverflowError, TypeError, ValueError) as exc:
-            raise ValueError("INVALID_XUEXITONG_STATE_TIMESTAMP") from exc
-        if not math.isfinite(updated_at_value) or updated_at_value < 0:
-            raise ValueError("INVALID_XUEXITONG_STATE_TIMESTAMP")
+        for timestamp_key in ("updated_at", "reported_at", "progress_seen_at", "confirmed_at"):
+            raw_timestamp = values.get(timestamp_key, 0.0)
+            if isinstance(raw_timestamp, bool) or not isinstance(raw_timestamp, (int, float)):
+                raise ValueError("INVALID_XUEXITONG_STATE_TIMESTAMP")
+            try:
+                timestamp_value = float(raw_timestamp)
+            except (OverflowError, TypeError, ValueError) as exc:
+                raise ValueError("INVALID_XUEXITONG_STATE_TIMESTAMP") from exc
+            if not math.isfinite(timestamp_value) or timestamp_value < 0:
+                raise ValueError("INVALID_XUEXITONG_STATE_TIMESTAMP")
+            values[timestamp_key] = timestamp_value
         return cls(**values)
 
     @property

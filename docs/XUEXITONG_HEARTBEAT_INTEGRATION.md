@@ -152,7 +152,11 @@ export type HeartbeatTaskView={
   task_id:string;run_id:string;course_key:string;chapter:string;title:string;
   state:string;playing_time:number;duration:number;speed:number;
   last_send_state:string;sent_count:number;server_confirmed:boolean;
-  server_play_time:number;end_reason:string;confirmed:boolean;resumable:boolean;
+  confirmation_source:"write_response"|"readback"|"none";
+  server_play_time:number;
+  // 三个时刻互不替代：收到 200 / 只读回查看到位置变大 / 平台明确判过
+  reported_at:number;progress_seen_at:number;confirmed_at:number;
+  end_reason:string;confirmed:boolean;resumable:boolean;
 };
 export type HeartbeatStatus={
   ok:boolean;running:boolean;run_id:string;course_key:string;
@@ -253,6 +257,12 @@ cargo test --manifest-path src-tauri/Cargo.toml
   课程总进度与章节任务状态是另一套只读口径。
 - `sent`（本地请求已发出）与 `server_confirmed`（服务端确认）严格分离；
   UI 不得把 `reported` 显示成已完成。
+- 2026-12-13 起，任务项再拆出三个时刻：`reported_at`（收到 HTTP 200）、
+  `progress_seen_at`（只读回查确实看到该任务点位置变大）、`confirmed_at`（平台明确判过）。
+  三者互不替代，终态只有 `confirmed` / `failed` / `unverified` 三种。
+- 课程页「已完成任务点 N/M」只用于章节汇总，不能证明具体哪个任务点已完成；
+  单点必须有自己的 `isPassed` 证据才进「已完成」。
+- 本次只改状态记录、展示与文档；心跳发送、票据（`enc`）、续播与跳过逻辑均未改动。
 - 音频任务已按 `dtype="Audio"` 分流：卡解析 → 目标 → 发包 → UI 筛选全链路已接通；
   音频与视频共用 `/ananas/status` 取 `dtoken` / `duration`，真实账号下的服务端行为未验证。
 - 上游 `Samueli924/chaoxing` 的验证码 OCR / 自动重登录 / tqdm 进度条**没有复用**；
