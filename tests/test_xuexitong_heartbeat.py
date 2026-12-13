@@ -1934,8 +1934,9 @@ class AuditRemediationTests(unittest.TestCase):
 
         config = RunConfig(
             max_forbidden_retries=1,
-            max_ticks=40, tick_seconds=1.0, status_provider=provider,
-            verify_after_run=False,
+            max_ticks=40, tick_seconds=1.0,
+            heartbeat_interval_video_seconds=30.0,
+            status_provider=provider, verify_after_run=False,
         )
         events: list[str] = []
         runner = HeartbeatTaskRunner(
