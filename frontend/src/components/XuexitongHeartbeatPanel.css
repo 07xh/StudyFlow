@@ -128,9 +128,6 @@
 @media(max-width:850px){
   .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-@media(max-width:620px){
-  .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
-}
 @media(max-width:460px){
   .sf-shell .sf-platform-settings-view.sf-xxt-runtime.sf-execution-panel{padding:13px}
   .sf-shell :is(.sf-execution-panel,.sf-course-runtime-control).sf-xxt-runtime .sf-settings-row{align-items:stretch}
