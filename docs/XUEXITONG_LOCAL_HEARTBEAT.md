@@ -98,8 +98,8 @@ enc  = md5(raw.encode()).hexdigest()
 | `confirmed_at` | 平台明确判过 | 写回包或只读回查返回 `isPassed == true` |
 
 - `reported_at` 只证明包被应答，**不证明平台接受了进度**。
-- `progress_seen_at` 只在位置**变大**时更新；位置不变或回退都不更新。
-- `confirmed_at` 只记一次，来源仍由 `confirmation_source`（`write_response` / `readback` / `none`）单独保留。
+- 单次运行的第一次只读回查只建立位置基线，不标成增长。之后 `progress_seen_at` 只在位置**变大**时更新；位置不变或回退都不更新。
+- `confirmed_at` 与 `confirmation_source` 一起记录第一次平台明确确认，后续回查不覆盖来源。完整表和紧凑诊断表显示同一套三态。
 - 任务终态只有三种：`confirmed`（有 `confirmed_at`）、`failed`（403 / 429 / 验证码 / 会话失效等致命错）、`unverified`（其余全部，含「已上报但平台未判过」）。
 
 展示口径：

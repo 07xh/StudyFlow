@@ -196,3 +196,38 @@ test("course workspace keeps diagnostics closed and emits only current live chap
     global.window=originalWindow;
   }
 });
+
+test("compact task rows show report, observed position, and explicit confirmation separately",async()=>{
+  const compactStatus={...status,tasks:[
+    {...task("1","running",600,false),server_play_time:300,progress_seen_at:0},
+    {...task("2","running",600,false),server_play_time:320,progress_seen_at:2},
+    {...task("3","succeeded",600,true),confirmation_source:"readback"}
+  ]};
+  const {XuexitongHeartbeatPanel}=load("components/XuexitongHeartbeatPanel.tsx",{
+    "react-dom":{createPortal:children=>children},
+    "../bridge":{
+      friendlyBridgeError:error=>String(error),
+      request:async ({operation})=>{
+        if(operation==="xuexitong.settings.get")return {playback_speed:1,concurrency:3};
+        if(operation==="xuexitong.heartbeat.logs")return {ok:true,events:[]};
+        if(operation==="xuexitong.heartbeat.status")return compactStatus;
+        throw Error("Unexpected IPC "+operation);
+      }
+    }
+  });
+  let view;
+  try{
+    await act(async()=>{view=create(React.createElement(XuexitongHeartbeatPanel,{course,desktop:true,compact:true,diagnosticsSlot:{}}));});
+    const table=view.root.findByProps({className:"sf-task-table sf-xxt-compact-table"});
+    const rows=table.findByType("tbody").findAllByType("tr").map(row=>JSON.stringify(row.findAllByType("td").map(cell=>cell.findAllByType("small").map(el=>el.children))));
+    assert.match(rows[0],/已上报 · 待核验/);
+    assert.match(rows[0],/平台位置 5:00/);
+    assert.doesNotMatch(rows[0],/见到变化|平台已判通过/);
+    assert.match(rows[1],/平台位置已变化 · 待核验/);
+    assert.match(rows[1],/平台位置 5:20/);
+    assert.match(rows[2],/平台已判通过/);
+    assert.match(rows[2],/只读回查/);
+  }finally{
+    if(view)await act(async()=>{view.unmount();});
+  }
+});
