@@ -70,8 +70,9 @@ def transform(name: str, source: str) -> str:
         result = once(
             result,
             "            if played_time >= end_time or not (int(played_time - prev_time) % interval):\n",
-            "            if (played_time >= end_time or played_time - prev_time >= interval) and (\n"
-            "                time.monotonic() - last_attempt >= 5.0\n"
+            "            if played_time >= end_time or (\n"
+            "                played_time - prev_time >= interval\n"
+            "                and time.monotonic() - last_attempt >= 5.0\n"
             "            ):\n"
             "                last_attempt = time.monotonic()\n",
             name,

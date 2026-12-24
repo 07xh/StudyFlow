@@ -100,7 +100,7 @@ def _loaded(course_key: str | None = None) -> dict[str, Any]:
                 continue
             if course_key is not None and data.get("course_key") != course_key:
                 continue
-            if data.get("state") in {"running", "paused", "stopping", "starting"}:
+            if data.get("state") in {"running", "pausing", "paused", "stopping", "starting"}:
                 data["state"] = "interrupted"
                 data["message"] = "应用上次退出时任务尚未结束。不会自动重发交卷请求。"
             return data
@@ -670,30 +670,41 @@ def _run(course_key: str, config: dict[str, Any], api_key: str = "") -> None:
             with service.mastery_session_scope(course_key):
                 passed, reason, final_score = _execute_point(course_key, item, bank, config, deadline, api_key)
             _step(course_key, item, done=passed, reason=reason, mastery=final_score)
-            if _STATUS.get("submitting") is not None:
-                # A POST might have been accepted by the server. Do not clear
-                # this marker, create new papers or continue submitting other
-                # knowledge points until a human verifies the affected round.
-                pending_id = _STATUS["submitting"].get("knowledge_id")
-                blocked = list(_STATUS.get("blocked", []))
-                if pending_id and pending_id not in blocked:
-                    blocked.append(pending_id)
-                pending = dict(_STATUS.get("pending_submissions") or {})
-                if pending_id:
-                    pending[pending_id] = dict(_STATUS["submitting"])
-                _update(state="needs_attention", blocked=blocked,
-                        pending_submissions=pending, current=None,
-                        message="交卷状态或判分尚未确认；保留待核验记录，已停止后续自动提交")
+            if _promote_submitting_if_present():
                 return
         _update(state="completed", current=None,
                 message="所选章节已全部处理；未达标或需手动处理的知识点已单独标明")
     except StopRequested as error:
-        _update(state="stopped", message=str(error), current=None)
+        if not _promote_submitting_if_present():
+            _update(state="stopped", message=str(error), current=None)
     except Exception:
-        _update(state="error", message="后台任务运行失败；可查看已保存的进度", current=None)
+        if not _promote_submitting_if_present():
+            _update(state="error", message="后台任务运行失败；可查看已保存的进度", current=None)
     finally:
         if bank is not None:
             bank.close()
+
+
+def _promote_submitting_if_present() -> bool:
+    with _LOCK:
+        marker = _STATUS.get("submitting")
+        if not isinstance(marker, dict):
+            return False
+        pending_id = marker.get("knowledge_id")
+        blocked = list(_STATUS.get("blocked", []))
+        if pending_id and pending_id not in blocked:
+            blocked.append(pending_id)
+        pending = dict(_STATUS.get("pending_submissions") or {})
+        if pending_id:
+            pending[pending_id] = dict(marker)
+    _update(
+        state="needs_attention",
+        blocked=blocked,
+        pending_submissions=pending,
+        current=None,
+        message="交卷状态或判分尚未确认；保留待核验记录，已停止后续自动提交",
+    )
+    return True
 
 
 def start(course_key: str, options: Any = None) -> dict[str, Any]:
@@ -807,22 +818,29 @@ def status(course_key: str) -> dict[str, Any]:
     return snapshot
 
 
+_TERMINAL_STATES = frozenset({"completed", "needs_attention", "stopped", "error", "interrupted"})
+
+
 def control(course_key: str, action: str) -> dict[str, Any]:
     if action not in {"pause", "resume", "stop"}:
         raise service.MasteryError("INVALID_REQUEST")
     with _LOCK:
-        if not _THREAD or not _THREAD.is_alive() or _STATUS.get("course_key") != course_key:
+        current_state = _STATUS.get("state")
+        if (not _THREAD or not _THREAD.is_alive()
+                or _STATUS.get("course_key") != course_key
+                or current_state in _TERMINAL_STATES):
             raise service.MasteryError("MASTERY_AUTO_NOT_RUNNING")
         if action == "pause":
-            if _STATUS.get("state") not in {"pausing", "paused"}:
+            if not _STOP.is_set() and current_state not in {"pausing", "paused", "stopping"}:
                 _PAUSE_REQUEST.set()
                 _RESUME.clear()
                 _update(state="pausing",
                         message="已收到暂停请求；当前知识点完成后暂停，不会再新建下一知识点的试卷")
         elif action == "resume":
-            _PAUSE_REQUEST.clear()
-            _RESUME.set()
-            _update(state="running", message="已继续运行")
+            if not _STOP.is_set() and current_state != "stopping":
+                _PAUSE_REQUEST.clear()
+                _RESUME.set()
+                _update(state="running", message="已继续运行")
         else:
             _STOP.set()
             _PAUSE_REQUEST.clear()

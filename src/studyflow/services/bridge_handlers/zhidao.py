@@ -24,7 +24,7 @@ def _handle_mastery(operation: str, request: dict[str, Any], request_id: str) ->
             from studyflow.platforms.zhidao import zhs_mastery_auto as mastery_auto
 
             active = mastery_auto.status(course_key)
-            if active.get("state") in {"starting", "running", "paused", "stopping"}:
+            if active.get("state") in {"starting", "running", "pausing", "paused", "stopping"}:
                 raise mastery.MasteryError("MASTERY_AUTO_RUNNING")
         if operation == "zhidao.mastery.auto.start":
             from studyflow.platforms.zhidao import zhs_mastery_auto as mastery_auto

@@ -181,7 +181,7 @@ def discover_targets(course: dict, options: dict) -> tuple[list[QueueTarget], bo
                 # silently run two unclassified resources out of order.
                 chapter_key, chapter_name = chapters.get(video.video_id, ("shared-unmapped", None))
                 watched = getattr(video, "study_total_time", None)
-                baseline = (int(watched) if type(watched) in (int, float)
+                baseline = (watched if type(watched) in (int, float)
                             and math.isfinite(watched) and watched >= 0 else None)
                 targets.append(QueueTarget(
                     video.video_id, None, "video", safe_resource_title(video.name),
@@ -366,12 +366,18 @@ def supervise(targets: list[QueueTarget], concurrency: int, token: str, director
             return
         last_states, last_queue_state, last_publish_at = states, state, now
 
+    def _safe_unlink(path: Path) -> None:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError:
+            pass
+
     def stop(index):
         if index in running:
             child, child_token = running.pop(index)
             terminate(child)
             for prefix in ("monitor-zhs-", "zhs-diagnostic-"):
-                (directory / f"{prefix}{child_token}.json").unlink(missing_ok=True)
+                _safe_unlink(directory / f"{prefix}{child_token}.json")
         rows[index].update(state="stopped", percent=None, playback_phase=None, stale=False)
 
     try:
@@ -390,7 +396,7 @@ def supervise(targets: list[QueueTarget], concurrency: int, token: str, director
                 except (OSError, UnicodeError):
                     pass
                 finally:
-                    command.unlink(missing_ok=True)
+                    _safe_unlink(command)
             for index, (child, child_token) in list(running.items()):
                 code = child.poll()
                 percent, playback_phase = local_observation(directory, child_token)
@@ -412,10 +418,11 @@ def supervise(targets: list[QueueTarget], concurrency: int, token: str, director
                     child_fatal = fatal_diagnostic(directory, child_token)
                     if child_fatal:
                         fatal = child_fatal
+                        exit_code = exit_code or 13
                     terminate(child)
                     running.pop(index)
                     for prefix in ("monitor-zhs-", "zhs-diagnostic-"):
-                        (directory / f"{prefix}{child_token}.json").unlink(missing_ok=True)
+                        _safe_unlink(directory / f"{prefix}{child_token}.json")
                     if code not in (0, 16, 17):
                         exit_code = 13
             if _PARENT_DISCONNECTED.is_set():

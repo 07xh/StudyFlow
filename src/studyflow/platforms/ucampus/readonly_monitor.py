@@ -194,7 +194,7 @@ def tick(*, clock=None, reader_factory=UCampusProgressReader, force: bool = Fals
         # The persisted timestamp uses wall time across restarts. If Windows
         # corrects the clock backwards, do not suppress progress checks until
         # the old wall-clock value eventually comes around again.
-        if 0 <= elapsed < _MIN_INTERVAL_SECONDS:
+        if not force and 0 <= elapsed < _MIN_INTERVAL_SECONDS:
             return public
         saved["last_attempt"] = now
         _write(saved)  # claim before GET: concurrent ticks do not duplicate it
