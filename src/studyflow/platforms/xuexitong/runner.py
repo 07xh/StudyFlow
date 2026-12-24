@@ -278,54 +278,65 @@ class HeartbeatTaskRunner:
             state=TaskState.PENDING.value,
             updated_at=time.time(),
         )
+        self._state_lock = threading.RLock()
         self._previous_readback_position: int | None = None
         # UI-only estimate, never written to the resume state file.
         self._runtime_playing_time = float(self._snapshot.playing_time)
 
     @property
     def snapshot(self) -> TaskSnapshot:
-        return TaskSnapshot(**self._snapshot.__dict__.copy())
+        with self._state_lock:
+            return TaskSnapshot(**self._snapshot.__dict__.copy())
 
     @property
     def status_snapshot(self) -> TaskSnapshot:
         """Live local-time view, not evidence of playback or server completion."""
-        item = self.snapshot
+        with self._state_lock:
+            item = TaskSnapshot(**self._snapshot.__dict__.copy())
+            runtime_time = self._runtime_playing_time
         if item.state in (TaskState.RUNNING.value, TaskState.PAUSED.value):
             item.playing_time = max(
                 item.playing_time,
-                min(item.duration, int(self._runtime_playing_time)),
+                min(item.duration, int(runtime_time)),
             )
         return item
 
     @property
     def state(self) -> str:
-        return self._snapshot.state
+        with self._state_lock:
+            return self._snapshot.state
 
     def pause(self) -> None:
-        if self._stopped.is_set() or self._is_terminal():
-            return
-        # A queue may pause between runner registration and start().
-        # Latch the request even before _started becomes true.
-        self._paused.set()
-        if self._started.is_set():
+        with self._state_lock:
+            if self._stopped.is_set() or self._is_terminal():
+                return
+            # A queue may pause between runner registration and start().
+            # Latch the request even before _started becomes true.
+            self._paused.set()
+            should_transition = self._started.is_set()
+        if should_transition:
             self._transition(TaskState.PAUSED)
 
     def resume(self) -> None:
-        if not self._paused.is_set() or self._stopped.is_set():
-            return
-        self._paused.clear()
-        self._resumed_since_last_send = True
-        self._last_iter = self._clock()
-        if self._started.is_set():
+        with self._state_lock:
+            if not self._paused.is_set() or self._stopped.is_set() or self._is_terminal():
+                return
+            self._paused.clear()
+            self._resumed_since_last_send = True
+            self._last_iter = self._clock()
+            should_transition = self._started.is_set()
+        if should_transition:
             self._transition(TaskState.RUNNING)
 
     def stop(self) -> None:
-        if self._is_terminal():
-            return
-        # Latch stop even before start() runs so a pre-start stop_all() is never lost.
-        self._stopped.set()
-        self._paused.clear()
-        if self._started.is_set():
+        with self._state_lock:
+            if self._is_terminal():
+                return
+            # Latch stop even before start() runs so a pre-start stop_all() is never lost.
+            self._stopped.set()
+            self._paused.clear()
+            should_transition = self._started.is_set()
+        if should_transition:
             self._transition(TaskState.STOPPED)
 
     def start(self) -> TaskSnapshot:
@@ -363,7 +374,8 @@ class HeartbeatTaskRunner:
                     self.stop()
                 return self.snapshot
             if result.completed:
-                self._snapshot.playing_time = result.playing_time
+                with self._state_lock:
+                    self._snapshot.playing_time = result.playing_time
                 self._finish(TaskState.SUCCEEDED, "confirmed")
                 return self.snapshot
             if result.state.fatal:
@@ -398,9 +410,9 @@ class HeartbeatTaskRunner:
             if raw_delta < 0.0:
                 step_delta = 0.0
             elif raw_delta > sleep_threshold:
-                # 系统休眠唤醒：休眠时长不计入墙钟超时，单步增量钳位并向服务端校准
+                # 系统休眠唤醒：休眠时长不计入墙钟超时，不推进虚拟播放时间并向服务端校准
                 self._paused_wall += raw_delta
-                step_delta = self.config.tick_seconds * 5.0
+                step_delta = 0.0
             else:
                 step_delta = min(raw_delta, self.config.tick_seconds * 5.0)
             play_time = min(duration, play_time + step_delta * self.config.speed)
@@ -577,10 +589,21 @@ class HeartbeatTaskRunner:
             return None
         return status
 
+    def _advance_clock_after_wait(self, before: float) -> float:
+        """休眠/阻塞网络调用结束后推进时钟；若检测到系统休眠跳变则计入 _paused_wall。"""
+        now = self._clock()
+        delta = now - before
+        sleep_threshold = max(60.0, self.config.tick_seconds * 5.0)
+        if delta > sleep_threshold:
+            self._paused_wall += delta
+        self._last_iter = now
+        return now
+
     def _calibrate_from_server(self, *, complete_if_passed: bool = False) -> None:
         """启动前及休眠/终点退避后只读刷新：用服务端 dtoken/duration/playTime 校准本地目标。"""
+        before = self._clock()
         status = self._read_server_status("heartbeat.calibration_unavailable")
-        self._last_iter = self._clock()
+        self._advance_clock_after_wait(before)
         if status is None:
             return
         self._note_server_play_time(status.play_time)
@@ -592,29 +615,32 @@ class HeartbeatTaskRunner:
                 return
         calibrated = calibrate_target(self.target, status)
         if calibrated != self.target:
-            self.target = calibrated
-            self._snapshot.duration = calibrated.duration
-            # A refreshed server duration may be shorter than a persisted resume offset.
-            # Keep the checkpoint valid before build_packet() validates this target.
-            self._snapshot.playing_time = min(
-                calibrated.duration,
-                max(self._snapshot.playing_time, calibrated.initial_seconds),
-            )
+            with self._state_lock:
+                self.target = calibrated
+                self._snapshot.duration = calibrated.duration
+                # A refreshed server duration may be shorter than a persisted resume offset.
+                # Keep the checkpoint valid before build_packet() validates this target.
+                self._snapshot.playing_time = min(
+                    calibrated.duration,
+                    max(self._snapshot.playing_time, calibrated.initial_seconds),
+                )
 
     def _mark_server_confirmed(self, source: str) -> None:
         """首次明确确认的时刻及其来源成对记录，不被后续核验覆盖。"""
-        self._snapshot.server_confirmed = True
-        if not self._snapshot.confirmed_at:
-            self._snapshot.confirmed_at = time.time()
-            self._snapshot.confirmation_source = source
+        with self._state_lock:
+            self._snapshot.server_confirmed = True
+            if not self._snapshot.confirmed_at:
+                self._snapshot.confirmed_at = time.time()
+                self._snapshot.confirmation_source = source
 
     def _note_server_play_time(self, play_time: int) -> None:
         """只读回查到服务端位置；只有确实变大才算「看到进度变化」，其余不动。"""
-        previous = self._previous_readback_position
-        if previous is not None and play_time > previous:
-            self._snapshot.progress_seen_at = time.time()
-        self._previous_readback_position = play_time
-        self._snapshot.server_play_time = play_time
+        with self._state_lock:
+            previous = self._previous_readback_position
+            if previous is not None and play_time > previous:
+                self._snapshot.progress_seen_at = time.time()
+            self._previous_readback_position = play_time
+            self._snapshot.server_play_time = play_time
 
     def _verify_at_end(self, reason: str) -> bool:
         """结束时用只读 status 接口核对服务端记录；返回是否已被服务端判定通过。
@@ -636,6 +662,7 @@ class HeartbeatTaskRunner:
         return status.passed
 
     def _send(self, packet: Any, *, apply_progress: bool = True) -> HeartbeatResult:
+        before = self._clock()
         result = self.sender.send(
             packet,
             cancel_event=_CancellationProxy(self._stopped, self._cancelled),
@@ -643,20 +670,22 @@ class HeartbeatTaskRunner:
         if (result.state is SendState.FORBIDDEN
                 and not self._stopped.is_set() and not self._cancelled()):
             result = self._recover_after_forbidden(result)
-        self._snapshot.sent_count += int(result.sent)
-        self._snapshot.attempts += result.attempts
-        self._snapshot.last_send_state = result.state.value
-        # 收到 HTTP 200 只证明包被应答，不证明平台接受了进度。
-        if result.sent and result.http_status == 200:
-            self._snapshot.reported_at = time.time()
-        if result.server_confirmed:
-            self._mark_server_confirmed("write_response")
-        if apply_progress and result.state in (SendState.REPORTED, SendState.CONFIRMED):
-            self._snapshot.playing_time = max(self._snapshot.playing_time, result.playing_time)
-            self._runtime_playing_time = max(
-                self._runtime_playing_time, float(self._snapshot.playing_time)
-            )
-        self._last_iter = self._clock()
+        with self._state_lock:
+            self._snapshot.sent_count += int(result.sent)
+            self._snapshot.attempts += result.attempts
+            self._snapshot.last_send_state = result.state.value
+            # 仅在有效 JSON 心跳应答（REPORTED / CONFIRMED）时记录 reported_at，
+            # 验证码、登录过期或协议异常即使 HTTP 200 也不得误记为已上报。
+            if result.state in (SendState.REPORTED, SendState.CONFIRMED):
+                self._snapshot.reported_at = time.time()
+            if result.server_confirmed:
+                self._mark_server_confirmed("write_response")
+            if apply_progress and result.state in (SendState.REPORTED, SendState.CONFIRMED):
+                self._snapshot.playing_time = max(self._snapshot.playing_time, result.playing_time)
+                self._runtime_playing_time = max(
+                    self._runtime_playing_time, float(self._snapshot.playing_time)
+                )
+        self._advance_clock_after_wait(before)
         self._persist()
         self._emit("heartbeat.sent", result.public_dict())
         return result
@@ -666,23 +695,26 @@ class HeartbeatTaskRunner:
         if (self.config.status_provider is None
                 or self._stopped.is_set() or self._cancelled()):
             return result
+        before = self._clock()
         status = self._read_server_status("heartbeat.recovery_unavailable")
         if status is None or not status.usable:
+            self._advance_clock_after_wait(before)
             if status is not None:
                 self._emit("heartbeat.recovery_unavailable", {"task_id": self.target.task_id})
             return result
 
         calibrated = calibrate_target(self.target, status)
-        self.target = calibrated
-        self._snapshot.duration = calibrated.duration
-        self._note_server_play_time(status.play_time)
-        reconciled = min(
-            calibrated.duration,
-            max(self._snapshot.playing_time, calibrated.initial_seconds, status.play_time),
-        )
-        self._snapshot.playing_time = reconciled
-        self._runtime_playing_time = float(reconciled)
-        self._last_iter = self._clock()
+        with self._state_lock:
+            self.target = calibrated
+            self._snapshot.duration = calibrated.duration
+            self._note_server_play_time(status.play_time)
+            reconciled = min(
+                calibrated.duration,
+                max(self._snapshot.playing_time, calibrated.initial_seconds, status.play_time),
+            )
+            self._snapshot.playing_time = reconciled
+            self._runtime_playing_time = float(reconciled)
+        self._advance_clock_after_wait(before)
         self._emit("heartbeat.forbidden_status_checked", {
             "task_id": self.target.task_id,
             **status.public_dict(),
@@ -730,8 +762,9 @@ class HeartbeatTaskRunner:
             if not self._wait_while_paused():
                 return False
             step = min(self.config.tick_seconds, remaining)
+            before = self._clock()
             self._sleep_tick(step)
-            self._last_iter = self._clock()
+            self._advance_clock_after_wait(before)
             remaining -= step
         return not self._stopped.is_set() and not self._cancelled()
 
@@ -754,44 +787,60 @@ class HeartbeatTaskRunner:
         return not (self.config.max_ticks and self._ticks >= self.config.max_ticks)
 
     def _is_terminal(self) -> bool:
-        return self._snapshot.state in (
-            TaskState.SUCCEEDED.value, TaskState.FAILED.value,
-            TaskState.STOPPED.value, TaskState.INTERRUPTED.value,
-        )
+        with self._state_lock:
+            return self._snapshot.state in (
+                TaskState.SUCCEEDED.value, TaskState.FAILED.value,
+                TaskState.STOPPED.value, TaskState.INTERRUPTED.value,
+            )
 
     def _transition(self, state: TaskState) -> None:
-        self._snapshot.state = state.value
-        self._snapshot.updated_at = time.time()
-        self._persist()
+        with self._state_lock:
+            if self._is_terminal() and state is not TaskState.STOPPED:
+                return
+            self._snapshot.state = state.value
+            self._snapshot.updated_at = time.time()
+            snap = TaskSnapshot(**self._snapshot.__dict__.copy())
+        if self.store is not None:
+            self.store.save(snap)
         self._emit("task.state", {"task_id": self.target.task_id, "state": state.value})
 
     def _finish(self, state: TaskState, reason: str = "") -> None:
         # 服务端只读记录优先：本地判中断/失败，但 status 已通过时纠正为成功
         verified_passed = self._verify_at_end(reason)
-        effective = TaskState.SUCCEEDED if verified_passed else state
-        self._snapshot.state = effective.value
-        self._snapshot.confirmed = effective is TaskState.SUCCEEDED
-        self._snapshot.end_reason = reason
-        self._snapshot.updated_at = time.time()
-        self._persist()
+        with self._state_lock:
+            if verified_passed:
+                effective = TaskState.SUCCEEDED
+            elif self._stopped.is_set() and self._snapshot.state == TaskState.STOPPED.value:
+                effective = TaskState.STOPPED
+            else:
+                effective = state
+            self._snapshot.state = effective.value
+            self._snapshot.confirmed = effective is TaskState.SUCCEEDED
+            self._snapshot.end_reason = reason
+            self._snapshot.updated_at = time.time()
+            snap = TaskSnapshot(**self._snapshot.__dict__.copy())
+        if self.store is not None:
+            self.store.save(snap)
         self._emit("task.finished", {
             "task_id": self.target.task_id,
-            "run_id": self._snapshot.run_id,
+            "run_id": snap.run_id,
             "state": effective.value,
             "end_reason": reason,
-            "server_confirmed": self._snapshot.server_confirmed,
-            "server_play_time": self._snapshot.server_play_time,
-            "reported_at": self._snapshot.reported_at,
-            "progress_seen_at": self._snapshot.progress_seen_at,
-            "confirmed_at": self._snapshot.confirmed_at,
-            "playing_time": self._snapshot.playing_time,
-            "duration": self._snapshot.duration,
+            "server_confirmed": snap.server_confirmed,
+            "server_play_time": snap.server_play_time,
+            "reported_at": snap.reported_at,
+            "progress_seen_at": snap.progress_seen_at,
+            "confirmed_at": snap.confirmed_at,
+            "playing_time": snap.playing_time,
+            "duration": snap.duration,
         })
 
     def _persist(self) -> None:
         if self.store is not None:
-            self._snapshot.updated_at = time.time()
-            self.store.save(self.snapshot)
+            with self._state_lock:
+                self._snapshot.updated_at = time.time()
+                snap = TaskSnapshot(**self._snapshot.__dict__.copy())
+            self.store.save(snap)
 
     def _maybe_abort_batch(self, state: SendState) -> None:
         if state in _PLATFORM_ABORT_STATES and self._on_platform_abort is not None:
@@ -859,20 +908,26 @@ class ChapterQueue:
 
     def pause_all(self) -> None:
         # The queue-wide flag prevents not-yet-started chapters from running.
-        self._paused.set()
-        for runner in self._current_runners():
+        with self._lock:
+            self._paused.set()
+            runners = list(self._runners.values())
+        for runner in runners:
             runner.pause()
 
     def resume_all(self) -> None:
-        self._paused.clear()
-        for runner in self._current_runners():
+        with self._lock:
+            self._paused.clear()
+            runners = list(self._runners.values())
+        for runner in runners:
             runner.resume()
 
     def stop_all(self) -> None:
         """队列级取消：先置标志，未启动的章节不会再创建运行器。"""
-        self._cancelled.set()
-        self._paused.clear()
-        for runner in self._current_runners():
+        with self._lock:
+            self._cancelled.set()
+            self._paused.clear()
+            runners = list(self._runners.values())
+        for runner in runners:
             runner.stop()
         if self._on_event is not None:
             self._on_event("queue.cancelled", {})
@@ -961,10 +1016,11 @@ class ChapterQueue:
             )
             with self._lock:
                 self._runners[target.task_id] = runner
-            # pause_all might have raced with registration. Its queue flag
-            # remains set until resume_all, so latch a pre-start pause here.
-            if self._paused.is_set():
-                runner.pause()
+                # pause_all / stop_all cannot interleave before this pre-start latch.
+                if self._cancelled.is_set():
+                    runner.stop()
+                elif self._paused.is_set():
+                    runner.pause()
             snapshots.append(runner.start())
         return snapshots
 

@@ -470,13 +470,14 @@ class XuexitongHeartbeatService:
             queue = self._queue
             current = self._run_id
             preparing = self._starting
+            alive = self._thread is not None and self._thread.is_alive()
             if run_id and current and str(run_id) != current:
                 raise ServiceError("XUEXITONG_RUN_ID_MISMATCH")
             if preparing:
                 if action != "stop":
                     raise ServiceError("XUEXITONG_TASK_PREPARING")
                 self._preparation_cancelled.set()
-            elif queue is None:
+            elif queue is None or not alive:
                 raise ServiceError("XUEXITONG_NO_ACTIVE_TASK")
         if preparing:
             self._record("service.stop_requested", {"run_id": current, "phase": "discovery"})
@@ -497,15 +498,6 @@ class XuexitongHeartbeatService:
             fid = "1024"
         return status_provider_from_session(session, fid)
 
-    def _run(self, queue: ChapterQueue) -> None:
-        try:
-            results = queue.run()
-            self._record("service.finished", {"task_count": len(results)})
-        except Exception:
-            self._record("service.failed", {"error": "XUEXITONG_INTERNAL_ERROR"})
-        finally:
-            queue.interrupt_unfinished("service_exit")
-
     def _make_session(self) -> Any:
         if self._session_factory is not None:
             return self._session_factory()
@@ -522,7 +514,10 @@ class XuexitongHeartbeatService:
         cookies = credentials.load()
         if not cookies:
             raise ServiceError("XUEXITONG_SESSION_MISSING")
-        return identity_from_cookies(cookies)
+        try:
+            return identity_from_cookies(cookies)
+        except ValueError as exc:
+            raise ServiceError("XUEXITONG_SESSION_MISSING") from exc
 
     def _discover_targets(self, course_key: str, *, skip_completed: bool = True) -> list[Any]:
         if self._targets_provider is not None:

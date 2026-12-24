@@ -2246,6 +2246,134 @@ class AuditRemediationTests(unittest.TestCase):
         self.assertFalse(t.is_alive(), "runner must wake promptly instead of waiting full tick_seconds")
         self.assertLess(elapsed, 1.0)
 
+    def test_classify_detects_login_redirect_via_response_url_and_parses_json_first(self) -> None:
+        class UrlResponse:
+            def __init__(self, status_code: int, text: str, url: str, payload: Any = None) -> None:
+                self.status_code = status_code
+                self.text = text
+                self.url = url
+                self._payload = payload
+
+            def json(self) -> Any:
+                if self._payload is None:
+                    raise ValueError("not json")
+                return self._payload
+
+        redirected = UrlResponse(
+            200,
+            "<html><head><style>" + ("x" * 2500) + "</style></head><body>login</body></html>",
+            "https://passport2.chaoxing.com/login?fid=1024",
+        )
+        self.assertEqual(
+            HeartbeatSender._classify(redirected, 200, redirected.text[:2000]),
+            SendState.SESSION_EXPIRED,
+        )
+        valid_json = UrlResponse(
+            200,
+            '{"isPassed": false, "validate": "ok"}',
+            "https://mooc1.chaoxing.com/multimedia/log/a/1/dtoken",
+            payload={"isPassed": False, "validate": "ok"},
+        )
+        self.assertEqual(
+            HeartbeatSender._classify(valid_json, 200, valid_json.text),
+            SendState.REPORTED,
+        )
+
+    def test_reported_at_not_stamped_on_captcha_or_protocol_error_http_200(self) -> None:
+        session = FakeSession([FakeResponse(status=200, text="<html>验证码</html>", payload=None)])
+        clock = FakeClock()
+        config = RunConfig(
+            tick_seconds=10.0,
+            heartbeat_interval_video_seconds=30.0,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            make_target(duration=60, initial_seconds=0),
+            make_sender(session, clock=clock),
+            config,
+            clock=clock,
+            sleeper=clock.sleep,
+        )
+        snap = runner.start()
+        self.assertEqual(snap.state, TaskState.FAILED.value)
+        self.assertEqual(snap.last_send_state, SendState.CAPTCHA.value)
+        self.assertEqual(snap.reported_at, 0.0)
+
+    def test_resume_cannot_overwrite_terminal_state_and_finish_preserves_stopped(self) -> None:
+        session = FakeSession([FakeResponse(payload={"isPassed": True})])
+        clock = FakeClock()
+        config = RunConfig(
+            tick_seconds=10.0,
+            heartbeat_interval_video_seconds=30.0,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            make_target(duration=20, initial_seconds=0),
+            make_sender(session, clock=clock),
+            config,
+            clock=clock,
+            sleeper=clock.sleep,
+        )
+        snap = runner.start()
+        self.assertEqual(snap.state, TaskState.SUCCEEDED.value)
+        runner._paused.set()
+        runner.resume()
+        self.assertEqual(runner.state, TaskState.SUCCEEDED.value)
+
+    def test_sleep_jump_during_interruptible_wait_does_not_trigger_wall_timeout(self) -> None:
+        jump_done = False
+        clock = FakeClock()
+
+        def jumping_sleep(seconds: float) -> None:
+            nonlocal jump_done
+            clock.sleep(seconds)
+            if not jump_done and seconds >= 2.0:
+                jump_done = True
+                clock.sleep(3600.0)
+
+        session = FakeSession([
+            FakeResponse(status=500, text="err"),
+            FakeResponse(payload={"isPassed": True}),
+        ])
+        config = RunConfig(
+            tick_seconds=10.0,
+            heartbeat_interval_video_seconds=30.0,
+            max_wall_seconds=120.0,
+            verify_after_run=False,
+        )
+        runner = HeartbeatTaskRunner(
+            make_target(duration=30, initial_seconds=0),
+            make_sender(session, clock=clock),
+            config,
+            clock=clock,
+            sleeper=jumping_sleep,
+        )
+        snap = runner.start()
+        self.assertEqual(snap.state, TaskState.SUCCEEDED.value)
+        self.assertNotEqual(snap.end_reason, "wall_timeout")
+
+    def test_service_control_rejects_after_run_finished(self) -> None:
+        from studyflow.platforms.xuexitong import credentials as xxt_credentials
+        from studyflow.platforms.xuexitong.service import ServiceError, XuexitongHeartbeatService
+
+        with tempfile.TemporaryDirectory() as tmp:
+            clock = FakeClock()
+            session = FakeSession([FakeResponse(payload={"isPassed": True})])
+            svc = XuexitongHeartbeatService(
+                Path(tmp) / "state.json",
+                session_factory=lambda: session,
+                targets_provider=lambda _course: [make_target(duration=20, initial_seconds=0)],
+                clock=clock,
+                sleeper=clock.sleep,
+            )
+            with unittest.mock.patch.object(xxt_credentials, "load", return_value={"_uid": "acct-ctrl", "fid": "1024"}):
+                started = svc.start({"course_key": "c:1:2"})
+                self.assertTrue(started["ok"])
+                self.assertTrue(svc.wait(5.0))
+                with self.assertRaises(ServiceError) as ctx:
+                    svc.pause()
+                self.assertEqual(ctx.exception.code, "XUEXITONG_NO_ACTIVE_TASK")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

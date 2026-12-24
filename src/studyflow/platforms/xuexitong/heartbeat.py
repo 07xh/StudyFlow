@@ -519,6 +519,23 @@ class HeartbeatSender:
 
     @staticmethod
     def _classify(response: ResponseLike, status: int, text: str) -> SendState:
+        url = str(getattr(response, "url", "") or "")
+        if any(marker in url for marker in ("antispiderShowVerify", "captcha")):
+            return SendState.CAPTCHA
+        if any(marker in url for marker in _SESSION_MARKERS):
+            return SendState.SESSION_EXPIRED
+        if status == 200:
+            try:
+                payload = response.json() if hasattr(response, "json") else json.loads(text)
+            except (ValueError, TypeError, AttributeError):
+                payload = None
+            if isinstance(payload, dict) and "isPassed" in payload:
+                return SendState.CONFIRMED if payload["isPassed"] is True else SendState.REPORTED
+            if any(marker in text for marker in _CAPTCHA_MARKERS):
+                return SendState.CAPTCHA
+            if any(marker in text for marker in _SESSION_MARKERS):
+                return SendState.SESSION_EXPIRED
+            return SendState.PROTOCOL_ERROR
         if any(marker in text for marker in _CAPTCHA_MARKERS):
             return SendState.CAPTCHA
         if any(marker in text for marker in _SESSION_MARKERS):
@@ -527,15 +544,7 @@ class HeartbeatSender:
             return SendState.FORBIDDEN
         if status == 429:
             return SendState.RATE_LIMITED
-        if status != 200:
-            return SendState.HTTP_ERROR
-        try:
-            payload = response.json() if hasattr(response, "json") else json.loads(text)
-        except (ValueError, TypeError, AttributeError):
-            return SendState.PROTOCOL_ERROR
-        if not isinstance(payload, dict) or "isPassed" not in payload:
-            return SendState.PROTOCOL_ERROR
-        return SendState.CONFIRMED if payload["isPassed"] is True else SendState.REPORTED
+        return SendState.HTTP_ERROR
 
     @staticmethod
     def _result(
