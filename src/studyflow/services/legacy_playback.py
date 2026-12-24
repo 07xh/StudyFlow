@@ -707,7 +707,7 @@ def main(argv: list[str] | None = None) -> int:
             # terminate only this worker if its Job Object was unavailable.
             from studyflow.services.zhs_queue import watch_parent_pipe
             try:
-                watch_parent_pipe()
+                watch_parent_pipe(grace_seconds=0.2)
             except (OSError, ValueError):
                 return 15
         return _run_exclusive("yuketang", run_yuketang_original)

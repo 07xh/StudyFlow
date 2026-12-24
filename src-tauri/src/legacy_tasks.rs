@@ -469,8 +469,13 @@ fn terminate_tree(child: &mut Child, #[cfg(windows)] process_job: Option<&Window
                 .creation_flags(0x08000000) // CREATE_NO_WINDOW
                 .stdout(Stdio::null()).stderr(Stdio::null()).status()
                 .map_err(|_| "TASK_STOP_FAILED".to_owned())?;
-            // Never report 'stopped' after a failed taskkill.
-            if !result.success() { return Err("TASK_STOP_FAILED".into()); }
+            // Never report 'stopped' after a failed taskkill unless the child already exited.
+            if !result.success() {
+                match child.try_wait() {
+                    Ok(Some(_)) => return Ok(()),
+                    _ => return Err("TASK_STOP_FAILED".into()),
+                }
+            }
         }
         child.wait().map_err(|_| "TASK_STOP_FAILED".to_owned())?;
         Ok(())

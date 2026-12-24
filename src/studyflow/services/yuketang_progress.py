@@ -26,7 +26,9 @@ SERVER_INITIAL = re.compile(r"当前进度:\s*" + FLOAT + r"%,\s*最后位置:\s
 BATCH_TOTAL = re.compile(r"(?:准备观看|找到)\s*(\d+)\s*个视频")
 BATCH_TEST = re.compile(r"测试模式：只处理前\s*(\d+)\s*个视频")
 BATCH_CURRENT = re.compile(r"正在处理第\s*(\d+)/(\d+)\s*个视频")
-BATCH_DONE = re.compile(r"\[主线程\].*?\((\d+)/(\d+)\)")
+BATCH_DONE = re.compile(
+    r"\[主线程\]\s*(?:[✅❌⏹⏭️]\s*)?\((\d+)/(\d+)\)\s*(成功完成|跳过已完成|已停止|失败|处理结果时发生异常)"
+)
 RICH_TOTAL = re.compile(r"准备浏览\s*(\d+)\s*个图文")
 RICH_CURRENT = re.compile(r"正在处理第\s*(\d+)/(\d+)\s*个图文")
 RICH_RESULT = re.compile(r"图文浏览结果:\s*共(\d+)篇,\s*成功(\d+)篇,\s*失败(\d+)篇")
@@ -37,7 +39,9 @@ BATCH_SUMMARY = re.compile(r"(总视频数|成功观看|跳过（已完成）|�
 WORKER_MAX = re.compile(r"开始并发观看视频.*?(?:最大并发数|并发数):\s*(\d+)")
 WORKER_START = re.compile(r"\[Worker-(\d{1,6})\]\s*开始处理视频")
 WORKER_WATCHING = re.compile(r"\[Worker-(\d{1,6})\].*?开始观看视频")
-WORKER_END = re.compile(r"\[Worker-(\d{1,6})\].*?(配置视频参数失败|视频已完成|视频观看完成|已停止|视频观看失败|处理视频时发生异常)")
+WORKER_END = re.compile(
+    r"\[Worker-(\d{1,6})\]\s*(?:[✅❌⏹⏭️]\s*)?(配置视频参数失败|视频已完成|视频观看完成|已停止|视频观看失败|处理视频时发生异常)"
+)
 # Supplemental numeric-only log annotations; each carries its actual worker identity.
 # Never distribute untagged heartbeat lines across concurrently running videos.
 TAGGED_LOCAL = re.compile(
@@ -352,7 +356,7 @@ class IncrementalLogParser:
         else:
             match = SERVER_INITIAL.search(line)
             if match:
-                rate, position = (_number(v) for v in match.groups())
+                rate, position = _number(match.group(1), 100), _number(match.group(2))
                 if rate is not None and position is not None:
                     result["server_percent"] = rate
                     result["server_position"] = position
@@ -369,13 +373,14 @@ class IncrementalLogParser:
         if match:
             result["processed"] = int(match.group(1))
             result["total"] = min(int(match.group(2)), 100_000)
-            if "成功完成" in line:
+            outcome = match.group(3)
+            if outcome == "成功完成":
                 result["success"] += 1
-            elif "跳过已完成" in line:
+            elif outcome == "跳过已完成":
                 result["skipped"] += 1
-            elif "已停止" in line:
+            elif outcome == "已停止":
                 result["stopped"] += 1
-            elif "失败" in line or "异常" in line:
+            else:
                 result["failed"] += 1
         elif result["concurrent"] is False:
             if "✅ 视频观看完成" in line:
@@ -384,7 +389,11 @@ class IncrementalLogParser:
                 result["failed"] += 1
             elif "✅ 视频已完成 (" in line and "跳过" in line:
                 result["skipped"] += 1
-            result["processed"] = result["success"] + result["failed"] + result["skipped"]
+            elif "⏹ 已停止" in line:
+                result["stopped"] += 1
+            result["processed"] = (
+                result["success"] + result["failed"] + result["skipped"] + result["stopped"]
+            )
 
         match = BATCH_SUMMARY.search(line)
         if match:
@@ -442,6 +451,9 @@ def parse_original_log(text: str) -> dict:
     return parser.snapshot()
 
 
+_MAX_PARTIAL_LINE_BYTES = 64 * 1024
+
+
 def read_session_progress(run_id: str) -> dict:
     if not isinstance(run_id, str) or RUN_ID.fullmatch(run_id) is None:
         raise ValueError("INVALID_REQUEST")
@@ -470,10 +482,13 @@ def read_session_progress(run_id: str) -> dict:
                     cached.offset += len(chunk)
                     buf = cached.partial + chunk
                     lines = buf.split(b"\n")
-                    cached.partial = lines.pop()
+                    partial = lines.pop()
+                    cached.partial = partial if len(partial) <= _MAX_PARTIAL_LINE_BYTES else b""
                     for raw_line in lines:
                         cached.parser.feed_line(raw_line.decode("utf-8", errors="replace"))
         except (OSError, ValueError):
+            if cached.offset > 0:
+                return cached.parser.snapshot()
             return empty_progress()
         # Flush trailing line without newline into a temporary view without losing offset
         if cached.partial:

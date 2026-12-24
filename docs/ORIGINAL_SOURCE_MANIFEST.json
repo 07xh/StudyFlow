@@ -53,7 +53,7 @@
     "legacy/yuketang/SECURITY.md": "2991fbdf878f4e2af63bee64eb919f601fc76e05",
     "legacy/yuketang/changes.patch": "4a39743b785b6b67c9d4f9484e91992ac7302d8f",
     "legacy/yuketang/exe_entry.py": "7a3399f3cd30d8b046225fa25940b5b835938cf8",
-    "legacy/yuketang/main.py": "e88fb146cefd84b71110d46b72ab7ae8e51aed20",
+    "legacy/yuketang/main.py": "d8ff7b2cb8206c1034b32963a8944a26009c60b4",
     "legacy/yuketang/requirements.txt": "ac5f657f4c989d82ea5d1d82eebed91bccb0f8ce",
     "legacy/yuketang/test_launcher.py": "740200c449ab1d954ca8fcf90a9733a52bd7d47c",
     "legacy/yuketang/test_雨课堂_心跳稳定性.py": "233a6e05ab62c9b94fbbf25fc904a9e3f2a7cfd0"

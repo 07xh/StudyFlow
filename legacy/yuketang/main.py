@@ -197,6 +197,9 @@ class YuketangHeartbeat:
     def set_video_params(self, user_id, course_id, video_id, sku_id, classroom_id,
                         cc_id, duration, csrf_token, university_id, uv_id):
         """设置视频播放参数"""
+        self.sequence = 0
+        self.session_first_position = None
+        self.last_heartbeat_fatal = False
         self.video_params = {
             'user_id': user_id,
             'course_id': course_id,
@@ -271,6 +274,7 @@ class YuketangHeartbeat:
         Do not blindly retry POST: a timeout does not prove the server rejected it.
         No synthetic player events or playback positions are generated here.
         """
+        self.last_heartbeat_fatal = False
         if not isinstance(heart_data_list, list) or not heart_data_list:
             print("心跳发送失败：缺少事件数据")
             return None
@@ -290,9 +294,11 @@ class YuketangHeartbeat:
             return None
 
         if response.status_code in (301, 302, 303, 307, 308):
+            self.last_heartbeat_fatal = True
             print("心跳失败：发生重定向，可能需要重新登录")
             return None
         if response.status_code in (401, 403):
+            self.last_heartbeat_fatal = True
             print(f"心跳失败：身份验证或权限错误（HTTP {response.status_code}）")
             return None
         if response.status_code != 200:
@@ -301,6 +307,7 @@ class YuketangHeartbeat:
         try:
             result = response.json()
         except ValueError:
+            self.last_heartbeat_fatal = True
             print("心跳失败：HTTP 200 但不是有效 JSON（可能是登录页面）")
             return None
         if not isinstance(result, dict):
@@ -1032,6 +1039,9 @@ class YuketangHeartbeat:
         # 发送加载开始事件
         heart_data = self.create_heartbeat_data("loadstart", current_position, first_position, speed=speed)
         result = self.send_heartbeat([heart_data])
+        if getattr(self, "last_heartbeat_fatal", False):
+            print("⏹ 心跳认证或会话失效，中止当前视频")
+            return False
         if result:
             print(f"发送加载开始事件成功")
 
@@ -1039,29 +1049,50 @@ class YuketangHeartbeat:
         if start_position > 0:
             heart_data = self.create_heartbeat_data("seeking", current_position, first_position, speed=speed)
             result = self.send_heartbeat([heart_data])
+            if getattr(self, "last_heartbeat_fatal", False):
+                print("⏹ 心跳认证或会话失效，中止当前视频")
+                return False
             if result:
                 print(f"发送定位事件成功 - 位置: {current_position}s")
 
         # 发送数据加载完成事件
         heart_data = self.create_heartbeat_data("loadeddata", current_position, first_position, speed=speed)
         result = self.send_heartbeat([heart_data])
+        if getattr(self, "last_heartbeat_fatal", False):
+            print("⏹ 心跳认证或会话失效，中止当前视频")
+            return False
         if result:
             print(f"发送数据加载完成事件成功")
 
         # 发送开始播放事件
         heart_data = self.create_heartbeat_data("play", current_position, first_position, speed=speed)
         result = self.send_heartbeat([heart_data])
+        if getattr(self, "last_heartbeat_fatal", False):
+            print("⏹ 心跳认证或会话失效，中止当前视频")
+            return False
         if result:
             print(f"发送开始播放事件成功")
 
         # 发送播放中事件
         heart_data = self.create_heartbeat_data("playing", current_position, first_position, speed=speed)
         result = self.send_heartbeat([heart_data])
+        if getattr(self, "last_heartbeat_fatal", False):
+            print("⏹ 心跳认证或会话失效，中止当前视频")
+            return False
         if result:
             print(f"发送播放中事件成功")
 
+        # 若起始位置已到达片尾，仍需补发一次 videoend
+        if current_position >= total_duration:
+            end_event = self.create_heartbeat_data("videoend", total_duration, first_position, speed=speed)
+            self.send_heartbeat([end_event])
+            if getattr(self, "last_heartbeat_fatal", False):
+                print("⏹ 心跳认证或会话失效，中止当前视频")
+                return False
+
         # 模拟播放过程：5 秒采样，6 条事件攒一包（对齐官方 30 秒一包）
         progress_check_counter = 0
+        consecutive_failures = 0
         batch = []
         while current_position < total_duration:
             if STOP_EVENT.is_set():
@@ -1073,36 +1104,39 @@ class YuketangHeartbeat:
             if random.random() < 0.02:
                 event_type = "waiting"
             else:
-                event_type = "playing"
                 current_position = min(current_position + interval * speed, total_duration)
+                event_type = "videoend" if current_position >= total_duration else "playing"
 
             batch.append(self.create_heartbeat_data(
                 event_type,
-                current_position,
+                total_duration if event_type == "videoend" else current_position,
                 first_position,
                 speed=speed
             ))
 
             if len(batch) >= 6 or current_position >= total_duration:
-                if current_position >= total_duration:
-                    batch[-1] = self.create_heartbeat_data(
-                        "videoend", total_duration, first_position, speed=speed)
                 result = self.send_heartbeat(batch)
                 batch = []
                 if result:
+                    consecutive_failures = 0
                     completion_rate = (current_position / total_duration) * 100
                     print(f"发送心跳成功 - 位置: {current_position:.1f}s/{total_duration}s ({completion_rate:.1f}%)")
+                else:
+                    consecutive_failures += 1
+                    if getattr(self, "last_heartbeat_fatal", False) or consecutive_failures >= 3:
+                        print("⏹ 心跳连续失败或会话已失效，中止当前视频")
+                        return False
 
             # 定期获取进度
             progress_check_counter += 1
             if progress_check_counter * interval >= 30:  # 每30秒获取一次进度
                 progress = self.get_video_progress()
-                if progress and progress.get('code') == 0:
+                if progress and str(progress.get('code')) == '0':
                     video_id = str(self.video_params['video_id'])
                     progress_data = progress.get('data', {}).get(video_id, {})
                     if progress_data:
-                        rate = progress_data.get('rate', 0)
-                        last_point = progress_data.get('last_point', 0)
+                        rate = float(progress_data.get('rate') or 0)
+                        last_point = float(progress_data.get('last_point') or 0)
                         print(f"服务器进度: 完成率={rate:.2%}, 最后位置={last_point:.1f}s")
                 progress_check_counter = 0
 
@@ -1110,12 +1144,12 @@ class YuketangHeartbeat:
 
         # 最终获取一次进度
         final_progress = self.get_video_progress()
-        if final_progress and final_progress.get('code') == 0:
+        if final_progress and str(final_progress.get('code')) == '0':
             video_id = str(self.video_params['video_id'])
             progress_data = final_progress.get('data', {}).get(video_id, {})
             if progress_data:
-                rate = progress_data.get('rate', 0)
-                last_point = progress_data.get('last_point', 0)
+                rate = float(progress_data.get('rate') or 0)
+                last_point = float(progress_data.get('last_point') or 0)
                 print(f"最终进度: 完成率={rate:.2%}, 最后位置={last_point:.1f}s")
 
         # 只有服务器确认达到完成阈值才返回成功，避免以本地计时冒充完成。
@@ -1316,9 +1350,9 @@ class YuketangHeartbeat:
             print("无法获取进度信息，从头开始播放")
             start_position = 0
         else:
-            rate = progress_info['rate']
-            last_point = progress_info['last_point']
-            duration = progress_info['duration']
+            rate = float(progress_info.get('rate') or 0)
+            last_point = float(progress_info.get('last_point') or 0)
+            duration = progress_info.get('duration')
 
             print(f"当前进度: {rate:.2%}, 最后位置: {last_point:.1f}s, 总时长: {duration}")
 
@@ -1326,8 +1360,10 @@ class YuketangHeartbeat:
                 print("视频已基本看完，无需继续观看")
                 return True
 
-            # 从最后位置开始播放
-            start_position = max(0, last_point - 10)  # 往前退10秒，避免遗漏
+            # 从最后位置开始播放，并钳位到有效视频时长范围内
+            start_position = max(0.0, last_point - 10.0)
+            if isinstance(duration, (int, float)) and duration > 0:
+                start_position = min(start_position, max(0.0, float(duration) - 1.0))
 
         # 开始模拟观看
         return self.simulate_video_watching(
