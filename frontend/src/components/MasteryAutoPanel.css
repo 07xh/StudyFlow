@@ -238,7 +238,6 @@
   .sf-mastery-auto-layout{grid-template-columns:minmax(0,1fr)}
 }
 @media(max-width:820px){
-  .sf-mastery-auto-layout{grid-template-columns:minmax(0,1fr)}
   .sf-mastery-auto-monitor{order:-1}
   .sf-mastery-auto-actions{top:-12px}
   .sf-mastery-auto-chapter-list{max-height:165px}

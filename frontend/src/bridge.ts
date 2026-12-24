@@ -120,11 +120,6 @@ export type HeartbeatStatus={
   queue_controls:{pause:boolean;resume:boolean;stop:boolean};
 };
 export type HeartbeatLog={event:string;at:number;[key:string]:unknown};
-export type HeartbeatControlResult={ok:boolean;action?:string;run_id?:string;error?:string};
-export type HeartbeatStartResult={
-  ok:boolean;started:boolean;run_id:string;course_key:string;
-  task_count:number;chapter_count:number;speed:number;jobs:number;instant_complete:boolean;
-};
 export type XuexitongTaskItem = {id:string;type:string;title:string;chapter_id:string;completed:boolean|null};
 export type ZhidaoProgressSnapshot = {courses:Course[];incomplete:boolean;fetched_at:string|null};
 export type UpdateSettings = {channel:"stable"|"beta"; mode:"notify"|"download"; source:"auto"|"github"|"proxy"|"gh-proxy.org"|"ghfast.top"; fallback:boolean};

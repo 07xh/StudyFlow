@@ -151,20 +151,21 @@ test("Xuexitong catalog separates local-100% chapters into their own group and a
     { id: "c2", title: "2.1 本地满百", group: "第二单元", completed: false, completion_status: false, locked: false },
     { id: "c3", title: "3.1 未开始", group: "第三单元", completed: false, completion_status: false, locked: false },
     { id: "c4", title: "4.1 已完成", group: "第四单元", completed: true, completion_status: true, locked: false },
+    { id: "c5", title: "5.1 待核验", group: "第五单元", completed: false, completion_status: null, locked: false },
   ];
   const groups = catalog.groupXuexitongChapters(chapters, new Set(["c1"]), new Set(["c2"]));
   assert.deepEqual(
     groups.map((g) => g.title),
-    ["第一单元", "第三单元", "本机已达 100%（待平台核验）", "第四单元"]
+    ["第一单元", "第三单元", "第五单元", "本机已达 100%（待平台核验）", "第四单元"]
   );
-  assert.equal(groups[2].localComplete, true);
-  assert.deepEqual(groups[2].items.map((item) => item.id), ["c2"]);
+  assert.equal(groups[3].localComplete, true);
+  assert.deepEqual(groups[3].items.map((item) => item.id), ["c2"]);
 
   const panels = load("components/XuexitongPanels.tsx", {
     "bridge.ts": {
       request: async (req) => {
         if (req.operation === "xuexitong.chapters.list") {
-          return { chapters, progress: { completed: 1, total: 4 } };
+          return { chapters, progress: { completed: 1, total: 5 } };
         }
         return [];
       },
@@ -188,5 +189,12 @@ test("Xuexitong catalog separates local-100% chapters into their own group and a
   assert.ok(collapsedSummaries.some((s) => s.includes("第三单元")), "idle non-running unit auto-collapses when another unit is running");
   assert.ok(collapsedSummaries.some((s) => s.includes("本机已达 100%（待平台核验）")), "local-100% group renders separately and auto-collapses");
   assert.ok(!collapsedSummaries.some((s) => s.includes("第一单元")), "active running unit stays expanded");
+
+  const unverifiedTab = tabs.find((b) => String(b.props["aria-label"] || "") === "未核验 1");
+  assert.ok(unverifiedTab, "未核验 tab should be present");
+  await act(async () => { unverifiedTab.props.onClick(); });
+  const collapsedInUnverified = view.root.findAllByType("details")
+    .filter((d) => String(d.props.className || "").includes("sf-xxt-done-unit"));
+  assert.equal(collapsedInUnverified.length, 0, "unverified filter tab must keep its chapter group expanded even while another chapter runs");
   act(() => view.unmount());
 });

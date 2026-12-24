@@ -515,10 +515,11 @@ export function XuexitongCourseDetailPanel({course,desktop,dark=false,liveChapte
       </CourseChapterGroup>;});
         if(!group.title)return <div className="sf-xxt-unit" key={group.key}>{rows}</div>;
         const containsExpanded=group.items.some(item=>item.id===expanded);
+        const hasVisibleActiveGroup=visibleGroups.some(candidate=>candidate.hasActive);
         const shouldCollapse=!chapterSearch.trim()&&!containsExpanded&&(
           group.localComplete||
           (chapterFilter==="all"&&group.allDone)||
-          (activeChapterIds.size>0&&!group.hasActive)
+          (hasVisibleActiveGroup&&!group.hasActive)
         );
         if(shouldCollapse){
           const badgeClass=group.allDone?"completed":group.localComplete?"unknown":"pending";
