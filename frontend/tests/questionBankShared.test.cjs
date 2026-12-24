@@ -186,7 +186,11 @@ test("retired Yanxi IPC cannot be reintroduced beside shared provider vault",()=
  const root=path.resolve(__dirname,"../..");
  const read=p=>fs.readFileSync(path.join(root,p),"utf8");
  const desktop=read("frontend/src/bridge.ts");
- const python=read("src/studyflow/services/bridge.py");
+ const handlerDir=path.join(root,"src/studyflow/services/bridge_handlers");
+ const python=[
+  read("src/studyflow/services/bridge.py"),
+  ...fs.readdirSync(handlerDir).filter(f=>f.endsWith(".py")).map(f=>read("src/studyflow/services/bridge_handlers/"+f)),
+ ].join("\n");
  const rust=read("src-tauri/src/lib.rs");
  for(const source of [desktop,python,rust]){
   assert.doesNotMatch(source,/questionbank\.yanxi\.(status|save|clear|query)/);
