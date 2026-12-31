@@ -1,211 +1,151 @@
-<div align="center">
-  <img src="packaging/icon.svg" alt="学序 StudyFlow 图标" width="88" height="88" />
-  <h1>⚡ 学序 StudyFlow · 多平台网课自动学习与挂机助手</h1>
-  <p><strong>Windows 开源多平台网课自动挂机与进度核验客户端｜学习通（超星）· 知到（智慧树）· 雨课堂 · U校园</strong></p>
-  <p>
-    <a href="https://0701000.xyz/projects/studyflow/">官方网站</a> ·
-    <a href="https://github.com/07xh/StudyFlow/releases">下载安装包</a> ·
-    <a href="docs/BUILD_WINDOWS.md">打包说明</a> ·
-    <a href="docs/IPC_CONTRACT.md">IPC 契约</a> ·
-    <a href="https://github.com/07xh/StudyFlow/issues">问题反馈</a>
-  </p>
-  <p>
-    <a href="https://github.com/07xh/StudyFlow/releases">
-      <img src="https://img.shields.io/github/v/release/07xh/StudyFlow?include_prereleases&label=Release&color=6d54d8" alt="Release" />
-    </a>
-    <a href="https://github.com/07xh/StudyFlow/actions/workflows/test.yml">
-      <img src="https://github.com/07xh/StudyFlow/actions/workflows/test.yml/badge.svg" alt="StudyFlow validation" />
-    </a>
-    <a href="https://github.com/07xh/StudyFlow/actions/workflows/build-windows.yml">
-      <img src="https://github.com/07xh/StudyFlow/actions/workflows/build-windows.yml/badge.svg" alt="Build Windows EXE" />
-    </a>
-    <a href="LICENSE">
-      <img src="https://img.shields.io/badge/License-GPL--3.0-blue.svg" alt="License: GPL-3.0" />
-    </a>
-    <img src="https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078d4.svg" alt="Platform: Windows 10 / 11" />
-  </p>
-</div>
+# ⚡ 学序 StudyFlow · 多平台全自动网课挂机与进度核验引擎
 
-> **告别浏览器标签页假死、切屏暂停与“本地显示 100% 实际没落库”。**
+> **彻底告别浏览器卡顿、切屏暂停、收费代挂盗号与“本地显示 100% 实际没落库”。**
 >
-> **学序（StudyFlow）** 是一款完全运行在本机的 Windows 原生桌面网课辅助客户端，基于 **Tauri 2（Rust）+ React / TypeScript + Python Sidecar** 构建。在一个统一工作台中整合了 **学习通（超星）、知到（智慧树）、雨课堂** 的课程同步与自动挂机学习能力，并提供 **U校园** 只读监控与诊断——**无需注册账号、凭据 DPAPI 本机加密、支持系统托盘后台断点续跑，并坚持以平台服务端回读为准**。
+> 专为 Windows 打造的开源多平台网课桌面客户端（**一键安装包，开箱即用，零 Python / 浏览器插件配置**）。在一个原生工作台内统一搞定 **学习通（超星）、知到（智慧树）、雨课堂** 自动挂机学习与进度管理，并支持 **U校园** 只读进度监控——内置 **Tauri 2 原生托盘静默挂机、上报/回读/确认三态真落库核验、本地断点续跑任务队列、DPAPI 本机加密与 SHA-256 校验云更新**，把网课挂机的稳定性和安全性拉到桌面端天花板。
+
+[![Release](https://img.shields.io/github/v/release/07xh/StudyFlow?include_prereleases&label=Release&color=6d54d8)](https://github.com/07xh/StudyFlow/releases)
+[![Tests](https://github.com/07xh/StudyFlow/actions/workflows/test.yml/badge.svg)](https://github.com/07xh/StudyFlow/actions/workflows/test.yml)
+[![Build Windows EXE](https://img.shields.io/github/actions/workflow/status/07xh/StudyFlow/build-windows.yml?label=Windows%20Installer)](https://github.com/07xh/StudyFlow/actions/workflows/build-windows.yml)
+![Tech Stack](https://img.shields.io/badge/Stack-Tauri%202%20(Rust)%20%2B%20React%20%2B%20Python%20Sidecar-2ea44f)
+![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078d4?logo=windows)
+[![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
+
+[官方网站](https://0701000.xyz/projects/studyflow/) · [下载安装包](https://github.com/07xh/StudyFlow/releases) · [打包说明](docs/BUILD_WINDOWS.md) · [IPC 契约](docs/IPC_CONTRACT.md) · [问题反馈](https://github.com/07xh/StudyFlow/issues)
 
 ---
 
-## ✨ 30 秒看懂学序有多好用（小白必看）
+## 🏆 为什么它够强？用实打实的体验对比说话
 
-不用懂任何代码，也不用折腾浏览器插件——下载安装、扫码登录就能直接用：
+### 1. 市面同类方案横向对比
 
-- **🎯 一个软件搞定全校网课**：把 **学习通（超星）、知到（智慧树）、雨课堂** 全部装进同一个客户端，不用东找一个插件、西装一个脚本。
-- **🖥️ 挂在右下角，想干嘛干嘛**：独立桌面软件后台静默运行，最小化到系统托盘后，你照常打游戏、看视频、写论文，**不弹窗口、不切屏暂停、不把浏览器卡死**。
-- **✅ 真落库，绝不“白刷”**：市面上很多油猴插件经常出现“进度条显示 100%，刷新网页直接归零”。学序每跑完一节都会去平台服务器重新核对，**服务器真正认账了才标记完成**。
-- **⏯️ 断网重启也能接着跑**：中途想暂停、电脑重启或校园网断线？下次打开自动接着上次的位置继续，不用重头再选一遍。
-- **🔒 完全免费开源，账号绝不上云**：不收一分钱、不用注册学序账号、不把你的账号密码发到任何陌生服务器，**全部数据只加密存在你自己电脑里**，告别收费代挂和盗号风险。
+| 对比维度 | 手动开网页看课 | 浏览器油猴脚本 / 扩展 | 淘宝/微信收费代挂 | 普通 Python 命令行脚本 | **学序 StudyFlow** |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| **执行方式** | 人工守在电脑前 | 注入浏览器前台页面 | 把账号密码交给陌生人 | 黑框命令行单平台脚本 | **原生桌面壳 + 多平台独立协议引擎** |
+| **后台挂机体验** | ❌ 切屏/最小化易暂停 | ❌ 标签页易休眠假死、吃满内存 | ⚠️ 异地登录易触发风控 | ⚠️ 需常开黑框、无状态看板 | **✅ 缩进右下角托盘静默跑，打游戏写论文两不误** |
+| **进度真实性** | 肉眼刷新确认 | ❌ 常见本地假 100%，刷新归零 | ⚠️ 进度黑盒，出事找不到人 | ⚠️ 只管发包不管是否落库 | **✅ 上报 / 回读 / 确认三态核验，服务器认账才算完** |
+| **断网 / 重启续跑** | 人工重新翻页 | ❌ 掉登录或关浏览器即断 | ⚠️ 排队慢、中断不通知 | ⚠️ 需手动改参数重跑 | **✅ 本地任务队列支持暂停、恢复与断点续跑** |
+| **账号与隐私安全** | 浏览器保存 | ⚠️ 第三方脚本权限不可控 | ❌ **交出密码，高盗号/封号风险** | ⚠️ 明文保存密码/Cookie | **✅ 零云端账号，DPAPI 本机加密 + 零对外端口** |
+| **上手门槛与费用** | 零门槛、极耗时间 | 需装油猴、到处找可用脚本 | 按门收费、反复割韭菜 | 需配 Python 环境与抓包 | **✅ 完全免费开源，EXE 一键安装、扫码即用** |
+
+### 2. 一个客户端，四大网课平台全搞定
+
+> 学序坚持**以平台服务端回读为准**——任何本地进度都不算数，只有平台服务器真正确认落库的数据才标记完成，未核验项会在界面明确标出。
+
+| 平台 | 怎么登录（小白友好） | 你能用它干嘛 | 凭据怎么存（安全） |
+| :--- | :---: | :--- | :--- |
+| **学习通（超星）** | 微信/App **扫码** 或会话接入 | 勾选课程与章节自动后台挂机、本地心跳队列（暂停/恢复/断点续跑）、三态进度真落库核验 | Windows 本机 **DPAPI** 加密 |
+| **知到（智慧树）** | 软件内直接 **扫码登录** | 真实课程与学习记录同步、知识图谱与掌握度辅助、题库接入与单课进度核验 | 本机 `~/.zhs`（兼容上游运行时 + HMAC 校验） |
+| **雨课堂** | 配置当前有效会话 | 课程与章节视频查询、12 项运行参数微调、独立 Sidecar 进程隔离运行 | Windows 本机 **DPAPI** 加密 |
+| **U校园（5.0 / AI 版）** | 会话接入 | 只读课程同步、真实进度核验与 Socket 诊断监控 | Windows 本机 **DPAPI** 加密 |
+
+### 3. 小白最关心的 4 件事（大白话直答）
+
+- **“会不会看着刷到 100%，刷新网页发现白刷了？”**
+  不会。学序不是瞎改前端进度条，每跑完一节都会从平台服务器**重新回读核验**，服务器没认账的会明确标出来，绝不骗你。
+- **“我完全不懂代码，能用吗？”**
+  能。去 [Releases](https://github.com/07xh/StudyFlow/releases) 下载 `.exe` 双击安装，像装微信一样简单，打开扫码就能用，不需要装 Python、不用装油猴插件。
+- **“挂着的时候能打游戏、看剧、写作业吗？”**
+  完全可以。直接点关闭/最小化缩进 Windows 右下角系统托盘，后台安静跑，不弹广告、不抢焦点、不占浏览器内存。
+- **“免费吗？会不会偷我账号密码？”**
+  完全免费且 GPL-3.0 开源。**不注册学序账号、不连作者服务器**，你的登录状态全部用 Windows 系统自带加密（DPAPI）存在你自己电脑硬盘上。
 
 ---
 
-## 🏆 为什么选学序？对比传统网课方案
+## 🧠 核心执行架构
 
-| 对比维度 | 手动开网页看课 | 浏览器油猴脚本 / 扩展 | 普通 Python 命令行脚本 | **学序 StudyFlow** |
-| :--- | :---: | :---: | :---: | :---: |
-| **执行方式** | 人工守在电脑前 | 依赖浏览器前台页面注入 | 命令行黑框单平台脚本 | **原生桌面壳 + 多平台独立协议引擎** |
-| **后台挂机体验** | ❌ 切屏/最小化易暂停 | ⚠️ 标签页易休眠假死、吃内存 | ⚠️ 需常开终端、无状态总览 | **✅ 系统托盘静默运行，零浏览器负担** |
-| **进度真实性** | 肉眼刷新确认 | ❌ 常见本地假完成、服务端未落库 | ⚠️ 多数只管发包不管回读 | **✅ 上报 / 回读 / 确认三态追踪，以服务端为准** |
-| **断点续跑与多课排队** | 人工逐节切换 | ⚠️ 掉登录或断网即中断 | ⚠️ 需手动改配置重跑 | **✅ 本地任务队列支持暂停、恢复与断点续跑** |
-| **凭据与隐私安全** | 浏览器保存 | ⚠️ 第三方脚本权限过大 | ⚠️ 明文配置密码/Cookie | **✅ 零云端账号，DPAPI 本机加密 + IPC 白名单** |
-| **上手门槛** | 零门槛 | 需装油猴、找脚本、配规则 | 需配 Python 环境与抓包 | **✅ Windows 一键安装包，扫码即用 + SHA-256 校验更新** |
-
----
-
-## 支持平台与能力边界
-
-> 学序坚持**以平台服务端回读为准**。任何本地任务状态均不等同于平台已确认的学习结果，未获得服务器核验的数据会在界面中明确标注。
-
-| 平台 | 认证方式 | 核心能力 | 凭据与会话存储 |
-| --- | --- | --- | --- |
-| **学习通（超星）** | 扫码 / 会话接入 | 课程与章节范围选择、本地心跳任务队列（暂停/恢复/断点续跑）、上报/回读/确认三态追踪、全局运行总览 | 当前 Windows 用户 **DPAPI** 本机加密 |
-| **知到（智慧树）** | 内置扫码登录 | 真实课程与学习记录同步、知识图谱与掌握度辅助、题库接入与单课进度核验 | 用户目录 `~/.zhs`（兼容上游 ZHS 运行时） |
-| **雨课堂** | 手动配置当前有效会话 | 课程与章节视频查询、12 项非凭据运行参数配置、隔离 Sidecar 运行 | 当前 Windows 用户 **DPAPI** 本机加密 |
-| **U校园（5.0 / AI 版）** | 会话接入 | 只读课程同步、进度核验与 Socket 诊断监控 | 当前 Windows 用户 **DPAPI** 本机加密 |
+```mermaid
+flowchart LR
+    A["扫码 / 会话接入<br/>零云端账号 · DPAPI 本机加密"] --> B["Tauri 2 Rust 桌面壳<br/>操作白名单 · 系统托盘 · 零对外端口"]
+    B --> C["Python Sidecar 引擎<br/>studyflow-bridge.exe · JSONL IPC"]
+    C --> D["本地任务队列<br/>按章节勾选 · 暂停/恢复 · 断点续跑"]
+    D --> E["多平台协议适配层<br/>学习通 · 知到 · 雨课堂 · U校园"]
+    E --> F["服务端回读三态核验<br/>上报 → 回读 → 确认真落库"]
+    F --> G["React 统一工作台<br/>全局总览 · 通知中心 · 脱敏日志"]
+```
 
 ---
 
 ## ⚙️ 六大核心工程亮点
 
-### 1. 上报 → 回读 → 确认：以服务端为准的三态核验
-- **杜绝“假完成”**：传统油猴脚本常见“浏览器本地进度 100%，刷新网页归零”。学序坚持**以平台服务端回读数据为准**，任何本地心跳或任务完成状态均不等同于平台已确认结果。
-- **状态透明可见**：未获得服务端二次核验的进度会在界面中明确标注，配合全局运行总览与可筛选日志，每一节课有没有真落库一目了然。
+### 1. 上报 → 回读 → 确认：服务端真落库核验
+- **拒绝虚假进度**：彻底告别油猴脚本“本地显示已完成、服务端未记录”的痛点，全部进度以平台服务端实际回读结果为准。
+- **清晰三态追踪**：未完成服务端二次核验的条目会在界面显式标注，配合日志筛选与全局总览，每门课状态一目了然。
 
 ### 2. 多平台统一工作台 & 本地断点续跑队列
-- **一个客户端管全校网课**：原生 Tauri 2 无边框桌面窗口 + 系统托盘后台运行 + 深浅主题自适应，告别同时开七八个浏览器标签页吃满内存。
-- **可靠任务编排**：支持按课程与章节精细勾选范围、本地心跳任务队列**随时暂停 / 恢复 / 断点续跑**，断网或重启后无需从头配置。
+- **原生桌面体验**：Tauri 2 无边框现代界面 + 深浅主题自适应 + 系统托盘后台常驻，彻底脱离浏览器标签页限制。
+- **抗中断编排**：支持按课程/章节自由勾选范围，任务队列支持随时暂停、恢复与断网/重启后续跑，挂完一节自动切下一节。
 
-### 3. Rust + Python Sidecar 进程隔离（零对外端口）
-- **无本地 HTTP 服务**：Rust 桌面壳通过严格操作白名单与冻结打包的 Python Sidecar（`bin/studyflow-bridge.exe`）走 `stdin / stdout` JSONL 通信，不开启任何本地监听端口，彻底消除跨站/局域网暴露面。
-- **前端零凭据接触**：前端 React 层无法执行任意 Shell 命令，也无法直接读取原始 Cookie 或 Session ID，所有异常仅返回脱敏后的公开错误码。
+### 3. Rust + Python Sidecar 进程隔离（零本地端口）
+- **无对外 HTTP 监听**：Rust 桌面壳通过严格操作白名单与冻结打包的 Python Sidecar（`bin/studyflow-bridge.exe`）走 `stdin / stdout` JSONL 通信，不开启任何本地 HTTP 端口，杜绝局域网/跨站攻击面。
+- **前端零凭据接触**：React 前端无法执行任意 Shell，也拿不到原始 Cookie/Session ID，报错仅返回脱敏错误码。
 
-### 4. 零云端账号 & Windows DPAPI 本机加密
-- **数据 100% 留在你本机**：无需注册学序账号，绝不向任何第三方服务器上传你的平台凭据或学习记录。
-- **系统级凭据保护**：学习通、雨课堂与 U校园会话均通过当前 Windows 用户的 **DPAPI** 加密存储；知到（智慧树）兼容用户目录 `~/.zhs` 运行时，并做同会话 HMAC 校验。
+### 4. Windows DPAPI 本机加密 & 零云端依赖
+- **100% 本地运行**：没有自有账号体系，不上传任何用户凭据、课程或学习日志至第三方服务器。
+- **系统级安全存储**：学习通、雨课堂、U校园凭据经当前 Windows 用户 **DPAPI** 加密落盘；知到兼容 `~/.zhs` 会话并执行同会话 HMAC 校验。
 
-### 5. SHA-256 校验云端更新 & 无损数据兼容
-- **安全更新链路**：内置稳定版 / Beta 双通道检测 GitHub Releases，支持仅提示或后台下载，并强制校验安装包 **SHA-256** 摘要；校验通过后由用户手动运行 NSIS 安装包升级。
-- **不破坏旧环境**：安装、覆盖升级与卸载流程均不覆盖、不删除旧版 ZHSDesktop / 雨课堂目录及本地用户数据。
+### 5. SHA-256 强制校验云更新 & 无损兼容旧数据
+- **防篡改更新**：支持稳定版 / Beta 双通道自动检测 GitHub Releases，后台下载安装包后强制校验 **SHA-256** 摘要，通过后由用户手动安装升级。
+- **零破坏迁移**：安装、升级与卸载流程绝不覆盖、不删除旧版 ZHSDesktop / 雨课堂目录及本地已有数据。
 
-### 6. 三端自动化回归测试 & 完整溯源文档
-- **全栈质量门禁**：覆盖 Python 引擎（`pytest`）、React/TS 前端测试与 Tauri Rust（`cargo test`）三层测试，配合 GitHub Actions 自动验证与 Windows EXE 构建。
-- **源码与许可透明**：所有上游参考来源与第三方许可证均清晰登记在 [`docs/SOURCE_PROVENANCE.md`](docs/SOURCE_PROVENANCE.md) 与 [`docs/LICENSE_PROVENANCE.md`](docs/LICENSE_PROVENANCE.md)。
+### 6. 三端自动化回归测试 & 源码许可透明
+- **全栈测试门禁**：覆盖 Python 引擎（`pytest`）、React/TS 前端测试与 Tauri Rust（`cargo test`）三层回归测试及 Windows 自动构建 CI。
+- **合规可溯源**：全部上游迁移代码与许可证清晰登记在 [`docs/SOURCE_PROVENANCE.md`](docs/SOURCE_PROVENANCE.md) 与 [`docs/LICENSE_PROVENANCE.md`](docs/LICENSE_PROVENANCE.md)。
 
 ---
 
-## 🧠 系统架构与目录结构
+## 🚀 3 分钟快速上手
 
-```mermaid
-flowchart LR
-    UI["React 18 + TypeScript<br/>(Tauri WebView2 工作台)"]
-    RUST["Tauri 2 Rust 桌面壳<br/>(操作白名单 · 系统托盘 · 窗口管理)"]
-    PY["Python Sidecar<br/>(studyflow-bridge.exe · JSONL IPC)"]
-    PLAT["多平台协议适配层<br/>学习通 · 知到 · 雨课堂 · U校园"]
-    VERIFY["服务端回读核验<br/>上报 → 回读 → 确认三态追踪"]
-    STORE["本机安全存储<br/>Windows DPAPI · ~/.zhs · %LOCALAPPDATA%"]
+1. 前往 [GitHub Releases](https://github.com/07xh/StudyFlow/releases) 下载最新 Windows x64 安装包（Windows 10 / 11，Win11 默认内置 WebView2）。
+2. 双击安装并启动 **学序 StudyFlow**，首次启动阅读并同意隐私政策与第三方声明。
+3. 在对应平台页面**扫码登录或填入会话** → 同步课程 → 勾选要跑的章节 → 最小化到右下角托盘即可。
 
-    UI <-->|"Tauri invoke"| RUST
-    RUST <-->|"stdin / stdout JSONL"| PY
-    PY <--> PLAT
-    PLAT --> VERIFY
-    VERIFY --> PY
-    PY <--> STORE
-```
+> **升级提示**：在「设置 → 版本与更新」下载的新版安装包位于 `%LOCALAPPDATA%/StudyFlow/updates/`；请先**完全退出右下角托盘中的学序**后再运行覆盖升级。
+
+---
+
+## 📁 仓库结构
 
 ```text
 StudyFlow/
-├── frontend/          # React 18 + TypeScript + Vite 桌面前端与 UI/IPC 测试
-├── src-tauri/         # Tauri 2 Rust 桌面壳、托盘、安全策略与 NSIS 打包配置
-├── src/studyflow/     # Python 核心引擎、平台适配层（xuexitong/zhidao/yuketang/ucampus）与 bridge_handlers
-├── legacy/            # 受来源清单保护的上游兼容脚本与随包声明文件
-├── packaging/         # PyInstaller Sidecar 打包配置与应用图标
-├── scripts/           # Windows 一键构建、Sidecar 编译与安装升级验收脚本
-├── tests/             # Python 回归测试、引擎加固测试与构建契约测试
-└── docs/              # 打包指南、IPC 契约、更新机制与源码/许可证溯源记录
+├── frontend/              # React 18 + TypeScript + Vite 桌面工作台前端与 UI/IPC 测试
+├── src-tauri/             # Tauri 2 Rust 桌面壳、系统托盘、安全策略与 NSIS 打包配置
+├── src/studyflow/         # Python 核心引擎、多平台适配层（xuexitong/zhidao/yuketang/ucampus）与 bridge_handlers
+├── legacy/                # 受来源清单保护的上游兼容脚本与随包声明文件
+├── packaging/             # PyInstaller Sidecar 打包配置与应用图标
+├── scripts/               # Windows 一键构建、Sidecar 编译与安装升级验收脚本
+├── tests/                 # Python 回归测试、引擎加固测试与构建契约测试
+└── docs/                  # 打包指南、IPC 契约、更新机制与源码/许可证溯源记录
 ```
-
----
-
-## 🚀 快速开始（3 分钟上手）
-
-### 运行环境
-- **系统**：Windows 10 / Windows 11（x64）
-- **依赖**：Microsoft Edge WebView2 Runtime（Windows 11 默认内置）
-
-### 安装步骤
-1. 前往 [GitHub Releases](https://github.com/07xh/StudyFlow/releases) 下载最新 Windows x64 NSIS 安装包（`.exe`）。
-2. 运行安装程序，完成后启动 **学序 StudyFlow**。
-3. 首次启动请先阅读并同意**隐私政策与第三方声明**。
-4. 在对应平台页面完成**扫码登录或会话配置** → 同步课程 → 勾选章节即可开始后台挂机与进度核验。
-
-> **升级提示**：通过「设置 → 版本与更新」下载的新版安装包保存在 `%LOCALAPPDATA%/StudyFlow/updates/`；请先**完全退出托盘中的学序**后再运行覆盖安装。
 
 ---
 
 ## 🛠️ 本地开发与一键打包
 
-<details>
-<summary>展开查看开发者环境、三端测试与 NSIS 打包命令</summary>
-
-### 推荐环境
-
-| 工具 | 建议版本 |
-| :--- | :--- |
-| **Python** | 3.10+（Windows 正式打包使用 **3.13**） |
-| **Node.js** | **22** |
-| **Rust** | stable（MSRV `1.77.2`） |
-| **Windows 工具链** | Visual Studio C++ Build Tools + WebView2 |
-
-### 三端测试命令
-
 ```powershell
-# 1. Python 依赖与回归测试
+# 1. Python 依赖与回归测试（建议 Python 3.10+，正式打包使用 3.13）
 python -m pip install -e '.[dev]'
 python -X utf8 -m pytest
 
-# 2. 前端依赖、单元测试与生产构建
+# 2. 前端依赖、单元测试与生产构建（建议 Node.js 22）
 npm ci --prefix frontend
 npm --prefix frontend test
 npm --prefix frontend run build
 
-# 3. Rust 桌面壳测试
+# 3. Rust 桌面壳测试（MSRV 1.77.2）
 cargo test --locked --manifest-path src-tauri/Cargo.toml
-```
 
-### 一键构建 Windows NSIS 安装包
-
-```powershell
+# 4. 一键打包 Windows NSIS 安装包（产物位于 src-tauri/target/release/bundle/nsis/）
 powershell -NoProfile -File .\scripts\build-windows.ps1
 ```
 
-脚本将依次执行依赖安装、Python 测试、PyInstaller 构建 `studyflow-bridge.exe`、Rust 测试、前端构建与 Tauri 2 NSIS 打包，产物输出至 `src-tauri/target/release/bundle/nsis/`。详见 [`docs/BUILD_WINDOWS.md`](docs/BUILD_WINDOWS.md)。
-
-</details>
+更多工程文档：[`docs/BUILD_WINDOWS.md`](docs/BUILD_WINDOWS.md) · [`docs/IPC_CONTRACT.md`](docs/IPC_CONTRACT.md) · [`docs/XUEXITONG_LOCAL_HEARTBEAT.md`](docs/XUEXITONG_LOCAL_HEARTBEAT.md) · [`docs/cloud-updates.md`](docs/cloud-updates.md)
 
 ---
 
-## 📚 相关文档
+## 🔒 安全、隐私与开源协议
 
-| 文档 | 说明 |
-| :--- | :--- |
-| [`docs/BUILD_WINDOWS.md`](docs/BUILD_WINDOWS.md) | Windows 完整打包流程、依赖锁定与真机安装升级验收 |
-| [`docs/IPC_CONTRACT.md`](docs/IPC_CONTRACT.md) | Tauri 2 与 Python Sidecar 本地 JSONL IPC 契约 |
-| [`docs/XUEXITONG_LOCAL_HEARTBEAT.md`](docs/XUEXITONG_LOCAL_HEARTBEAT.md) | 学习通本地心跳任务队列与三态核验设计 |
-| [`docs/cloud-updates.md`](docs/cloud-updates.md) | 云端版本检查与 SHA-256 校验下载机制 |
-| [`docs/SOURCE_PROVENANCE.md`](docs/SOURCE_PROVENANCE.md) | 上游源码来源与迁移登记 |
-| [`docs/LICENSE_PROVENANCE.md`](docs/LICENSE_PROVENANCE.md) | 第三方代码与许可证审查记录 |
-
----
-
-## ⚖️ 开源协议与免责声明
-
-本项目采用 **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** 协议开源。
-
-- 官方安装包完全免费，仅限个人合规学习与进度管理使用，请自觉遵守所在学校规定及各第三方平台服务条款。
+- 本项目采用 **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** 协议开源，官方安装包完全免费。
+- 仅限本人合法授权账号用于个人合规学习与进度管理，请严格遵守所在学校规定及各第三方平台服务条款。
 - 本项目不提供任何形式的付费代挂服务，也不授权任何个人或组织以「学序 / StudyFlow 官方」名义倒卖修改版或进行商业推广。
 - 任何复制、修改与再分发行为均须严格遵守 GPL-3.0 协议并保留源码来源与许可证声明。
