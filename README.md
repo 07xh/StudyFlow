@@ -14,11 +14,7 @@
 [官方网站](https://0701000.xyz/projects/studyflow/) · [最新预览版 v0.1.1-rc.84](https://github.com/07xh/StudyFlow/releases/tag/v0.1.1-rc.84) · [全部版本](https://github.com/07xh/StudyFlow/releases) · [打包说明](docs/BUILD_WINDOWS.md) · [IPC 契约](docs/IPC_CONTRACT.md) · [问题反馈](https://github.com/07xh/StudyFlow/issues)
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/media/preview-dark.png" />
-    <source media="(prefers-color-scheme: light)" srcset="docs/media/preview-light.png" />
-    <img src="docs/media/preview-dark.png" alt="学序 StudyFlow 桌面工作台主界面预览" width="100%" />
-  </picture>
+  <img src="docs/media/preview-light.png" alt="学序 StudyFlow 浅色桌面工作台主界面预览" width="100%" />
 </p>
 
 ---
@@ -106,18 +102,18 @@ flowchart LR
 
 学序不是简陋的命令行黑框或网页套壳，而是按现代桌面软件标准打磨的完整工作台：
 
-- **🪟 原生无边框桌面壳 & 深浅主题**：Tauri 2 原生窗口，支持**浅色 / 深色 / 跟随系统**三模式无缝切换，关闭窗口自动缩进右下角系统托盘安静挂机。
+- **🪟 清爽浅色主视觉 & 夜间深色双主题**：采用通透克制的浅色卡片层级与留白排版，长时间盯进度不疲劳；内置**浅色 / 深色 / 跟随系统**三模式无缝切换，关闭窗口自动缩进右下角系统托盘安静挂机。
 - **📊 全局总览 & 双轨进度条**：首页卡片 + 环形进度一眼总览四大平台运行状态；独创**双轨进度条**，把「本地上报进度」与「服务端回读确认进度」分开呈现，真假落库一眼看穿。
 - **🗂️ 卡片式课程工作台 & 章节侧滑抽屉**：点击任意课程卡即可滑出章节抽屉，精准勾选要跑的章节/视频；内置**参数预设与运行护栏**，小白不用手动折腾复杂参数。
 - **⌨️ 全局命令面板 & 底部状态栏**：支持命令面板快速跳转平台与功能，底部常驻运行状态栏实时展示当前正在执行的课程与任务队列。
 - **🔔 通知中心 & 活动日志筛选**：任务完成、服务端核验结果、会话过期与异常提醒全部归档到通知中心和可筛选活动流，出了任何状况一眼定位。
 - **📦 应用内更新日志 & 一键下载**：内置版本更新面板与发行说明弹窗，新版自动后台下载并完成 SHA-256 校验。
 
-> 💡 欢迎前往 [学序官方网站](https://0701000.xyz/projects/studyflow/) 查看更多版本动态，下方为深色 / 浅色双主题实机界面对比：
+> 💡 欢迎前往 [学序官方网站](https://0701000.xyz/projects/studyflow/) 查看更多版本动态，下方为浅色主视觉与深色护眼双主题实机界面对比：
 
-| 深色模式（Dark） | 浅色模式（Light） |
+| 浅色模式（Light · 主视觉） | 深色模式（Dark · 夜间护眼） |
 | :---: | :---: |
-| ![学序深色模式](docs/media/preview-dark.png) | ![学序浅色模式](docs/media/preview-light.png) |
+| ![学序浅色模式](docs/media/preview-light.png) | ![学序深色模式](docs/media/preview-dark.png) |
 
 ---
 
