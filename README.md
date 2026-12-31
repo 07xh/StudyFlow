@@ -58,56 +58,50 @@
 
 ---
 
-## 核心特性
+## ⚙️ 六大核心工程亮点
 
-- **统一桌面工作台**：原生 Tauri 2 无边框窗口与系统托盘支持、深浅主题自适应、全局运行总览、通知中心与日志筛选。
-- **本地隔离架构**：Rust 桌面壳通过操作白名单调用冻结的 Python Sidecar（JSONL stdin/stdout），不开启对外 HTTP 监听端口，不向前端暴露原始凭据。
-- **云端版本检查与校验下载**：支持稳定版 / Beta 通道检测 GitHub Releases，支持仅提示或后台下载，并强制校验 Release 资产的 **SHA-256** 摘要；下载完成后由用户手动运行 NSIS 安装包升级。
-- **兼容与数据保留**：安装、升级与卸载流程不覆盖、不删除旧版 ZHSDesktop / 雨课堂目录及本地用户数据。
-- **合规引导与脱敏诊断**：首次启动需阅读并同意隐私政策与第三方声明后方可连接平台账号；内置运行护栏配置与诊断信息导出。
+### 1. 上报 → 回读 → 确认：以服务端为准的三态核验
+- **杜绝“假完成”**：传统油猴脚本常见“浏览器本地进度 100%，刷新网页归零”。学序坚持**以平台服务端回读数据为准**，任何本地心跳或任务完成状态均不等同于平台已确认结果。
+- **状态透明可见**：未获得服务端二次核验的进度会在界面中明确标注，配合全局运行总览与可筛选日志，每一节课有没有真落库一目了然。
 
----
+### 2. 多平台统一工作台 & 本地断点续跑队列
+- **一个客户端管全校网课**：原生 Tauri 2 无边框桌面窗口 + 系统托盘后台运行 + 深浅主题自适应，告别同时开七八个浏览器标签页吃满内存。
+- **可靠任务编排**：支持按课程与章节精细勾选范围、本地心跳任务队列**随时暂停 / 恢复 / 断点续跑**，断网或重启后无需从头配置。
 
-## 安装与使用
+### 3. Rust + Python Sidecar 进程隔离（零对外端口）
+- **无本地 HTTP 服务**：Rust 桌面壳通过严格操作白名单与冻结打包的 Python Sidecar（`bin/studyflow-bridge.exe`）走 `stdin / stdout` JSONL 通信，不开启任何本地监听端口，彻底消除跨站/局域网暴露面。
+- **前端零凭据接触**：前端 React 层无法执行任意 Shell 命令，也无法直接读取原始 Cookie 或 Session ID，所有异常仅返回脱敏后的公开错误码。
 
-### 运行环境
+### 4. 零云端账号 & Windows DPAPI 本机加密
+- **数据 100% 留在你本机**：无需注册学序账号，绝不向任何第三方服务器上传你的平台凭据或学习记录。
+- **系统级凭据保护**：学习通、雨课堂与 U校园会话均通过当前 Windows 用户的 **DPAPI** 加密存储；知到（智慧树）兼容用户目录 `~/.zhs` 运行时，并做同会话 HMAC 校验。
 
-- **操作系统**：Windows 10 / Windows 11（x64）
-- **运行依赖**：Microsoft Edge WebView2 Runtime（Windows 11 默认内置）
+### 5. SHA-256 校验云端更新 & 无损数据兼容
+- **安全更新链路**：内置稳定版 / Beta 双通道检测 GitHub Releases，支持仅提示或后台下载，并强制校验安装包 **SHA-256** 摘要；校验通过后由用户手动运行 NSIS 安装包升级。
+- **不破坏旧环境**：安装、覆盖升级与卸载流程均不覆盖、不删除旧版 ZHSDesktop / 雨课堂目录及本地用户数据。
 
-### 快速开始
-
-1. 前往 [GitHub Releases](https://github.com/07xh/StudyFlow/releases) 下载最新的 Windows x64 NSIS 安装包。
-2. 运行安装程序完成安装并启动 **学序 StudyFlow**。
-3. 首次启动时，请先阅读并同意**隐私政策与第三方声明**。
-4. 在对应平台页面完成扫码或会话配置，即可同步真实课程与进度。
-
-> **关于升级**：在「设置 → 版本与更新」下载的新版本安装包保存在 `%LOCALAPPDATA%/StudyFlow/updates/` 目录中；请先完全退出学序后再运行安装包进行覆盖升级。
-
----
-
-## 隐私与安全边界
-
-- **零云端账号**：学序不提供自有账号体系，也不会将平台凭据上传至第三方服务器。
-- **本机加密存储**：学习通、雨课堂与 U校园的会话凭据通过当前 Windows 用户的 **DPAPI** 加密存储在本机；知到沿用用户目录下的 `.zhs` 会话文件，并做同会话 HMAC 校验。
-- **受控本地 IPC**：前端仅能通过 Rust 白名单命令与 `bin/studyflow-bridge.exe` 通信，无法执行任意 Shell 命令；错误响应仅返回公开错误码，不泄露 Cookie、Session ID 或原始凭据。
-- **源码与依赖透明**：所有迁移自上游的代码与许可证信息均登记在 [`docs/SOURCE_PROVENANCE.md`](docs/SOURCE_PROVENANCE.md) 与 [`docs/LICENSE_PROVENANCE.md`](docs/LICENSE_PROVENANCE.md)。
+### 6. 三端自动化回归测试 & 完整溯源文档
+- **全栈质量门禁**：覆盖 Python 引擎（`pytest`）、React/TS 前端测试与 Tauri Rust（`cargo test`）三层测试，配合 GitHub Actions 自动验证与 Windows EXE 构建。
+- **源码与许可透明**：所有上游参考来源与第三方许可证均清晰登记在 [`docs/SOURCE_PROVENANCE.md`](docs/SOURCE_PROVENANCE.md) 与 [`docs/LICENSE_PROVENANCE.md`](docs/LICENSE_PROVENANCE.md)。
 
 ---
 
-## 技术架构与目录结构
+## 🧠 系统架构与目录结构
 
 ```mermaid
 flowchart LR
-    UI["React 18 + TypeScript<br/>(Tauri WebView2 前端)"]
-    RUST["Tauri 2 Rust 桌面壳<br/>(IPC 白名单 / 托盘 / 窗口)"]
-    PY["Python Sidecar<br/>(studyflow-bridge.exe · JSONL)"]
-    PLAT["平台适配层<br/>学习通 · 知到 · 雨课堂 · U校园"]
-    STORE["本机存储<br/>DPAPI / ~/.zhs / %LOCALAPPDATA%"]
+    UI["React 18 + TypeScript<br/>(Tauri WebView2 工作台)"]
+    RUST["Tauri 2 Rust 桌面壳<br/>(操作白名单 · 系统托盘 · 窗口管理)"]
+    PY["Python Sidecar<br/>(studyflow-bridge.exe · JSONL IPC)"]
+    PLAT["多平台协议适配层<br/>学习通 · 知到 · 雨课堂 · U校园"]
+    VERIFY["服务端回读核验<br/>上报 → 回读 → 确认三态追踪"]
+    STORE["本机安全存储<br/>Windows DPAPI · ~/.zhs · %LOCALAPPDATA%"]
 
     UI <-->|"Tauri invoke"| RUST
     RUST <-->|"stdin / stdout JSONL"| PY
     PY <--> PLAT
+    PLAT --> VERIFY
+    VERIFY --> PY
     PY <--> STORE
 ```
 
@@ -115,74 +109,91 @@ flowchart LR
 StudyFlow/
 ├── frontend/          # React 18 + TypeScript + Vite 桌面前端与 UI/IPC 测试
 ├── src-tauri/         # Tauri 2 Rust 桌面壳、托盘、安全策略与 NSIS 打包配置
-├── src/studyflow/     # Python 核心逻辑、平台适配层（xuexitong/zhidao/yuketang/ucampus）与服务层
-├── legacy/            # 受来源清单保护的上游兼容脚本与随包法律声明文件
-├── packaging/         # PyInstaller sidecar 打包配置与应用图标
-├── scripts/           # Windows 完整构建、sidecar 编译与安装升级验收脚本
-├── tests/             # Python 回归测试与构建契约测试
-└── docs/              # 打包文档、IPC 契约、更新机制与源码/许可证溯源记录
+├── src/studyflow/     # Python 核心引擎、平台适配层（xuexitong/zhidao/yuketang/ucampus）与 bridge_handlers
+├── legacy/            # 受来源清单保护的上游兼容脚本与随包声明文件
+├── packaging/         # PyInstaller Sidecar 打包配置与应用图标
+├── scripts/           # Windows 一键构建、Sidecar 编译与安装升级验收脚本
+├── tests/             # Python 回归测试、引擎加固测试与构建契约测试
+└── docs/              # 打包指南、IPC 契约、更新机制与源码/许可证溯源记录
 ```
 
 ---
 
-## 开发、测试与打包
+## 🚀 快速开始（3 分钟上手）
 
-### 本地开发环境
+### 运行环境
+- **系统**：Windows 10 / Windows 11（x64）
+- **依赖**：Microsoft Edge WebView2 Runtime（Windows 11 默认内置）
+
+### 安装步骤
+1. 前往 [GitHub Releases](https://github.com/07xh/StudyFlow/releases) 下载最新 Windows x64 NSIS 安装包（`.exe`）。
+2. 运行安装程序，完成后启动 **学序 StudyFlow**。
+3. 首次启动请先阅读并同意**隐私政策与第三方声明**。
+4. 在对应平台页面完成**扫码登录或会话配置** → 同步课程 → 勾选章节即可开始后台挂机与进度核验。
+
+> **升级提示**：通过「设置 → 版本与更新」下载的新版安装包保存在 `%LOCALAPPDATA%/StudyFlow/updates/`；请先**完全退出托盘中的学序**后再运行覆盖安装。
+
+---
+
+## 🛠️ 本地开发与一键打包
+
+<details>
+<summary>展开查看开发者环境、三端测试与 NSIS 打包命令</summary>
+
+### 推荐环境
 
 | 工具 | 建议版本 |
-| --- | --- |
-| Python | 3.10+（Windows 正式打包使用 **3.13**） |
-| Node.js | **22** |
-| Rust | stable（MSRV `1.77.2`） |
-| Windows 构建工具 | Visual Studio C++ Build Tools + WebView2 |
+| :--- | :--- |
+| **Python** | 3.10+（Windows 正式打包使用 **3.13**） |
+| **Node.js** | **22** |
+| **Rust** | stable（MSRV `1.77.2`） |
+| **Windows 工具链** | Visual Studio C++ Build Tools + WebView2 |
 
-### 常用开发与测试命令
-
-在仓库根目录执行 Python 回归测试、前端依赖安装、测试与构建，以及 Rust 单元测试：
+### 三端测试命令
 
 ```powershell
-# Python 依赖与回归测试
+# 1. Python 依赖与回归测试
 python -m pip install -e '.[dev]'
 python -X utf8 -m pytest
 
-# 前端依赖、单元测试与生产构建
+# 2. 前端依赖、单元测试与生产构建
 npm ci --prefix frontend
 npm --prefix frontend test
 npm --prefix frontend run build
 
-# Rust 桌面壳测试
+# 3. Rust 桌面壳测试
 cargo test --locked --manifest-path src-tauri/Cargo.toml
 ```
 
-### 构建 Windows NSIS 安装包
-
-在仓库根目录执行一键打包脚本：
+### 一键构建 Windows NSIS 安装包
 
 ```powershell
 powershell -NoProfile -File .\scripts\build-windows.ps1
 ```
 
-脚本会依次安装已锁定的依赖、执行 Python 测试、使用 PyInstaller 构建 `studyflow-bridge.exe` Sidecar、生成应用图标、运行 Rust 测试，并通过 Tauri 2 构建前端并生成 NSIS 安装包。产物位于 `src-tauri/target/release/bundle/nsis/`。
+脚本将依次执行依赖安装、Python 测试、PyInstaller 构建 `studyflow-bridge.exe`、Rust 测试、前端构建与 Tauri 2 NSIS 打包，产物输出至 `src-tauri/target/release/bundle/nsis/`。详见 [`docs/BUILD_WINDOWS.md`](docs/BUILD_WINDOWS.md)。
 
-完整构建细节、CI 门禁与真机验收清单见 [`docs/BUILD_WINDOWS.md`](docs/BUILD_WINDOWS.md)。
-
----
-
-## 相关文档
-
-- [`docs/BUILD_WINDOWS.md`](docs/BUILD_WINDOWS.md) — Windows 打包流程、依赖锁定与安装升级验收说明
-- [`docs/IPC_CONTRACT.md`](docs/IPC_CONTRACT.md) — Tauri 2 与 Python Sidecar 本地 JSONL IPC 契约
-- [`docs/cloud-updates.md`](docs/cloud-updates.md) — 云端更新检测与 SHA-256 校验机制说明
-- [`docs/XUEXITONG_LOCAL_HEARTBEAT.md`](docs/XUEXITONG_LOCAL_HEARTBEAT.md) — 学习通本地心跳模块设计说明
-- [`docs/SOURCE_PROVENANCE.md`](docs/SOURCE_PROVENANCE.md) — 上游源码来源与迁移记录
-- [`docs/LICENSE_PROVENANCE.md`](docs/LICENSE_PROVENANCE.md) — 第三方代码与许可证审查记录
+</details>
 
 ---
 
-## 开源协议与免责声明
+## 📚 相关文档
+
+| 文档 | 说明 |
+| :--- | :--- |
+| [`docs/BUILD_WINDOWS.md`](docs/BUILD_WINDOWS.md) | Windows 完整打包流程、依赖锁定与真机安装升级验收 |
+| [`docs/IPC_CONTRACT.md`](docs/IPC_CONTRACT.md) | Tauri 2 与 Python Sidecar 本地 JSONL IPC 契约 |
+| [`docs/XUEXITONG_LOCAL_HEARTBEAT.md`](docs/XUEXITONG_LOCAL_HEARTBEAT.md) | 学习通本地心跳任务队列与三态核验设计 |
+| [`docs/cloud-updates.md`](docs/cloud-updates.md) | 云端版本检查与 SHA-256 校验下载机制 |
+| [`docs/SOURCE_PROVENANCE.md`](docs/SOURCE_PROVENANCE.md) | 上游源码来源与迁移登记 |
+| [`docs/LICENSE_PROVENANCE.md`](docs/LICENSE_PROVENANCE.md) | 第三方代码与许可证审查记录 |
+
+---
+
+## ⚖️ 开源协议与免责声明
 
 本项目采用 **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** 协议开源。
 
-- 官方安装包免费提供，仅用于个人合规学习与进度管理，请严格遵守所在学校规定及各第三方平台服务条款。
+- 官方安装包完全免费，仅限个人合规学习与进度管理使用，请自觉遵守所在学校规定及各第三方平台服务条款。
 - 本项目不提供任何形式的付费代挂服务，也不授权任何个人或组织以「学序 / StudyFlow 官方」名义倒卖修改版或进行商业推广。
-- 任何对本软件的复制、修改与再分发行为，均须严格遵守 GPL-3.0 协议并保留源码来源与许可证声明。
+- 任何复制、修改与再分发行为均须严格遵守 GPL-3.0 协议并保留源码来源与许可证声明。
