@@ -11,7 +11,15 @@
 ![Platform](https://img.shields.io/badge/Platform-Windows%2010%20%2F%2011-0078d4?logo=windows)
 [![License](https://img.shields.io/badge/License-GPL--3.0-blue.svg)](LICENSE)
 
-[官方网站](https://0701000.xyz/projects/studyflow/) · [下载安装包](https://github.com/07xh/StudyFlow/releases) · [打包说明](docs/BUILD_WINDOWS.md) · [IPC 契约](docs/IPC_CONTRACT.md) · [问题反馈](https://github.com/07xh/StudyFlow/issues)
+[官方网站](https://0701000.xyz/projects/studyflow/) · [最新预览版 v0.1.1-rc.84](https://github.com/07xh/StudyFlow/releases/tag/v0.1.1-rc.84) · [全部版本](https://github.com/07xh/StudyFlow/releases) · [打包说明](docs/BUILD_WINDOWS.md) · [IPC 契约](docs/IPC_CONTRACT.md) · [问题反馈](https://github.com/07xh/StudyFlow/issues)
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/preview-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/media/preview-light.png" />
+    <img src="docs/media/preview-dark.png" alt="学序 StudyFlow 桌面工作台主界面预览" width="100%" />
+  </picture>
+</p>
 
 ---
 
@@ -105,7 +113,11 @@ flowchart LR
 - **🔔 通知中心 & 活动日志筛选**：任务完成、服务端核验结果、会话过期与异常提醒全部归档到通知中心和可筛选活动流，出了任何状况一眼定位。
 - **📦 应用内更新日志 & 一键下载**：内置版本更新面板与发行说明弹窗，新版自动后台下载并完成 SHA-256 校验。
 
-> 💡 欢迎前往 [学序官方网站](https://0701000.xyz/projects/studyflow/) 查看更多界面预览与版本动态。
+> 💡 欢迎前往 [学序官方网站](https://0701000.xyz/projects/studyflow/) 查看更多版本动态，下方为深色 / 浅色双主题实机界面对比：
+
+| 深色模式（Dark） | 浅色模式（Light） |
+| :---: | :---: |
+| ![学序深色模式](docs/media/preview-dark.png) | ![学序浅色模式](docs/media/preview-light.png) |
 
 ---
 
